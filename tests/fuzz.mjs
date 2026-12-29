@@ -86,7 +86,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let ouvertes = 0;
   await Promise.all(Array.from({ length: ouvriers }, async () => {
     for (let essai; (essai = file.shift());) {
-      const [n, g] = essai, nom = `_lot-fuzz-${n}-${g}`, journal = join(ICI, `${nom}.jsonl`);
+      const [n, g] = essai, nom = `_lot-fuzz-${process.pid}-${n}-${g}`, journal = join(ICI, `${nom}.jsonl`);
       extraire(RACINE, [n], `${nom}.mjs`);
       rmSync(journal, { force: true });
       await new Promise((fini) => {

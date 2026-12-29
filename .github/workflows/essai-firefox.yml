@@ -1,0 +1,47 @@
+# Provisoire : le diagnostic des échecs sous Firefox, le temps de les régler.
+name: Essai Firefox
+on:
+  push:
+    branches: ['claude/twitch-sidebar-update-audit-*']
+permissions:
+  contents: read
+concurrency:
+  group: essai-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  son:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-fund
+      - run: npx playwright install --with-deps chromium firefox
+      - run: cp .github/essai/son.mjs tests/_son.mjs && node tests/_son.mjs
+      - run: |
+          sudo apt-get install -y -q pulseaudio pulseaudio-utils >/dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=vide
+          pactl set-default-sink vide
+          SON='avec PulseAudio' node tests/_son.mjs
+  scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        seuls: ['231,240,35,169,67,89', '217,179,212,115,204,167', '207,75,214,187,180']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-fund
+      - run: npx playwright install --with-deps chromium firefox
+      - run: node tests/build.mjs --sans-commentaires
+      - env:
+          TSE_MOTEUR: firefox
+          SEULS: ${{ matrix.seuls }}
+        run: node tests/lots.mjs --seuls "$SEULS" --ouvriers 4 --budget 0 --sortie r/r.json

@@ -7,6 +7,7 @@
 //
 //   --ouvriers N    combien de scénarios à la fois
 //   --sortie FICHIER.json    où écrire les résultats
+//   --budget MIN    au-delà, un échec n'est plus rejoué : il reste rouge (défaut : 60)
 //   --durees        récrit tests/suivi/durees.json, d'après ce passage
 //   --axe           relève l'accessibilité de chaque écran (cf. axe.mjs)
 //
@@ -16,11 +17,16 @@
 // joue seul, dans son processus et son navigateur, et rien ne passe de l'un à
 // l'autre. `npm test` reste la référence ; ceci joue les mêmes assertions.
 //
-// UN ÉCHEC EST REJOUÉ SEUL, DEUX FOIS. S'il retombe, il est CONFIRMÉ, et le
-// passage est rouge. S'il passe les deux fois, il est dit INSTABLE : nommé,
+// UN ÉCHEC EST REJOUÉ SEUL, JUSQU'À DEUX FOIS. S'il retombe, il est CONFIRMÉ, et
+// le passage est rouge. S'il passe les deux fois, il est dit INSTABLE : nommé,
 // signalé, compté — jamais tu. Le calage par le son et la vignette de
 // « Pendant votre absence » tombent ainsi, de loin en loin, sur une machine
 // chargée ; un rouge à chaque fois ferait un voyant que plus personne ne lit.
+//
+// UN BANC QUI ATTEND LE DIT. Un scénario tombé montre pourquoi sur-le-champ, et
+// les résultats s'écrivent à mesure : la première exécution sous Firefox a passé
+// une demi-heure à rejouer en silence des scénarios de vingt minutes, et arrêtée,
+// n'a rien laissé.
 //
 // LE COMPTE EST TENU. Un scénario qui disparaîtrait, un processus mort avant son
 // bilan ne passent pas pour verts : chacun des scénarios du banc doit rendre un
@@ -57,7 +63,7 @@ const resumer = (md) => { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(pr
 
 /* Un scénario, seul, dans son processus. Rend { ms, reussies, echecs, mort }. */
 const jouer = (num, marque = '') => new Promise((fini) => {
-  const nom = `_lot-${num}${marque}`;
+  const nom = `_lot-${process.pid}-${num}${marque}`;      // deux bancs lancés ensemble ne se mélangent pas
   const journal = join(ICI, `${nom}.jsonl`);
   extraire(RACINE, [num], `${nom}.mjs`);
   rmSync(journal, { force: true });
@@ -164,7 +170,7 @@ if (args[0] === 'bilan') {
 const axe = drapeau('--axe');
 if (axe) process.env.TSE_AXE = '1';
 const lot = opt('--lot'), seuls = opt('--seuls'), sortie = opt('--sortie'), ecrireDurees = drapeau('--durees');
-const ouvriers = Number(opt('--ouvriers', String(availableParallelism())));
+const ouvriers = Number(opt('--ouvriers', String(availableParallelism()))), budget = Number(opt('--budget', '60')) * 60_000;
 if (args.length) { console.error(`argument inconnu : ${args.join(' ')}`); process.exit(2); }
 let voulus = tous;
 if (seuls) {
@@ -180,22 +186,29 @@ const file = [...voulus].sort((a, b) => duree(b) - duree(a));
 console.log(`${file.length} scénarios, ${ouvriers} à la fois${lot ? ` — lot ${lot}` : ''}`);
 const res = {};
 const t0 = Date.now();
+const ecrire = () => { if (sortie) { mkdirSync(dirname(resolve(sortie)), { recursive: true }); writeFileSync(resolve(sortie), JSON.stringify({ lot, scenarios: res }, null, 1)); } };
+const pourquoi = (r) => { for (const l of r.mort ? [r.mort] : r.echecs.map((e) => `${e.assertion} ${String(e.detail).slice(0, 700)}`)) console.log(`      ✗ ${l.replace(/\n/g, '\n        ')}`); };
 let faits = 0;
 await Promise.all(Array.from({ length: ouvriers }, async () => {
   for (let n; (n = file.shift()) !== undefined;) {
     const r = await jouer(n);
     res[n] = { titre: banc.scenarios.get(n), ...r, statut: tombe(r) ? 'à rejouer' : 'vert' };
     console.log(`${tombe(r) ? '✗' : '✓'} ${String(++faits).padStart(3)}/${voulus.length} ${banc.scenarios.get(n).slice(0, 84)} (${r.reussies}${r.echecs.length ? `, ${r.echecs.length} ✗` : ''}, ${Math.round(r.ms / 1000)} s)`);
+    if (tombe(r)) pourquoi(r);
+    ecrire();
   }
 }));
 /* Les rejeux, un à la fois : c'est la machine tranquille qui juge. */
 for (const n of voulus.filter((x) => res[x].statut === 'à rejouer')) {
-  const essais = [await jouer(n, '-rejeu'), await jouer(n, '-rejeu')];
-  res[n].statut = essais.some(tombe) ? 'confirmé' : 'instable';
-  console.log(`${res[n].statut === 'confirmé' ? '✗' : '⚠'} ${n} rejoué seul deux fois : ${res[n].statut}`);
+  // Une fois suffit s'il retombe : il est confirmé.
+  let essais = 0, retombe = false;
+  while (essais < 2 && !retombe && Date.now() - t0 < budget) { retombe = tombe(await jouer(n, '-rejeu')); essais++; }
+  res[n].statut = retombe || essais < 2 ? 'confirmé' : 'instable';
+  console.log(`${res[n].statut === 'confirmé' ? '✗' : '⚠'} ${n} ${retombe ? 'rejoué seul : confirmé' : essais < 2 ? 'non rejoué, le temps est épuisé : tenu pour confirmé' : 'rejoué seul deux fois : instable'}`);
+  ecrire();
 }
 console.log(`${Math.round((Date.now() - t0) / 1000)} s`);
-if (sortie) { mkdirSync(dirname(resolve(sortie)), { recursive: true }); writeFileSync(resolve(sortie), JSON.stringify({ lot, scenarios: res }, null, 1)); }
+ecrire();
 if (ecrireDurees) writeFileSync(DUREES, JSON.stringify(Object.fromEntries(tous.map((n) => [n, res[n] ? Math.max(1, Math.round(res[n].ms / 1000)) : duree(n)])), null, 1).replace(/\n\s*/g, ' ') + '\n');
 const vert = juger(res, voulus, { complet: voulus.length === tous.length });
 process.exit((axe ? jugerAxe(res) : true) && vert ? 0 : 1);

@@ -59,7 +59,7 @@ try {
   console.log(`\n${version} — ${manifeste.version}`);
   ok(`le Firefox d'essai atteint le plancher du manifeste (${manifeste.browser_specific_settings.gecko.strict_min_version})`,
      Number(/(\d+)\./.exec(version)?.[1]) >= Number.parseInt(manifeste.browser_specific_settings.gecko.strict_min_version, 10), version);
-  const id = await navigateur.installExtension(PAQUET);
+  const { id } = await navigateur.installExtension(PAQUET);
   ok('Firefox accepte le paquet et le monte', id === manifeste.browser_specific_settings.gecko.id, String(id));
 
   const page = await navigateur.newPage();
@@ -84,12 +84,13 @@ try {
     window.__addCard('tessaly', 'Minecraft', '500');
   });
 
-  const etat = () => page.evaluate(() => ({ boot: document.documentElement.getAttribute('data-tse-boot'),
+  // Le voile levé, aussi : tant qu'il est là, la barre se cache et ne prend pas les clics.
+  const etat = () => page.evaluate(() => ({ voile: document.body.classList.contains('tse-loading'), boot: document.documentElement.getAttribute('data-tse-boot'),
     durees: [...document.querySelectorAll('.tse-uptime')].filter((e) => e.textContent).length, tse: typeof window.tse }));
-  await jusqua(async () => { const e = await etat(); return e.boot === 'pret' && e.durees === 2 && e; });
+  await jusqua(async () => { const e = await etat(); return e.boot === 'pret' && e.durees === 2 && !e.voile; });
   const e = await etat();
   ok('les content scripts démarrent dans le monde de la page, et chaque carte a sa durée',
-     e.boot === 'pret' && e.durees === 2 && e.tse === 'object', JSON.stringify(e));
+     e.boot === 'pret' && e.durees === 2 && e.tse === 'object' && !e.voile, JSON.stringify(e));
 
   /* LES FILTRES, comme Firefox les montre (4.33.0.15) : son <select> n'a pas
      base-select, et la liste avec les drapeaux est la nôtre. */

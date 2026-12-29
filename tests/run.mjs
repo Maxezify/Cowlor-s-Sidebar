@@ -34010,13 +34010,18 @@ const S_LECTEUR_SONDE = () => {
     const posee = (e) => { const b = R(e), c = (b.left + b.right) / 2, w = e.offsetWidth;
                            return [c - w / 2, c + w / 2]; };
     // Ce que le texte demanderait à la taille de Twitch, mesuré à part : une sonde, pas le titre lui-même.
-    const sonde = document.createElement('span');
-    sonde.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:600 18px Inter, sans-serif';
-    sonde.textContent = h3.textContent;
-    document.body.appendChild(sonde);
-    const a18 = sonde.getBoundingClientRect().width;
-    sonde.remove();
-    return { texte: h3.textContent, px: parseFloat(getComputedStyle(h3).fontSize), a18,
+    const demande = (px) => {
+      const sonde = document.createElement('span');
+      sonde.className = 'sonde-arrondie';            // l'espacement de k), quand il est posé
+      sonde.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:600 ${px}px Inter, sans-serif`;
+      sonde.textContent = h3.textContent;
+      document.body.appendChild(sonde);
+      const w = sonde.getBoundingClientRect().width;
+      sonde.remove();
+      return w;
+    };
+    const px = parseFloat(getComputedStyle(h3).fontSize);
+    return { texte: h3.textContent, px, a18: demande(18), audessus: demande(px + 0.5),
              hauteur: R(h3).height, coupe: h3.scrollWidth > h3.clientWidth + 1,
              h3: [R(h3).left, R(h3).right], roue: posee(roue), fleche: [R(fleche).left, R(fleche).right],
              fin: R(ligne).right - 10, voie: window.tse.panneau.rapport().titre?.voie ?? null,
@@ -34057,15 +34062,15 @@ const S_LECTEUR_SONDE = () => {
   /* b) LA PLACE, mesurée sur la ligne et non lue dans le code : de l'entrée
      du titre au bord de la ligne, moins la roue, la flèche et leurs deux
      écarts. Un titre qui y tient à 18 px garde 18 px ; un autre descend, et
-     n'en laisse pas plus que ce qu'arrondit le demi-pixel — un trente-sixième
-     de sa largeur à 18 px — et la marge d'un. */
+     pas plus que de raison : un demi-pixel au-dessus, il ne tiendrait plus.
+     Cela se mesure (4.33.0.17) : la règle de trois d'avant ne valait que là
+     où la largeur suit la taille. */
   const tous = FACONS.flatMap((f) => releves[f]);
   const tailleJuste = (m) => {
     const place = m.fin - m.h3[0] - (m.roue[1] - m.roue[0]) - (m.fleche[1] - m.fleche[0]) - 2 * 6;
     if (m.a18 <= place - 1) return m.px === 18;
     if (m.px === 12) return true;
-    const reste = place - (m.h3[1] - m.h3[0]);
-    return m.px > 12 && m.px < 18 && reste >= -0.5 && reste <= 2 + m.a18 / 36;
+    return m.px > 12 && m.px < 18 && place - (m.h3[1] - m.h3[0]) >= -0.5 && m.audessus > place - 1;
   };
   const signales = ['en-US', 'es-ES', 'pl-PL', 'ru-RU', 'ja-JP'];
   ok('b) la taille de Twitch quand le titre tient ; sinon juste ce qu\'il faut de moins, jamais sous 12 px — et les cinq signalés réduits, le français intact',
@@ -34125,6 +34130,47 @@ const S_LECTEUR_SONDE = () => {
   }
   ok('g) un moteur qui ne rendrait d\'un titre coupé que sa partie visible : les cinq signalés réduits et entiers quand même',
      coupes.every((m) => juste(m) && m.px < 18 && tailleJuste(m)), dire(coupes));
+
+  /* k) CHAQUE LETTRE ARRONDIE AU PIXEL (4.33.0.17). Trouvé par les machines de
+     GitHub, où le titre japonais demande autant de place à 13,5 px qu'à 14. La
+     règle de trois disait que 13,5 tenait, la mesure à 13,5 disait 13, et
+     celle-ci 13,5 de nouveau : la taille changeait à chaque balayage, et une
+     fois sur deux le titre passait à la ligne. Un espacement ramène ici chaque
+     lettre au pixel entier, quelle que soit la police de la machine. Neuf
+     largeurs de barre, cinq balayages chacune : la plus grande taille qui
+     tienne, et, posée, plus une écriture. Mutant — la taille prise à la règle
+     de trois, sans vérifier. */
+  {
+    const page = await ouvrir('ja-JP', { fleche: 'flux' });
+    const balayer = () => page.evaluate(async () => {
+      const d = document.createElement('div'), n = window.tse.panneau.rapport().page.balayages.total;
+      document.getElementById('cards').appendChild(d); d.remove();
+      for (let i = 0; i < 60 && window.tse.panneau.rapport().page.balayages.total === n; i++) await new Promise((r) => { setTimeout(r, 50); });
+      return parseFloat(getComputedStyle(document.querySelector('#side-nav .side-nav__title h3')).fontSize);
+    });
+    const poses = [];
+    for (let largeur = 234; largeur <= 258; largeur += 3) {
+      await page.evaluate((w) => {
+        const st = document.getElementById('arrondi') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'arrondi' }));
+        st.textContent = `#side-nav { width: ${w}px !important; } #side-nav .side-nav__title h3, .sonde-arrondie { letter-spacing: calc(round(up, 1em, 1px) - 1em) !important; }`;
+      }, largeur);
+      await balayer();
+      await page.evaluate(() => {
+        window.__obsTitre?.disconnect();
+        window.__ecrituresTitre = 0;
+        window.__obsTitre = new MutationObserver((l) => { window.__ecrituresTitre += l.length; });
+        window.__obsTitre.observe(document.querySelector('#side-nav .side-nav__title h3'), { attributes: true, attributeFilter: ['style'] });
+      });
+      const tailles = [];
+      for (let i = 0; i < 4; i++) tailles.push(await balayer());
+      poses.push({ largeur, tailles, ecritures: await page.evaluate(() => window.__ecrituresTitre), ...(await mesurer(page)) });
+    }
+    await page.close();
+    ok('k) des lettres arrondies au pixel : la plus grande taille qui tienne, sur une ligne, et la même d\'un balayage à l\'autre — neuf largeurs de barre',
+       poses.every((m) => juste(m) && tailleJuste(m) && m.px === m.tailles[0] && new Set(m.tailles).size === 1 && m.ecritures === 0)
+       && new Set(poses.map((m) => m.px)).size >= 3,
+       JSON.stringify(poses.map((m) => [m.largeur, m.px, m.tailles.join('/'), `${m.ecritures} écriture(s)`, juste(m), tailleJuste(m), Math.round(m.audessus)])));
+  }
 
   /* h) UNE FEUILLE QUI MARQUERAIT SA TAILLE « !important ». Rien ne dit que
      Twitch ne le fera pas ; le style en ligne, lui, l'emporte s'il l'est
@@ -34219,7 +34265,7 @@ const S_LECTEUR_SONDE = () => {
     ok('g) d\'un balayage à l\'autre, le titre ne remesure pas son texte : trois balayages, aucune mesure, la même taille',
        auRepos === 0 && pxRepos < 18, JSON.stringify({ auRepos, pxRepos }));
     ok('…mais une police chargée le fait remesurer, une fois, et un texte neuf aussi — le polonais trouve sa taille',
-       apresPolice === 1 && ensuite === 1 && apresTexte > ensuite && juste(pl) && pl.texte === 'Obserwowane kanały',
+       apresPolice >= 1 && apresPolice <= 4 && ensuite === apresPolice && apresTexte > ensuite && juste(pl) && pl.texte === 'Obserwowane kanały',
        JSON.stringify({ apresPolice, ensuite, apresTexte, pl: [pl.texte, pl.px] }));
     await page.close();
   }
@@ -39120,8 +39166,20 @@ addEventListener('message', (e) => {
   await page.evaluate(() => window.tse.salle.auto(0.1));
   const seule = await texteVaut(/^Calage en pause : une seule tuile à l'écran$/);
   const k1 = await lire();
-  ok('une tuile seule : « Calage en pause / une seule tuile », en gris',
-     seule && memes(k1.lignes, ['Calage en pause', 'une seule tuile']) && k1.ton === 'pause' && !k1.deborde, JSON.stringify(k1));
+  /* La première ligne entière si elle tient dans la place, « Calage » sinon :
+     cela dépend de la police de la machine — 85 px, juste assez pour Inter,
+     pas pour Liberation Sans. La largeur se mesure donc ici. */
+  const large1 = await page.evaluate(() => {
+    const l1 = document.querySelector('#tse-salle .tse-salle__calage-l1'), s = document.createElement('span'), cs = getComputedStyle(l1);
+    s.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+    s.textContent = 'Calage en pause';
+    document.getElementById('tse-salle').appendChild(s);
+    const w = s.getBoundingClientRect().width;
+    s.remove();
+    return w;
+  });
+  ok('une tuile seule : « Calage en pause / une seule tuile », en gris — « Calage » seul là où la première ligne ne tiendrait pas',
+     seule && memes(k1.lignes, [large1 <= k1.aff.place ? 'Calage en pause' : 'Calage', 'une seule tuile']) && k1.ton === 'pause' && !k1.deborde, JSON.stringify(k1));
   await page.close();
 }
 

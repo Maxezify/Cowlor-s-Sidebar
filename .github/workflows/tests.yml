@@ -125,10 +125,10 @@ jobs:
         env:
           TSE_MOTEUR: ${{ matrix.moteur }}
           LOT: ${{ matrix.lot }}/6
-          AXE: ${{ matrix.moteur == 'chromium' && '--axe' || '' }}
-        run: node tests/lots.mjs --lot "$LOT" --ouvriers 4 --sortie "resultats/$TSE_MOTEUR.json" $AXE
+          AXE: ${{ matrix.moteur == 'chromium' && 'oui' || '' }}
+        run: node tests/lots.mjs --lot "$LOT" --ouvriers 4 --budget 25 --sortie "resultats/$TSE_MOTEUR.json" ${AXE:+--axe}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}      # les résultats s'écrivent à mesure : arrêté, il en reste
         with:
           name: resultats-${{ matrix.moteur }}-${{ matrix.lot }}
           path: resultats/
