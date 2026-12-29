@@ -2226,6 +2226,11 @@ sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
   une fois sur deux, le titre japonais passait à la ligne. La taille est
   désormais vérifiée une fois posée, puis retenue. Trouvé par la première
   exécution sur GitHub, dont les polices ne sont pas celles d'ici.
+- **Le rapport de la salle inventait une mesure sous Firefox** : « page 0 · 0 ms »
+  de tâches longues, là où ce navigateur ne les dit pas. Observer un type qu'il
+  ne connaît pas n'y lève rien ; le code attendait une erreur. Il écrit
+  désormais « non mesurées par ce navigateur ». Trouvé par la première passe du
+  banc sous Firefox.
 - **Deux expressions au carré du texte.** Celles qui cherchent le jour d'un
   subathon dans un titre pouvaient partager les mêmes espaces entre deux
   quantificateurs. Elles sont linéaires, et reconnaissent la même chose.
@@ -2292,6 +2297,27 @@ dont l'adresse ne se charge pas porte une page d'erreur d'une autre origine, où
 rien ne s'espionne. Le banc ne sort plus, non plus, sur le vrai réseau : ce qui
 n'est pas servi par lui échoue, partout pareil.
 
+### Le banc sous Firefox, pour la première fois
+
+Il savait choisir son moteur, et n'avait jamais pu tourner sous Firefox :
+aucune machine n'en avait un. Celles de GitHub l'ont. Première passe : 210
+scénarios verts sur 239, et vingt-neuf rouges, relus un par un.
+
+- **Quatorze demandaient du son.** Une machine de GitHub n'a pas de carte son, et
+  Firefox n'y démarre alors aucun `AudioContext`. Une sortie vide (PulseAudio)
+  suffit : le calage par le son mesure sous Firefox comme sous Chromium.
+- **Quatre mesuraient une autre police.** Les pages du banc n'en nomment pas, et
+  les deux moteurs n'ont pas la même par défaut. Elle est maintenant la même, et
+  les machines de GitHub ont Inter, la police de Twitch.
+- **Onze supposaient Chromium** : son protocole de débogage, son `<select>`
+  personnalisable, Échap laissé à la page en plein écran, son rythme. Là où
+  Firefox suit une autre voie, l'assertion juge cette voie-là.
+- **Le son revenu, un vrai défaut** est apparu : la mesure inventée, plus haut.
+
+Les deux moteurs jouent désormais le même nombre d'assertions. Ce que Firefox ne
+sait pas dire — les décalages de mise en page, les tâches longues — y est
+annoncé « non mesuré », et non tenu pour bon.
+
 ### GitHub
 
 - **Actions** (`.github/workflows/tests.yml`) : à chaque envoi, les contrôles et
@@ -2309,11 +2335,11 @@ n'est pas servi par lui échoue, partout pareil.
 
 ### Le banc
 
-Le banc compte désormais 240 scénarios, 2462 assertions : le 241, neuf, éprouve
-les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, et la panne
-d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
+Le banc compte désormais 240 scénarios, 2463 assertions : le 241, neuf, éprouve
+les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, la panne d'un
+module, et ce que le navigateur ne mesure pas ; le 154 et le 217 exigent ce que disent les drapeaux.
 
-**Vingt mutants nommés, vingt pris.**
+**Vingt et un mutants nommés, vingt et un pris.**
 
 | mutant | ce qui tombe |
 | --- | --- |
@@ -2337,6 +2363,7 @@ d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
 | la vignette nommée sans la chaîne | 217 |
 | le départ d'un défilement non reconnu | 229 |
 | la taille du titre prise à la règle de trois, sans vérifier | 204 |
+| les tâches longues observées sans demander | 241 d) |
 
 ## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
 
@@ -27218,7 +27245,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2462 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2463 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |

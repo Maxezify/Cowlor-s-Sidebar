@@ -102,7 +102,8 @@ try {
   await page.click('#tse-lang-dd select');
   const drapeaux = await jusqua(() => page.evaluate(() => {
     const l = document.querySelector('#tse-lang-dd .tse-dd-liste');
-    return l?.matches(':popover-open') ? l.querySelectorAll('.tse-dd-opt .tse-flag svg').length : null;
+    // Ligne par ligne : le drapeau de l'anglais est fait de deux dessins.
+    return l?.matches(':popover-open') ? [...l.querySelectorAll('.tse-dd-opt')].filter((o) => o.querySelector('.tse-flag svg')).length : null;
   }), 5_000);
   ok('le filtre par langue ouvre sa liste, un drapeau par ligne', filtres?.mode === 'natif' && drapeaux === 3, JSON.stringify({ filtres, drapeaux }));
   await page.keyboard.press('Escape');

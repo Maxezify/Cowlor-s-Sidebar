@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seuls: ['204,231,240,186', '183', '189,161,220', '183,184,193']
+        seuls: ['183', '183,184,193,241']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -34,3 +34,14 @@ jobs:
           TSE_MOTEUR: firefox
           SEULS: ${{ matrix.seuls }}
         run: node tests/lots.mjs --seuls "$SEULS" --ouvriers 4 --budget 0 --sortie r/r.json
+  reel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-fund
+      - run: npm run -s addon
+      - run: node .github/essai/reel.mjs dist/paquet

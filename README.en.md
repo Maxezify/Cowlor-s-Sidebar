@@ -2107,6 +2107,11 @@ Inspect every corner of this extension."
   fit, measuring at 13.5 said 13, and so on; every other time, the Japanese title
   wrapped. The size is now checked once applied, then kept. Found by the first
   run on GitHub, whose fonts are not the ones here.
+- **The room's report invented a measure under Firefox**: "page 0 · 0 ms" of long
+  tasks, where this browser does not report them. Observing a type it does not
+  know raises nothing there; the code expected an error. It now writes "not
+  measured by this browser" (in French, like the rest of the report). Found by
+  the bench's first pass under Firefox.
 - **Two expressions quadratic in the text.** Those that look for a subathon's day
   in a title could share the same spaces between two quantifiers. They are
   linear now, and recognize the same thing.
@@ -2171,6 +2176,28 @@ now exists on a `file://` page, and a frame whose address does not load holds an
 error page of another origin, which cannot be spied on. Nor does the bench reach
 the real network anymore: what it does not serve fails, the same everywhere.
 
+### The bench under Firefox, for the first time
+
+It could choose its engine, and had never been able to run under Firefox: no
+machine had one. GitHub's do. First pass: 210 scenarios green out of 239, and
+twenty-nine red, reread one by one.
+
+- **Fourteen needed sound.** A GitHub machine has no sound card, and Firefox then
+  starts no `AudioContext` there. An empty output (PulseAudio) is enough: the
+  sync by sound measures under Firefox as it does under Chromium.
+- **Four measured another font.** The bench's pages name none, and the two
+  engines have different defaults. It is now the same, and GitHub's machines have
+  Inter, Twitch's font.
+- **Eleven assumed Chromium**: its debugging protocol, its customizable
+  `<select>`, Escape left to the page in full screen, its pace. Where Firefox
+  takes another path, the assertion judges that path.
+- **Once the sound was back, a real defect** showed up: the invented measure,
+  above.
+
+Both engines now play the same number of assertions. What Firefox cannot tell —
+layout shifts, long tasks — is announced there as "not measured", and not taken
+for granted.
+
 ### GitHub
 
 - **Actions** (`.github/workflows/tests.yml`): on every push, the checks and the
@@ -2187,11 +2214,11 @@ the real network anymore: what it does not serve fails, the same everywhere.
 
 ### The bench
 
-The bench now has 240 scenarios, 2462 assertions: 241, new, exercises the
-malformed answers, the panel with the keyboard and for screen readers, and a
-module's failure; 154 and 217 require what the flags say.
+The bench now has 240 scenarios, 2463 assertions: 241, new, exercises the
+malformed answers, the panel with the keyboard and for screen readers, a
+module's failure, and what the browser does not measure; 154 and 217 require what the flags say.
 
-**Twenty named mutants, twenty caught.**
+**Twenty-one named mutants, twenty-one caught.**
 
 | mutant | what fails |
 | --- | --- |
@@ -2215,6 +2242,7 @@ module's failure; 154 and 217 require what the flags say.
 | the thumbnail named without the channel | 217 |
 | the start of a scroll not recognized | 229 |
 | the title size taken from the rule of three, unchecked | 204 |
+| long tasks observed without asking | 241 d) |
 
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
@@ -26449,7 +26477,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2462 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2463 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

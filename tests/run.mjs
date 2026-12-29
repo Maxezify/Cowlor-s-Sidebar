@@ -255,8 +255,9 @@ const hoverLogin = (page, login) => page.evaluate((l) => {
 
    PREMIÈRE PASSE SOUS FIREFOX : 4.33.0.17, sur les machines de GitHub. 210
    scénarios sur 239 y passaient d'emblée. Les vingt-neuf autres tenaient au
-   banc ou à sa machine, pas au produit : pas de carte son, une autre police
-   par défaut, un protocole que seul Chromium parle. Là où le navigateur suit
+   banc ou à sa machine : pas de carte son, une autre police par défaut, un
+   protocole que seul Chromium parle ; et le son revenu, un défaut du produit
+   est apparu (241 d). Là où le navigateur suit
    vraiment une autre voie — les filtres, 240 a) —, l'assertion juge la voie du
    moteur, et le banc garde le même nombre d'assertions sous les deux. */
 const MOTEUR = (process.env.TSE_MOTEUR || 'chromium').toLowerCase();
@@ -29135,8 +29136,8 @@ const S_LECTEUR_SONDE = () => {
     for (const t0 = Date.now(); Date.now() - t0 < 300_000; await wait(page, 2_000)) {
       const r = await rapport(), k = r.calage, n = gestes(r).length;
       const bien = k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && await voixJuste(ref, nom);
-      if (!bien || n !== faits) { depuis = bien ? Date.now() : null; faits = n; }
-      else if (depuis !== null && Date.now() - depuis >= 20_000) return true;
+      if (!bien || n !== faits) { depuis = null; faits = n; }
+      else if (Date.now() - (depuis ??= Date.now()) >= 20_000) return true;
     }
     return false;
   };
@@ -46328,6 +46329,25 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
      panne.tombe && !!panne.duree && JSON.stringify(panne.journal) === '["zapping : panne 241"]'
      && JSON.stringify(sorties) === '["panne 241"]', JSON.stringify({ panne, sorties }));
   await pc.close();
+
+  /* ══ d) CE QUI N'EST PAS MESURÉ NE SE DIT PAS « 0 » ══════════════════════
+     Firefox n'a pas « longtask », et l'observer n'y lève rien : le rapport de
+     la salle annonçait « page 0 · 0 ms ». Trouvé par la première passe du banc
+     sous Firefox ; ici, un navigateur qui ne connaît pas ce type, et qui
+     l'ignore en silence comme lui. Mutant — l'observation tentée sans
+     demander. */
+  const pd = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
+    localStorage.setItem('tse:roue', 'vu');
+    const observer = PerformanceObserver.prototype.observe, connus = PerformanceObserver.supportedEntryTypes;
+    Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => connus.filter((t) => t !== 'longtask') });
+    PerformanceObserver.prototype.observe = function (o) { if (o?.type !== 'longtask') observer.call(this, o); };
+  });
+  await pd.evaluate(() => window.tse.salle.ouvrir('xray', 'lima'));
+  await wait(pd, 1200);
+  const taches = await pd.evaluate(() => window.tse.salle.rapport().charge?.tachesLongues);
+  ok('d) les tâches longues, là où le navigateur ne les dit pas : « non mesurées », et non « 0 »',
+     taches === 'non mesurées par ce navigateur', JSON.stringify(taches));
+  await pd.close();
 }
 
 {
