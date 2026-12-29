@@ -46351,10 +46351,16 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
      demander. */
   const pd = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
     localStorage.setItem('tse:roue', 'vu');
+    document.addEventListener('DOMContentLoaded', () => {
+      const st = document.createElement('style');
+      st.textContent = '#side-nav { width: 240px; }';
+      document.head.appendChild(st);
+    });
     const observer = PerformanceObserver.prototype.observe, connus = PerformanceObserver.supportedEntryTypes;
     Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => connus.filter((t) => t !== 'longtask') });
     PerformanceObserver.prototype.observe = function (o) { if (o?.type !== 'longtask') observer.call(this, o); };
   });
+  await pd.setViewportSize({ width: 1920, height: 1080 });
   await pd.evaluate(() => window.tse.salle.ouvrir('xray', 'lima'));
   await wait(pd, 1200);
   const taches = await pd.evaluate(() => window.tse.salle.rapport().charge?.tachesLongues);

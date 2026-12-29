@@ -26,6 +26,8 @@ Un audit complet de l'extension, et les défauts qu'il a trouvés.
   de l'accueil dit la durée et l'audience qu'elle affiche, les messages
   du panneau s'annoncent, et le champ du rapport a un nom.
 - **Un titre de direct démesuré** ne peut plus ralentir la page.
+- **Sous Firefox**, le rapport de la salle n'annonce plus « 0 » pour les tâches
+  longues, que ce navigateur ne mesure pas : il le dit.
 
 Aucune permission demandée, aucun réglage changé.
 
@@ -49,5 +51,7 @@ A full audit of the extension, and the defects it found.
   thumbnail says the uptime and audience it shows, the panel's
   messages are announced, and the report field has a name.
 - **An oversized stream title** can no longer slow the page down.
+- **Under Firefox**, the room's report no longer announces "0" long tasks, which
+  this browser does not measure: it says so.
 
 No permission requested, no setting changed.

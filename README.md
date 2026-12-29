@@ -2276,7 +2276,9 @@ S'y ajoute un essai que rien ne remplaçait : `tests/firefox-reel.mjs`
 (`npm run reel`) monte le paquet dans le Firefox du commerce, par WebDriver
 BiDi. Sous Firefox, le banc chargeait jusqu'ici `content.js` comme un script de
 page : ni le manifeste, ni l'arrière-plan, ni la page `moz-extension://` du
-panneau n'étaient éprouvés.
+panneau n'étaient éprouvés. BiDi ne montre rien de l'intérieur d'un cadre
+d'extension : le panneau s'y juge du dehors, son rail cliqué de haut en bas, et
+chaque section qui demande ses données à la page.
 
 Essayés et écartés, faute d'y trouver autre chose que du style ou de fausses
 alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
@@ -2313,6 +2315,14 @@ scénarios verts sur 239, et vingt-neuf rouges, relus un par un.
   personnalisable, Échap laissé à la page en plein écran, son rythme. Là où
   Firefox suit une autre voie, l'assertion juge cette voie-là.
 - **Le son revenu, un vrai défaut** est apparu : la mesure inventée, plus haut.
+
+Deux scénarios du calage par le son (182, 183) tombaient aussi, sous les deux
+moteurs, quand la machine était chargée. Ils exigeaient la plus haute des voix
+d'un salon ; le son peut rester dix minutes sans l'entendre, et le calage
+s'aligne alors sur celle qu'il entend — ce qu'il doit faire. Le banc attendait
+jusqu'au bout une correction qui n'avait pas à venir, puis rejouait. Il accepte
+la voix retenue, et exige qu'elle tombe juste et que rien ne bouge vingt
+secondes durant.
 
 Les deux moteurs jouent désormais le même nombre d'assertions. Ce que Firefox ne
 sait pas dire — les décalages de mise en page, les tâches longues — y est

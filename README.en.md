@@ -2156,7 +2156,9 @@ One more test, which nothing replaced: `tests/firefox-reel.mjs` (`npm run reel`)
 mounts the package in the released Firefox, through WebDriver BiDi. Under
 Firefox, the bench used to load `content.js` as a page script: neither the
 manifest, nor the background, nor the panel's `moz-extension://` page was ever
-exercised.
+exercised. BiDi shows nothing of what is inside an extension frame: the panel is
+judged from outside, its rail clicked from top to bottom, and every section that
+asks the page for its data.
 
 Tried and set aside, for finding nothing but style or false alarms: read-only
 TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
@@ -2193,6 +2195,13 @@ twenty-nine red, reread one by one.
   takes another path, the assertion judges that path.
 - **Once the sound was back, a real defect** showed up: the invented measure,
   above.
+
+Two scenarios of the sync by sound (182, 183) also failed, under both engines,
+when the machine was loaded. They required the highest of a call's voices; the
+sound can go ten minutes without hearing it, and the sync then aligns on the one
+it hears — as it should. The bench waited to the end for a correction that was
+not due, then replayed. It accepts the voice that was kept, and requires it to be
+right and nothing to move for twenty seconds.
 
 Both engines now play the same number of assertions. What Firefox cannot tell —
 layout shifts, long tasks — is announced there as "not measured", and not taken
