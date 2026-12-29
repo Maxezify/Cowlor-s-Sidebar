@@ -2231,6 +2231,10 @@ sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
   ne connaît pas n'y lève rien ; le code attendait une erreur. Il écrit
   désormais « non mesurées par ce navigateur ». Trouvé par la première passe du
   banc sous Firefox.
+- **Échap pressé pendant l'entrée en plein écran** laissait le zapping ouvert,
+  dans la fenêtre. Firefox tient sa promesse 16 à 43 ms avant d'annoncer
+  l'entrée ; une sortie tombée entre les deux passait inaperçue. L'entrée compte
+  désormais dès la promesse tenue. Vu une fois sur GitHub, machine chargée.
 - **Deux expressions au carré du texte.** Celles qui cherchent le jour d'un
   subathon dans un titre pouvaient partager les mêmes espaces entre deux
   quantificateurs. Elles sont linéaires, et reconnaissent la même chose.
@@ -2314,7 +2318,8 @@ scénarios verts sur 239, et vingt-neuf rouges, relus un par un.
 - **Onze supposaient Chromium** : son protocole de débogage, son `<select>`
   personnalisable, Échap laissé à la page en plein écran, son rythme. Là où
   Firefox suit une autre voie, l'assertion juge cette voie-là.
-- **Le son revenu, un vrai défaut** est apparu : la mesure inventée, plus haut.
+- **Et deux vrais défauts** sont apparus en chemin : la mesure inventée et Échap
+  pendant l'entrée en plein écran, plus haut.
 
 Deux scénarios du calage par le son (182, 183) tombaient aussi, sous les deux
 moteurs, quand la machine était chargée. Ils exigeaient la plus haute des voix
@@ -2345,11 +2350,12 @@ annoncé « non mesuré », et non tenu pour bon.
 
 ### Le banc
 
-Le banc compte désormais 240 scénarios, 2463 assertions : le 241, neuf, éprouve
+Le banc compte désormais 240 scénarios, 2464 assertions : le 241, neuf, éprouve
 les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, la panne d'un
-module, et ce que le navigateur ne mesure pas ; le 154 et le 217 exigent ce que disent les drapeaux.
+module, ce que le navigateur ne mesure pas, et Échap pendant l'entrée en plein
+écran ; le 154 et le 217 exigent ce que disent les drapeaux.
 
-**Vingt et un mutants nommés, vingt et un pris.**
+**Vingt-deux mutants nommés, vingt-deux pris.**
 
 | mutant | ce qui tombe |
 | --- | --- |
@@ -2374,6 +2380,7 @@ module, et ce que le navigateur ne mesure pas ; le 154 et le 217 exigent ce que 
 | le départ d'un défilement non reconnu | 229 |
 | la taille du titre prise à la règle de trois, sans vérifier | 204 |
 | les tâches longues observées sans demander | 241 d) |
+| l'entrée en plein écran attendue de l'évènement seul | 241 e) |
 
 ## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
 
@@ -27255,7 +27262,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2463 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2464 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |

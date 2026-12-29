@@ -2112,6 +2112,10 @@ Inspect every corner of this extension."
   know raises nothing there; the code expected an error. It now writes "not
   measured by this browser" (in French, like the rest of the report). Found by
   the bench's first pass under Firefox.
+- **Escape pressed while going full screen** left the zapping open, in the
+  window. Firefox keeps its promise 16 to 43 ms before announcing the entry; an
+  exit falling between the two went unnoticed. The entry now counts as soon as
+  the promise is kept. Seen once on GitHub, on a loaded machine.
 - **Two expressions quadratic in the text.** Those that look for a subathon's day
   in a title could share the same spaces between two quantifiers. They are
   linear now, and recognize the same thing.
@@ -2193,8 +2197,8 @@ twenty-nine red, reread one by one.
 - **Eleven assumed Chromium**: its debugging protocol, its customizable
   `<select>`, Escape left to the page in full screen, its pace. Where Firefox
   takes another path, the assertion judges that path.
-- **Once the sound was back, a real defect** showed up: the invented measure,
-  above.
+- **And two real defects** showed up on the way: the invented measure, and Escape
+  while going full screen, above.
 
 Two scenarios of the sync by sound (182, 183) also failed, under both engines,
 when the machine was loaded. They required the highest of a call's voices; the
@@ -2223,11 +2227,12 @@ for granted.
 
 ### The bench
 
-The bench now has 240 scenarios, 2463 assertions: 241, new, exercises the
+The bench now has 240 scenarios, 2464 assertions: 241, new, exercises the
 malformed answers, the panel with the keyboard and for screen readers, a
-module's failure, and what the browser does not measure; 154 and 217 require what the flags say.
+module's failure, what the browser does not measure, and Escape while going full
+screen; 154 and 217 require what the flags say.
 
-**Twenty-one named mutants, twenty-one caught.**
+**Twenty-two named mutants, twenty-two caught.**
 
 | mutant | what fails |
 | --- | --- |
@@ -2252,6 +2257,7 @@ module's failure, and what the browser does not measure; 154 and 217 require wha
 | the start of a scroll not recognized | 229 |
 | the title size taken from the rule of three, unchecked | 204 |
 | long tasks observed without asking | 241 d) |
+| the full screen entry awaited from the event alone | 241 e) |
 
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
@@ -26486,7 +26492,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2463 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2464 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

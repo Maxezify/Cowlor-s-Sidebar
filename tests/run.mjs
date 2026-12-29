@@ -256,8 +256,8 @@ const hoverLogin = (page, login) => page.evaluate((l) => {
    PREMIÈRE PASSE SOUS FIREFOX : 4.33.0.17, sur les machines de GitHub. 210
    scénarios sur 239 y passaient d'emblée. Les vingt-neuf autres tenaient au
    banc ou à sa machine : pas de carte son, une autre police par défaut, un
-   protocole que seul Chromium parle ; et le son revenu, un défaut du produit
-   est apparu (241 d). Là où le navigateur suit
+   protocole que seul Chromium parle ; et deux défauts du produit sont apparus
+   en chemin (241 d et e). Là où le navigateur suit
    vraiment une autre voie — les filtres, 240 a) —, l'assertion juge la voie du
    moteur, et le banc garde le même nombre d'assertions sous les deux. */
 const MOTEUR = (process.env.TSE_MOTEUR || 'chromium').toLowerCase();
@@ -29209,9 +29209,10 @@ const S_LECTEUR_SONDE = () => {
     .test(window.tse.salle.rapport().calageAffiche?.texte || ''), ms, motif.source);
   const rouvertB = await teteDit(/^Calage sur xray · juliett à l'écoute( [0-3]\/3)?$/, 15_000);
   const teteB2 = await lireTete();
-  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 90_000);
+  // Quatre minutes : une voix seule à 0,6 s passe d'abord pour un écho, le temps que la seconde s'entende.
+  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 240_000);
   const teteB3 = await lireTete();
-  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 90_000);
+  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 240_000);
   ok('…le repère rechargé : « à l\'écoute », puis « à confirmer » en ambre au premier verdict — le blocage d\'avant ne vaut plus —, et rouge de nouveau quand la décision est reprise',
      rouvertB && teteB2?.ton === 'travail' && confirmeB && teteB3?.ton === 'travail' && rougeB,
      JSON.stringify({ rouvertB, teteB2, confirmeB, teteB3, rougeB, fin: await lireTete() }));
@@ -46366,6 +46367,27 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   const taches = await pd.evaluate(() => window.tse.salle.rapport().charge?.tachesLongues);
   ok('d) les tâches longues, là où le navigateur ne les dit pas : « non mesurées », et non « 0 »',
      taches === 'non mesurées par ce navigateur', JSON.stringify(taches));
+
+  /* ══ e) ÉCHAP PENDANT L'ENTRÉE EN PLEIN ÉCRAN ════════════════════════════
+     Firefox tient la promesse avant d'annoncer l'entrée (16 à 43 ms, mesuré).
+     Un Échap tombé entre les deux : les deux annonces arrivent après la
+     sortie, et le zapping restait ouvert, dans la fenêtre — vu une fois sur
+     GitHub, machine chargée (231). Rejoué ici à coup sûr : la promesse tenue,
+     puis deux annonces, et plus rien en plein écran. Mutant — l'entrée
+     attendue de l'évènement seul. */
+  const course = await pd.evaluate(async () => {
+    window.tse.salle.fermer();
+    Element.prototype.requestFullscreen = function () {
+      setTimeout(() => { for (let i = 0; i < 2; i++) document.dispatchEvent(new Event('fullscreenchange')); }, 40);
+      return Promise.resolve();
+    };
+    window.tse.zapping.ouvrir();
+    const ouvert = !!document.getElementById('tse-zap');
+    await new Promise((r) => { setTimeout(r, 400); });
+    return { ouvert, apres: !!document.getElementById('tse-zap'), fermetures: window.tse.zapping.rapport().fermetures };
+  });
+  ok('e) Échap pendant l\'entrée en plein écran ferme le zapping, comme après', course.ouvert && !course.apres
+     && JSON.stringify(course.fermetures) === '{"plein-ecran":1}', JSON.stringify(course));
   await pd.close();
 }
 

@@ -25810,13 +25810,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        ÉCHAP EN PLEIN ÉCRAN est au navigateur : il en sort, et la page ne voit
        pas la touche. Sortir du plein écran sans nous — Échap, ou le bandeau
        du navigateur —, c'est donc quitter le zapping, comme Échap le fait
-       en fenêtré : une seule touche, pas deux. */
+       en fenêtré : une seule touche, pas deux.
+       ENTRÉ DÈS QUE LA PROMESSE EST TENUE (4.33.0.17), sans attendre
+       l'évènement : Firefox l'annonce 16 à 43 ms plus tard, et un Échap tombé
+       entre les deux ne laissait voir que la sortie — l'écran restait ouvert,
+       dans la fenêtre. */
     const pleinEcran = (c) => {
       const f = c.boite.requestFullscreen;
       if (typeof f !== 'function') { bilan.pleinEcranRefus++; return; }
       let p;
       try { p = f.call(c.boite, { navigationUI: 'hide' }); } catch { bilan.pleinEcranRefus++; return; }
-      Promise.resolve(p).then(() => { if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
+      Promise.resolve(p).then(() => { c.pleinEcran = true; if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
     };
     const surPleinEcran = () => {
       const c = z;
