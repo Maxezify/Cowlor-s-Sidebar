@@ -1,5 +1,29 @@
+import regexp from 'eslint-plugin-regexp';
+import globals from 'globals';
+
+/* CE QUE CES RÈGLES ONT TROUVÉ (4.33.0.17), et c'est pourquoi elles restent :
+   deux expressions dont le temps croissait au carré du texte — les titres de
+   direct, écrits par n'importe qui —, un échappement sans effet, et au banc
+   sept variables que plus rien ne lisait. Les autres familles essayées
+   (TypeScript en lecture seule, no-unsanitized, stylelint, html-validate)
+   n'ont rendu que du style ou de fausses alertes : elles n'y sont pas. */
+const JUSTES = {
+  'regexp/no-empty-alternative': 'error',
+  'regexp/no-dupe-disjunctions': 'error',
+  'regexp/no-contradiction-with-assertion': 'error',
+  'no-useless-escape': 'error',
+  'no-irregular-whitespace': 'off',        // les espaces fines sont dans les textes, et voulues
+};
+/* Le temps d'une expression n'a d'enjeu que dans le produit : il lit ce que
+   d'autres écrivent. L'outillage ne lit que nos fichiers. */
+const LINEAIRES = {
+  'regexp/no-super-linear-backtracking': 'error',
+  'regexp/no-super-linear-move': 'error',
+};
+
 export default [{
   files: ['**/*.js'],
+  ignores: ['tests/**'],
   languageOptions: {
     ecmaVersion: 2023,
     sourceType: 'script',
@@ -23,6 +47,9 @@ export default [{
       // (cf. noeudStatique). Tout ce qui vient de Twitch passe par
       // textContent ou setAttribute.
       DOMParser:'readonly',
+      // Temporal : les jours civils (4.33.0.14). Chrome 144, Firefox 139 —
+      // sous les planchers du manifeste.
+      Temporal:'readonly',
       // PerformanceObserver : la sonde de la salle (4.24.0.3) y compte les
       // tâches longues de la page, là où le navigateur les expose.
       PerformanceObserver:'readonly',
@@ -36,14 +63,27 @@ export default [{
       // branche sur UNE piste de la capture, et mesure son enveloppe dans un
       // worklet plutôt que dans le ScriptProcessorNode déprécié.
       MediaStream:'readonly', AudioWorkletNode:'readonly',
+      // IntersectionObserver et ImageData : le héros de l'accueil (4.26.0.2)
+      // ne joue sa vidéo que s'il est à l'écran, et pose les couleurs que son
+      // lecteur relève sur une toile.
+      IntersectionObserver:'readonly', ImageData:'readonly',
       // `browser` : le namespace de Firefox, celui qui rend des promesses.
       // Chrome ne le définit pas — d'où les gardes `typeof browser` dans
       // panneau.js et background.js, et d'où sa présence ici.
-      browser:'readonly' }
+      browser:'readonly',
+      // AbortSignal : le délai des requêtes GQL est un signal (4.33.0.10,
+      // AbortSignal.timeout), et non plus un AbortController qu'un minuteur
+      // abandonne.
+      AbortSignal:'readonly' }
   },
   linterOptions: { reportUnusedDisableDirectives: true },
+  plugins: { regexp },
   rules: {
-    'no-unused-vars': ['warn', { args:'none', varsIgnorePattern:'^_' }],
+    ...JUSTES, ...LINEAIRES,
+    // Les paramètres aussi, après le dernier lu (4.33.0.4) : `args:'none'`
+    // laissait passer un paramètre que personne ne lisait. Une exclusion par
+    // déstructuration — `({ score, ...h }) => h` — n'en est pas un.
+    'no-unused-vars': ['warn', { args:'after-used', ignoreRestSiblings:true, varsIgnorePattern:'^_' }],
     'no-undef': 'error',
     'no-unreachable': 'error',
     'no-dupe-keys': 'error',
@@ -63,4 +103,28 @@ export default [{
     'no-async-promise-executor': 'error',
     'require-atomic-updates': 'warn'
   }
+}, {
+  // Assemblé ou extrait par le banc : content.js s'y relit deux fois.
+  ignores: ['tests/content.test.js', 'tests/_*.mjs', 'dist/**'],
+}, {
+  /* Le banc et l'outillage, jamais relus par une machine avant la 4.33.0.17.
+     Le banc écrit du code qui s'exécute DANS la page : les globales du
+     navigateur y sont donc à leur place, à côté de celles de Node. */
+  files: ['**/*.mjs', 'tests/*.js'],
+  languageOptions: {
+    ecmaVersion: 'latest', sourceType: 'module',
+    // relireAgenda, fmt, attentesCadre : le panneau, évalué dans sa propre page.
+    globals: { ...globals.node, ...globals.browser, chrome: 'readonly', Temporal: 'readonly', ImageDecoder: 'readonly',
+               TSE_ADBLOCK_ENABLED: 'readonly', relireAgenda: 'readonly', fmt: 'readonly', attentesCadre: 'readonly',
+               React: 'readonly', ReactDOM: 'readonly' },
+  },
+  linterOptions: { reportUnusedDisableDirectives: true },
+  plugins: { regexp },
+  rules: {
+    ...JUSTES,
+    'no-undef': 'error', 'no-unreachable': 'error', 'no-dupe-keys': 'error', 'no-duplicate-case': 'error',
+    'no-self-compare': 'error', 'no-fallthrough': 'error', 'use-isnan': 'error', 'valid-typeof': 'error',
+    'no-async-promise-executor': 'error', 'no-const-assign': 'error', 'no-redeclare': 'error',
+    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' }],
+  },
 }];

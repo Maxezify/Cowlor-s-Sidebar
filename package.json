@@ -1,13 +1,17 @@
 {
   "name": "cowlors-sidebar",
-  "version": "4.25.0.12",
+  "version": "4.33.0.17",
   "private": true,
   "description": "Outillage de vérification de l'extension. Le produit livré est la liste blanche de tests/addon.mjs ; rien d'ici n'est empaqueté.",
   "scripts": {
     "test": "node tests/build.mjs && node tests/run.mjs",
     "test-firefox": "node tests/build.mjs && TSE_MOTEUR=firefox node tests/run.mjs",
+    "lots": "node tests/build.mjs && node tests/lots.mjs",
+    "axe": "node tests/build.mjs && node tests/lots.mjs --axe",
+    "abime": "node tests/build.mjs && node tests/fuzz.mjs",
+    "reel": "node tests/firefox-reel.mjs",
     "test-livre": "node tests/build.mjs --sans-commentaires && node tests/run.mjs",
-    "lint": "eslint content.js cadres.js adblock.js bridge.js background.js panneau.js",
+    "lint": "eslint --max-warnings 0 content.js cadres.js adblock.js bridge.js background.js panneau.js tests promo.mjs promo-*.mjs eslint.config.mjs",
     "parity": "node tests/parity.mjs",
     "store": "node tests/store.mjs",
     "polices": "node promo-polices.mjs",
@@ -18,11 +22,15 @@
     "addon": "node tests/addon.mjs",
     "package": "node tests/addon.mjs && npx web-ext build --source-dir dist/paquet --artifacts-dir dist --overwrite-dest",
     "prod": "node tests/prod.mjs",
-    "check": "npm run lint && npm run parity && npm run store && npm run addon && npm test"
+    "check": "npm run lint && npm run parity && npm run store && npm run addon && npm run lots"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "eslint": "^10.1.0",
+    "eslint-plugin-regexp": "^3.3.3",
+    "globals": "^17.15.1",
     "playwright": "^1.56.1",
+    "puppeteer-core": "^26.3.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "web-ext": "^10.6.0"

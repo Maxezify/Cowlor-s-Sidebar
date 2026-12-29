@@ -61,7 +61,10 @@ const LIVRE = ['manifest.json', 'content.js', 'cadres.js', 'adblock.js', 'icons'
                // relient à la page. Voir bridge.js pour la raison d'être de
                // ce découpage en trois fichiers.
                'bridge.js', 'background.js',
-               'panneau.html', 'panneau.css', 'panneau.js'];
+               'panneau.html', 'panneau.css', 'panneau.js',
+               // Le mode d'emploi (4.33.0.16) : sa feuille, et un fichier par
+               // traduction, que le panneau lit pour la sienne (cf. tests/guide.mjs).
+               'guide.css', 'guide'];
 
 /* Les fichiers JavaScript du paquet, dans l'ordre où on veut les voir passer.
    Tout ce qui est ici est dégraissé de ses commentaires à l'assemblage ET
@@ -366,10 +369,12 @@ if (gecko) {
      typeof gecko.id === 'string' && /^[a-zA-Z0-9\-._]*@[a-zA-Z0-9\-._]+$/.test(gecko.id),
      gecko.id ?? '(absent)');
 
-  /* Le plancher est DÉDUIT : world:"MAIN" demande 128,
-     data_collection_permissions demande 140. C'est donc 140 qui commande. */
-  ok('le plancher Firefox couvre la clé la plus récente du manifeste',
-     parseInt(gecko.strict_min_version, 10) >= 140, gecko.strict_min_version ?? '(absent)');
+  /* Le plancher était DÉDUIT : world:"MAIN" demande 128,
+     data_collection_permissions demande 140. Il est CHOISI depuis la
+     4.33.0.14 : 150, comme celui de Chrome — le code ne garde plus de repli
+     pour ce que Firefox 150 connaît (moveBefore, until-found, popover). */
+  ok('le plancher Firefox est celui que le code suppose : 150',
+     parseInt(gecko.strict_min_version, 10) >= 150, gecko.strict_min_version ?? '(absent)');
 
   /* Obligatoire pour toute NOUVELLE extension depuis le 3 novembre 2025. La
      valeur honnête est « none » : rien n'est collecté, rien ne sort. */
@@ -383,6 +388,17 @@ if (gecko) {
   ok('aucune clé Firefox ne traîne dans un manifeste Chrome',
      !man.browser_specific_settings, JSON.stringify(man.browser_specific_settings));
 }
+
+/* TRUSTED TYPES SUR LES PAGES DE L'EXTENSION (4.33.0.14). Le panneau n'écrit
+   jamais de HTML par chaîne — textContent partout, des éléments construits —
+   et le manifeste l'exige désormais du navigateur : une affectation à
+   innerHTML y serait refusée, et aucune politique ne peut être créée pour la
+   permettre (« trusted-types 'none' »). Chrome 83, Firefox 148. Les scripts
+   de contenu n'y sont pas soumis : ils vivent dans la page de Twitch. */
+const csp = man.content_security_policy?.extension_pages || '';
+ok('les pages de l\'extension exigent Trusted Types, et n\'admettent aucune politique',
+   /require-trusted-types-for 'script'/.test(csp) && /trusted-types 'none'/.test(csp)
+   && /script-src 'self'/.test(csp) && !/unsafe/.test(csp), csp || '(absent)');
 
 ok('aucune permission n\'est demandée, comme sur l\'autre branche',
    !man.permissions && !man.host_permissions && !man.optional_permissions,
@@ -487,10 +503,13 @@ ok('le bloc content_scripts est identique à celui de l\'autre branche',
     && bloc.get(n) !== premier['content.js'].get(n))
     .map(n => `${n} : ${bloc.get(n)} ≠ ${premier['content.js'].get(n)}`);
   const partages = [...bloc.keys()].filter(n => premier['content.js'].has(n));
-  /* Quatorze, le nombre que les deux en-têtes écrivent : un nom partagé de
-     plus doit y être dit, et ce contrôle le rappelle. */
+  /* Dix-huit, le nombre que les deux en-têtes écrivent : un nom partagé de
+     plus doit y être dit, et ce contrôle le rappelle. Quatorze jusqu'à la
+     4.26.0.1 ; l'ambiance du héros de l'accueil en a ajouté deux, la
+     qualité de sa vidéo un (4.32.0.1), le nom des lecteurs du zapping un
+     (4.33.0). */
   ok(`2. cadres.js redéclare dans son bloc, à la même valeur, les ${partages.length} noms qu'il emprunte à content.js`,
-     manquants.length === 0 && differents.length === 0 && partages.length === 14
+     manquants.length === 0 && differents.length === 0 && partages.length === 18
      && empruntes.length === partages.length,
      JSON.stringify({ manquants, differents, partages: partages.length, empruntes: empruntes.length }));
 

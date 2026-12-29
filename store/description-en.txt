@@ -1,240 +1,131 @@
-★ TWITCH, BUT BETTER! ★
+Know what's happening on your channels before you click. Cowlor's Sidebar adds to your Twitch sidebar what it doesn't tell you: a live video preview on hover, how long each stream has been running, who is co-streaming with whom, your subscriptions in gold. And it carries on wherever you follow your channels: a home page built around them, a zapping mode, a multistream room, and every channel's week in one panel.
 
-You know what your Twitch sidebar is missing? All those little bits of info you'd love to have WITHOUT clicking everywhere. ★ COWLOR'S SIDEBAR ★ adds them right where you're already looking. Simple, sleek, and oh-so-useful!
+Free, no account, nothing to set up: install it, reload the page, it works.
 
-_______________________________
+★ AT A GLANCE ★
 
-✨ WHAT IT ACTUALLY DOES:
-
-_______________________________
-
-➤ 📺 A LIVE PREVIEW ON HOVER
-The flagship feature. Hover a streamer for one second and boom, a popup opens on the side with:
-
-- The LIVE stream video (actual live feed, not a frozen thumbnail)
-- The full stream title, readable before you even click
-- Badges that tell you everything about the context (see right below)
-- And it plays on labelled channels too: Twitch's "Start Watching" screen used to leave the preview stuck on a still image — now it is lifted, and the labels move into a badge (see below)
-
-And it works everywhere in the sidebar: Followed Channels, Recommended Channels, and even "Viewers of X also watch". No more clicking just to find out what's happening on a stream!
+- A live preview on hover: the real video, the full title, and badges that explain the stream.
+- Every stream's uptime on its card, kept up to date every thirty seconds.
+- Co-streams marked by a coloured bar, and watched side by side in one click.
+- Your subscriptions in gold, with the months you have been there.
+- Your live channels full screen, one after another, with ↑ and ↓.
+- On the home page: your #1 channel, the Top 15 of your language, your scheduled streams.
+- Every followed channel's week: past streams and their replays, live ones, scheduled ones.
+- Ten languages, light or dark theme, and every part switches off.
 
 _______________________________
 
-➤ 🏷️ BADGES THAT TELL YOU EVERYTHING
-Inside the preview popup, colored labels sum up the stream's context at a glance:
+➤ 📺 THE LIVE PREVIEW
+Rest the pointer on a channel: a window opens beside it with the live video — the stream itself, not a still image — and its full title.
 
-- 🤝 ★ CO-STREAM ★ Tells you precisely whether the channel is the host or a guest, and with whom. No more "wait, who is this stream I didn't follow?".
-- 👥 ★ LIVE WITH ★ For squads and multistreams, shows the main co-streamer and total count of others ("Live with So-and-So and 3 others").
-- 💜 ★ SUBSCRIBED ★ How long you've been supporting the channel ("Subscribed • 9 MONTHS") — or that you used to ("Former sub • 22 MONTHS").
-- 💰 ★ SPONSORED BY ★ For sponsored streams, displays the brand with its color logo. You'll know who's behind it.
-- 🚂 ★ HYPE TRAIN ★ A Hype Train is running on the channel? You're notified without having to click.
-- 💎 ★ DISCOUNTED SUB ★ When Twitch is offering a discounted subscription on the stream, it's flagged right there.
-- 🆕 ★ JUST SWITCHED TO ★ The streamer changed category mid-stream? A green badge says so for ten minutes: "Just switched to Elden Ring". Twitch announces it nowhere — the extension sees it because it keeps watching.
-- 🔁 ★ BACK AFTER A DROP ★ The streamer dropped and came back? Twitch resets their uptime to zero and says nothing about it. Here the card keeps showing the WHOLE stream's duration, outage included — the badge says what happened, and the "just went live" bar does not light up on a stream that has been running for six hours ("Back after a drop").
-- ⚠️ ★ CONTENT LABELS ★ The official Twitch labels (mature-rated game, graphic violence, gambling…) are shown as their own badge, first in the row — so you know before you look, without the interstitial that used to block the video.
-- 🌈 ★ SUBATHON ★ The channel is running a subathon? The badge says so and gives the current day ("Subathon • DAY 10").
+- Everywhere: followed channels, recommendations, and the cards of the home page.
+- No ads: the preview shows none, and the stream you then open is left untouched.
+- As light as you need: lower its quality, or drop the video and keep everything else.
 
-_______________________________
+➤ 🏷️ BADGES THAT EXPLAIN THE STREAM
+Under the title, short labels. Each colour has one meaning:
 
-➤ 🎞️ "PREVIOUSLY ON THIS STREAM"
-You walk in halfway through an eight-hour stream. What happened before? The preview shows you: a colored ribbon, one color per category, and the list underneath.
+- Red: the official content labels (mature-rated game, gambling…), so you know before you watch.
+- Lime green, for ten minutes: "Just switched to Elden Ring", or "Back after a drop".
+- Blue and purple: the co-stream — "Host Stream" or "Co-stream of …", "Live with Korbek and 3 others".
+- Gold: "Subscribed • 9 MONTHS", then the next anniversary or the end date. Pale gold: "Former sub • 4 MONTHS".
+- Green, orange, pink: the stream's sponsor, a Hype Train under way, a discounted subscription.
+- Rainbow: "Subathon • DAY 10".
 
-- ★ THE WHOLE JOURNEY ★ Every category played, with how long it lasted and how many times the streamer came back to it ("Just Chatting ×7").
-- ★ TO SCALE ★ Each band's width is real time. One glance tells you where the evening went.
-- ★ EVEN WITHOUT A REPLAY ★ A channel that doesn't archive? The extension reconstructs the journey from the clips, and SAYS SO.
-- ★ IT ADMITS WHAT IT DOESN'T KNOW ★ When the exact time of a switch isn't known, the color fades instead of cutting sharp, and the duration carries a "~". Never an invented number.
+➤ 🎞️ "EARLIER ON THIS STREAM"
+Walking in halfway through an eight-hour stream? At the bottom of the preview, a timeline shows what happened before: one band per category, to scale, and the list underneath.
 
-_______________________________
-
-➤ 🌈 SUBATHONS, SPOTTED ON THEIR OWN
-A subathon is that stream subscriptions keep extending without end — days, sometimes weeks. The extension recognizes them and tells them apart from everything else.
-
-- ★ THE DAY, AGAINST THE NAME ★ A small "D9" pill next to the username: you know at once where the event stands.
-- ★ A COLOR THAT BELONGS TO NOBODY ★ Pill and badge run through a rainbow, because an exceptional event doesn't file into anyone else's palette.
-- ★ NOTHING GUESSED ★ It's the stream title and the tags that say so, not the duration: a subathon in its second hour already is one.
+- "×3": the streamer came back to that category three times.
+- A channel that keeps no replays? The timeline is rebuilt from its clips, and says so.
+- A "~" before a duration, a colour that fades: the exact time is not known. Never an invented number.
 
 _______________________________
 
-➤ ⏱️ "HOW LONG HAS HE BEEN STREAMING?"
-No need to go to the stream anymore! The extension shows the live duration directly in the sidebar, right under the viewer count.
+➤ ⏱️ A SIDEBAR THAT KEEPS UP
+- The uptime under the viewer count: 4h19, 4:19 or 259 min, your choice. A stream that stops shows "Ended" while its card leaves.
+- Refreshed every thirty seconds: viewers, category, uptime, arrivals and departures. On its own, Twitch takes two to four minutes to show a channel going live, and five to ten to remove one that stops.
+- A red bar beats on a stream that started less than ten minutes ago. A streamer who drops and comes back within ten minutes does not relight it: the uptime keeps counting the whole stream.
+- Every live followed channel is unfolded for you, and offline ones never show: no more "Show more" to click.
+- Hype Trains, discount banners, sponsor strips and empty sections leave the sidebar. What they said is still there, in the preview's badges.
+- A subathon carries its day next to the username — "D9" — in rainbow colours.
 
-- 4h19, 14h29… you see it at a glance.
-- It updates automatically, in real time.
-- And when a stream ends, the counter switches to a subtle italic "Ended" before Twitch even removes the streamer from the list.
+➤ 🎯 CO-STREAMS, AND THE MULTISTREAM ROOM
+A coloured bar runs down the left edge of every channel in a co-stream, one colour per co-stream, even when it is the only one you follow. Members one after another in the list share a single bar.
 
-_______________________________
+The "▶" cursor on that bar opens the co-stream side by side, without leaving the page:
 
-➤ 🎯 CO-STREAMS FLAGGED BY A COLOURED BAR
-A coloured bar runs down the left edge of the card of every streamer in a co-stream, one colour per co-stream — even when it is the only one you follow. Several members one after another in the list? Their bars join into one. No hover needed, it's visible right in the sidebar, and no number stuck on the avatar any more. Clean, discreet, and it tells you instantly "ah, these ones are streaming together".
+- It says what it opens: "Watch all 3". Members you don't follow show at its end: move onto them to add them, or Shift+click to open the whole co-stream.
+- Click a tile to give it the sound — keys 1 to 6 work too — and the chat follows the sound.
+- The streams line themselves up on their common sound, in about a minute of listening.
+- Six streams at most on screen; the others wait below, and a click brings them in.
+- Nothing hidden: the room earns no channel points, and ads play there as anywhere else.
 
-_______________________________
-
-➤ 🎬 THE MULTISTREAM ROOM: THE WHOLE CO-STREAM, SIDE BY SIDE
-A co-stream is several views of the same moment. The "▶" cursor on its coloured bar opens them all together, side by side, without leaving the page.
-
-- ★ IT SAYS WHAT IT OPENS ★ Hover it: "Watch all 3". Members you don't follow? Their faces show at its end: move onto them to add them, or Shift+click to open the whole co-stream at once.
-- ★ THE SOUND WHERE YOU WANT IT ★ Click a tile to give it the sound — keys 1 to 6 work too — and the chat follows the sound.
-- ★ LINED UP ON THE SAME MOMENT ★ Each stream arrives with its own delay: the extension lines them up by itself on their common sound, in about a minute of listening. With no common sound, it leaves them alone.
-- ★ SIX ON SCREEN ★ Six streams at most; the others wait below, and a click brings them in.
-- ★ NOTHING HIDDEN ★ The room earns no channel points, and Twitch's ads play there as anywhere else.
-
-Escape closes it — or a click on the cursor, now a "■".
-
-_______________________________
+➤ 📡 ZAPPING
+The button to the right of the search magnifier opens your live followed channels full screen, in the sidebar's order. ↑ and ↓ switch channel; the previous and next ones are already loaded, so they show at once. Stop moving the mouse and only the picture remains. Enter opens the channel, S adds it to the room, Escape closes.
 
 ➤ 💜 YOUR SUBSCRIPTIONS, IN GOLD
-The channels you actually support shouldn't look like all the others. Now they don't:
+The channels you support stand out: golden name and category, a gold ring around the avatar, a slow shimmer behind the card. Paid, gifted or mobile: all three count. A sort puts them first, with their number on a pill, and "Subtle" keeps the colour without the shimmer. No login, no password, no token: how it knows is spelled out under Privacy.
 
-- ★ THE WHOLE CARD LIGHTS UP ★ Golden name, golden category, a gold ring around the avatar, and a slow shimmer in the background of the card. Discreet, but you can't miss it.
-- ★ A SORT OF THEIR OWN ★ "My subscriptions first" pushes them all to the top of the list, with your total on a little badge.
-- ★ EVERY KIND COUNTS ★ Paid, gifted, mobile: all three are recognized, and all three wear the same gold.
-- ★ HOW LONG YOU'VE BEEN THERE ★ Hover a channel and the preview tells you: "Subscribed • 9 MONTHS". And for one you supported in the past: "Former sub • 22 MONTHS".
-- ★ IT FIGURES IT OUT ALONE ★ Nothing to configure, no login, no password, no token. How exactly? It's spelled out in the PRIVACY section further down, in plain words.
-
-_______________________________
-
-➤ ✨ NEVER MISS A STREAM START AGAIN!
-Instantly spot streams that just went live! A subtle red bar on the left side flags streams that started in the last few minutes.
-
-- A subtle, elegant visual effect to welcome the streamer.
-- Perfect for being among the first and never missing the intro!
-- The animation fades on its own after a few minutes.
+➤ 🔍 SORT, FILTER, EXPLORE
+- Six sorts: viewers, your subscriptions first, personal popularity (from your own visits), uptime, alphabetical, co-streams first.
+- Two filters, category and language, that only offer what your channels are streaming right now.
+- Top Channels: one tab swaps your list for the most-watched live channels — thirty by default, ten or fifty if you prefer. Pick a category or a language and you get its real ranking; when it cannot be guaranteed complete, the extension says so. One click takes you back, and your list has not moved.
 
 _______________________________
 
-➤ ⚡ QUICKER THAN TWITCH ITSELF
-Twitch refreshes its own sidebar rarely: a followed channel that just went live can take 2 to 4 minutes to show up, and one that just stopped lingers there for 5 to 10. The extension refreshes all of it itself, every 30 seconds — viewers, category, language, uptime, appearing and disappearing. You see it before Twitch does.
+➤ 🏠 A HOME PAGE BUILT AROUND YOU
+On the home page, the extension adds its own rows above the site's, lined up with them.
 
-_______________________________
+- "Your #1 channel, live": the live followed channel you watch the most, across the whole width — its picture, then its stream, muted and ad-free. None of them live? The carousel comes back.
+- "Featured": the streams of the carousel the banner replaces, as a ribbon you scroll with two arrows.
+- "Top 15": the first fifteen places in your language, or in all languages, with the places gained or lost over thirty minutes. A channel that carries your language's tag without speaking it can be kept out.
+- "Your scheduled streams" for today and tomorrow, with the time left. "Remind me" shows an alert in your open tabs when the channel goes live — no system notification, no permission.
+- "From the start": arrived late? It opens the replay of the stream in progress at its very first second. The button only appears when you can watch it.
+- "While you were away": back after a day or more, one card per channel says what it streamed in the meantime, and opens its last replay when there is one.
+- "Because you often watch…": what is live, in your language, in the usual category of the channel you visit the most, outside the channels you follow.
+- One label per card, one fact only: "Back after 41 days", "Just started", "↗ +38% in 10 min", "#3 in English"… No fact seen, no label.
+- Tidier rows: hide a category you don't care about, and the "?" thumbnails give way to the last replay or the avatar.
 
-➤ 🚂 AND GOODBYE VISUAL CLUTTER
-We've cut out everything that makes the sidebar a mess:
+Each part switches off on its own; switch them all off and the home page is exactly as it was.
 
-- Hype Trains that take up half the space (info still available as a badge in the preview, don't worry, nothing is lost)
-- Intrusive sub-discount banners
-- Streamers who just went offline and are still lingering
-- Entire sections that end up empty
-- Redundant visual indicators (those ambiguous little colored circles, useless "DROPS REBROADCAST" lines…)
-- Sponsorship banners that disfigure streamer entries: we clean it all up, and the "sponsored by X" info is restored inside the preview, way cleaner.
+➤ 📅 THE WEEK OF EVERY CHANNEL YOU FOLLOW
+The panel's "Schedule" group does for all your followed channels at once what a channel's schedule page does for one.
 
-Result: your sidebar only shows what matters. With nothing to configure — and everything still adjustable if you want it, see below.
+- The week, day by day: every past stream with its replay one click away, the ones live right now, and the ones channels have scheduled. Eight weeks back, two ahead.
+- Offline channels: those with a stream scheduled first, then the others, each with when it last streamed. "Their week" jumps to that channel's week.
+- Honest about replays: a last stream without one says "No replay", and so does a replay you cannot watch without a subscription, with a padlock, before you click.
+- Only when you look: nothing is requested until you open it or the home page shows your scheduled streams, and what it has read stays in your browser, so a reload picks up where it left off.
 
-_______________________________
+➤ 🎛️ ONE PANEL FOR EVERYTHING
+A gear to the right of the sidebar title opens the panel on top of the page, and the extension's icon in the toolbar opens the same one. Opened from the gear it is larger — a toolbar popup is capped by the browser, not by us.
 
-➤ 📂 NO MORE "SHOW MORE" TO CLICK
-Every followed channel that is live is automatically unfolded on every page load, and offline ones never show. You see every live stream, right away.
-
-_______________________________
-
-➤ 🔍 CATEGORY FILTER
-A filter bar appears above your list. Pick a category (Just Chatting, League of Legends, IRL…) and only streamers playing that category stay visible. The category list is computed on the fly: only the ones your followed streamers are actually live in.
-
-_______________________________
-
-➤ 🌐 LANGUAGE FILTER
-Same principle, but for the streams' language. A dropdown with flags lets you show only the streamers broadcasting in the language you pick. Here too, only the languages actually present among your live followed channels are offered: no endless list, just what's relevant to you.
-
-_______________________________
-
-➤ 🏆 TOP CHANNELS: ALL OF TWITCH IN YOUR SIDEBAR
-One tab at the top of the sidebar, one click, and it flips: instead of your followed channels, the 30 most-watched channels on Twitch, live.
-
-- 🌍 ★ THE GLOBAL RANKING ★ Recomputed continuously, not a frozen list.
-- 🎮 ★ BY CATEGORY ★ Pick Just Chatting, GTA V, League of Legends… and you get the 30 biggest streams IN that category.
-- 🇬🇧 ★ BY LANGUAGE ★ Pick a language and you get a genuine top 30 for it — not a rough filter slapped on an English list.
-- 👀 ★ EVERYTHING ELSE FOLLOWS ★ Hover preview, stream uptime, badges, co-streams: they're cards like any other.
-- ✅ ★ HONEST ★ When the ranking can't be guaranteed complete, the extension tells you. No made-up numbers.
-
-One click to get there, one click back. Your followed channels don't move a pixel.
-
-_______________________________
-
-➤ 🔄 SIX WAYS TO SORT YOUR LIST
-Six buttons at the top of the sidebar to rearrange everything on the fly:
-
-- 👁️ ★ BY VIEWERS ★ Twitch's default sort, clean.
-- 💎 ★ MY SUBSCRIPTIONS FIRST ★ The channels you support, grouped at the top, with your total on a badge.
-- ⭐ ★ BY PERSONAL POPULARITY ★ Based on your own local visit history. Your favorite streamers rise to the top.
-- ⏰ ★ BY STREAM DURATION ★ Ascending: just-started streams sit at the top, perfect for catching beginnings.
-- 🔤 ★ ALPHABETICAL ★ By channel name. Classic but effective.
-- 🔗 ★ CO-STREAMS FIRST ★ All co-streams grouped at the top of the list. Never miss a collab again!
-
-_______________________________
-
-➤ 📊 YOUR TOP STREAMERS, LOCALLY
-The extension remembers which channels you visit, when, and how often. This data powers the "Personal Popularity" sort and stays stored ONLY in your browser. Nothing leaves your machine.
-
-You can check your top in the DevTools console (F12):
-- tse.scores()       → your top streamers
-- tse.scores.raw()   → raw data
-- tse.subs()         → the subscriptions the extension has spotted
-- tse.subs.refresh() → re-read them right now
-- tse.reset()        → wipe everything
-
-_______________________________
-
-➤ 🎛️ A PANEL, RIGHT NEXT TO YOUR CHANNELS
-A gear to the right of the sidebar title, one click, and everything the extension has learned opens on top of Twitch. The extension's icon, top right of your browser, opens exactly the same panel.
-
-- ★ TWO WAYS IN, ONE PANEL ★ The gear in the sidebar or the icon in the toolbar: the same page, either way. Opened from the gear it is larger — a toolbar popup is capped by the browser, not by us.
-- ★ A GUIDE, FIRST THING ★ The panel opens on a eighteen-chapter walkthrough of everything the extension adds, with drawn examples — and it shows even with no Twitch tab open.
-- ★ YOUR HABITS, DRAWN ★ The hours you actually watch, laid out as a seven-day by twenty-four-hour grid.
-- ★ YOUR NUMBERS ★ Top streamers, subscriptions spotted, followed channels in memory: all there, readable.
-- ★ A REPORT TO PASTE ★ One button builds a full diagnostic report, with no personal list inside it — enough to report a problem without revealing a thing.
-
-_______________________________
-
-➤ 📅 WHO STREAMED, WHO'S LIVE, WHO'S NEXT
-A channel's schedule page on Twitch shows one channel. The panel's "Schedule" group shows all the channels you follow, at once.
-
-- ★ THE WEEK, DAY BY DAY ★ It opens on today, the past days above: every past stream with its replay one click away, the ones live right now, and the ones channels have scheduled, each on the day it started. Eight weeks back, two ahead.
-- ★ OFFLINE, NOT FORGOTTEN ★ Every followed channel that isn't live: those with a stream scheduled come first, the soonest on top, then the others, the most recent first — when it last streamed, its replay, and its next stream. Channels with an abandoned schedule — no stream for three months — are left out.
-- ★ ONE CHANNEL OR ALL ★ A menu keeps a single channel, and "Their week" jumps straight to the week of its last stream.
-- ★ HONEST ABOUT WHAT TWITCH KEEPS ★ A replay only exists if the channel saves its broadcasts, and for as long as Twitch keeps them; a last stream without one says so ("No replay"), and so does a replay you cannot watch without a subscription, with a padlock, before you click.
-- ★ ONLY WHEN YOU LOOK ★ Nothing is asked of Twitch until you open it, and what it has read stays in your browser, so a reload picks up where it left off.
-
-_______________________________
-
-➤ 🎮 HOW DO WE DO IT?
-
-1. Click "Add to Chrome" (it's free!)
-2. Reload Twitch and… tadaaaa!
-
-That's it. Really. No complicated configuration, no hidden menus, no account to create. It works, period.
-
-_______________________________
-
-➤ 💜 WHY YOU'LL LOVE IT
-
-- ★ IT'S DISCREET ★ We didn't touch your favorite Twitch, we just improved it.
-- ★ IT'S PRETTY ★ Smooth animations, colors that pop, visual pleasure.
-- ★ IT'S USEFUL ★ No more clicking everywhere to get important info.
-- ★ IT'S FREE ★ No subscription, no ads, no account. It's a gift!
-
-_______________________________
+- A twenty-one-chapter guide with drawn examples, readable even with no tab open on the site.
+- Your data: the channels you visit most, when you open them hour by hour across the week, your subscriptions.
+- "Export a report": a text to read before you send it, with counts and no lists — neither your channels nor your subscriptions.
 
 ➤ 🌗 LIGHT OR DARK, IT FOLLOWS
-Twitch has a light theme. The extension notices and switches with it — no reload, no setting, no checkbox.
+Switch the site's theme and the extension follows within the second, with no reload: cards, preview, badges, menus, panel. Each colour has its own light version, with its contrast measured against the exact background it sits on.
 
-- ★ EVERYTHING FOLLOWS, NOT JUST THE BACKGROUND ★ Cards, hover preview, badges, menus, toolbar panel: every element has its light version, designed for that background.
-- ★ COLORS RECOMPUTED, NOT JUST LIGHTENED ★ Each badge gets its own light hue, measured against the exact background it sits on. An orange that reads well on black turns to mush on white, so it was redone rather than merely faded.
-- ★ THE SECOND YOU SWITCH ★ Flip Twitch's theme and the extension follows within the second. No page reload needed.
+➤ ⚙️ THIRTY-SEVEN SETTINGS, IF YOU WANT THEM
+Everything is on from the start, and there is nothing to set up. The panel's "Settings" section still hands you thirty-seven settings:
 
-_______________________________
-
-➤ ⚙️ AND IF YOU WANT TO CHOOSE
-Everything is on from the start and there is nothing to set up. But the panel's "Settings" section hands you twenty-one settings.
-
-- ★ WHAT YOU SEE ★ Every badge, the stream uptime and its format, the "just went live" bar, the subscription gold, the filters, the sort buttons: all of it switches on and off with a checkbox.
-- ★ WHAT GETS LOADED ★ The preview can drop the video and keep its badges, its timeline and its thumbnail — or simply step down in quality. Enough to make it light without losing it.
-- ★ WHAT CONCERNS YOU ★ The subscription sweep — one of the extension's two authenticated requests — can be spaced out to once a day. And each memory is erased on its own: visits, subscriptions, known channels, without touching the others.
-- ★ NOTHING IS A TRAP ★ A dot marks what you changed, one button restores every default, and your settings export as text so you can put them back on another machine.
+- Every badge, the uptime and its format, the gold, the sorts, the filters, each part of the home page, the room and its alignment, zapping: each one switches off.
+- The subscription sweep can be spaced out to once a day, and each memory is erased on its own: visits, subscriptions, known channels.
+- A purple dot marks what you changed, one button restores every default, and your settings export and import.
 
 _______________________________
 
-➤ 🌍 IN YOUR LANGUAGE
+➤ 🔒 PRIVACY, IN PLAIN WORDS
+- No third-party server: the extension only talks to Twitch, through the public API the page itself already uses.
+- Anonymous calls: no session token, no cookie. They cannot be tied to your account.
+- Two exceptions, said out loud. To know your subscriptions, the extension opens YOUR twitch.tv/subscriptions page in an invisible frame, every six hours by default (three, twelve or twenty-four in "Settings"), sooner only if the previous sweep found nothing or if you click "Sweep now", and never when you are signed out. To know all the channels you follow, it opens your Following page the same way, every twelve hours, sooner only if the previous reading did not reach the end of the list. Your browser authenticates those pages itself: the extension never reads your token and never passes it on.
+- What it remembers stays in your browser (localStorage and IndexedDB). Clear the site's data and nothing is left.
+- No permission requested, no tracker, no telemetry. It only runs on twitch.tv.
+- Ad blocking stays in its lane: the hover preview and the video of your #1 channel, nothing else. The stream you watch is untouched.
+- The full source code is readable in the extension's folder. No black box.
 
-The extension automatically detects your Twitch language and adapts every label, badge and tooltip:
+➤ 🌍 TEN LANGUAGES
+The extension speaks the language of your interface, in every label, badge and tooltip:
 
 - 🇬🇧 English
 - 🇫🇷 Français
@@ -246,40 +137,16 @@ The extension automatically detects your Twitch language and adapts every label,
 - 🇷🇺 Русский
 - 🇯🇵 日本語
 - 🇨🇳 简体中文
-- 🌐 …and English by default for every other language
+- 🌐 …and English for every other language.
 
-There is strictly nothing to configure.
+➤ 🚀 GET STARTED
+1. Click "Add to Chrome".
+2. Reload the page.
 
-_______________________________
-
-➤ 🔒 PRIVACY PEACE OF MIND
-
-- ★ No third-party server ★ The extension only talks to Twitch's own public API — the very one the page already uses to render itself. Nothing else, nowhere.
-- ★ Anonymous calls ★ No session token, no cookie is ever sent: those requests cannot be tied back to your account.
-- ★ Two exceptions, said out loud ★ To know which channels you subscribe to, the extension opens YOUR own twitch.tv/subscriptions page in an invisible frame, every six hours by default (three, twelve or twenty-four depending on your setting), sooner only if the previous sweep found nothing or if you click "Sweep now", and never when you're signed out. To know ALL the channels you follow — Twitch's sidebar shows only a hundred —, it opens your Following page the same way, every twelve hours, sooner only if the previous reading did not reach the end of the list. Your browser authenticates those pages with its own cookies, exactly as if you had clicked the link: the extension never reads your token and never passes it on. What it keeps — channel names and a tenure in months — stays in your browser.
-- ★ No tracker, no pixel, no telemetry ★
-- ★ No shady permissions ★ The extension ONLY runs on twitch.tv.
-- ★ Ad blocking stays in its lane ★ It applies to the hover preview thumbnail and to nothing else. The stream you're actually watching is untouched.
-- ★ Your history stays with you ★ Visits, subscriptions, months, the schedule: stored in your browser (localStorage and IndexedDB), period. Clear twitch.tv site data and it's all gone.
-- ★ Full source code readable ★ Right in the extension folder. No black box.
+That's all. The gear next to the sidebar title opens the guide whenever you want it.
 
 _______________________________
 
-➤ 🤔 WHO IS IT FOR?
+An idea, a problem? Tell us in a review: the extension evolves with your feedback.
 
-- ★ YOU FOLLOW 50 STREAMERS? ★ See at a glance who's been live for a while and who just started.
-- ★ YOU SUB TO A DOZEN CHANNELS? ★ They're in gold, grouped at the top, with the number of months you've been there.
-- ★ YOU ALWAYS MISS CO-STREAMS? ★ A dedicated sort brings them to the top, a badge tells you who's playing with whom, and the multistream room opens them all side by side.
-- ★ YOU MISSED LAST NIGHT'S STREAM? ★ Its replay is one click away in the panel's schedule, with the rest of the week.
-- ★ YOU HATE VISUAL CLUTTER? ★ No more Hype Trains squatting the sidebar, no more ad banners, no more empty sections.
-- ★ YOU JUST LOVE TWITCH? ★ This extension is made for you!
-
-_______________________________
-
-➤ 🎉 INSTALL AND ENJOY!
-
-The extension evolves thanks to your feedback, so don't hesitate to tell us what you think!
-
-★ Install COWLOR'S SIDEBAR now and rediscover your favorite Twitch! ★
-
-*P.S.: This extension is not affiliated with Twitch, but we love them anyway 💜*
+Cowlor's Sidebar is an independent project, not affiliated with Twitch — just made out of love for it 💜

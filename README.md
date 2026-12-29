@@ -80,13 +80,18 @@ de Twitch, miniatures, lecteur `player.twitch.tv` pour l'aperçu).
 
 ## Compatibilité
 
-- **Chrome 111 ou supérieur** (et tout navigateur Chromium récent : Edge, Brave,
-  Opera, Vivaldi, Arc). La version 111 est le minimum car le content script
-  utilise `"world": "MAIN"`, introduit à cette version.
-- **Firefox** : le MV3 de Firefox prend en charge `"world": "MAIN"` sur les
-  versions récentes, mais quelques différences de timing d'injection peuvent
-  exister. Le portage cible Chromium ; sous Firefox, la version userscript
-  d'origine (via Violentmonkey) reste l'option la plus sûre.
+- **Chrome 150 ou supérieur** (et tout navigateur Chromium récent : Edge, Brave,
+  Opera, Vivaldi, Arc). Un plancher choisi (4.33.0.14), déclaré par le
+  manifeste (`minimum_chrome_version`) : le code s'appuie sans repli sur ce
+  que Chrome 150 connaît — Temporal, `<dialog>`, `moveBefore()`,
+  `hidden="until-found"`, le `<select>` personnalisable, Trusted Types. Il
+  était à 119 (`Promise.withResolvers`, 4.33.0.10).
+- **L'édition Firefox** (branches `claude/firefox-*`) : **Firefox 150 ou
+  supérieur**, le même plancher, choisi lui aussi (4.33.0.14). Le contrôle du
+  paquet l'exige de son manifeste ; ce que Firefox 150 n'a pas — le
+  `<select>` personnalisable — y prend un repli qui en garde l'aspect : un
+  `<select>` ordinaire, sous le bouton et la liste de l'extension, drapeaux
+  compris (4.33.0.15).
 
 ---
 
@@ -1914,7 +1919,11 @@ assertion ne prétendra les éprouver. Le même relevé montre que l'assertion �
 carte détachée puis rattachée ne referme pas l'aperçu » du scénario 76 ne touche
 rien non plus.
 
-## Le mode d'emploi (v3.98)
+## Le mode d'emploi (v3.98, remplacé en v4.33.0.16)
+
+> Depuis la 4.33.0.16, le mode d'emploi est le guide livré tel quel, en
+> vingt et un chapitres (cf. « Le nouveau mode d'emploi, livré tel quel »).
+> Ce qui suit décrit celui d'avant.
 
 L'extension n'a aucun réglage. Pas d'options, pas d'interrupteurs, pas de
 compte : elle travaille dès le premier rechargement de Twitch, et c'est un parti
@@ -2182,6 +2191,4810 @@ Un sous-test qui modélisait un cas impossible — un direct qui rajeunit sans
 changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'il
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
+
+## Un audit complet, des tests sur GitHub, des releases (v4.33.0.17)
+
+« Fais un audit super complet, cherche et ajoute des outils pour cette
+extension pour l'améliorer en tout point. Section test via GitHub, et ajout
+sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
+
+### Ce que l'audit a trouvé, et corrigé
+
+- **Une réponse abîmée de Twitch faisait perdre tout un lot.** L'API n'est pas
+  documentée : rien ne garantit qu'un champ garde son type. Un nombre à la
+  place d'une catégorie levait au milieu de la relecture, et les chaînes
+  suivantes du même lot n'étaient ni lues ni répondues — leurs promesses
+  restaient en suspens. Un texte ou une liste d'un autre type vaut désormais
+  son absence (`enTexte`, `enNom`, `enListe`), et chaque chaîne est lue pour
+  elle-même (`flushQueue`) : si sa lecture échoue malgré tout, elle est
+  « inconnue », comme une chaîne absente de la réponse, et le journal la nomme.
+- **Les co-streams de même** (`flushGuestStar`) : un participant au pseudo ou au
+  login d'un autre type, et aucune session du lot n'était écrite — ni groupe,
+  ni compteur combiné, pour personne. Il ne coûte plus que lui.
+- **Un module en panne arrêtait les suivants.** Au démarrage et à chaque
+  battement, les modules s'enchaînaient ; l'observateur de la barre venait après
+  le zapping, et une exception du second l'empêchait de démarrer.
+  `erreurs.chacun` les joue séparément. L'exception n'est pas tue : elle va au
+  journal, et à la console par `reportError`.
+- **Le ruban « À la une » perdait un geste.** Un défilement commence une image
+  avant que le navigateur ne le dise ; une peinture tombée entre les deux croyait
+  le ruban immobile et le ramenait à sa carte. Trouvé par le banc en parallèle,
+  dont la charge ouvrait cette fenêtre une fois sur quatre.
+- **Deux expressions au carré du texte.** Celles qui cherchent le jour d'un
+  subathon dans un titre pouvaient partager les mêmes espaces entre deux
+  quantificateurs. Elles sont linéaires, et reconnaissent la même chose.
+- **Le panneau au clavier.** Quinze entrées de rail précédaient la vue : un lien
+  « Aller au contenu » est le premier arrêt de la tabulation.
+- **Le panneau aux lecteurs d'écran.** Un message — « Chargement… », un échec —
+  paraissait en silence ; il arrive dans une région vivante. Le champ du rapport
+  n'avait qu'une description ; il a un nom. Le rail portait « Sections » en
+  dur ; il est nommé dans la langue du panneau.
+- **Les vignettes de l'accueil** ne disaient que la chaîne : « en direct », la
+  durée et l'audience, écrites dessus, n'existaient pas pour un lecteur d'écran.
+  Leur nom est celui de la chaîne, puis ce qu'on y lit.
+- **Les drapeaux.** Celui d'une carte est la seule trace de la langue : il la
+  dit. Ceux qui accompagnent un nom écrit se taisent.
+- **Les douze fiches du Store étaient impossibles à déposer** : jusqu'à 26 083
+  caractères, pour 16 000 au plus. Leurs versions courtes, demandées et écrites
+  auparavant, n'étaient jamais entrées au dépôt. Elles y sont, à jour — le
+  Top 15, les vingt et un chapitres —, et `npm run store` mesure leur longueur.
+
+### Ce qui a été relu sans rien donner
+
+Les canaux de messages — page, pont, worker, panneau, lecteurs — vérifient tous
+leur source et leur origine. Le stockage : dix-huit sortes de valeurs abîmées
+dans chacune de ses dix-neuf clés, et l'extension démarre. Les 336 classes de la
+feuille injectée sont toutes posées par le code. Les longueurs des fiches de
+traduction, les licences des tiers dans le paquet : en règle. `npm audit` ne
+signale que des dépendances de `web-ext`, l'outil d'empaquetage : rien n'en part
+dans l'extension.
+
+### Les outils
+
+Seuls restent ceux qui ont trouvé quelque chose.
+
+| outil | ce qu'il a trouvé | où il tourne |
+| --- | --- | --- |
+| `eslint-plugin-regexp`, `no-useless-escape` | les deux expressions au carré | `npm run lint` |
+| ESLint sur le banc et l'outillage | sept variables que plus rien ne lisait | `npm run lint` |
+| `axe-core` (`tests/axe.mjs`) | le champ du rapport sans nom, puis, sur les 1 149 écrans du banc, les vignettes muettes | `npm run axe` |
+| réponses déformées (`tests/fuzz.mjs`) | cinq lectures sans garde : trois dans les chaînes suivies, deux dans les co-streams | `npm run abime` |
+| `zizmor`, `actionlint` | un cache dans le chemin de la publication | GitHub |
+
+S'y ajoute un essai que rien ne remplaçait : `tests/firefox-reel.mjs`
+(`npm run reel`) monte le paquet dans le Firefox du commerce, par WebDriver
+BiDi. Sous Firefox, le banc chargeait jusqu'ici `content.js` comme un script de
+page : ni le manifeste, ni l'arrière-plan, ni la page `moz-extension://` du
+panneau n'étaient éprouvés.
+
+Essayés et écartés, faute d'y trouver autre chose que du style ou de fausses
+alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
+`no-unsanitized`, `stylelint`, `html-validate`.
+
+### Le banc en parallèle
+
+`npm test` joue les scénarios à la file : une heure et demie, dont l'essentiel à
+attendre. `npm run lots` (`tests/lots.mjs`) joue les mêmes, chacun dans son
+processus et son navigateur : vingt minutes sur quatre cœurs. Un échec est
+rejoué seul, deux fois ; s'il retombe, il est confirmé ; sinon il est dit
+instable, et nommé. `npm run check` s'en sert désormais.
+
+**Le banc avait vieilli sous Chromium 159**, et c'est la première chose que la
+relecture a montrée : trois scénarios (70, 122, 179) tombaient sur du code
+inchangé. Le presse-papiers existe désormais sur une page `file://`, et un cadre
+dont l'adresse ne se charge pas porte une page d'erreur d'une autre origine, où
+rien ne s'espionne. Le banc ne sort plus, non plus, sur le vrai réseau : ce qui
+n'est pas servi par lui échoue, partout pareil.
+
+### GitHub
+
+- **Actions** (`.github/workflows/tests.yml`) : à chaque envoi, les contrôles et
+  le paquet, le banc en six lots sur le code tel qu'il part, les réponses
+  abîmées, et les workflows relus. Chromium sur l'arbre Chrome, Firefox sur
+  l'arbre Firefox, les deux ailleurs — et l'extension dans le vrai Firefox de la
+  machine, partout.
+- **Releases** (`.github/workflows/release.yml`) : une étiquette `v4.33.0.17`
+  rejoue tout, empaquette les deux arbres, refuse une version, un arbre ou un
+  paquet qui ne concorde pas avec les branches `-prod`, puis publie les deux
+  `.zip`, leurs empreintes et l'attestation de provenance, avec les notes de
+  `CHANGELOG.md`.
+- Chaque action tierce est épinglée à son commit, et seul le dernier travail de
+  la publication peut écrire.
+
+### Le banc
+
+Le banc compte désormais 240 scénarios, 2461 assertions : le 241, neuf, éprouve
+les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, et la panne
+d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
+
+**Dix-neuf mutants nommés, dix-neuf pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la garde d'une chaîne ôtée | 241 a) |
+| la garde du login ôtée | 241 a) |
+| le journal muet sur la chaîne illisible | 241 a) |
+| le login d'un participant lu sans garde | 241 a) |
+| son pseudo lu sans garde | 241 a) |
+| le lien d'évitement ôté | 241 b) le clavier |
+| la vue sans focus possible | 241 b) le clavier |
+| le lien toujours visible | 241 b) le clavier |
+| le nom du rail écrit en dur | 241 b) les lecteurs d'écran |
+| la région vivante ôtée | 241 b) les lecteurs d'écran |
+| le champ du rapport sans nom | 241 b) les lecteurs d'écran |
+| les modules à la file | 241 c) |
+| la panne tue à la console | 241 c) |
+| la panne tue au journal | 241 c) |
+| la marque de langue sans nom | 154 |
+| le dessin du drapeau dit aux lecteurs d'écran | 154, 217 |
+| la vignette nommée par la chaîne seule | 217 |
+| la vignette nommée sans la chaîne | 217 |
+| le départ d'un défilement non reconnu | 229 |
+
+## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
+
+« Voici un zip contenant un tout nouveau mode d'emploi que je trouve nickel.
+Remplace-le parfaitement et entièrement, à la place de l'ancien, sans
+retravailler sur son contenu. Tu as également les traductions. »
+
+Le guide a été écrit hors du panneau, en douze pages HTML — une par
+traduction — et une feuille, `page.css`. Il remplace l'ancien de bout en bout :
+texte, ordre, maquettes, couleurs. Rien n'y a été réécrit.
+
+### Ce qui se voit
+
+- **Le guide livré, et lui seul.** Vingt et un chapitres en cinq parties, un
+  sommaire, vingt et une maquettes, des astuces et des touches dessinées. Les
+  chapitres se renvoient l'un à l'autre par des liens : un clic sur
+  « chapitre 12 », ou sur une entrée du sommaire, fait défiler le guide
+  jusqu'au chapitre, en douceur ; ni le titre de la vue ni le rail ne bougent.
+- **Dans la langue du panneau.** La page livrée avait son sélecteur de
+  langue ; le panneau suit celle du navigateur, comme tout le reste de
+  l'extension. L'en-tête et le pied de la page n'y sont pas non plus : le
+  panneau a les siens.
+- **Sous le titre de la page livrée.** Le titre et la description de la vue
+  sont ceux de la page, dans chaque langue. Le titre change donc dans le rail
+  pour six traductions : « Manual de uso » (es, pt-BR), « Guía de uso »
+  (es-419), « Instrukcja obsługi » (pl), « Manual de utilização » (pt-PT),
+  « Руководство пользователя » (ru).
+- **Revenir au guide le repose en haut, d'un coup.** Il garde sa position
+  quand on le quitte, et son défilement est doux : remis en haut sans plus,
+  il remontait à vue de toute sa hauteur — le banc l'a vu (cf. plus bas).
+- **Les douze fiches du Store** annoncent vingt et un chapitres.
+
+### Ce qui ne se voit pas
+
+- **Pourquoi du JSON, et pas le HTML.** Les pages de l'extension exigent
+  Trusted Types sans aucune politique (4.33.0.14) : le panneau ne peut ni
+  affecter `innerHTML`, ni analyser une chaîne de HTML. `tests/guide.mjs` ouvre
+  donc chaque page livrée dans Chromium — le même analyseur que le panneau — et
+  en relève l'arbre tel quel dans `guide/<locale>.json` : un nœud est un texte,
+  ou `[nom, attributs, ...enfants]`. Deux choses seulement n'y passent pas, et
+  aucune ne se voit : les commentaires, et les suites de blancs, réduites à
+  une espace — le guide n'a que des blancs qui se replient, et le script le
+  vérifie. Il refuse la page entière à la moindre chose qui exécute, charge ou
+  soumet, à un lien qui ne vise pas un chapitre, à un identifiant en double, à
+  une langue qui n'est pas celle de la traduction.
+- **Le panneau construit chaque nœud lui-même** (`noeudGuide`) :
+  `createElement`, `setAttribute`, et `createElementNS` pour les tracés — un
+  `<path>` créé en HTML ne se dessine pas, et ne lève rien.
+- **Le fichier se lit une fois, par `fetch`.** Celui de la langue du panneau
+  (« es-419 » → `guide/es_419.json`) ; la promesse est gardée, comme celle de
+  l'onglet. Un échec se dit — « Le mode d'emploi n'a pas pu se charger », suivi
+  du motif du navigateur, mot pour mot — et n'est pas gardé : y revenir
+  réessaie. Quitté avant que le fichier arrive, le guide ne se pose pas sur la
+  section choisie, en échec comme en succès.
+- **La feuille.** `guide.css` est la seconde partie de `page.css`, de
+  « Structure pédagogique du mode d'emploi » à la fin, recopiée telle quelle et posée après
+  `panneau.css`, comme `page.css` l'était : les maquettes empruntent encore à
+  `panneau.css` ses cartes, ses badges et son agenda. Ce qui diffère tient dans
+  son dernier bloc, « Dans le panneau » : la page défilait tout entière sous un
+  en-tête collant de 66 px ; dans le panneau, c'est le guide qui défile, et un
+  chapitre rejoint s'arrête à 8 px de son bord.
+- **Les fiches de traduction perdent l'ancien guide.** Ses soixante-trois clés
+  `guide*` sont retirées des douze fiches. Onze d'entre elles servaient encore
+  aux réglages — les libellés des badges de l'aperçu — et restent, renommées
+  `optBadge*`. `stateGuideMissing` arrive. Parité : 306 clés dans chacune des
+  douze.
+- **`panneau.js` perd l'ancien guide** : la table des chapitres, la grammaire
+  des puces, les renvois calculés, et le « mode maquette » de trois fonctions
+  du panneau qui dessinaient elles-mêmes les maquettes de l'agenda
+  (`pastilleAbonnes`, `entreeAgenda`, `ligneHorsLigne`), avec `minuitDe`. Il
+  passe de 171 à 152 Ko dans le dépôt, de 87 à 77 Ko dans le paquet.
+- **Le paquet** emporte `guide.css` et `guide/`, inscrits à la liste blanche :
+  1 064 Ko de JSON pour les douze langues, 33 Ko de feuille — qui part avec ses
+  commentaires, comme `panneau.css`. Les fiches de traduction, elles, passent
+  de 629 à 345 Ko.
+
+### Ce que le guide livré ne tient pas, consigné et non corrigé
+
+Le contenu n'est pas retouché : ce qui suit est relevé, exigé tel quel par le
+banc — ni plus, ni moins —, et laissé à la décision.
+
+- **Le portugais d'Europe nomme deux rayons de l'accueil à sa façon** :
+  « canal n.º 1 » et « Enquanto estiveste fora », là où la page — qui n'a
+  qu'un portugais — écrit « Seu canal nº 1 ao vivo » et « Enquanto você esteve
+  fora ».
+- **Des contrastes sous le seuil AA**, mesurés dans le panneau comme dans la
+  page livrée, au centième près : quatorze textes en clair, trois en sombre.
+  Ceux du héros de l'accueil tiennent à la mesure, qui retient le pire arrêt
+  de chaque dégradé — sur capture, le texte est posé sur la partie sombre.
+  Les autres sont réels : la lettre blanche des avatars sur le vert `#00966e`
+  (3,76, dans les deux thèmes), les rangs en contour du Top 15 (2,19 pour 3),
+  « ▲ 2 » (4,41), « 7 🔥 » (4,29) et le badge « Ancien abonné » sur sa carte
+  (4,13), en clair.
+- **Les titres de chapitre sont des `<h2>`**, comme le titre de la vue au-dessus
+  d'eux : gardés tels que livrés.
+
+### Le banc
+
+Seuls les bancs que l'ajout concerne ont tourné, à la demande : lint, parité,
+fiches, paquet, et les scénarios 69, 70, 77, 89, 96, 120, 122, 124, 208, 211,
+212, 231 et 234. Le banc complet, non.
+
+- **96, réécrit** (33 → 28 assertions). Il ne juge plus la rédaction, qui
+  n'est pas la sienne : il exige que ce qui s'affiche soit **ce qui a été
+  livré**, nœud pour nœud, dans les douze langues, chacune lisant son fichier ;
+  sous le titre et la description de la page ; vingt et un chapitres ancrés et
+  numérotés, que le sommaire suit et que les fiches annoncent ; aucun nom de
+  clé ; chaque lien vers un chapitre du guide, chaque renvoi affichant le
+  numéro qu'il vise ; un clic qui amène le chapitre sans bouger le décor. Le
+  lien au produit, qui n'est plus garanti par construction, se vérifie : les
+  libellés cités au mot près, les six groupes du rail dans l'ordre du rail,
+  la salle et l'accueil cités comme la page les écrit. Puis ce qui restait
+  vrai de l'ancien : la palette, le thème « Auto », la barre qui bat, le rouge
+  du direct, le co-stream — désormais deux cartes soudées par une barre —,
+  l'arc-en-ciel, le défilement, le retour. Et ce qui est neuf : le fichier qui
+  ne vient pas, et celui qui arrive après qu'on est parti.
+- **70** sert le guide à la page et le mesure entier — vingt et un chapitres,
+  dans les deux thèmes —, ses écarts consignés et eux seuls.
+- **211** : le guide se charge et se construit dans le vrai cadre incrusté et
+  dans la popup, sous la vraie politique, sans une violation (+2). La liste
+  blanche de l'extension qu'il monte est désormais **lue** dans
+  `tests/addon.mjs` : recopiée, elle avait oublié le guide.
+- **231 s)** lit le chapitre du zapping dans `guide/<locale>.json`, juste
+  après celui de la salle.
+- Le panneau incrusté des scénarios sert `guide.css` et `guide/`.
+
+**Ce que le banc a trouvé.** Le retour en haut à vue, d'abord : le guide garde
+sa position quand on le range, et `scrollTop = 0` passait par le défilement
+doux — il est désormais remis en haut d'un coup. Puis le 211, dont l'extension
+montée cherchait le guide en vain.
+
+**Dix-sept mutants nommés, dix-sept pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| les enfants d'un `<svg>` créés en HTML | 96 le fichier livré ; 211 le cadre incrusté, la popup |
+| `aria-hidden` perdu à la construction | 96 le fichier livré, les maquettes muettes |
+| un texte rogné à la construction | 96 le fichier livré |
+| la locale prise telle quelle (« es-419 ») | 96 le fichier livré, les chapitres, les renvois, les libellés cités, les groupes du rail, la salle et l'accueil |
+| le fichier anglais pour toutes les langues | 96 le fichier livré, les libellés cités, les groupes du rail, la salle et l'accueil |
+| l'échec gardé en mémoire | 96 l'échec puis la reprise, le départ avant l'arrivée |
+| un succès arrivé après le départ, qui s'impose | 96 le départ avant l'arrivée |
+| un échec arrivé après le départ, qui s'affiche | 96 le départ avant l'arrivée |
+| le message de la section d'avant laissé sous le guide | 96 le retour, l'échec puis la reprise |
+| le retour en haut fait à vue | 96 le retour |
+| le guide reposé là où on l'avait laissé | 96 le retour |
+| la feuille du guide retirée de `panneau.html` | 96 les ancres, le co-stream ; 211 le cadre incrusté, la popup |
+| `innerHTML` sur le chemin du guide | 211 le cadre incrusté, la popup |
+| l'ancre posée au ras du conteneur | 96 les ancres ; 211 le cadre incrusté, la popup |
+| « préchargée » reformulé dans `content.js` seul | 231 d), s) |
+| un écart de contraste de plus dans le guide | 70 les contrastes |
+| un groupe du rail renommé dans une fiche | 96 les libellés cités, les groupes du rail |
+
+`innerHTML` ne tombe qu'au 211, et c'est voulu : le 96 ouvre le panneau en
+`file://`, sans la politique de l'extension ; seul le 211 la porte.
+
+Rejoués ensemble sur l'arbre livré, les treize scénarios donnent **286
+assertions sur 286** ; lint, parité, fiches et paquet sont verts. Le 231 a
+échoué une fois en cinq passages, sur trois assertions du zapping — le
+focus au clavier, la molette, la salle rouverte —, sans rapport avec le
+guide ; vert aux quatre autres, dont deux où il tournait seul. Le banc
+complet n'a pas tourné.
+
+Le banc compte désormais 239 scénarios, 2453 assertions — cinq de moins au
+96, deux de plus au 211.
+
+Passé ensuite en entier sur le code livré, par `tests/prod.mjs`, il a rendu
+2449 assertions sur 2453 : ce compte-ci, que la section n'annonçait pas
+encore (68), et trois assertions de minutage, dans du code que la 4.33.0.16
+ne touche pas — l'en-tête du calage (183), la grande vignette de « Pendant
+votre absence » (224) —, jamais tombées en une trentaine de bancs, vertes
+rejouées seules, deux fois sur deux, sur le même code.
+
+## Firefox : les filtres ont l'aspect de Chrome, drapeaux compris (v4.33.0.15)
+
+Signalé, captures à l'appui : sous Firefox, la barre montrait « Toutes les
+cat » et « Toutes les lan », à parts égales, avec la flèche du système — « on
+doit retrouver la même disposition, avec le globe, et "Toutes les catégories"
+plus grande ». Puis : « pas oublier que les langues, en cliquant, on n'a pas
+les drapeaux sur Firefox ».
+
+**La cause.** Depuis la 4.33.0.14, les deux filtres sont des `<select>`. Chrome
+les personnalise (`appearance: base-select`) : son bouton recopie l'option
+choisie — le globe, le drapeau — et sa liste porte les drapeaux. Firefox 150
+n'a pas le `<select>` personnalisable (`web-features` 3.47.0) : son `<select>`
+n'écrit que le texte de l'option choisie, et sa liste, dessinée par le
+système, n'écrit que du texte. La 4.33.0.14 en avait pris acte en
+partageant la ligne à parts égales, pour que ce texte tienne.
+
+### Ce qui se voit
+
+- **La barre fermée est celle de Chrome.** La langue tient de nouveau dans
+  cinquante pixels, avec le globe ou le drapeau choisi ; la catégorie prend le
+  reste. Par-dessus le `<select>`, le bouton de Chrome — mêmes classes, donc
+  mêmes règles — montre l'option choisie, recopiée comme le fait
+  `<selectedcontent>` ; le texte du `<select>` est tu, sa flèche ôtée.
+- **Sa liste aussi, drapeaux compris.** Au clic, et aux touches qui ouvrent
+  une liste (Entrée, espace, ↓, ↑, F4), c'est la liste de l'extension qui
+  s'ouvre et non celle du système : un popover, posé au-dessus de tout comme
+  celle de Chrome, dont chaque ligne recopie une option entière — drapeau,
+  compteur, nom. Elle s'aligne comme celle de Chrome : sous la boîte à quatre
+  pixels, à gauche pour la catégorie, à droite pour la langue, sur toute la
+  ligne quand le filtre catégorie est coupé.
+- **Comparé au pixel.** Sous Chromium, la voie de Firefox forcée — le
+  navigateur prié de ne pas connaître `base-select` dès l'amorce — rend la
+  barre fermée et chaque liste ouverte exactement comme la voie de Chrome :
+  zéro pixel d'écart, en sombre, en clair, et le filtre catégorie coupé. Seul
+  le filtre grisé diffère, de deux niveaux de couleur au plus : l'opacité de
+  la boîte et celle du bouton posé dessus se composent l'une sur l'autre.
+
+### Ce qui ne se voit pas
+
+- **Le `<select>` reste le contrôle.** Il garde le focus hors de la liste, son
+  nom, sa valeur, et les touches qui changent le choix sans l'ouvrir (Début,
+  Fin, une lettre). Le choix passe toujours par lui : une ligne choisie pose
+  sa valeur et envoie `input` puis `change`, comme le navigateur. Le bouton de
+  surface est muet pour les lecteurs d'écran — le `<select>` dit déjà son
+  choix — et les clics le traversent.
+- **La liste se lit et se pilote.** Une liste d'options (`listbox`), chacune
+  nommée par le texte de son option — « 2 | Français », que le drapeau ne dit
+  pas. Les flèches, Début et Fin la parcourent ; Entrée ou l'espace
+  choisissent ; Échap, Tab, un clic dehors ou sur la boîte la ferment, et le
+  focus revient au `<select>` s'il était chez elle. Ouverte à la souris, la
+  ligne qui prend le focus ne porte pas son anneau, sauf si la boîte portait
+  déjà le sien.
+- **Elle s'ouvre au clic, pas à l'enfoncement.** L'enfoncement est retenu,
+  pour que la liste du système ne s'ouvre pas. Ouverte à ce moment-là, la
+  nôtre aurait été refermée au relâchement par le clic même, compté comme un
+  clic dehors.
+- **Elle suit la barre.** Placée d'après la boîte du `<select>` — Firefox 150
+  n'a pas le positionnement par ancre —, elle se replace quand la barre
+  défile ou que la fenêtre change, écoutes posées le temps qu'elle est
+  ouverte. Ses lignes suivent les options quand le menu se recalcule ; elle
+  se ferme quand son filtre se grise, comme celle du système.
+- **Le cadre de la boîte ouverte suit Chrome jusque dans sa cascade.** Chez
+  Chrome, le survol l'emporte sur `:open` : la règle de la boîte ouverte est
+  donc écrite sous `:where()`, pour n'avoir que la force d'une classe.
+- **Chrome n'est pas touché.** Là où `base-select` existe, rien de ceci n'est
+  construit : le bouton reste dans le `<select>`, et sa liste est celle du
+  navigateur.
+
+### Ce qui n'est pas vérifié
+
+Ce conteneur n'a pas de Firefox : le téléchargement de Mozilla y est refusé
+par le réseau. Tout ce qui précède est mesuré sous Chromium, la voie de Firefox
+forcée. Elle n'emploie que ce que Firefox 150 connaît d'après `web-features`
+3.47.0 — `appearance: none`, le popover (125), `:has()` (121),
+`:focus-visible` (85) —, mais le rendu dans Firefox lui-même, et le toucher
+sous Firefox pour Android, restent à voir.
+
+### Le banc
+
+- **240 a)** : l'ancienne assertion du `<select>` ordinaire ôtait
+  `base-select` d'une page déjà construite pour Chrome : le bouton de Chrome y
+  restait, et la voie de Firefox ne tournait jamais. Elle est remplacée par
+  quatre assertions sur des pages où le navigateur ne connaît pas
+  `base-select` dès l'amorce, face à des pages qui le connaissent : la barre
+  fermée au pixel ; chaque liste ouverte au pixel, et lue comme une liste
+  d'options ; le clavier et la souris ; le bouton qui suit le choix, jusqu'à
+  la langue posée par le recalcul et la liste refermée sur un filtre grisé.
+
+**Dix-huit mutants nommés, dix-huit pris.** Le premier passage en laissait
+un vivant et un en erreur : la liste du système, ouverte un instant puis
+refermée dès que la nôtre prend le focus, ne se voyait plus à la mesure ; et
+un bouton qui retenait les clics faisait attendre le banc avant qu'une
+assertion ne tombe. Le banc relève désormais l'état au moment même du clic,
+et vérifie que les clics traversent le bouton avant d'en donner aucun.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le bouton de surface absent | 240 a), barre fermée, liste ouverte |
+| la flèche du système gardée | 240 a), barre fermée |
+| le texte du `<select>` laissé visible sous le bouton | 240 a), barre fermée, liste ouverte, le choix suivi |
+| l'ancien partage à parts égales | 240 a), barre fermée, liste ouverte, le choix suivi |
+| la recopie oubliée au recalcul | 240 a), le choix suivi |
+| le bouton qui prend les clics | 240 a), barre fermée |
+| le bouton non grisé | 240 a), le choix suivi |
+| le bouton dit aux lecteurs d'écran | 240 a), barre fermée |
+| les lignes en texte seul | 240 a), liste ouverte |
+| la liste du système ouverte aussi | 240 a), liste ouverte |
+| la liste ouverte à l'enfoncement | 240 a), liste ouverte |
+| le focus gardé par la liste fermée | 240 a), clavier et souris |
+| la liste de la langue alignée à gauche | 240 a), liste ouverte |
+| l'anneau du focus, ouverte à la souris | 240 a), liste ouverte, clavier et souris |
+| le cadre ouvert plus fort que le survol | 240 a), liste ouverte |
+| des lignes sans nom | 240 a), liste ouverte, clavier et souris |
+| la liste laissée ouverte sur un filtre grisé | 240 a), le choix suivi |
+| Tab qui laisse la liste ouverte | 240 a), clavier et souris |
+
+`npm run check` est vert : 239 scénarios, 2456 assertions.
+
+## Encore Modern Web Guidance, aux planchers Chrome 150 et Firefox 150 (v4.33.0.14)
+
+« Fais encore un coup de modern-web-guidance-src sur le chrome/homepage,
+histoire d'être sûr que tu n'as vraiment rien oublié […] Sois rigoureux. »
+Puis, en cours de route : « Plancher Chrome jusqu'à 150 », et « tu peux
+mettre le palier Firefox à la version 150 ».
+
+**La méthode.** Le dépôt de GoogleChrome au commit `d6b5df9` du 25 novembre
+2026 : les 41 règles déterministes de son scanner (`legacy-scan`, 37 guides),
+lues et appliquées à la main au code — le scanner, un paquet téléchargé, n'a
+pas été lancé. Puis ses 255 guides, triés un à un : 119 hors sujet (IA
+embarquée, paiements, formulaires de compte, service workers de cache… chacun
+avec sa raison), 136 lus. Chaque fonction que ces 136 guides recommandent a
+été confrontée aux deux planchers d'après `web-features` 3.47.0 : présente
+dans les deux, l'appliquer sans repli ; présente dans un seul, l'appliquer
+avec repli ou la laisser, et dire pourquoi ; absente, la laisser. Le tri a
+été refait à chaque plancher relevé — Chrome de 119 à 150, Firefox de 140 à
+150 — et ce qu'il a changé est dit plus bas.
+
+**Les planchers.** Chrome 150, déclaré par le manifeste
+(`minimum_chrome_version`). Firefox 150 : c'est le manifeste de l'édition
+Firefox qui le déclare (`strict_min_version`), et le contrôle du paquet,
+commun aux deux éditions, l'exige désormais. Le code ne garde plus de repli
+pour ce que les deux connaissent.
+
+### Ce qui se voit
+
+- **Les filtres catégorie et langue se choisissent au clavier.** Le menu
+  maison s'ouvrait au clavier, mais on n'y pouvait rien choisir : ses options
+  ne prenaient pas le focus. Ce sont maintenant des `<select>` : Entrée ouvre,
+  les flèches parcourent, Entrée choisit, Échap referme, et le navigateur
+  annonce le filtre et sa valeur. Sous Chrome, `appearance: base-select`
+  garde l'aspect d'avant, drapeaux et compteurs compris — comparé à la
+  version précédente au pixel près, dans les deux thèmes, menus ouverts et
+  fermés. Un seul écart, voulu : le libellé de la boîte prend la police de la
+  page, comme les onglets « Chaînes suivies / Top Chaînes » juste au-dessus ;
+  l'ancien bouton prenait celle des boutons. Firefox n'a pas de `<select>`
+  personnalisable : il montre le texte des options (« 12 | Français »),
+  écrit pour se lire seul, et les deux filtres s'y partagent la ligne. Le
+  focus se voit, ce qu'il ne faisait pas.
+- **Les fenêtres sont des `<dialog>`.** Le panneau incrusté, le zapping, le
+  rapport et la confirmation : le navigateur rend inerte ce qui est dessous,
+  et Échap les ferme. Le code qui ramenait le focus dans le zapping, et
+  celui qui guettait Échap autour du panneau incrusté, sont partis. Dans le panneau, « Fermer » et « Annuler » sont
+  des commandes (`command="close"`, Chrome 135, Firefox 144), plus des
+  écouteurs.
+- **Le panneau lisible par un lecteur d'écran.** Chaque réglage est nommé
+  par son libellé et décrit par sa phrase (`aria-labelledby`,
+  `aria-describedby`), et dit quand il est sans effet. Les interrupteurs
+  sont des cases rôle « switch », dessinées en CSS. En couleurs forcées,
+  le navigateur repeignait leur piste et leur curseur de la même couleur :
+  le curseur disparaissait, coché ou non (trouvé par le banc). Ils y
+  peignent maintenant eux-mêmes leurs couleurs système. Le tableau a sa légende, ses en-têtes de colonne, et sa zone de
+  défilement se nomme et prend le focus.
+- **Chaque texte tient son seuil de contraste**, mesuré sur ce qui est peint,
+  dans les deux thèmes, dans le panneau, sur l'accueil et dans la barre : les
+  dégradés arrêt par arrêt, les badges translucides sur leur fond composé.
+  Ce qui passait dessous :
+  - l'onglet actif, blanc sur un violet clair : 3,26:1 au sommet de son
+    dégradé. Il part maintenant du violet de Twitch (4,62) vers #772ce8
+    (6,34) ;
+  - le « = » d'une place stable du Top 15 : 3,83:1 en sombre, maintenant
+    dans le gris doux ;
+  - dans le panneau en clair, l'étiquette « OK » du diagnostic (4,48), la
+    durée d'une carte teintée (4,24), la catégorie des cartes teintées du
+    mode d'emploi (3,8 ; 4,38 en sombre), et celle de la carte « abonné »,
+    dans l'or pâle du sombre : 1,18:1. Elle prend la teinte que le produit
+    donne à cette catégorie. La palette des badges est posée sur la surface
+    où le produit les montre : sur le creux du cadre, plus sombre, « Ancien
+    abonné » tombait à 4,13. L'onglet de la maquette est peint comme celui
+    de la barre.
+  Les couleurs du panneau ne sont plus écrites deux fois : `light-dark()`
+  les porte, et `color-scheme` choisit.
+- **« À la une » se dit carrousel.** Une région nommée par son titre, de rôle
+  décrit « carrousel » ; chaque carte, une diapositive « 2 sur 5 », numérotée
+  dans l'ordre du carrousel — le ruban tourne, les numéros restent. Une
+  flèche, un clic : une annonce polie dit la carte du centre, « 2 sur 5 :
+  Nyxaria ». Dans les dix langues.
+- **Ctrl+F trouve ce qu'un rayon replié cache.** Les cartes sous la première
+  rangée portent `hidden="until-found"` (Chrome 102, Firefox 148) : la
+  recherche de la page les trouve, et le rayon se déplie tout entier,
+  « Afficher moins » au bouton. Repliées, elles ne prennent aucune place.
+- **Les titres qui passent à la ligne** se coupent en lignes égales
+  (`text-wrap: balance`).
+
+### Ce qui ne se voit pas
+
+- **Les jours civils par Temporal.** Minuit local, « aujourd'hui »,
+  « demain », « il y a 3 jours », les échéances d'abonnement, les semaines de
+  l'agenda : des jours de calendrier, plus des millisecondes divisées puis
+  arrondies. Les résultats sont ceux d'avant, éprouvés sur deux pièges — la
+  semaine de 167 heures du passage à l'heure d'été à Paris, et le dimanche
+  sans minuit de Santiago. L'instant vient toujours de `Date.now()` : c'est
+  l'horloge que le banc fige, et `Temporal.Now` ne la suit pas.
+- **Trusted Types sur les pages de l'extension.** Le panneau n'écrit jamais
+  de HTML par chaîne ; le manifeste l'exige maintenant du navigateur
+  (`require-trusted-types-for 'script'`, aucune politique admise). Une
+  affectation à `innerHTML` y serait refusée. Chrome 83, Firefox 148.
+- **Les replis partis avec les planchers.** La détection de `moveBefore`
+  (Chrome 133, Firefox 144), celle de `popover` et son infobulle de secours,
+  le repli d'`Intl.DurationFormat`, les tests de `IntersectionObserver` et
+  `ResizeObserver`, les préfixes `-webkit-` des masques, du découpage au
+  texte, des barres de défilement et du flou d'arrière-plan. `100vh` devient
+  `100dvh` là où la hauteur de l'écran compte. `toSorted()` pour une copie
+  triée de plus.
+
+### Ce qui n'a pas changé, et pourquoi
+
+- **Ce que Firefox 150 n'a pas** : le `<select>` personnalisable (repli
+  natif, ci-dessus), `interestfor`, `focusgroup`, les promesses des méthodes
+  de défilement, les événements d'accroche du défilement,
+  `scroll-initial-target`, les transitions de vue limitées à un élément,
+  `field-sizing`, `interpolate-size`, `sibling-index()`. Le code
+  d'aujourd'hui reste ce qu'ils remplaceraient, et marche dans les deux.
+- **Ce que Chrome 150 n'a pas** : `popover="hint"` (151), le positionnement
+  par ancre tel que `web-features` le déclare complet (157), l'attribut
+  `switch`.
+- **Les transitions de vue du document**, présentes dans les deux : elles
+  figeraient toute la page de Twitch le temps d'un tri. La barre glisse par
+  ses propres animations.
+- **`closedby`** : nos fenêtres plein écran n'ont pas de « dehors » où
+  cliquer, et une confirmation ne se referme pas d'un clic à côté. Échap les
+  ferme déjà.
+- **`ariaNotify()`**, dans les deux : le carrousel annonce par une région
+  vivante, que tout lecteur d'écran lit et que le banc vérifie.
+- **Le cycle de Tab du zapping** : un `<dialog>` rend inerte ce qui est
+  dessous, mais Tab sortirait vers la barre du navigateur. L'écran plein
+  garde le focus en boucle.
+- **Les durées compactes** (« 1:23:07 » sur les vignettes de l'agenda) : le
+  format de Twitch, le même dans toutes les langues ; le style « digital »
+  d'`Intl.DurationFormat` changerait de séparateur selon la langue.
+- **`adblock.js`**, code tiers vendorisé : il n'est pas à nous de le
+  moderniser.
+- **`@scope`, `@layer`, les propriétés logiques** : nos classes préfixées
+  isolent déjà la feuille, une feuille en couche perdrait contre celle de
+  Twitch, et les dix langues de l'extension s'écrivent de gauche à droite.
+- **`contrast-color()`, la Sanitizer API** : aucun texte n'est posé sur une
+  couleur venue de Twitch, et aucun HTML de Twitch n'est analysé.
+- **`<meta name="text-scale">`** (Chrome 146 seulement) : il demanderait de
+  passer la feuille en `rem`. Une proposition, pas faite.
+- **Le mouvement réduit** reste ignoré : un choix du produit.
+- **`content-visibility` sur les rayons de l'accueil**, demandé « seulement
+  si la mesure montre un gain » : mesuré trois fois de chaque côté, le
+  chargement de l'accueil et six pas de défilement. La mise en page passe de
+  68 à 37 ms sur la séance, mais le calcul des styles de 43 à 53, et le
+  temps total des tâches de 673 à 761 : aucun gain sûr. Une hauteur estimée
+  par rayon ferait de plus sauter la page à chaque rayon qui se dessine. Pas
+  fait.
+- **Découper le balayage (`scheduler.yield()`)**, présent dans les deux :
+  mesuré, un balayage de 150 chaînes prend de 8 à 15 ms, loin des 50 ms
+  d'une tâche longue. Les deux seules images longues (83 et 120 ms), au
+  chargement, ne portent aucun script de plus de 5 ms : c'est du rendu. Rien
+  à découper.
+
+### Le banc
+
+- **240, nouveau** : les filtres en `<select>` — leur forme, le texte de
+  leurs options, le clavier (Entrée, flèche, Entrée, Échap), le focus
+  visible, une liste ouverte que son filtre perd et qui se referme, le
+  `<select>` ordinaire qui partage la ligne, le choix que le menu ne
+  connaît pas encore et qu'il garde ; le carrousel — région,
+  diapositives, numéros qui survivent au ruban qui tourne, l'annonce d'une
+  flèche ; le rayon replié — `until-found`, aucune place prise, une
+  recherche dans la page qui le déplie ; chaque texte de l'accueil et de la
+  barre au seuil, dans les deux thèmes.
+- **70** : chaque texte du panneau au seuil, dans ses trente vues et les deux
+  thèmes. **120** : les réglages nommés, les interrupteurs en couleurs
+  forcées. **208 r)** : les semaines d'un changement d'heure, à Paris, à
+  Santiago et à New York. Les scénarios des filtres choisissent une option comme le fait le
+  navigateur ; ceux des fenêtres lisent `:modal`.
+- **La mesure des contrastes** est commune au banc (`mesurerContrastes`) :
+  elle lit les dégradés arrêt par arrêt, mesure un texte en contour par son
+  trait, et rend ce qu'elle écarte — un contrôle désactivé, un texte posé sur
+  une vidéo, un emoji en couleur —, pour qu'une exclusion ne cache rien en
+  silence. La sonde d'avant mesurait l'onglet actif blanc sur blanc.
+
+**Trente-cinq mutants nommés, trente-cinq pris.** Un trente-sixième ôtait
+la ligne qui resynchronisait la valeur d'un filtre : il ne changeait rien,
+et aucun chemin n'y menait — un choix change toujours l'état, et l'état
+reconstruit le menu. La ligne est partie. Deux autres avaient d'abord
+survécu, et ont fait écrire leur test : le choix gardé au menu (240 a6), et
+les jours comptés en millisecondes — invisibles dans une semaine qui
+commence le lundi, ils doublent le dimanche d'une semaine américaine à
+l'heure d'hiver (208 r, New York).
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le compteur collé au nom (« 2 |Français ») | 240 a) |
+| le drapeau laissé aux lecteurs d'écran | 240 a) |
+| la flèche du navigateur en plus de la nôtre | 240 a) |
+| la hauteur d'option du navigateur gardée (36 px) | 240 a) |
+| la liste comptée cadre compris | 240 a) |
+| le liseré du focus ôté | 240 a) |
+| une liste désactivée laissée ouverte | 240 a) |
+| le `<select>` ordinaire sans partage de la ligne | 240 a) |
+| le choix absent du menu oublié | 240 a) |
+| le carrousel sans annonce à la flèche | 240 b) |
+| les diapositives numérotées dans l'ordre du ruban | 240 b) |
+| une `<article>` pour diapositive | 240 b) |
+| la boîte repliée gardée dans la grille | 240 b) |
+| la carte trouvée, le rayon pas déplié | 240 b) |
+| la règle souveraine qui masque aussi `until-found` | 240 b) |
+| un `hidden` nu au lieu d'`until-found` | 240 b) |
+| l'onglet actif rendu à son dégradé d'avant | 240 b) |
+| « = » rendu au gris faible | 240 b) |
+| le vert d'avant dans le panneau | 70 |
+| l'or pâle du sombre gardé en clair | 70 |
+| la palette des badges remise sur le creux | 70 |
+| la catégorie des cartes au gris faible | 70 |
+| le violet clair d'avant | 70 |
+| « Annuler » sans sa commande | 70 |
+| « Fermer » sans sa commande | 70 |
+| le rapport non modal | 70 |
+| la légende du tableau vide | 70 |
+| un interrupteur sans nom | 120 |
+| l'interrupteur sans rôle « switch » | 120 |
+| les couleurs forcées repeintes par le navigateur | 120 |
+| la fin de semaine en millisecondes | 208 r) |
+| les jours de la semaine en millisecondes | 208 r), à New York |
+| le panneau incrusté non modal | 122 |
+| le zapping non modal | 231 |
+| Trusted Types ôté du manifeste | le contrôle du paquet |
+
+`npm run check` est vert : 239 scénarios, 2453 assertions.
+
+## Le Top 15, rangé comme un rayon de Twitch ; « À la une » sans trou (v4.33.0.13)
+
+### L'accueil à toutes les largeurs
+
+Signalé, capture à l'appui : « le top 10 n'est pas responsive […] prends
+exemple sur une liste Twitch native ». Le Top gardait cinq places par rangée
+à toutes les largeurs. Mesuré à onze largeurs, de 1 920 à 375 pixels : une
+place de 179 pixels à 1 024 — « Depuis le début » sorti de sa carte —, des
+noms coupés dès 768, des places de 49 pixels à 375, et la page entière qui
+défilait de côté sous 900.
+
+- **La grille des rayons, et celle que prennent les rayons de Twitch.**
+  Autant de colonnes que la liste tient de places de 290 pixels, quatorze
+  d'écart — les colonnes s'alignent d'un rayon à l'autre —, et cinq au plus.
+  Cinq sur grand écran, trois sur un portable de 1 024, une sur un téléphone.
+- **Replié, la première rangée**, comme un rayon de Twitch : 1 à 5 sur grand
+  écran, comme avant ; 1 à 3, 1 à 2 ou la première seule quand la place
+  manque. Le pliage suit la largeur qui change.
+- **« Depuis le début » ne dépasse plus jamais sa carte** : au plus sa
+  largeur, le libellé abrégé plutôt que sorti ; son infobulle dit
+  toujours ce qu'il fait.
+- Le reste de l'accueil, mesuré aux mêmes largeurs, tenait déjà : rien ne sort
+  plus d'une carte ni d'un rayon, et la page ne défile plus de côté.
+
+### Le Top 15
+
+Demandé : « peux-tu aller jusqu'au Top 15 sur l'accueil ? ». Quinze places au
+lieu de dix — trois rangées pleines de cinq, cinq de trois —, prouvées comme
+avant : le classement en demande autant de plus que la liste des chaînes
+écartées en compte. Ce qui suivait le nombre suit : l'évolution sur trente
+minutes, « Nouveau » pour une chaîne hors du Top 15, les places dites
+ailleurs — « N°12 mondial », « N°14 en anglais » —, celle de la bannière.
+Les libellés dans les dix langues, le guide et les réglages du panneau, les
+fiches du Store.
+
+**Les chaînes écartées : quinze au plus**, et non plus vingt. Le nombre n'est
+pas choisi : le Top se prouve sur la réponse du tag de langue, qui porte
+trente chaînes. Une liste plus longue, enregistrée avant, garde ses quinze
+premières.
+
+### « À la une » sans trou
+
+Signalé, capture à l'appui : « de temps en temps, "À la une" manque un live
+[…] il faut à tout prix un live s'il en manque un et que ce n'est pas
+symétrique ». Une carte au centre, une à sa gauche, deux à sa droite. Une
+chaîne du carrousel ne se montrait pas : celle de la bannière, déjà juste
+au-dessus ; une chaîne que Twitch dit hors ligne ; une réponse qui ne vient
+pas. Ou le carrousel n'en portait que quatre. Un rechargement le faisait
+souvent disparaître : la chaîne de la bannière, ou celle qui était hors
+ligne, n'était plus la même.
+
+- **Une place par chaîne du carrousel, et un nombre impair.** La place d'une
+  chaîne qui ne peut pas se montrer est comblée par un autre direct, à
+  l'endroit même du trou ; un carrousel pair reçoit une place de plus.
+- **Le direct qui comble** vient de ce que l'accueil sait déjà, rien de
+  deviné : le classement du Top, puis vos chaînes suivies en direct. Il doit
+  être en direct d'après TseChannels ; une chaîne déjà à l'écran n'est pas
+  reprise.
+- **Il garde sa place** tant qu'il est en direct, même si le classement
+  change : pas une carte remplacée à chaque peinture. Sa place à lui — celle
+  de la chaîne qu'il remplace — : un trou qui s'ouvre plus tôt dans la boucle
+  ne le déplace pas. Quand la chaîne du carrousel revient, elle reprend sa
+  place, et il s'en va.
+- **Une réponse attendue n'est pas un trou** pendant les huit premières
+  secondes : sa chaîne viendra prendre sa place.
+- **Sans direct à mettre**, le trou reste : rien n'est inventé.
+
+Le rapport dit, sous `accueil.une`, combien de places manquaient, combien ont
+été comblées, et pourquoi chacune manquait — la bannière, une chaîne hors
+ligne, une réponse qui n'est pas venue, un carrousel pair. Si un trou se
+revoit, un rapport exporté dira lequel.
+
+### Le banc
+
+- **238, nouveau** : sept largeurs, de 1 920 à 375. Les colonnes que la liste
+  tient, cinq au plus, une sur téléphone ; les quatorze pixels des rayons ;
+  les quinze places en rangées pleines, aucun nom coupé ; rien hors de sa
+  carte ni de son rayon, et la page jamais en défilement de côté ;
+  « Depuis le début » dans sa carte ; replié, la première rangée seule.
+- **239, nouveau** : la place de la bannière comblée, à sa place, par le
+  premier du Top en direct — une chaîne du classement hors ligne sautée ; le
+  direct qui comble qui garde sa place quand le classement change ; un trou
+  qui s'ouvre plus tôt dans la boucle, comblé du Top avant les suivies, sans
+  déplacer le premier ; la chaîne revenue qui reprend sa place ; sans Top en
+  direct, une suivie ; un carrousel de quatre porté à cinq, sans y reprendre
+  la bannière ; et, sans direct à mettre, le trou qui reste.
+- **Le banc entier à quinze places** : le jeu d'essai du Top passe à
+  dix-huit chaînes inventées. 217 vérifie le trou de la bannière comblé, et
+  le Top qui suit la largeur — il vérifiait jusqu'ici cinq places à toutes les
+  tailles. 216 posait la bannière troisième du classement à 34 000
+  spectateurs, quand la lecture en direct en disait 2 310 : la plus fraîche
+  la faisait tomber quelques secondes plus tard, et le banc lisait la place
+  dans l'instant d'avant. Elle est désormais à la place que ses spectateurs
+  lui donnent. 233 ajoute cinq chaînes sans langue au monde, pour qu'une
+  chaîne hors du Top 15 mondial dise encore sa place française.
+
+**Treize mutants nommés, treize pris.**
+
+| mutant | ce qui échoue |
+| --- | --- |
+| le Top à cinq colonnes fixes | 238 : tout — a) à e), et les écarts |
+| le Top sans plafond de cinq colonnes | 217 : à 2 560 pixels, plus de cinq places par rangée |
+| le Top à seize pixels d'écart | 238 a), e) et les écarts |
+| « Depuis le début » sans borne de largeur | 238 d) |
+| le Top ramené à dix places | 238 b) |
+| le trou laissé | 239 a), b), c), c bis), d) |
+| le direct qui comble posé au bout | 239 c) |
+| une chaîne prise sans être en direct | 239 a), c), c bis) |
+| le carrousel pair laissé pair | 239 d) |
+| le direct qui comble changé à chaque peinture | 239 b), c) |
+| les directs redistribués dans l'ordre des trous | 239 c) |
+| les suivies avant le Top | 239 c) |
+| la bannière reprise | 239 d) |
+
+`npm run check` est vert : 238 scénarios, 2429 assertions.
+
+## La barre glisse, et un rendez-vous manqué quitte l'accueil (v4.33.0.12)
+
+### La barre qui glisse
+
+Demandé : « lorsque la sidebar s'actualise, il n'y a pas d'animation […] une
+animation progressive et discrète ». Chaque actualisation rangeait la barre
+d'un coup : une chaîne dépasse sa voisine et les deux cartes échangent leur
+place, une chaîne démarre et tout ce qui suit descend d'un cran, une autre
+coupe et tout remonte. L'œil voyait un saut, et devait relire la liste pour
+savoir ce qui avait changé.
+
+**Chaque chose part de là où elle était.** Avant que rien ne bouge, la place de
+chaque carte, de chaque section et de chaque curseur ▶ de la salle est relevée
+à l'écran ; tout se range d'un coup ; chacun part alors de son ancienne place
+vers la neuve. Rien n'est retardé : la liste est juste dès la fin du
+rangement, seul le trajet se voit. 320 ms, une courbe qui part franchement et
+se pose doucement.
+
+- **Ce qui bouge** : une carte qui change de rang ; la section d'en dessous
+  quand la liste suivie grandit ou rétrécit — ses cartes ne refont pas son
+  trajet — ; le curseur ▶, qui suit sa barre.
+- **Ce qui arrive** — une chaîne qui démarre ou revient, une carte que le
+  filtre rend — fond depuis zéro, 260 ms, après 120 ms : la place s'ouvre
+  d'abord, la carte s'y pose ensuite. Plusieurs arrivées se suivent, 40 ms
+  d'écart, de haut en bas. Une section qui reparaît fond d'un bloc, ses cartes
+  avec elle.
+- **Ce qui part** n'a pas de sortie : la carte est déjà retirée, ou masquée.
+  Ses voisines referment la place en glissant.
+- **Ce qui ne bouge pas** : les chiffres — les compteurs changent sur presque
+  chaque carte à chaque relevé, les animer ferait clignoter la barre entière —
+  ; tout ce qui se passe sous le voile ou dans un onglet caché ; le passage qui
+  suit un changement de largeur de la barre ou une bascule en Top Chaînes ; un
+  repeuplement, plus de trois cartes et plus du tiers de la liste qui arrivent
+  d'un coup.
+
+**Toutes les actualisations.** Le balayage, le tri choisi d'un clic, un filtre
+choisi ou retiré, et les réponses de Twitch qui arrivent entre deux balayages
+— c'est par elles qu'une chaîne qui coupe s'efface, ou qu'une chaîne qui
+revient réapparaît. Les réponses d'un même lot partagent un relevé : deux
+chaînes qui coupent ensemble font un seul trajet de deux places, et pas un
+bond suivi d'un trajet.
+
+**Un balayage en plein trajet ne le relance pas.** Les trajets en vol sont
+suspendus le temps que le balayage mesure la mise en page — les liaisons de
+co-stream et le placement des curseurs ne lisent jamais une image en vol — puis
+reprennent à l'instant exact où ils en étaient si leur destination n'a pas
+changé : même courbe, même vitesse. Relancés depuis le point atteint, ils
+repartiraient vite à chaque balayage.
+
+**Rien que le compositeur.** `translate` et `opacity`, deux propriétés qu'il
+anime seul. `translate` plutôt que `transform` : la propriété individuelle
+s'ajoute à la transformation d'un élément au lieu de la remplacer — le curseur
+▶ porte la sienne. Chrome connaît `translate` depuis la 104, Firefox depuis la
+72, sous les planchers du manifeste (119 et 140). Ce qui mesure hors du
+balayage, l'aperçu qui se place et le curseur qu'un `ResizeObserver` replace,
+retire le trajet en vol et vise la place d'arrivée.
+
+Le rapport compte, sous `page.mouvement`, les relevés, les trajets, les
+reprises, les arrivées, ce qui n'a pas été animé et pourquoi, le dernier
+mouvement et ce qui est en vol. Des comptes, jamais un pseudo.
+
+### Un rendez-vous manqué quitte l'accueil
+
+Demandé : « dans l'accueil, la section planning, si le streamer n'a toujours
+pas commencé son live après 2h sur son planning, retire-le ». Un créneau
+commencé sans la chaîne disait « pas encore en direct » jusqu'à sa fin : une
+soirée entière pour un créneau de six heures que la chaîne n'a pas tenu.
+Désormais, deux heures après son heure, toujours hors ligne, il quitte « Vos
+rendez-vous », de lui-même, sans rechargement. Avant les deux heures, il reste,
+et dit toujours « pas encore en direct ». L'agenda du panneau, lui, garde la
+semaine telle qu'elle était prévue.
+
+### Le banc
+
+- **236, nouveau** : trois volets. Au banc ordinaire, durées à zéro, le plan :
+  rien sous le voile, trois trajets quand une chaîne passe en tête, le tri d'un
+  clic, une arrivée quand une chaîne revient, la section qui reparaît d'un
+  bloc, deux coupures d'un même lot en un seul relevé, et rien au repeuplement,
+  au changement de largeur ni à la bascule de mode. Aux durées de production,
+  relevés à 100 ms, chaque image : le trajet d'une traite et en 320 ms malgré
+  les balayages tombés en plein vol, la section qui glisse sans que sa carte
+  refasse le trajet, l'arrivée invisible pendant que la place s'ouvre. Au
+  réveil de production, le curseur ▶ au milieu de sa barre à chaque image, et
+  un placement rejoué en plein trajet qui vise la place d'arrivée.
+- **237, nouveau** : dix minutes de retard, le créneau reste ; deux heures et
+  cinq, il n'y est pas ; un troisième franchit les deux heures sous les yeux et
+  part de lui-même, pas avant ; l'agenda du panneau garde les quatre.
+
+**Dix-neuf mutants nommés, dix-neuf pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| l'enfant refait le trajet de son parent | 236 : la carte de la section glisse en plus ; les comptes de trajets |
+| le trajet relancé au lieu d'être repris | 236 : le trajet dure plus de 320 ms |
+| le voile oublié | 236 a) |
+| l'arrivée sans attente | 236 h) : l'attente, et la carte visible avant que la place s'ouvre |
+| `transform` au lieu de `translate` | 236 f) |
+| le curseur placé sur une image en vol | 236 i) : le curseur loin de sa barre, une fois le trajet fini |
+| le curseur hors du relevé | 236 i) : le curseur saute pendant que sa barre glisse |
+| le repeuplement animé | 236 d), et la bascule de mode |
+| la bascule de mode animée | 236 : la bascule |
+| le changement de largeur animé | 236 e) |
+| les réponses de Twitch hors relevé | 236 c), g), h), et les deux coupures |
+| le filtre hors relevé | 236 : la section qui reparaît, d) |
+| le tri d'un clic hors relevé | 236 : le tri d'un clic |
+| la section qui fond, et ses cartes encore | 236 : la section qui reparaît |
+| le relevé fermé à l'image suivante | 236 h) : la carte lue pleine avant son fondu |
+| un relevé par réponse | 236 c), et les deux coupures d'un même lot |
+| le planning sans la règle | 237 a), b) |
+| deux minutes au lieu de deux heures | 237 a), b) |
+| la règle appliquée aussi à l'agenda | 237 c) |
+
+`npm run check` est vert : 236 scénarios, 2417 assertions.
+
+## Top Chaînes : un filtre vide reste vide (v4.33.0.11)
+
+Signalé, capture à l'appui : « Top Chaînes », la catégorie « Slots »,
+« Aucune chaîne en direct avec ce filtre » — et dessous, la carte d'une chaîne
+suivie, en « Événements spéciaux ». Deux défauts se superposaient.
+
+**Un classement vide rendait la liste suivie.** Le mode n'était « prêt » — les
+cartes de Twitch masquées — que si le classement comptait au moins une chaîne.
+Résolu et vide, il retombait : la liste suivie revenait, sous un titre et un
+message qui disaient le contraire. Et le voile, retenu tant que le mode n'est
+pas prêt, attendait son délai maximal, quinze secondes, pour se lever.
+Désormais, un classement résolu remplace la liste suivie même vide : le message
+dit pourquoi la barre l'est. Pas encore résolu — la première marche, une
+panne —, rien ne la remplace, et la liste suivie reste.
+
+**Les filtres ignoraient la carte sponsorisée.** Les filtres de catégorie et de
+langue ne reconnaissaient une carte suivie qu'au marqueur de son lien,
+`data-test-selector="followed-channel"`. La carte sponsorisée d'une chaîne
+suivie n'en porte pas : son lien est `side-nav-card__link--promoted-followed`.
+Elle restait donc à l'écran sous n'importe quel filtre, en « Chaînes suivies »
+aussi. C'est elle que montrait la capture : les autres cartes suivies
+s'effaçaient sous le filtre de catégorie, ce qui cachait le premier défaut.
+
+**« Slots » vide : pas tranché.** Le réseau de ce conteneur n'atteint pas
+Twitch, et la cause ne se devine pas. Deux lectures sont possibles : Twitch ne
+rend aucune chaîne de cette catégorie à une requête anonyme, ou il en rend et
+la lecture les écarte toutes — une chaîne qui déclare plus de deux tags de
+langue sort du classement. Le rapport le dira : son bloc « Top Chaînes » porte
+désormais `portee`, ce que la dernière passe de catégorie a reçu de Twitch
+(`rendues`) et ce qu'elle a gardé (`retenues`). Un rapport exporté avec
+« Slots » choisi tranchera.
+
+### Le banc
+
+- **86** : sa catégorie vide ne laisse plus rien sous le message — ni la chaîne
+  suivie, ni la sponsorisée —, et le voile n'est plus retenu. Une seconde
+  catégorie, dont Twitch rend trois chaînes toutes écartées pour empilement de
+  langues, donne le même message, sans même la chaîne suivie de cette
+  catégorie, et le rapport dit « 3 rendues, 0 gardée ». Sans classement
+  résolu, la liste suivie reste.
+- **235, nouveau** : la carte sponsorisée obéit aux filtres de catégorie et de
+  langue de la liste suivie.
+
+**Quatre mutants nommés, quatre pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le classement vide jamais « prêt » | 86 : le voile retenu ; la chaîne suivie de la catégorie vide revenue |
+| le classement vide toujours « prêt », même non résolu | 86 : la liste suivie effacée sur une panne |
+| le filtre qui ignore la carte sponsorisée | 235 b), d) |
+| les arêtes rendues non comptées | 86 : le rapport dit « 0 rendue » |
+
+`npm run check` est vert : 234 scénarios, 2392 assertions.
+
+## À jour selon Modern Web Guidance (v4.33.0.10)
+
+« Voici Modern Web Guidance : je souhaite que tu l'utilises pour vérifier que
+tu es bien à jour selon ce guide. » Le guide de GoogleChrome
+(`modern-web-guidance-src`, commit du 22 novembre 2026) a passé l'extension au
+crible. Les cinquante règles de son scanner ont été lues et appliquées à la
+main au code : le scanner lui-même, un paquet téléchargé, n'a pas été lancé.
+S'y ajoutent une trentaine de ses guides et les références de sa partie
+« extensions Chrome ». Ce qui était déjà conforme ne change pas : MV3 sans
+aucune permission, aucun `eval`, les textes de Twitch posés en `textContent`,
+des récepteurs de messages qui vérifient source et origine, les masques
+doublés de leur forme standard, les barres de défilement en `scrollbar-width`.
+Voici ce qui a changé.
+
+### Ce qui se voit
+
+- **Le panneau sombre a des commandes sombres.** Une barre de défilement, une
+  case, un menu sont dessinés par le navigateur, clairs ou sombres selon
+  `color-scheme`, et non selon nos couleurs. Le panneau ne le disait pas : en
+  thème sombre, sa barre de défilement restait claire, et une case non cochée
+  était un carré blanc (vu au rendu). La racine dit désormais `light dark` et
+  suit le système tant que le thème de Twitch n'est pas appris, comme les
+  couleurs ; `data-theme` tranche ensuite. Une balise
+  `<meta name="color-scheme">` le dit dès la première image.
+- **Ce qui bat continue de battre.** Un nœud déplacé par `insertBefore` est
+  retiré puis reposé : ses animations repartent de zéro, et une iframe se
+  recharge. Le Top 10 qui se réordonne faisait ainsi sauter la pastille qui
+  bat. La barre qui se retrie relançait toutes ses lueurs. Le héros reposé
+  rechargeait sa vidéo. `moveBefore()` déplace sans retirer : mesuré dans
+  Chromium, une animation à 600 ms repart à 0 sous `insertBefore` et continue
+  sous `moveBefore`. Il sert aux places du Top 10, à la section de l'accueil,
+  au héros, au ruban « À la une » et au tri de la barre. Un nœud neuf, ou un
+  navigateur qui ne le connaît pas, passe par `insertBefore`, comme avant.
+- **Le japonais et le chinois.** En saisie par méthode de composition, Entrée
+  confirme les caractères composés. Le champ de la liste des chaînes écartées
+  les ajoutait en pleine composition, et Échap fermait le panneau incrusté au
+  lieu d'annuler la composition. Les deux touches ne font plus rien tant que
+  `isComposing` est vrai. Le zapping le faisait déjà.
+- **Les durées du panneau dans sa langue.** « 3 min 07 » s'écrivait à la
+  française dans les douze langues. `Intl.DurationFormat` écrit désormais
+  « 3 min et 7 s », « 3 min, 7 sec », « 3 分 7 秒 », et les graduations de la
+  courbe « 2 h », « 2 hr », « 2 時間 ». Une durée nulle, qu'il rendrait vide,
+  est dite « 0 s ». Un Chrome qui ne le connaît pas (avant la 129) garde
+  l'écriture d'avant.
+- **Les menus et la salle suivent notre thème.** Le menu déroulant de Top
+  Chaînes et la salle multistream défilent. Ils portent maintenant le schéma
+  de notre thème, au lieu d'hériter de celui de Twitch, quel qu'il soit.
+- **L'aperçu au survol.** Son iframe, une image qui bouge, est masquée aux
+  lecteurs d'écran et sortie de l'ordre du clavier, comme celle du héros. Elle
+  se lisait « cadre » sans nom.
+
+### Ce qui ne se voit pas
+
+- **Le délai des requêtes est un signal.** `AbortSignal.timeout()` remplace le
+  trio `AbortController` + `setTimeout` + `clearTimeout`. Il abandonne avec une
+  `TimeoutError` : c'est elle que « abandon après … ms » reconnaît. Une
+  `AbortError` d'une autre cause se dit « échec de fetch ».
+- **La priorité basse pour ce que rien n'attend.** Nos requêtes partagent le
+  réseau avec celles de Twitch. Passent en `priority: 'low'` tout ce qui part
+  d'un onglet caché, les classements des places d'ailleurs et « Depuis le
+  début ». Jamais ce qui tient le voile ou peint une carte : la sonde, les
+  durées de la barre, le Top 10.
+- **L'origine des réponses au panneau.** Le panneau incrusté vérifiait la
+  source d'une réponse ; il vérifie aussi qu'elle vient de l'une des deux
+  origines de Twitch.
+- **Le code.** `Promise.withResolvers()` là où un résolveur attend dans une
+  file (quatre endroits, dont le service worker) ; `toSorted()` pour 25 copies
+  triées de tableaux, `toReversed()` pour une. Les quinze copies d'un `Set` ou
+  d'une `Map` restent des copies : le guide l'exige.
+- **Chrome 119 au moins.** `Promise.withResolvers` n'existe pas avant. Le
+  manifeste le déclare (`minimum_chrome_version`), plutôt que de laisser
+  casser un navigateur plus ancien. Firefox 140 a déjà tout.
+
+### Ce qui n'a pas changé, et pourquoi
+
+- **Le mouvement réduit** reste ignoré : un choix du produit. Le guide demande
+  aussi un moyen d'arrêter une animation qui dure : « Les étiquettes
+  pulsent » le donne.
+- **Les couches CSS (`@layer`)**, que le guide préfère aux classes préfixées :
+  notre feuille vit dans la page de Twitch, et une feuille en couche perdrait
+  contre la sienne, qui n'en a pas.
+- **`interestfor`, `popover="hint"`, le positionnement par ancre** : Firefox
+  140 n'en a pas tout. Le JavaScript d'aujourd'hui reste le repli que le guide
+  demanderait de toute façon.
+- **L'aperçu au clavier** : il ne s'ouvre qu'au survol. Le guide voudrait
+  aussi le focus, mais tabuler dans la barre lancerait une vidéo par carte :
+  le survol seul est gardé, décidé à l'audit.
+- **Le démarrage découpé** : mesuré avant de le faire. L'évaluation de
+  content.js prend 30 ms en médiane (de 25 à 33 ms, dans ce conteneur). Son
+  démarrage, 19 ms, dont presque tout est le premier scan de la barre (jusqu'à
+  67 ms sur une grande barre). Céder la main entre les étapes du démarrage ne
+  gagnerait rien ; découper le scan lui-même toucherait au cœur de la barre,
+  et ne se fait pas sans le décider.
+
+### Le banc
+
+- **234, nouveau, de a) à m)** : chaque point se vérifie sur ce qui se voit
+  ou se mesure. Un « témoin », une animation CSS de soixante secondes posée
+  sur chaque nœud que le produit déplace, dit si l'état a survécu au
+  déplacement : places du Top 10, section reposée, ruban, barre retriée. La
+  vidéo du héros ne se recharge pas. Le délai, la priorité selon l'onglet,
+  l'`AbortError` qui n'est pas le délai. Les schémas de couleurs du menu, de
+  la salle et du panneau, avec sa balise. L'iframe de l'aperçu. Les durées
+  en français, en japonais et sans `Intl.DurationFormat`. Échap pendant une
+  composition. Les réponses forgées d'une autre origine, ignorées.
+- **120** : Entrée qui confirme une composition n'ajoute rien à la liste.
+- **218** : « Depuis le début » part en priorité basse, pas les durées des
+  cartes.
+- **233 c bis)** : les classements d'ailleurs partent en priorité basse, pas
+  celui du Top 10.
+- **Le faux Twitch** journalise la priorité et le signal de chaque requête.
+  Il rend au délai la `TimeoutError` du navigateur, et sait rendre une
+  `AbortError` d'une autre cause.
+
+La campagne a aussi trouvé trois défauts du banc, corrigés. Le temps d'une
+animation n'avance qu'à l'image : lue juste après un clic, sans image entre
+les deux, elle disait « égal » au lieu de « continue ». Un panneau qui ne se
+charge pas faisait planter m) au lieu de la faire tomber. Et 211 attendait
+sans fin un worker muet : ses deux demandes sont bornées à dix secondes.
+
+**Trente mutants nommés : vingt-neuf pris, un équivalent.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le Top 10 réordonné par insertBefore | 234 a) |
+| la section reposée par before() | 234 b) |
+| le héros reposé par insertBefore : sa vidéo se recharge | 234 c) |
+| le ruban tourné par append() | 234 d) |
+| la barre retriée par appendChild | 234 e) |
+| deplacer sans moveBefore | 234 a) à e) |
+| le délai ôté des requêtes | 234 f) |
+| l'onglet caché ignoré : priorité normale | 234 f) |
+| tout en priorité basse | 218, 234 f) |
+| les classements d'ailleurs sans fond | 233 c bis) |
+| « Depuis le début » sans fond | 218 |
+| le délai reconnu à l'ancienne AbortError | 234 f) |
+| toute AbortError prise pour le délai | 234 f) |
+| le menu déroulant sans schéma | 234 g) |
+| le thème clair sans sa variable de schéma | 234 g) |
+| la racine du panneau sans schéma | 234 i) |
+| le thème sombre appris sans son schéma | 234 i) |
+| la balise color-scheme ôtée | 234 i) |
+| l'iframe de l'aperçu sans aria-hidden ni tabindex | 234 h) |
+| Entrée qui compose ajoute au champ | 120 |
+| Échap qui compose ferme le panneau | 234 k) |
+| la réponse d'une autre origine acceptée | 234 l) |
+| l'écriture d'avant, sans Intl.DurationFormat | 234 j), m) |
+| la durée nulle rendue vide | 234 j), m) |
+| les graduations à l'écriture d'avant | 234 m) |
+| le repli ôté : Intl.DurationFormat supposé | 234 m) |
+| la promesse oubliée : la file des durées rend `undefined` | 234 : une erreur de page par carte, que le banc compte |
+| la demande du panneau incrusté qui ne rend pas sa promesse | 124 |
+| le worker qui ne rend pas sa promesse | 211 |
+| la file des durées qui répond « inconnu » sans attendre | **vivant** : équivalent à l'écran |
+
+Le dernier ne change rien de visible. La réponse arrive quand même, remplit le
+cache, et le balayage suivant la peint : le produit se rattrape de lui-même,
+et seule une mesure de latence l'en distinguerait.
+
+`npm run check` est vert : 233 scénarios, 2382 assertions.
+
+## La pastille bat depuis son centre (v4.33.0.9)
+
+« Peux-tu faire une pulsation centrée, et pas qui s'élargit sur le côté
+gauche ? » Publiée sur les quatre branches, avec les 4.33.0.6 à 4.33.0.8 :
+`claude/chrome-homepage`, `claude/chrome-prod`, `claude/firefox-homepage` et
+`claude/firefox-prod`.
+
+- **Depuis son centre.** Jusqu'ici, la pastille grossissait depuis son bord
+  droit, et donc vers la gauche seulement. Elle grossit maintenant autant de
+  chaque côté : 3 % de sa largeur et de sa hauteur au plus fort (1,06 fois sa
+  taille). Le reste de la 4.33.0.8 ne change pas : continue, discrète, une
+  période de deux secondes, cinq phases.
+- **Elle reste dans sa vignette.** Sa marge est de 8 px. Sa largeur étant
+  bornée à 55 % de la vignette moins 8 px, elle déborde au plus fort de
+  0,03 × (0,55 × la largeur de la vignette − 8) px de chaque côté : moins que
+  sa marge tant que la vignette fait moins de 500 px de large. Sur sa hauteur
+  (22 px), moins d'un pixel.
+- **Vu à l'écran.** Les animations figées au repos puis au plus fort, une
+  carte de Twitch photographiée : la pastille dépasse d'autant à gauche qu'à
+  droite, et reste dans sa vignette.
+
+### Le banc
+
+- **233 d)** : l'origine au centre, à mi-largeur et à mi-hauteur ; et, pour
+  chaque étiquette visible, des marges plus grandes que ce qu'elle déborde au
+  plus fort (3 % de sa taille).
+
+**Trois mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| l'ancienne origine, au bord droit | 233 d) |
+| l'origine dans le coin | 233 d) |
+| une pastille collée au bord, qui déborde en battant | 233 d) |
+
+Ôter `transform-origin: center` ne change rien : c'est la valeur par défaut.
+Elle est écrite pour se lire, et le banc la vérifie sur la valeur calculée.
+
+`npm run check` est vert : 232 scénarios, 2362 assertions.
+
+## La pastille bat sans cesse (v4.33.0.8)
+
+« C'est une pulsation infinie et plus discrète que j'aimerais avoir, pas une
+animation toutes les cinq secondes : il faut que ce soit tout le temps en
+mouvement. » Publiée sur `claude/chrome-homepage` seulement : centrée à la
+4.33.0.9 (ci-dessus) avant de partir sur les autres branches.
+
+- **Continue.** La pastille grossit jusqu'à 1,06 fois sa taille (1,14 à la
+  4.33.0.7) et rapetisse jusqu'à la sienne, sans repos, sur une période de
+  deux secondes. Chaque moitié est adoucie (`ease-in-out`) : elle ne
+  s'arrête qu'à l'instant où elle change de sens.
+- **Toujours depuis son bord droit, à mi-hauteur**, et sans se déplacer.
+- **Les phases.** Cinq phases, à un cinquième de période d'écart, dans
+  l'ordre où les étiquettes paraissent : celles d'une même peinture ne
+  battent pas ensemble. La phase est un retard **négatif** : l'animation part
+  déjà avancée. Un retard positif aurait laissé la pastille immobile le temps
+  de l'attendre.
+- Le subathon garde son clignotement, et bat avec. Rien que la
+  transformation, que le compositeur prend (213). Le réglage reste « Les
+  étiquettes pulsent » ; sa description dit la pulsation continue, dans les
+  douze langues.
+
+### Le banc
+
+- **233 d)** : l'amplitude (1 et 1,06, trois images), la période de deux
+  secondes, la phase en retard négatif (−0,4 s, −0,8 s…), l'origine au bord
+  droit. Le mouvement est lu image après image, sur un peu plus d'une
+  période : la pastille atteint 1,06, revient à 1, ne reste jamais 200 ms sur
+  la même taille, et ne se déplace pas. Mesuré : la taille change à chaque
+  image.
+- **222 a'')** : la durée de la pulsation, à côté de celle du subathon.
+
+**Douze mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| une seule phase pour toutes | 233 d) (les phases) |
+| le retard positif (la pastille attend, immobile) | 233 d) |
+| la phase oubliée | 233 d) |
+| la pulsation absente des cartes de Twitch | 233 d), et le mouvement |
+| une pulsation immobile | 233 d), et le mouvement |
+| la pulsation par à-coups (celle de la 4.33.0.7) | 233 d), et le mouvement |
+| l'ancien rebond | 233 d), et le mouvement |
+| l'origine au centre | 233 d) |
+| l'ancienne amplitude (1,14) | 233 d), et le mouvement |
+| l'ancienne période (cinq secondes) | 233 d) |
+| le réglage sans jeton de feuille | 233 e) |
+| le subathon qui ne clignote plus en battant | 222 a''), 233 d) |
+
+**Une course du banc, corrigée.** Pendant la campagne, 233 a) est tombée une
+fois avec le mutant de la période, qui ne touche pas aux places ; rejoué seul,
+ce mutant ne fait tomber que d). L'attente de a) ne portait que sur quelques
+étiquettes, et l'assertion en vérifie davantage : la place française de
+brune, le compte du classement anglais, le Top 10. Les classements arrivent
+chacun à son heure, et a) pouvait lire un état à moitié fait. a), c) et g)
+attendent désormais tout ce qu'elles vérifient (vingt secondes au plus ; un
+défaut les fait toujours tomber). De même, i) et j) disaient « aucune place »
+sans savoir si le classement avait déjà parlé : le mutant qui ôte la preuve
+ne tombait plus, à ce rejeu, que par j). Le rapport dit désormais si chaque
+classement est résolu (`etiquettes.ailleurs.sources[…].resolu`), et i) et j)
+l'attendent. Les seize mutants des places de la 4.33.0.6, rejoués sur cette
+forme : tous pris, et celui-là par i) comme par j).
+
+`npm run check` est vert : 232 scénarios, 2362 assertions.
+
+## La pastille bat (v4.33.0.7)
+
+« La pastille devrait faire une pulsation : sa taille grossit et rapetisse. »
+Le rebond de la 4.33.0.6 devient une pulsation. Publiée sur
+`claude/chrome-homepage` seulement : remplacée par la pulsation continue de
+la 4.33.0.8 (ci-dessus) avant de partir sur les autres branches.
+
+- **Une pulsation par cycle de cinq secondes.** La pastille grossit jusqu'à
+  1,14 fois sa taille, puis revient à la sienne, en 0,7 s (14 % du cycle).
+  Elle reste immobile le reste du cycle.
+- **Elle grossit depuis son bord droit, à mi-hauteur.** Elle est calée à
+  droite de la vignette, et y reste : elle ne déborde pas du bord, et ne se
+  déplace pas.
+- **Le reste ne change pas.** Cinq temps d'une seconde, dans l'ordre où les
+  étiquettes paraissent : celles d'une même peinture battent l'une après
+  l'autre. Le subathon garde son clignotement, et bat avec. Rien que la
+  transformation, que le compositeur prend (213).
+- **Le réglage devient « Les étiquettes pulsent »** (`accueilPulsation`),
+  dans les douze langues. Un « coupé » posé sur la 4.33.0.6 ne se reporte
+  pas : le réglage a changé de nom, et la 4.33.0.6 n'a vécu que sur
+  `claude/chrome-homepage`.
+
+### Le banc
+
+- **233 d)** : chaque étiquette visible bat, sur nos cartes comme sur celles
+  de Twitch : son animation, son cycle, ses images (1 et 1,14, rien
+  d'autre), son origine au bord droit et à mi-hauteur, son retard qui suit
+  son temps. Le mouvement est lu sur l'image : la pastille grossit, revient à
+  sa taille, et ne se déplace jamais.
+- **233 e), 222 a') et a'')** : les nouveaux noms.
+
+**Neuf mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| un seul temps pour toutes | 233 d) (les temps) |
+| le retard oublié | 233 d) |
+| la pulsation absente des cartes de Twitch | 233 d), et le mouvement |
+| une pulsation immobile | 233 d), et le mouvement |
+| l'ancien rebond | 233 d), et le mouvement |
+| l'origine au centre | 233 d) |
+| une pulsation à peine visible (1,04) | 233 d), et le mouvement |
+| le réglage sans jeton de feuille | 233 e) |
+| le subathon qui ne clignote plus en battant | 222 a''), 233 d) |
+
+`npm run check` est vert : 232 scénarios, 2362 assertions.
+
+## Les étiquettes rebondissent, et disent leur place ailleurs (v4.33.0.6)
+
+Deux demandes, sur les étiquettes des cartes de l'accueil (v4.28.0). Publiée
+sur `claude/chrome-homepage` seulement : les autres branches suivront à la
+demande.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « pour les pastilles sur les listes de contenus, je souhaite qu'il puisse y avoir une animation bounce, pour qu'elles se démarquent un peu du visuel des contenus » | un rebond toutes les cinq secondes, décalé d'une carte à l'autre, et un réglage pour le couper |
+| « également possible de mettre des pastilles des Top mondiaux et des tops des autres langues ? » | « N°3 mondial » et « N°2 en anglais », aux mêmes preuves que la place du Top 10 |
+
+### Le rebond
+
+Remplacé à la 4.33.0.7 par une pulsation (ci-dessus).
+
+Sur une vignette qui bouge, une pastille immobile se fond dans l'image. Au
+début de chaque cycle de cinq secondes, l'étiquette fait deux sauts amortis,
+six pixels puis deux, et reste immobile le reste du cycle (85 %). Rien que la
+transformation : le compositeur la prend, comme les autres décorations (213).
+
+**Les cartes ne sautent pas ensemble.** Chaque étiquette prend un temps parmi
+cinq, une seconde d'écart, dans l'ordre où elle paraît
+(`data-tse-etiq-temps`). Celles d'une même peinture sautent donc l'une après
+l'autre ; une étiquette venue plus tard part de son propre instant.
+
+Le subathon garde son clignotement, et rebondit avec. Le réglage **« Les
+étiquettes rebondissent »**, sous « Une étiquette par carte », est allumé par
+défaut ; coupé, il rend la feuille d'avant. Comme les autres animations de
+l'extension, le rebond ne lit pas `prefers-reduced-motion` : c'est le réglage
+qui le coupe.
+
+### Les places d'ailleurs
+
+Le Top 10 de l'accueil est celui d'une langue, la vôtre d'ordinaire. Une
+chaîne d'une autre langue, ou la première de tout Twitch, n'avait aucune place
+à dire. L'ordre des faits devient :
+
+| | fait |
+| --- | --- |
+| 1 à 5 | le retour, le subathon, le début, le basculement, la hausse (inchangés) |
+| 6 | **« N°3 mondial »** : la place au Top 10 de tout Twitch, quand celui de l'accueil est celui d'une langue |
+| 7 | « N°3 en français » : la place au Top 10 de l'accueil (inchangé) |
+| 8 | **« N°2 en anglais »** : la place au Top 10 d'une autre langue, celle que la chaîne porte en tag |
+| 9 | « Co-stream à 3 » (inchangé) |
+
+- **Le monde passe avant votre langue** : il est plus rare. En « Toutes les
+  langues », le Top 10 est le monde, et sa place se dit déjà (« N°3 du Top
+  10 ») : pas de classement du monde à part.
+- **Votre langue passe avant une autre.** Une chaîne qui porte plusieurs
+  langues dit sa meilleure place parmi les autres. En « Toutes les langues »,
+  votre langue devient une autre langue : « N°4 en français ».
+- **Le nom de la langue** est celui que le navigateur donne dans la langue de
+  l'interface (`Intl.DisplayNames`) : « anglais », « Englisch », « inglés ».
+  Le polonais et le russe le déclinent à partir de l'adjectif : « Nr 2 po
+  angielsku », « № 2 на английском ». Un nom d'une autre forme s'écrit tel
+  quel, après un point médian. Faute de nom, le tag de Twitch.
+- **Quelles langues :** les trois plus nombreuses parmi les cartes de l'accueil
+  dont le direct est connu, peintes dans la dernière minute, sans celle du Top
+  10. À égalité, le nom départage.
+- **Couleurs :** une autre langue, l'or des places ; le monde, un or plus
+  chaud (`#ffb35c`).
+
+**Une place ne s'écrit que prouvée,** comme au Top 10 : un classement résolu,
+complet selon son rapport, dont la preuve couvre les dix places. Une langue
+que Twitch ne filtre pas lui-même (tag refusé, code de diffusion inconnu)
+retombe sur les tags lus : un classement approché, qui ne dit aucune place.
+Les membres d'un co-stream partagent une place, comme au Top 10 et dans Top
+Chaînes. Les chaînes que vous avez écartées du Top 10 n'y changent rien : elles
+sont votre liste, pas un fait du classement de Twitch.
+
+### Ce que ça coûte
+
+Chaque classement de plus est le moteur du Top 10 (et de Top Chaînes), à son
+rythme :
+
+| classement | cadence et coût |
+| --- | --- |
+| le monde | une passe légère toutes les 30 s (~11 opérations), la descente des catégories au plus toutes les 2 min 30 (~64 opérations). **Rien** quand la barre sert déjà la même question : Top Chaînes ouvert, sans catégorie, toutes langues |
+| chaque autre langue, trois au plus | une passe légère toutes les 30 s (~11 opérations), une marche au plus toutes les 2 min 30 : un `TseTagTop`. **Rien** quand Top Chaînes sert déjà cette langue |
+
+Aucun ne part quand l'accueil n'est pas à l'écran, quand « Une étiquette par
+carte » est coupé, ou **quand le Top 10 est coupé** : ses places, d'ici ou
+d'ailleurs, sont celles du Top 10, et le couper, c'est n'en plus payer aucune
+(le 217 le tenait déjà : Top 10 coupé, rien d'autre ne part). Six classements
+au plus restent en mémoire. Le rapport les décrit (`etiquettes.ailleurs`) :
+les portées voulues, d'où vient chacune (l'accueil ou la barre), si elle est
+prouvée, combien de chaînes y ont une place, et les marches et opérations de
+chacune. C'est ce qui dira, sur le vrai Twitch, ce qu'elles coûtent.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **Le vrai Twitch.** Le monde est la descente de Top Chaînes, les langues la
+  voie du tag : deux chemins déjà publiés. Le coût réel de trois langues de
+  plus se lira dans le rapport.
+- **Un co-stream du sommet du monde** ne partage une place que si sa session
+  est connue, comme dans Top Chaînes. Tant qu'aucun de ses membres n'a été
+  interrogé, chacun compte pour une place, et les places suivantes en sont
+  décalées d'autant.
+- **Firefox** : son téléchargement de test est toujours refusé par le réseau
+  de cet environnement. Le rebond n'utilise que `transform`, et
+  `Intl.DisplayNames` existe dans Firefox, mais rien n'y a été vu.
+- **Les noms de langue** ont été relus sous Chromium pour les 31 tags de
+  langue de Twitch, en polonais et en russe ; pas sous Firefox.
+
+### Le banc
+
+- **117** : trente-sept réglages. La phrase du panneau qui remet tout par
+  défaut et les fiches du Store le disent, dans les douze langues. C'est le
+  premier banc complet qui l'a rappelé : elles disaient encore trente-six.
+- **222 a'), a'')** : le rebond est désormais l'animation des étiquettes, et
+  le subathon porte les deux.
+- **233**, nouveau :
+  - a) le monde avant votre langue (« N°9 mondial » sur la troisième en
+    français), votre langue hors du monde, votre langue avant une autre (une
+    chaîne qui parle aussi anglais), « N°6 en anglais » ; un co-stream du
+    monde, une place ; le monde sur une carte du Top 10 lui-même ;
+  - b) les couleurs ;
+  - c) trois langues au plus, les plus nombreuses, le nom à égalité ; ni
+    l'italien, quatrième, ni le français, celui du Top 10, ne sont demandés ;
+  - d) le rebond sur nos cartes et sur celles de Twitch : son animation, son
+    cycle, ses six pixels, son retard qui suit le temps, au moins quatre temps
+    distincts, et le mouvement lu sur l'image ;
+  - e) le réglage coupé : plus un rebond, les étiquettes restent, le subathon
+    clignote encore ;
+  - f) la barre partagée : la place se lit sur Top Chaînes, et le classement
+    de l'accueil n'envoie plus une opération ;
+  - g) « Toutes les langues » ;
+  - h) le Top 10 coupé : plus une place, plus un classement demandé ;
+  - i) un monde résolu mais pas complet (cent catégories au-dessus du seuil) :
+    aucune place ;
+  - j) une langue que Twitch ne filtre pas lui-même : aucune place.
+- **Le faux Twitch** journalise le tag de chaque `TseTagTop` (`tagLangs`).
+
+**Vingt-deux mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| un seul temps pour toutes | 233 d) (les temps) |
+| le retard oublié | 233 d) |
+| le rebond absent des cartes de Twitch | 233 d), et le mouvement |
+| un rebond immobile | 233 d), et le mouvement |
+| le réglage sans jeton de feuille | 233 e) |
+| le subathon qui ne clignote plus en rebondissant | 222 a''), 233 d) |
+| la place de votre langue avant le monde | 233 a), b), f) |
+| une autre langue avant la vôtre | 233 a), g) |
+| le monde jamais demandé | 233 a), b), c), d), f), i) |
+| le monde gardé en « Toutes les langues » | 233 g) |
+| le plafond des langues levé | 233 c), g) |
+| les langues les moins nombreuses d'abord | 233 a), b), c), f), g), i) |
+| l'égalité départagée à l'envers | 233 c), j) |
+| la langue du Top 10 comptée parmi les autres | 233 c), g), j) |
+| une place sans preuve | 233 i), j) |
+| la complétude du rapport oubliée | 233 j) |
+| une place par chaîne, co-stream compris | 233 a), f), g), j) |
+| la barre jamais partagée | 233 f) |
+| les places d'ailleurs sans le Top 10 | 217 b), 233 h) |
+| le nom de la langue pris au tag | 233 a), g), i), j) |
+| une autre langue jamais dite | 233 a), b), g), i), j) |
+| la meilleure place d'une chaîne bilingue oubliée | 233 g) |
+
+Les deux gardes de la preuve se recouvrent pour le monde : un classement
+incomplet n'a pas de preuve (`prouve` vaut 0). La complétude du rapport ne
+s'en sépare que dans une langue que Twitch ne filtre pas lui-même, et c'est
+le j) qui la tient.
+
+`npm run check` est vert : 232 scénarios, 2362 assertions.
+
+## Firefox : les cartes de Twitch et le fond du héros (v4.33.0.5)
+
+Trois retours, sur Firefox seulement, captures à l'appui. Publiée sur
+`claude/chrome-homepage` et `claude/firefox-homepage` : le code est le même
+sur les deux.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « les pastilles sur ce type de liste ont un problème, pareil pour certains éléments sur les visuels » ; « j'ai aussi ce souci » (une durée hors de sa carte) | le lien de la carte de Twitch passe en bloc quand nous l'habillons |
+| « la couleur de fond à gauche sur le héros bug » | le lecteur vérifie qu'une toile se relit fidèlement avant d'en envoyer les couleurs |
+| « je ne vois pas "Parce que vous regardez souvent", ni "Sans planning", ni "Pendant votre absence" ; sûrement faute de mémoire » | vérifié : c'est bien la mémoire, rien à corriger (ci-dessous) |
+
+### Les cartes de Twitch : un lien en ligne n'est pas un cadre
+
+Les captures montrent quatre défauts :
+
+- la durée « 3h52 » est à gauche de sa carte, hors d'elle ;
+- dans un rayon, chaque durée tombe en haut à droite de la carte précédente ;
+- l'étiquette est réduite à « ● N » et coupée au bord ;
+- l'icône d'un co-stream est rognée après « 11,5 k ».
+
+**Une seule cause.** Pour poser la durée et l'étiquette, des
+pseudo-éléments, nous mettons `position: relative` sur le lien de la carte.
+Ce lien est en ligne et contient un bloc, la vignette. Mesuré sur le Firefox
+de l'utilisateur, `getComputedStyle(lien).display` rend `inline`. Le cadre
+d'un élément en ligne positionné ne se calcule pas de la même façon partout.
+Chrome prend la boîte de la vignette. Firefox prend les fragments en ligne du
+lien, avant et après le bloc : une boîte sans largeur, au bord gauche de la
+carte. Ce qui s'en déduit, et que les captures montrent :
+
+- la durée, à huit pixels du bord droit de cette boîte, sort à gauche de sa
+  carte ; dans un rayon, elle tombe sur la carte précédente ;
+- l'étiquette, bornée à `calc(55% - 8px)` de rien, n'a plus que ses marges :
+  son point et le début de son texte ;
+- le lien devient aussi le cadre des coins de Twitch, qui n'ont plus de
+  largeur où s'étendre. Le compteur prend sa largeur minimale, et l'icône
+  d'un co-stream, qui n'en a pas, est rognée.
+
+**Le correctif :** `display: block` sur le lien habillé, dans les deux
+règles qui le positionnent. Autour d'un bloc seul, un lien en bloc a la boîte
+de la vignette sous les deux moteurs, et rien ne bouge dans la carte.
+
+### Le fond du héros : une lecture falsifiée
+
+Chaque seconde, le lecteur du héros relève les couleurs de la vidéo en 16 × 9
+pixels. Le fond les reprend en miroir. Un diagnostic lancé dans le Firefox de
+l'utilisateur (Firefox 160) a dessiné un rouge et un bleu purs sur une toile
+de 2 × 1, puis les a relus. Ils sont revenus en « 87,137,55,236 » et
+« 58,162,237,69 » au lieu de « 255,0,0,255 » et « 0,0,255,255 ». La
+protection de Firefox contre le pistage par empreinte falsifie la lecture
+d'une toile, et le fond peignait donc des couleurs au hasard : les bandes.
+
+**Le correctif.** Avant chaque relevé, le lecteur peint un motif connu sur la
+même toile, des colonnes rouge, vert et bleu, et en relit les couleurs à huit
+près. Un arrondi passe, une lecture au hasard non : un pixel au hasard tombe
+dans la tolérance une fois sur (256/17)³, plus de trois mille fois, et la
+toile en compte cent quarante-quatre. Si la lecture est falsifiée, le lecteur
+le dit une fois, puis se tait : le fond garde l'image floutée du direct, le
+repli prévu. Le rapport compte ces refus
+(`heros.ambiance.faussees`).
+
+Un seul endroit de l'extension relit des pixels : ce relevé.
+
+### Les trois rayons absents : la mémoire, vérifiée
+
+Chacun des trois rayons demande une mémoire propre à ce navigateur, gardée
+dans le stockage de twitch.tv :
+
+- **« Sans planning »** : une chaîne suivie, sans direct ni créneau à venir,
+  déjà regardée dans ce navigateur (son score de visites dépasse zéro), et
+  dont quatre au moins des six derniers directs ont commencé dans la même
+  demi-heure ;
+- **« Parce que vous regardez souvent »** : trois visites d'une même chaîne
+  en trente jours, dans ce navigateur, et sa catégorie habituelle, celle de
+  deux directs archivés au moins ;
+- **« Pendant votre absence »** : vingt-quatre heures sans onglet de Twitch
+  à l'écran, comptées depuis une présence que ce navigateur a notée. Au
+  premier lancement, il n'en a noté aucune.
+
+Un Firefox neuf n'a donc rien à montrer. Ces rayons viendront avec l'usage, et
+il n'y a rien à corriger.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **Firefox lui-même.** Le téléchargement de sa version de test est refusé par
+  le réseau de cet environnement. Les deux causes ont été mesurées sur le
+  Firefox de l'utilisateur, par le diagnostic, et les correctifs sont
+  vérifiés sous Chromium avec la même situation reproduite. Le rendu final
+  sous Firefox reste à voir chez l'utilisateur.
+- **Le réglage de Firefox** qui falsifie la lecture : la falsification est
+  mesurée, le réglage qui la déclenche ne l'est pas.
+- **Le balisage du compteur d'un co-stream** sur la vraie page n'a pas été
+  relevé. Que l'icône rognée vienne de la boîte sans largeur se déduit des
+  captures et de la cause mesurée ; c'est le même correctif qui la règle.
+
+### Le banc
+
+Chromium plaçait déjà bien les pastilles. Ce que le banc peut tenir, c'est la
+cause.
+
+- **230 j)** : un rayon dont le lien est en ligne autour d'un bloc, comme sur
+  le vrai Twitch (le faux le posait en bloc, d'où un banc aveugle). Le lien
+  habillé passe en bloc, à la boîte de sa vignette, et la durée et l'étiquette
+  se posent à huit pixels de ses coins. Le même lien qui ne porte que
+  l'étiquette, « Ranger l'accueil de Twitch » coupé, passe en bloc lui aussi.
+- **216** : une lecture de toile falsifiée, injectée dans le faux lecteur.
+  Le lecteur le dit une fois et se tait, rien n'est peint, et l'image floutée
+  du direct reste.
+
+**Le banc complet a pris un défaut du banc, pas de l'extension.** Au 218,
+« Depuis le début », coupé par le test, se rallumait : un bouton reparaissait
+et une demande partait. L'amorce de la page (`addInitScript`) tourne dans
+chaque cadre, et un cadre `about:blank` a l'origine de la page : le lecteur
+du héros, ôté, y est renvoyé. L'amorce y réécrivait les réglages de départ.
+Mesuré : aux deux échecs instrumentés, l'amorce a tourné dans un
+`about:blank` moins d'une demi-seconde après la coupure, et les réglages
+étaient revenus à ceux du départ. Trois amorces du même modèle ne remplissent
+plus le stockage que dans la page. Rejoué seul, le 218 a échoué trois fois en
+neuf passages avant le correctif, et aucune fois en six après.
+
+**Cinq mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le bloc posé pour l'étiquette seulement | 230 j) |
+| le bloc posé pour la durée seulement | 230 h) (le lien qui ne porte que l'étiquette) |
+| le motif jamais relu | 216 (la lecture falsifiée) |
+| le pont qui continue après l'avoir dit | 216 (la lecture falsifiée) |
+| le refus non compté | 216 (la lecture falsifiée) |
+
+`npm run check`, sur l'arbre Firefox : 2349 assertions vertes sur 2350. La
+rouge est au 188, le calage par le son : sa troisième source n'a pas rendu son
+verdict dans les 200 secondes que le test lui laisse. Ce que cette version
+change n'est pas sur son chemin. Le relevé des couleurs ne tourne que dans le
+lecteur du héros, et les règles du lien que sur les cartes de l'accueil ; le
+188 ouvre une salle sur `/directory`, sans l'un ni l'autre. Rejoué seul : cinq
+passages verts sur six sur cette version, six sur six sur la 4.33.0.4, et il
+avait passé aux six passages précédents du banc. C'est un aléa du 188,
+antérieur à cette version, relevé pour être repris à part. Le banc complet du
+paquet de production, sur le même code, est l'autre preuve : il ne publie
+rien si une seule assertion tombe.
+
+## Le code mort, vérifié (v4.33.0.4)
+
+Un retour : « oui, retire le code mort ; sois rigoureux ». Publiée sur
+`claude/chrome-homepage` ; la même version passe ensuite sur
+`claude/firefox-homepage`, et les deux branches de production en sont tirées.
+
+### D'abord, une erreur de la 4.33.0.3
+
+La 4.33.0.3 relevait cinq déclarations « jamais appelées » : `lireCarte`,
+`bilanApi`, `nomDe`, `typo` et `suiviesDabord`, plus trois qui ne servaient
+qu'à elles. C'était faux. Les cinq sont appelées, chacune derrière un étalement :
+
+| déclaration | son appel |
+| --- | --- |
+| `lireCarte` | `trouve.push({ login, ...lireCarte(carte, …) })` (la lecture des abonnements) |
+| `bilanApi` | `...bilanApi(c)` (le rapport de la salle multistream) |
+| `nomDe` | `[...nomDe(l)][0]` (l'initiale d'un visage sans image) |
+| `typo` | `...typo(nomEl, 'n'), ...typo(catEl, 'c')` (le gabarit d'une carte promue, mesuré sur une carte ordinaire) |
+| `suiviesDabord` | `[...membres, ...suiviesDabord(autres)]` (l'ordre d'une salle multistream) |
+
+Le relevé écartait tout nom précédé d'un point, pour ne pas compter
+`objet.nom` comme un appel de `nom`. Du même geste, il écartait les trois
+points de l'étalement. Les retirer aurait cassé ces cinq usages. Le
+paragraphe de la 4.33.0.3 est corrigé et renvoie ici.
+
+### Le relevé, refait
+
+Chaque balayage est fait hors commentaires, sur les six scripts de
+l'extension et sa feuille de panneau.
+
+| catégorie | comment | résultat |
+| --- | --- | --- |
+| déclarations (fonctions, constantes) | chaque nom cherché ailleurs que dans sa déclaration ; l'étalement compte comme un usage | aucune morte |
+| clés de `CFG` (297) | `CFG.CLÉ` ou `CFG['CLÉ']` ; aucun accès calculé n'existe | aucune morte |
+| messages des langues (355 clés, les mêmes dans les douze dossiers) | les littéraux, et les clés composées : `nav`/`desc` + section (15 sections), `opt`/`optDesc` + réglage (36), `confirme` + `Title`/`Text`, `__MSG_…__` du manifeste | aucun mort |
+| chaînes de l'interface (`S.ui…`) | lues littéralement ou composées (`uiCcl…`) | aucune morte |
+| réglages | les 36 de la page sont les 36 du panneau | aucun orphelin |
+| commandes du panneau | les 11 que la page sait faire, chacune envoyée | aucune morte |
+| classes CSS | littérales, ou composées (`tse-acc-evol--` + `e.classe`, `d-badge--` + modificateur, `tuile--` + ton…), chaque valeur retrouvée dans le code | aucune morte |
+| variables CSS | définies, puis lues par un `var()` | **une morte : `--or-clair`** |
+| clés de stockage | écrites, puis lues | deux asymétries, voulues : `s-qs-ts`, que lit le lecteur de Twitch ; `tse:ecartees`, lue une fois par la reprise de la 4.32.0.4, puis effacée |
+| paramètres | `no-unused-vars`, paramètres compris | **un mort : `nom`, dans `texteMesure`** ; deux `score` sont des exclusions par déstructuration (`({ score, ...h }) => h`), voulues |
+
+### Retiré
+
+- **`--or-clair`**, dans panneau.css. La 3.62.0 l'a posé pour les deux thèmes
+  (trois définitions, avec celle du thème du système). Aucune règle ne l'a
+  jamais lu : `git log -S "var(--or-clair"` ne rend rien.
+- **le paramètre `nom` de `texteMesure`**, dans le calage par le son
+  (4.24.0.21). Il n'a jamais été lu depuis son écriture : les trois appels
+  écrivent le nom eux-mêmes devant la mesure. Il est retiré de la signature et
+  des trois appels, et le texte rendu reste le même.
+
+### Gardé : la règle qui l'aurait vu
+
+`no-unused-vars` ignorait les paramètres (`args: 'none'`), et c'est ce qui a
+laissé passer `nom`. Elle lit désormais tout paramètre placé après le dernier
+lu (`after-used`), et ne compte pas les exclusions par déstructuration
+(`ignoreRestSiblings`). `npm run lint` ne rend aucun avertissement.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **les classes de Twitch que la feuille vise**, comme
+  `primary-with-small-avatar__mini-avatar` ou `.tw-dialog-layer`. Elles
+  appartiennent à la page de Twitch, qui n'est pas joignable d'ici, et le faux
+  Twitch du banc n'en porte pas toutes. Elles sont gardées : un sélecteur qui
+  ne trouve rien ne coûte rien, et un sélecteur retiré à tort rendrait un
+  défaut de Twitch.
+
+### Le banc
+
+Aucun scénario n'a changé, puisque rien de ce qui est retiré n'avait d'effet.
+Le banc appelle déjà `texteMesure` avec un seul argument (185).
+
+`npm run check` : 2347 assertions dans 231 scénarios, toutes vertes, en deux
+passages. Le complet a été coupé au 182 par un redémarrage de la machine
+(1 625 assertions, aucune en échec), puis, sur le même arbre, le banc a repris
+du 182 au bout (721). Le 68, qui confronte ce compte au README, n'a tourné dans
+aucun des deux : la somme, 1 625 + 721 + la sienne, fait 2347.
+
+## Le co-stream à son plus regardé, l'absence en cartes, l'audit (v4.33.0.3)
+
+Trois retours. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « mets celui qui a le plus de viewers sur le top ; là, dans la capture, c'est le contraire » | la carte d'un co-stream du Top 10 est celle de son membre le plus regardé ; la fenêtre le nomme en tête |
+| « je suis pas très fan de "Pendant votre absence" ; propose un UX/UI qui correspond bien au reste de la page » | deux maquettes, faites de nos vrais composants ; la voie des cartes choisie, et faite |
+| « fais un audit complet du zapping et de la page Accueil » | mesures et relecture (ci-dessous) |
+
+### La carte d'un co-stream
+
+La capture : une carte à 858 spectateurs, et dans sa fenêtre un membre à
+20,8 k. Le classement range les membres d'une session au même nombre — le
+combiné —, et la place prenait le premier qu'il rendait. Elle prend
+maintenant celui qui a le plus de spectateurs à lui, lus dans TseChannels ;
+sans aucune audience connue, l'ordre du classement. Un autre ne lui prend la
+carte qu'en le dépassant de 5 % (`ACCUEIL_CS_TETE_ECART`), mémoire tenue par
+session : deux audiences voisines ne font pas changer la carte à chaque
+relevé.
+
+### Pendant votre absence, en cartes
+
+Deux voies proposées en maquettes — un rayon de cartes comme le Top 10, des
+tuiles comme « Vos rendez-vous » — ; la première choisie. Un rayon comme les
+autres : son titre à leur style, la croix au bout, « Afficher tout ». Une
+carte par chaîne, les nôtres, mais d'une archive :
+
+- **la vignette de la dernière archive de l'absence**, en grand ; sans
+  archive, l'avatar flouté. Elle ouvre la rediffusion quand on peut la voir,
+  la chaîne sinon ; pas d'aperçu au survol, rien n'y est en direct ;
+- **« 2 directs »** à la place de « Live », dans le gris des autres pastilles ;
+  **leur durée** en haut à droite ; **la fin du dernier** en bas à gauche,
+  « il y a 6 h » (`Intl.RelativeTimeFormat`, dans la langue de l'interface) —
+  tue si la chaîne est en direct maintenant ;
+- dessous : l'avatar, le nom, le titre du dernier direct — « A diffusé, sans
+  rediffusion » quand il n'y a pas d'archive —, **« Clip le plus vu : … »**
+  (le mot « clip » ajouté dans les dix langues : seul sous une archive, « le
+  plus vu » ne disait plus de quoi), et « Revoir le dernier », au style de
+  « Depuis le début ».
+
+**La vignette en grand, sans requête de plus.** L'agenda lit celle des
+archives en 160 × 90 : la taille du panneau, qui les montre en 80 × 45. Sur
+une carte de trois cents pixels, elle était floue. La grande (640 × 360) de la
+dernière archive part dans le même envoi que les clips, opération à part :
+aucune requête de plus, et son refus ne touche pas aux clips — la carte garde
+alors la petite. Le réglage, le mode d'emploi et les fiches du Store le
+disent, dans les douze langues. Le rapport : `accueil.absence.vignettes`.
+
+### L'audit
+
+**Mesuré, au banc, par `Memory.getDOMCounters` et le tas après ramasse-miettes :**
+
+- l'accueil qui tourne, deux mille peintures : nœuds (1 271) et écouteurs
+  (86) inchangés ; le tas se stabilise — +300, +114, +42, +21 Ko par demi-
+  minute, des caches bornés qui se remplissent ;
+- une peinture coûte 1,8 ms en moyenne, 23 ms au plus ;
+- la fenêtre du co-stream ouverte et fermée soixante fois, le zapping trente :
+  un coût unique à la première ouverture (+13 et +10 écouteurs), puis plus
+  rien ;
+- le banc lui-même gardait chaque requête dans son journal (`__calls`) : vidé
+  avant chaque mesure, pour ne compter que l'extension.
+
+**Relu :** chaque minuteur, écouteur et observateur de l'accueil et du zapping
+— tous défaits avec ce qui les porte ; l'agenda n'écrit que ce qui a changé ;
+pas de chaîne traduite, de classe ou de compteur du rapport sans usage ; les
+sélecteurs répétés de la feuille sont des surcharges d'écran étroit.
+
+**Trouvé, corrigé :**
+
+- la vignette floue de l'absence (ci-dessus) ;
+- une règle `[hidden]` de la fenêtre du co-stream (4.33.0.2), redondante :
+  `#tse-accueil [hidden]` couvre déjà la fenêtre, qui reste dans la section
+  pour la cascade même dans la couche supérieure. Retirée ; le banc vérifie
+  qu'un nombre masqué ne s'y voit pas ;
+- l'assertion du repli de l'absence ne prouvait rien : à 1600 pixels, les
+  cinq cartes tiennent sur une rangée. Elle tourne dans un onglet de 1000.
+
+**Relevé hors du périmètre — et faux, corrigé à la 4.33.0.4 :** cette ligne
+annonçait cinq déclarations jamais appelées (`lireCarte`, `bilanApi`, `nomDe`,
+`typo`, `suiviesDabord`). Les cinq sont appelées, derrière un étalement que le
+relevé ne comptait pas. La section de la 4.33.0.4 dit l'erreur et refait le
+relevé.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **la grande vignette sur le vrai Twitch** : `video(id:)` et sa
+  `previewThumbnailURL` à la taille demandée sont ceux du schéma public ; le
+  banc les joue, Twitch n'est pas joignable d'ici. Refusés, la petite reste ;
+- **le coût d'une peinture sur la vraie page**, avec ses dizaines de cartes :
+  mesuré au banc seulement.
+
+### Le banc
+
+224 réécrit pour les cartes, ses garanties gardées : ce que disait la ligne —
+« 2 directs · 5h05 » — se lit sur les pastilles et le nom de la vignette.
+Quatre assertions de plus : la carte (grande vignette demandée dans l'envoi des
+clips, pastilles, « il y a 6 h », titre, liens) ; la chaîne sans archive et la
+rediffusion fermée ; le repli, dans un onglet de 1000 pixels ; la grande
+vignette refusée, les clips servis quand même. Le faux Twitch sert la vignette
+d'une archive à la taille demandée. 232 en gagne une : la carte du co-stream
+passe au plus regardé au-delà de 5 %, pas en deçà, et revient — le classement
+du décor rend désormais un autre membre d'abord.
+
+Le banc complet a pris un défaut du faux Twitch, pas de l'extension : la
+taille de vignette qu'il lit dans la requête était rangée parmi les champs
+neufs de l'agenda, et le mode qui les refuse tous la refusait aussi — sans
+fin, puisqu'aucune requête ne peut s'en passer (207 q). Elle est à part.
+
+**Treize mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la carte dans l'ordre du classement | 232 g) |
+| une bascule au moindre dépassement | 232 g) |
+| la carte gardée pour toujours | 232 g) |
+| la petite vignette, jamais la grande | 224 a') (la carte, la rediffusion fermée) |
+| le refus de la vignette qui emporte les clips | 224 c) (les clips, le refus) |
+| le rouge du direct sur une archive | 224 a') (la carte) |
+| la fin du dernier direct tue | 224 a') (la carte, sans archive) |
+| la rediffusion fermée pour lien | 224 a') (sans archive, fermée) |
+| l'avatar sans flou | 224 a') (sans archive) |
+| pas de repli à la peinture | 224 a') (le repli) |
+| le titre du direct oublié | 224 a') (la carte) |
+| le compte de directs oublié | 224 a) (deux directs), a') (la carte), c) |
+| la règle commune `[hidden]` perdue pour la section | 232 b) |
+
+`npm run check` : 2347 assertions dans 231 scénarios, toutes vertes — en deux
+passages : le complet, interrompu après le 205 par les deux échecs du faux
+Twitch au 207 (cf. ci-dessus), puis, la correction faite, du 205 au bout, le
+207 compris. Les scénarios d'avant n'emploient pas le mode qu'elle touche.
+
+## Le co-stream du Top 10, comme sur Twitch (v4.33.0.2)
+
+Deux retours, capture et HTML de Twitch à l'appui. Publiée sur
+`claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « dans le Top 10, on peut voir des costreams, faudrait prendre le même système que le natif, à savoir "le nom d'un streamer" suivi d'un + et le nombre dans le costream ; en passant la souris sur la flèche à côté, on a une fenêtre qui apparaît avec les détails » | « Nom + 3 ⌄ » juste après le nom, et la fenêtre de Twitch, ligne pour ligne ; la ligne « avec … » d'avant s'en va |
+| « on voit 12,4 k et un symbole juste en dessous, il faudrait qu'il soit à la même ligne » | le compteur des cartes de Twitch en flex : le nombre et l'icône sur une ligne |
+
+### Le co-stream d'une place
+
+Une place du Top 10 tient un co-stream entier depuis la 4.18 : la carte de
+son meilleur membre, et les autres nommés dessous, « avec Y, Z ». Ils le
+sont maintenant comme sur la carte de Twitch :
+
+- **« Nom + 3 ⌄ »**, juste après le nom, avant l'évolution : le nombre des
+  AUTRES membres. Les membres sont ceux que Guest Star nomme dans la
+  session, complétés par les chaînes que le classement a rangées dans la
+  place ; un invité qui ne diffuse pas sur sa propre chaîne en est — il est
+  dans le direct —, comme chez Twitch ;
+- **la fenêtre**, au survol de « + 3 ⌄ », sous lui : la chaîne de la carte,
+  puis « En live avec : » et les autres, chacun avec son avatar, son nom, le
+  point rouge du direct et ses spectateurs À LUI — l'audience propre que
+  TseChannels lit sur sa chaîne ; le combiné reste sur la vignette, c'est lui
+  qui classe. Les autres par audience décroissante ; qui ne diffuse pas
+  vient après, sans point ni nombre. Chaque ligne ouvre la chaîne dans un
+  nouvel onglet, comme chez Twitch. Sans réponse fraîche, pas de nombre ; la
+  tolérance est celle des étiquettes, deux cycles, pour qu'une réponse qui
+  vient de passer son terme ne fasse pas clignoter la ligne ;
+- **pour les lecteurs d'écran**, le bouton se nomme comme la phrase cachée
+  de Twitch : « Vortex est en live avec Tourbe, Sillage et Ressac », la liste
+  écrite dans la langue de l'interface (`Intl.ListFormat`) ;
+- **les gestes** : le survol ouvre (après 100 ms : un passage n'ouvre pas) ;
+  le pointeur peut aller du bouton à la fenêtre ; parti des deux, elle se
+  ferme après 250 ms. Un clic l'épingle, un second la ferme, un clic ailleurs
+  aussi. Au clavier, le bouton atteint par Tab l'ouvre, Tab entre dans la
+  fenêtre, Échap la ferme et rend le focus au bouton ;
+- **une fenêtre de la couche supérieure** (`popover`) : chaque place est un
+  conteneur de requêtes (`container-type`), qui piège un `position: fixed`,
+  et le pli du rayon l'aurait rognée. La fenêtre suit pourtant son bouton
+  dans le DOM : la tabulation y entre juste après lui. Une place qui change
+  de rang est déplacée, et un popover déplacé se referme : ouvert, il se
+  rouvre à sa place. La page défile, la fenêtre suit son bouton ; le bouton
+  sorti de l'écran, ou le Top 10 coupé, elle se ferme. Un navigateur sans
+  `popover` garde le bouton, et la phrase en infobulle ;
+- **elle se met à jour ligne à ligne**, tenue par login, comme nos rayons :
+  réécrite d'un bloc à chaque nombre neuf, elle chassait le focus de la
+  ligne qui l'avait — trouvé par le banc, au clavier.
+
+Ce que ça coûte : les membres d'une place entrent dans le lot commun de
+TseChannels tant qu'elle est peinte, la tête aussi — une fois par cycle de
+trente secondes, aucune requête à part. La chaîne `uiAccAvec` s'en va ;
+`uiAccCsAvec` et `uiAccCsPhrase` arrivent, dans les dix langues de
+l'interface. La liste à la mode de la langue, que la salle écrivait pour elle
+seule, est partagée.
+
+Le rapport : `accueil.top.cs` — `places` et `membres` montrés, `ouvertures`,
+`demandes`, `ouverte`, `epinglee`.
+
+### Le compteur et son icône
+
+Sur un co-stream, Twitch pose dans le compteur de ses cartes une icône — deux
+silhouettes — à côté du nombre combiné. « Ranger l'accueil de Twitch »
+réduit ce compteur à notre nombre ; mis en bloc, il envoyait l'icône, un
+bloc, à la ligne. Il est en flex : le nombre et l'icône se tiennent sur la
+ligne de dix-huit pixels, centrés. Le mot de Twitch, éteint, garde ses écarts
+et ses marges : on les défait, et l'écart est le nôtre, quatre pixels —
+seulement s'il y a une icône. Un compteur sans réponse de TseChannels garde
+le texte de Twitch, sur une ligne aussi.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **le balisage réel de l'icône** : Twitch n'est pas joignable d'ici, et la
+  page enregistrée n'avait pas de co-stream. Le banc en éprouve trois formes
+  plausibles — un bloc après le texte, l'icône avant le texte dans une
+  enveloppe en flex, l'icône des composants de Twitch dans sa boîte à
+  proportions —, chacune avec ses propres écarts ;
+- **une vraie session Guest Star dans un vrai Top 10**, et la fenêtre sur la
+  vraie page ;
+- **la tolérance de deux cycles** : le banc ne sait pas tenir une réponse
+  exactement entre un et deux cycles d'âge ; aucun mutant ne la garde.
+
+### Le banc
+
+230 gagne i) : trois chaînes en direct portent l'icône dans leur compteur,
+chacune sous une forme ; le compteur tient sur une ligne de dix-huit pixels,
+l'icône dedans et centrée, à quatre pixels du nombre, rien après elle que la
+marge du compteur ; une chaîne sans réponse de TseChannels aussi, avec le
+texte de Twitch. Neuf assertions devenues dix. 232, nouveau : un co-stream à
+quatre en tête du Top 10 — trois qui diffusent, un invité qui ne diffuse pas,
+nommés par la session dans un autre ordre que celui de l'audience — et le
+bouton, la fenêtre, le survol, le clic, le clavier, le Top 10 coupé — six
+assertions. Le faux Twitch sait poser l'icône dans le compteur de ses cartes.
+
+**Vingt-deux mutants nommés, tous pris.** Un vivait d'abord : « la fenêtre
+orpheline, le Top 10 coupé » — ouverte au survol, la fenêtre se fermait de
+toute façon, le bouton parti de sous le pointeur ; f) l'épingle d'un clic
+avant de couper. Avant la campagne, le banc avait pris un défaut à lui seul :
+la fenêtre réécrite d'un bloc chassait le focus du clavier (cf. plus haut) ;
+un mutant le garde.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| pas de bouton de co-stream | 232 a) — puis le banc plante |
+| le compte sans l'invité qui ne diffuse pas | 232 a), b) |
+| le bouton après l'évolution | 232 a) |
+| pas de phrase pour nom | 232 a) |
+| le combiné à la place de l'audience propre | 232 b) |
+| l'ordre de la session, sans tri par audience | 232 b) |
+| la fenêtre hors de la couche supérieure | 232 b), c), d), e) |
+| pas de délai de grâce | 232 c) |
+| la fenêtre qui ne retient pas le pointeur | 232 c) |
+| jamais fermée au départ du pointeur | 232 c) |
+| le clic qui ferme ce que le survol a ouvert | 232 d) |
+| pas de fermeture au clic dehors | 232 d) |
+| pas d'ouverture au clavier | 232 e) |
+| Échap sans effet | 232 e) |
+| le focus rendu qui rouvre | 232 e) |
+| la fenêtre réécrite d'un bloc à chaque relevé | 232 e) |
+| la fenêtre orpheline, le Top 10 coupé | 232 f) |
+| les liens dans le même onglet | 232 b) |
+| le compteur en bloc | 230 i) |
+| les écarts de Twitch gardés | 230 i) |
+| les marges de Twitch gardées | 230 i) |
+| pas d'écart à nous | 230 i) |
+
+`npm run check` : 2342 assertions dans 231 scénarios, toutes vertes.
+
+## Le ruban centré, le zapping en plein écran (v4.33.0.1)
+
+Quatre retours, et un audit. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « de temps en temps, le ruban semble décalé ; il faut qu'il soit centré » — « c'est quand j'arrive sur la page » | la cause, reproduite au banc ; un ruban circulaire, la voie choisie entre deux : la carte du centre toujours entourée, des deux côtés |
+| « au bout de quelques secondes sans bouger la souris, fais disparaître l'UI ; elle réapparaît quand la souris rebouge » | trois secondes ; tout s'efface sauf le direct, le pointeur avec |
+| « précharge la chaîne avant et la chaîne après » | les deux voisines ; et l'ancien courant gardé, à chaque pas |
+| « mets le zapping en plein écran ; si on quitte ou qu'on ouvre la salle, on passe en fenêtré normal » | le plein écran à l'ouverture ; la fenêtre rendue en sortant, salle comprise |
+| « fais un audit complet de la partie zapping » | ce qu'il a trouvé, corrigé (ci-dessous) |
+
+### Le ruban, centré
+
+La capture : la dernière carte du ruban au centre, toutes les autres à
+gauche. Reproduit au banc : le carrousel de Twitch tourne de lui-même peu
+après l'arrivée ; ses places changent, l'ordre de nos cartes aussi — et le
+navigateur, qui garde aimantée la carte qu'il tenait, l'a suivie jusqu'au bout
+de la ligne : 1 200 pixels de défilement, mesurés.
+
+Deux voies proposées — le même ruban, qui ne se décale plus, ou un ruban
+circulaire — ; la seconde choisie :
+
+- **la carte de tête est nommée** : la première du carrousel à la première
+  peinture, puis celle qu'on amène au centre. C'est elle qu'on centre, à
+  chaque peinture ; l'aimant ne décide plus ;
+- **le ruban tourne**, comme le carrousel dont il vient : la carte de tête au
+  milieu de la ligne, ses voisines des deux côtés, dans l'ordre du carrousel,
+  qui boucle — ses places mêmes : left-2, left-1, center, right-1, right-2.
+  Un carrousel qui tourne garde son cycle : chez nous, rien ne bouge ;
+- **le tour ne se voit pas** : des cartes passent d'un bout de la ligne à
+  l'autre, et le défilement est compensé d'autant dans la même tâche — au
+  clic, aucune carte ne bouge à l'écran, au dixième de pixel près, mesuré.
+  Il se fait avant d'aller vers une carte — sa voisine du bout est déjà là
+  quand elle arrive — et, après un défilement à la main, à son terme. La
+  carte qui change de bout entre en fondu (320 ms). Ruban arrêté, l'aimant
+  du navigateur recolle de lui-même la carte qu'il tient ; en plein
+  défilement, il n'en tient aucune, et deux clics rapprochés faisaient sauter
+  l'image d'une carte, 300 pixels, sans notre compensation. Et l'aimant se
+  tait le temps d'un chemin mené par nous : « obligatoire », il recollait la
+  position compensée à la carte la plus proche — jusqu'à 137 pixels, relevés
+  par le banc complet, sous charge ; il revient au terme du chemin. Aucun
+  saut, à trois écarts entre les clics, processeur ralenti six fois compris ;
+- **les flèches ne s'éteignent plus** : il n'y a plus de bout ;
+- un défilement à la main n'est jamais ramené : sa fin dit la nouvelle tête.
+  Un carrousel lu vide un instant — React le redessine — n'oublie pas la
+  tête. Les places vides de l'attente sont entourées, elles aussi.
+
+À huit cartes, le plus que porte le carrousel, et 2 000 pixels de large :
+trois voisines de chaque côté. Le rapport : `accueil.une.tete`, la carte du
+centre ; `accueil.une.tours`.
+
+### Le zapping
+
+- **Les deux voisines** : la précédente et la suivante, préchargées, muettes,
+  invisibles, marquées « préchargée » — celle du sens où l'on va après
+  500 ms, l'autre après 1,5 s. À chaque pas, l'ancien courant est une voisine
+  du nouveau : il reste, muet et invisible, au lieu d'être jeté puis rechargé
+  — revenir en arrière ne recharge plus rien. Trois lecteurs, quatre le temps
+  d'un fondu. Une chaîne qu'on n'attendait pas se charge toujours sous
+  l'image d'avant.
+- **Le plein écran** : l'écran lui-même, à l'ouverture — le clic sur le
+  bouton en donne le droit. Sans ce droit (une ouverture par l'API), il
+  reste dans la fenêtre, et tout marche. En sortant — Échap, Entrée vers la
+  chaîne, O vers la salle —, la fenêtre est rendue avant tout le reste : la
+  salle s'ouvre en fenêtré normal. En plein écran, Échap est au navigateur,
+  qui en sort sans laisser la touche à la page : sortir du plein écran, c'est
+  donc quitter le zapping — une touche, pas deux.
+- **L'interface au repos** : trois secondes sans que la souris bouge, et le
+  compteur, les touches, la colonne, la chaîne, le son et les dégradés
+  s'effacent en fondu, le pointeur avec ; un mouvement ou une touche les
+  ramène. Le pointeur posé sur l'interface la garde ; sans chaîne, son
+  message reste. Un seul minuteur, pas un par mouvement ; un « mousemove »
+  sans déplacement — le navigateur en émet quand ce qui est sous le pointeur
+  change — ne compte pas.
+
+Le mode d'emploi, le réglage et les fiches du Store le disent, dans les
+douze langues ; les fiches gagnent une puce, « Rien que l'image ».
+
+Le rapport : `zapping.prechargees` (la liste ; elle remplace `precharge`),
+`recycles`, `pleinEcran`, `pleinsEcrans`, `pleinEcranRefus`, `repos` (le
+compte), `auRepos` (l'instant), `ouvertPar`.
+
+### L'audit
+
+Le module relu ligne à ligne. Trouvé, corrigé, et pris par le banc :
+
+- **les touches qui font défiler** — Espace, Page suivante, Fin, ← → —
+  faisaient défiler la page de Twitch sous l'écran, en fenêtré — toujours en
+  4.33.0, et quand le plein écran est refusé : 787, 1 574 puis 2 100 pixels,
+  mesurés ; on la retrouvait ailleurs en fermant ;
+- **une touche relâchée** passait à Twitch. Les touches sont maintenant
+  prises sur la fenêtre, en capture — le tout premier relais —, et non plus
+  sur le document ;
+- **la hauteur visée par les lecteurs** n'était dite qu'une fois, au premier
+  relevé : une fenêtre redimensionnée la laissait fausse ;
+- **la colonne refaite** — une chaîne qui s'arrête — perdait le focus, et ne
+  suivait plus la courante ;
+- **l'onglet caché** mettait déjà en pause le préchargé de la 4.33.0, sans
+  preuve au banc : la voici, pour les deux.
+
+Trouvé et corrigé, sans preuve au banc :
+
+- la courante mise en vue par `scrollIntoView`, qui peut faire défiler tous
+  les ancêtres — la page dessous comprise : la colonne défile seule ;
+- un délai de préchargement remis à zéro par la relecture des chaînes,
+  toutes les deux secondes : un délai compté continue. Le banc ne sait pas le
+  prendre : la relecture tombe dans le délai ou non, selon l'instant ;
+- du ménage : un champ jamais lu (`t0`), des attributs réécrits à
+  l'identique toutes les deux secondes, deux minuteurs hors de la garde
+  d'erreurs.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **le plein écran dans un vrai Chrome, à l'écran**, et la touche Échap
+  elle-même : le banc tourne sans écran ; il éprouve la sortie par le
+  navigateur (`document.exitFullscreen`), pas la touche ;
+- **le coût de trois lecteurs** à la fois, sur une vraie connexion ;
+- **le rythme réel du carrousel de Twitch** : il n'a pas été relevé ; le banc
+  le fait tourner deux fois.
+
+### Le banc
+
+229, réécrit pour le ruban circulaire : l'arrivée entourée, le carrousel
+qui tourne deux fois, « Suivant » au dixième de pixel, la boucle, le
+défilement à la main qui s'arrête entre deux cartes, deux clics rapprochés à
+trois écarts — treize assertions. 231 : les deux voisines et leur
+ordre, l'ancien courant gardé, le plein écran et ses sorties, l'interface au
+repos, les touches, la hauteur visée, la colonne refaite, l'onglet caché —
+trente et une. 217 lit l'ordre du rayon depuis sa carte de tête, en bouclant :
+la ligne commence où le tour l'a laissée. Le faux lecteur note les ordres
+qu'il reçoit.
+
+**Trente mutants nommés, tous pris.** Quatre vivaient d'abord. Deux
+trous du banc, comblés : « le tour sans compensation » — ruban arrêté,
+l'aimant du navigateur recolle de lui-même la carte qu'il tient et compense à
+notre place : d'') l'éprouve en plein défilement, par deux clics rapprochés ;
+« les touches de défilement laissées » — l'assertion tournait en plein écran,
+où rien ne défile de toute façon : elle tourne en fenêtré, où la page
+descendait de 2 100 pixels. Un troisième, « la courante laissée hors de vue »
+: la chaîne retirée venait avant la courante, dont le rang changeait, et la
+colonne la suivait de toute façon ; la colonne compte maintenant douze
+chaînes, et c'est la dernière qui s'arrête. Le quatrième, « la fenêtre pas
+rendue en sortant », montrait un appel de trop : retirer l'écran fait déjà
+sortir du plein écran ; l'appel est parti, et le mutant avec. Les mutants
+dont les assertions ont bougé ont été rejoués.
+Le banc complet, lui, a pris un défaut qu'aucun mutant ne cherchait :
+l'aimant qui recollait la position compensée (cf. « Le ruban, centré ») ;
+deux mutants de plus le gardent — l'aimant gardé pendant le chemin, et
+jamais rendu après. Le second vivait d'abord : la peinture suivante
+recentrait la tête et cachait son absence ; b) lit maintenant l'aimant
+lui-même.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le ruban qui ne tourne pas à la peinture | 229 a), a) (droite, voisines), a'), d), d') |
+| la tête reprise à chaque peinture (le ruban suit le carrousel) | 229 a'), b), b) (puis au centre), c), c) (le centre, Ctrl), d) |
+| la tête jamais posée au centre | 229 a), a) (droite, voisines), a'), b), d'') |
+| le tour sans compensation | 229 b), d'') |
+| pas de tour avant d'aller | 229 b) |
+| pas de fondu pour la carte qui change de bout | 229 b) |
+| les flèches éteintes | 229 a) (les flèches), b), b) (puis au centre) — puis le banc plante |
+| la fin d'un défilement à la main ignorée | 229 d') |
+| la fin du tour prise pour un défilement à la main | 229 b) (puis au centre), c), d), d'') |
+| l'aimant gardé pendant le chemin | 229 d'') |
+| l'aimant jamais rendu | 229 b) (puis au centre) |
+| la suivante seule | 231 d), e), f), g), t) (la hauteur visée), w) |
+| le sens ignoré : toujours la suivante d'abord | 231 g) |
+| l'ancien courant jeté | 231 e), f) |
+| l'ancienne voisine laissée | 231 e), f) |
+| pas de plein écran | 231 c') — puis le banc plante |
+| la sortie du plein écran ignorée | 231 t) — puis le banc plante |
+| le refus du plein écran qui casse l'ouverture | 231 t) (la hauteur visée) — puis le banc plante |
+| jamais au repos | 231 u) |
+| le mouvement sur place qui réveille | 231 u) |
+| la touche qui ne réveille pas | 231 u) |
+| le survol ignoré | 231 u) |
+| le pointeur laissé | 231 u) |
+| les touches de défilement laissées | 231 t) (les touches) |
+| le relâchement laissé | 231 t) (les touches) |
+| la taille de la fenêtre ignorée | 231 t) (la hauteur visée) |
+| le focus perdu à la refonte de la colonne | 231 v) |
+| la courante laissée hors de vue à la refonte | 231 v) |
+| les préchargés en lecture, l'onglet caché | 231 w) |
+| le préchargé gardé visible | 231 e) |
+
+`npm run check` : 2335 assertions dans 230 scénarios ; au dernier banc
+complet, 2334 vertes. La 2335e, au 188 — le calage de la salle à trois
+streams, que cette version ne touche pas —, est tombée une fois sous la
+charge du banc entier ; seule, elle passe, trois fois sur trois. Livrée
+ainsi, à la demande de l'utilisateur.
+
+## Le zapping (v4.33.0)
+
+Un retour, et sa maquette. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « concernant le niveau 3, seul le zapping m'intéresse ; pour y accéder, un bouton juste à droite de la loupe de la zone de recherche ; fais le travail de façon pro, prends la maquette déjà faite comme une bonne base » | l'idée 13, refaite d'après la capture de sa maquette : vos chaînes suivies en direct, en plein écran, l'une après l'autre |
+
+### L'écran
+
+Le direct en plein cadre — un lecteur intégré de Twitch, recadré comme une
+image de couverture : il garde son 16/9 et déborde de l'écran plutôt que de
+laisser des bandes —, et, posés sur des dégradés sombres :
+
+- en haut à gauche, « Zapping · vos suivis en direct » et le rang, « 2 / 7 » ;
+- en haut à droite, les touches, qui sont aussi des boutons : ↑ ↓ changer,
+  Entrée ouvrir la chaîne, S ajouter à la salle (ou l'en retirer), O ouvrir la
+  salle — dès deux chaînes —, Échap quitter ;
+- à droite, la colonne des chaînes — vignette, nom, catégorie, spectateurs —,
+  la courante encadrée, la suivante marquée « préchargée », celles de la salle
+  « dans la salle » ; un clic y mène ;
+- en bas, la chaîne : son visage, son nom et la pastille de son subathon —
+  celle de la barre, avec ses huit teintes —, son titre, « Live », sa
+  catégorie, ses spectateurs, sa durée, « subathon, jour 9 » ;
+- en bas à droite, « Son de … », qui coupe le son et le rend.
+
+Deux écarts à la maquette, voulus : « vos suivis » et non « tes suivis » —
+l'extension vouvoie partout ailleurs ; « Live » et non « EN DIRECT » — c'est le
+mot que la 4.32.0.4 a mis sur toutes les cartes, à la demande.
+
+### L'ordre, celui de la barre
+
+Les chaînes suivies en direct telles que la barre les range, quel que soit son
+tri : c'est la liste qu'on a sous les yeux. Celles qu'elle ne montre pas
+(repliée, pas encore rendue) suivent, par spectateurs ; en Top Chaînes, la
+barre ne montre pas vos suivis, et seul l'ordre des spectateurs vaut. Le
+zapping part de la chaîne de la page, si c'en est une, sinon de la première ;
+au bout, il revient au début, comme une télécommande. Il se tient à jour
+pendant qu'on zappe ; la chaîne courante qui s'arrête reste où elle était,
+« Hors ligne » : on ne vous déplace pas.
+
+### La suivante est déjà là
+
+Un second lecteur, muet et invisible, charge la chaîne d'après — dans le sens
+où l'on va —, une demi-seconde après qu'on est arrivé : la bande passante va
+d'abord au courant, et des flèches tenues ne chargent pas tout. Il devient le
+courant d'un coup — le même cadre, rien ne se recharge. Une chaîne qu'on
+n'attendait pas — un clic dans la colonne, un changement de sens — se charge
+sous l'image d'avant, qui reste jusqu'à ce que la nouvelle joue : le banc
+compte les images, aucune n'est sans lecteur visible. Deux lecteurs au plus,
+donc ; la phase 0 de la salle a mesuré ce qu'en coûte un.
+
+### Le son, le clavier, la page dessous
+
+Tout lecteur intégré démarre muet : la lecture automatique l'exige. Le pont de
+la salle (`cadres.js`), éveillé par le nom des lecteurs du zapping, rend le son
+au courant par le bouton même du lecteur, et le relance si Twitch le remet en
+muet, cinq fois au plus ; un lecteur qui n'est pas le courant et que Twitch
+rendrait au son se retait. Un capot transparent couvre les lecteurs : un clic
+dans l'image ne leur donne pas le focus, et les touches restent à l'écran, qui
+ne les laisse pas passer à Twitch. Tab tourne dans l'écran. La vidéo de la page
+est mise en pause à l'ouverture et relancée à la fermeture, comme pour la
+salle ; Échap rend le focus au bouton.
+
+Le nom des lecteurs, un nom partagé de plus entre les ponts et le module
+principal : dix-huit.
+
+### La salle
+
+S ajoute la chaîne courante à la salle, ou l'en retire ; O ouvre la salle avec
+celles qu'on a choisies, dès deux, six au plus — la septième est refusée, et
+l'écran le dit. La salle s'ouvre par son chemin habituel : sur « Parcourir »,
+sur place ; ailleurs, par une vraie navigation (cf. 4.24.0.8). Une salle déjà
+ouverte se ferme à l'ouverture du zapping — deux écrans de lecteurs se
+disputeraient le son — et ses streams passent dans la sélection : O la rouvre
+avec ceux qu'on y ajoute. Sans la salle — son réglage coupé —, ni S ni O.
+
+### Le bouton, à droite de la loupe
+
+Relevé sur la vraie barre, fournie par l'utilisateur : la loupe du champ est
+`button.tw-combo-input__button-icon`, dans `[data-a-target="nav-search-box"]` ;
+le conteneur de la recherche a pour voisin, dans la même rangée, le bouton de
+la recherche repliée des fenêtres étroites. Le bouton se pose au bout de cette
+rangée, et la **mesure** dit s'il est bien collé à droite de la loupe visible :
+centres alignés à six pixels près, à moins de 32 pixels. Sinon, il se pose
+dans la ligne même du champ, juste après la loupe. React peut refaire la
+barre : un observateur sur elle le repose avant l'image suivante ; la barre
+entière remplacée, un coup d'œil toutes les deux secondes. Le rapport dit la
+voie (`rangee`, `champ`). Un carré comme la loupe, aux couleurs de Twitch — ses
+variables, avec les valeurs relevées en repli. « Zapping », dans « Réglages »,
+l'enlève : c'est le trente-sixième réglage. Le mode d'emploi a son chapitre,
+juste après celui de la salle — il en compte vingt, et les fiches du Store le
+disent —, et les fiches leur section.
+
+### Ce qui n'a pas pu être vérifié ici
+
+- **le son sur le vrai lecteur intégré.** Le zapping prend le pont de la salle
+  tel quel ; c'est pour la salle que la phase 0 a établi, sur le vrai Twitch,
+  qu'un lecteur intégré se rend au son par son bouton sans que le navigateur
+  l'arrête. Le banc l'éprouve sur un faux lecteur ;
+- **la barre réelle.** Le bouton est posé et mesuré sur une reproduction du
+  relevé — mêmes repères, mêmes classes, même imbrication —, pas sur la page de
+  Twitch, que cette machine ne peut pas joindre ;
+- **le coût de deux lecteurs** à la fois, sur une vraie connexion.
+
+### Le banc
+
+231, nouveau, vingt-quatre assertions : le bouton à sa place, mesuré, reposé ;
+l'écran, l'ordre de la barre, le capot, la page en pause ; le courant au son,
+la suivante préchargée, muette, servie sans se recharger ; le sens ; aucune
+image sans lecteur ; le tour complet ; le bas de l'écran ; le son coupé et
+rendu ; la salle, sa borne, son ouverture, la salle ouverte refermée ; Tab,
+Échap, Entrée, le départ depuis la page d'une chaîne ; la chaîne qui s'arrête ;
+le réglage ; deux autres barres ; aucune chaîne ; les sources ; le mode
+d'emploi. 120 : trente-six réglages ; 96 : vingt chapitres, que les douze
+fiches annoncent, et le chapitre du zapping cite son réglage et « Réglages ».
+Le faux Twitch apprend la barre du haut, en trois
+formes, et le faux lecteur les deux boutons que le pont presse.
+
+**Vingt-neuf mutants nommés, tous pris.** Quatre vivaient d'abord, quatre trous
+du banc, comblés : « sans coup d'œil sur la barre » — le redimensionnement qui
+suit l'ouverture de la page reposait le bouton 250 ms plus tard, à la place du
+coup d'œil manquant : b) attend qu'il soit passé, et ne voit plus que ses
+propres chemins ; « Tab qui sort de l'écran » — l) demandait seulement que le
+focus reste dans l'écran : il doit aller de bouton en bouton, et revenir au
+premier ; « le bouton du son qui ne coupe rien » — le relevé suivant du pont
+coupait le son à sa place : i) retient ces relevés le temps de la mesure, c'est
+le bouton qui doit couper ; « les lecteurs devant l'écran » — les lecteurs
+ignorent la souris, et le point de mesure voyait au travers : c) la leur rend
+le temps d'une mesure, et le compteur doit rester dessus. Deux autres faisaient
+planter le banc, et le lanceur les comptait en erreur : « O à une seule
+chaîne » fermait l'écran, et la lecture suivante plantait avant toute
+assertion — elle rend désormais un relevé vide, et j) tombe ; « l'ordre des
+spectateurs » faisait tomber une assertion, puis planter le banc. Le lanceur
+compte désormais pris le mutant dont une assertion est tombée avant le
+plantage, et le note : trois le sont ainsi, marqués au tableau.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le bouton avant la loupe | 231 a), b), l) (Échap), p) |
+| le bouton posé sans mesure | 231 p) |
+| sans observateur sur la barre | 231 b) |
+| sans coup d'œil sur la barre | 231 b) — puis le banc plante |
+| l'ordre des spectateurs, pas celui de la barre | 231 c), d) — puis le banc plante |
+| le préchargé jeté et rechargé | 231 e), f) |
+| le préchargement toujours vers l'avant | 231 f) |
+| l'image d'avant retirée sur-le-champ | 231 f) |
+| l'image d'avant retirée dès le changement | 231 f) |
+| le son jamais rendu | 231 d), e), i) |
+| le préchargé laissé au son | 231 d) (le préchargé se retait) |
+| pas de capot | 231 c) |
+| les touches qui passent à Twitch | 231 e) |
+| Tab qui sort de l'écran | 231 l) |
+| la borne de la salle ignorée | 231 j) (six au plus), k), k) (rouvert) |
+| O à une seule chaîne | 231 j) — puis le banc plante |
+| la salle ouverte laissée | 231 k) (rouvert) |
+| la vidéo de la page laissée | 231 c), l) (Échap) |
+| la vidéo de la page pas relancée | 231 l) (Échap) |
+| la courante qui s'arrête sort de la liste | 231 m), n) |
+| sans pastille de subathon | 231 h) |
+| le bouton du son qui ne coupe rien | 231 i) |
+| le réglage coupé, le bouton reste | 231 o) |
+| le départ toujours à la première | 231 n) |
+| Entrée sans navigation | 231 n) |
+| le pont fermé aux lecteurs du zapping | 231 d), d) (le préchargé se retait), e), i), r) |
+| le préchargé visible | 231 d) |
+| les lecteurs devant l'écran | 231 c) |
+| la molette laissée | 231 l) (la molette) |
+
+`npm run check` : 2323 assertions dans 230 scénarios, toutes vertes.
+
+## Le ruban poli, et un tableau pour suivre le banc (v4.32.0.5)
+
+Deux retours. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « l'idée du ruban 3D est bonne ; j'aimerais qu'il soit un peu plus polish en termes de CSS » | le reflet en nappe, éteint sous la carte du centre ; la légende sans fond ; les bords fondus ; une ombre sous chaque vignette ; des flèches plus nettes |
+| « une interface graphique quand tu fais les tests et les mutants : j'ai très peu d'infos ; pas besoin de montrer tes actions, juste où tu en es » | `tests/suivi/` : une page qui suit la vérification et les mutants, à la seconde (cf. « Le tableau de suivi », sous Vérification) |
+
+### Le ruban, relu sur une capture
+
+La capture montrait ce que le faux Twitch du banc reproduit à l'identique :
+
+- **des pavés de couleur sous les voisines.** Le reflet était un rectangle de
+  la largeur de la carte, à bords francs, que la voisine suivante recoupait.
+  C'est une nappe désormais — une ellipse qui se perd vers les côtés —, à
+  34 % sous les voisines, et éteinte sous la carte du centre, où la légende se
+  lit. Elle suit la traversée de la carte par une ligne de temps nommée : un
+  pseudo-élément n'a pas la sienne. Elle n'anime que son opacité ;
+- **une boîte grise sous la carte du centre.** La légende portait le fond de
+  la page, pour cacher les reflets passés dessous, lu dans la variable de
+  Twitch, `--color-background-base`. Sur la page de la capture, le fond réel
+  était plus sombre que cette variable — relevé au pixel : 34, 33, 38 pour la
+  page, 51, 50, 57 pour la boîte. Plus rien ne passe sous la légende : elle
+  n'a plus de fond, et ne suppose plus aucune couleur ;
+- **des cartes tranchées net au bord** sur un écran étroit, une flèche posée
+  sur la coupe : un masque fond les deux bouts du ruban dans la page ;
+- **des cartes collées bord à bord** là où elles se chevauchent : une ombre
+  portée sous chaque vignette — sur le relief, pas sur la vignette, qui monte
+  au survol et la jetterait sur les flancs qu'elle découvre ;
+- les flèches : 40 pixels, un liseré, un fond flouté.
+
+Le banc : 229 e) réécrit (la nappe, éteinte au centre ; la légende sans
+fond), 229 f) nouveau (le masque, l'ombre).
+
+**Six mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| pas de reflet | 229 e) |
+| le reflet allumé sous le centre | 229 e) |
+| la légende sur le fond de la variable | 229 e) |
+| le reflet sans sa ligne de temps | 229 e) : il s'allume sous toutes les cartes |
+| pas de masque | 229 f) |
+| pas d'ombre | 229 f) |
+
+### Le tableau de suivi
+
+Décrit sous « Vérification ». `run.mjs` y gagne un crochet : avec
+`TSE_SUIVI`, chaque scénario et chaque assertion s'ajoutent à un fichier ;
+sans lui, rien ne change. Le lanceur de mutants et l'extracteur de scénarios,
+qui vivaient hors du dépôt, y entrent — le dossier de travail qui les portait
+a été effacé une fois, avec la machine. Éprouvé sur une course réelle ; sur
+les treize mutants de la 4.32.0.4, qui rendent les mêmes verdicts qu'avec
+l'ancien script ; sur ses cas d'erreur (texte absent, scénario introuvable) ;
+et l'estimation du temps restant, sur sept cas calculés à la main.
+
+`npm run check` : 2299 assertions dans 229 scénarios, toutes vertes.
+
+## L'accueil, après usage : le ruban, les chaînes écartées dans les Réglages, les cartes de Twitch (v4.32.0.4)
+
+Sept retours, dont un audit de tout l'accueil. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « que "À la une" soit en ruban 3D » | la piste B de la maquette : une ligne qui défile, la carte du centre droite, ses voisines qui pivotent, un reflet au sol |
+| « pour le "écarter", retire-le ; mets-le dans les options, on met le pseudo du streamer ; si plusieurs, il est ajouté à la liste ; les pseudos de cette liste sont écartés du Top 10 » | le bouton s'en va ; « Chaînes écartées du Top 10 », une liste de pseudos dans les Réglages, vaut pour le Top 10 en toutes langues |
+| « fais un audit complet de la partie Accueil » | code mort retiré, quatre défauts corrigés, chacun pris par le banc (cf. plus bas) |
+| « que "Sans planning" soit dans l'ordre du plus proche dans le futur » | les cinq chaînes, rangées par leur heure à venir |
+| « la pastille "Vient de passer sur V…" : dis plutôt "Va sur VALORANT" » | « Va sur VALORANT », plus court dans chaque langue |
+| « la pastille Subathon qui clignote comme ailleurs » | les huit teintes de la pastille de la barre, au même tour |
+| « une cohérence dans les visuels : il a écrit "spectateurs", la durée est différente ; mets tout au même CSS » | les cartes de Twitch prennent les marques des nôtres — « Live », le nombre seul, la durée en haut à droite |
+
+### « À la une », en ruban
+
+Les directs du carrousel sur une ligne qui défile, aimantée au centre
+(`scroll-snap`). La carte du centre est droite et pleine ; ses voisines
+pivotent de 52°, reculent, se réduisent à 72 % et s'assombrissent — les
+valeurs de la maquette. Le mouvement suit le défilement lui-même
+(`animation-timeline: view(inline)`) : aucun script ne le calcule.
+
+- **Ce qui pivote, ce sont la vignette et la légende, pas la carte.** Le
+  défilement aimanté mesure la boîte de la carte *transformée* : pivotée, son
+  centre n'était plus au centre, et « Suivant » s'arrêtait à 274 pixels au
+  lieu de 300 — mesuré au banc. La carte reste donc droite, et ses deux
+  moitiés pivotent autour du même point, le milieu de leur jointure, avec la
+  même perspective : elle reste d'un seul tenant, et l'aimant la centre au
+  pixel.
+- **L'ordre des plans** : les cartes se chevauchent d'un septième ; un
+  z-index qui suit le défilement garde devant la plus proche du centre. La
+  rotation passe au compositeur ; le z-index ne le peut pas, et
+  l'assombrissement, animé avec lui, reste avec lui. Leur ligne de temps est
+  le défilement : leurs valeurs ne changent que quand le ruban défile.
+- **Seule la carte du centre a sa légende**, comme dans le ruban dont elle
+  vient : celles des voisines paraissaient sous la sienne, qu'elles
+  chevauchent — vu à l'image. Sa légende est posée sur le fond de la page.
+- **Le reflet au sol** : la couleur de la chaîne — celle du relief — en
+  dégradé, à 18 % ; pas un miroir de l'image, où le direct, les badges et
+  l'étiquette, retournés, ne diraient rien.
+- **Deux flèches**, à mi-hauteur de la vignette : une molette verticale ne
+  fait pas défiler un ruban. Éteintes au bout.
+- **Un clic sur une carte de côté l'amène au centre**, sans ouvrir sa
+  chaîne : c'est le geste d'un ruban. Celle du centre s'ouvre ; un clic avec
+  Ctrl, Maj ou Cmd, ou du milieu, ouvre toujours.
+- **Sans lignes de temps** (un navigateur trop ancien), le ruban reste droit,
+  ses cartes côte à côte : il défile, aimanté, sans pivoter.
+- Rien ne se replie : « Afficher tout » n'y a plus rien à faire.
+
+Le rapport : `accueil.une.centrages`, les clics qui ont centré une carte.
+
+### Les chaînes écartées, dans les Réglages
+
+Le bouton de la 4.32.0.3 s'en va, et la ligne qui disait sous le Top 10 ce
+qu'il avait écarté avec lui. À la place, un réglage : « Chaînes écartées du
+Top 10 », dans le groupe de l'accueil.
+
+- **Un type de réglage neuf, la liste** : un champ, « Ajouter » ou Entrée, et
+  une puce par pseudo, que sa croix retire. On y tape le pseudo, `@pseudo` ou
+  l'adresse de la chaîne, plusieurs à la fois. Ce qui n'est pas un pseudo
+  est dit, et rendu au champ pour qu'on le corrige ; un doublon est dit ;
+  jamais un refus muet.
+- **Le login, pas le nom affiché**, en minuscules : c'est lui que porte
+  l'adresse, et lui que le classement connaît. La page revoit tout ce qui
+  entre (`propre`) : la casse repliée, ce qui n'a pas la forme d'un login
+  ignoré, un doublon compté une fois.
+- **Vingt au plus**, et le nombre n'est pas choisi : le Top 10 se prouve sur
+  dix places de plus que la liste (ci-dessous), et la réponse du tag de
+  langue, qui le prouve d'une seule requête, en porte trente. À la borne, le
+  champ se ferme en le disant.
+- **Écartées du Top 10, quelle qu'en soit la langue** — celle de Twitch comme
+  toutes : la liste n'a pas de langue. **Top Chaînes, dans la barre, n'en est
+  pas touché** ; l'accueil qui lit le classement de la barre en écarte
+  toujours les siennes.
+- **Avant les places** : le Top 10 garde ses dix, la onzième monte.
+- **La dixième place, prouvée comme les autres.** Une chaîne écartée fait
+  monter la onzième, que la preuve de complétude du classement ne couvrait
+  pas — elle valait pour dix. Le classement de l'accueil en demande donc
+  autant de plus que la liste en compte, et dit désormais jusqu'où va sa
+  preuve (`prouve`) ; une preuve trop courte relance la marche aussitôt, au
+  lieu d'attendre la suivante (deux minutes et demie). Jusque-là, le Top 10
+  se dit partiel et ne compte pas d'évolution. La barre ne se partage qu'à
+  la même condition : son Top Chaînes doit porter assez de places.
+- **Personne n'a « gagné une place »** : écarter une chaîne fait monter
+  celles d'en dessous, sans qu'elles aient pris un spectateur. Les
+  instantanés de l'évolution portent la liste ; changée, l'évolution repart
+  d'une référence neuve.
+- **Ce que la 4.32.0.3 avait écarté le reste** : sa liste par langue
+  (`tse:ecartees`) passe au réglage, une fois, toutes langues réunies, revue
+  comme tout ce qui entre ; puis sa clé s'en va.
+
+Le rapport : `accueil.top.ecartees` et `retirees` — la taille de la liste,
+et combien de ses chaînes le classement portait. Des comptes. Les réglages
+sont trente-cinq.
+
+### « Sans planning », de la plus proche à venir
+
+Les cinq chaînes restent celles que vous regardez le plus ; elles se rangent
+désormais par leur heure à venir, comme « Vos rendez-vous » au-dessus d'elles.
+L'heure d'une habitude est une heure du jour : sa prochaine fois est
+aujourd'hui si elle n'est pas passée, demain sinon — minuit compris : à 23:00,
+« vers 00:00 » vient avant « vers 20:00 ». La minute en cours compte encore
+comme à venir. À égalité d'heure, l'ordre des visites.
+
+### « Va sur VALORANT »
+
+« Vient de passer sur … » ne laissait au jeu que sa première lettre dans une
+pastille d'une demi-vignette. L'étiquette de l'accueil dit désormais « Va sur
+VALORANT », et dans chaque langue une forme courte — « Switched to »,
+« Wechselt zu », « Pasa a »… Le badge de l'aperçu, qui a sa place, garde sa
+phrase.
+
+### Le subathon qui clignote comme ailleurs
+
+L'étiquette « Subathon » parcourt les huit teintes de la pastille de la barre
+et du badge de l'aperçu, au même tour d'une seconde et demie ; le texte, le
+bord et le point suivent ensemble, le fond reste sombre. Une couleur animée se
+repeint, et c'est assumé : un pseudo-élément ne porte pas de copies, et le
+subathon est rare. Sa surface reste loin de celle que vise la règle WCAG 2.3.1.
+
+### Les cartes de Twitch aux marques des nôtres
+
+Sous « Ranger l'accueil de Twitch », une carte de direct de Twitch prend les
+marques des cartes de l'extension :
+
+- **« Live »** restylé comme le nôtre — fond, corps, graisse, marges, arrondi,
+  capitales —, à huit pixels du coin. Le mot reste celui de Twitch.
+- **Le nombre de spectateurs, sans le mot** : celui de `TseChannels`, écrit
+  comme sur nos cartes (`formatViewers` — « 2,2 k »), au style du nôtre.
+- **La durée du direct en haut à droite**, `formatUptime`, comme les nôtres —
+  et « Durée du direct » coupé, elle ne se montre pas, ici non plus.
+- **Le « 38:55 » de la capture n'était pas de Twitch.** Relevé sur la page
+  enregistrée : il vit dans un `seventv-stream-card-uptime-badge`, posé dans
+  la carte par l'extension 7TV. Il s'efface quand notre durée se montre — deux
+  durées du même direct, ce serait une de trop —, et l'étiquette retrouve le
+  coin du bas.
+- **Rien d'inventé** : sans réponse de `TseChannels` pour la chaîne, son
+  compteur reste celui de Twitch, à notre style, et rien ne s'écrit en haut.
+- **Aucun nœud n'entre** dans la carte de Twitch : des attributs, et des
+  pseudo-éléments qui les lisent.
+- **Ce que ça coûte** : les chaînes des cartes à l'écran entrent dans le lot
+  commun de `TseChannels`, comme pour leurs étiquettes — désormais aussi
+  quand les étiquettes sont coupées, tant que « Ranger » est allumé.
+
+Le rapport : `accueil.etiquettes.twitch.habillees` et `durees`.
+
+### L'audit
+
+Tout le module de l'accueil, relu : le code, sa feuille, ses textes.
+
+- **Code mort** : le module `ecartees`, son bouton, sa ligne, leur feuille et
+  leurs quatre textes en dix langues. Aucune autre fonction, aucune classe de
+  la feuille, aucun texte de l'accueil sans usage — vérifié par relevé.
+- **Un réglage remis à son défaut dans un autre onglet restait changé dans
+  celui-ci** — tous les réglages, depuis toujours. On ne garde au stockage
+  que les écarts : revenu à son défaut, un réglage en disparaît, et la
+  relecture ne posait que ce qu'elle y trouvait. Elle part désormais des
+  défauts. Et un stockage vidé d'un coup (`clear`, une clé nulle) est relu
+  aussi.
+- **L'étiquette d'une carte de Twitch restait en haut** quand on allumait
+  « Ranger » : elle calculait son coin avant que la feuille n'efface le badge
+  de 7TV. Le rangement passe désormais avant les étiquettes, et le coin se
+  recalcule quand notre durée paraît ou s'en va.
+- **La preuve du classement ne disait pas jusqu'où elle allait** — sans
+  conséquence tant que le Top 10 demandait toujours dix places ; c'est la
+  liste qui l'a rendue nécessaire (ci-dessus).
+- **Performance** : la liste est relue en ensemble une fois par changement,
+  pas à chaque peinture ; le compte des chaînes retirées ne parcourt le
+  classement que si la liste n'est pas vide ; le ruban ne coûte aucun script
+  au défilement, hormis l'état de ses flèches, une fois par image.
+
+### Ce qui n'a pas pu être vérifié
+
+Twitch n'est pas joignable d'ici. La page enregistrée porte la structure de
+ses cartes et le badge de 7TV, pas leurs feuilles de style : nos règles
+l'emportent par `!important`, et le banc les éprouve contre des styles posés
+en ligne, pas contre ceux de Twitch. Les lignes de temps de défilement
+demandent Chrome 115 ; le ruban droit qui les remplace ailleurs n'est pas
+éprouvé au banc, dont le Chromium les connaît.
+
+### Le banc
+
+- 217 l), réécrit : « À la une » en ruban — une ligne, les cinq, pas
+  d'« Afficher tout » ;
+- 120 : la liste dans le panneau — le champ, l'adresse et `@pseudo`, le
+  refus dit et rendu au champ, le doublon, la croix, la borne ; les
+  trente-cinq réglages ;
+- 221 b) : « Sans planning » dans l'ordre de l'heure à venir, contrôlé sur les
+  instants et non sur des minutes du jour, l'onglet mis à midi ;
+- 222 : « Va sur Elden Ring » ; le subathon qui parcourt les huit teintes ;
+  l'étiquette sous notre durée ; le coût, étiquettes coupées, avec et sans
+  « Ranger » ;
+- 226 : la grille de nos rayons lue sur une liste témoin, « À la une » étant
+  un ruban ;
+- 213 : deux exceptions nommées de plus, chacune avec sa raison — l'ordre des
+  plans du ruban (z-index et assombrissement) et la couleur du subathon ;
+- 64 et 213 c), sous Chromium 153, celui du banc depuis cette version :
+  l'italien s'y écrit « 29,3K » et non plus « 29.339 » — les deux formes,
+  écrites à la main, sont admises, aucune n'est celle de l'anglais ; la trace
+  ne dit plus « 0 » d'une animation prise, et recycle ses identifiants — le
+  refus d'une transition du bouton de tri était imputé à l'une des nôtres.
+  Elle se lit désormais instance par instance, et une animation de l'accueil
+  ou de la barre qui animerait une ombre y tombe toujours (éprouvé) ;
+- 220 e') : les données servies 400 ms après l'arrivée — sans retard, elles
+  croisaient l'accueil de Twitch (200 ms) à quelques millisecondes près ;
+  quand elles gagnaient, le voile se levait, à bon droit, sur un défileur
+  encore absent, et l'assertion tombait sans faute de l'accueil. Le défileur
+  est maintenant exigé avant le lever ; lever le voile avant de peindre y
+  tombe toujours (éprouvé) ;
+- 227, réécrit : les chaînes écartées — la migration, les dix places, la
+  preuve en toutes langues et relancée avant la marche suivante, mesurée,
+  l'évolution qui repart, la barre intacte, un autre onglet, le stockage
+  vidé, ce qui entre revu ;
+- 229, nouveau : le ruban — l'arrivée, les plans, les légendes, « Suivant »
+  au pixel, le clic de côté, celui du centre et Ctrl, le bout, le reflet ;
+- 230, nouveau : les cartes de Twitch — « Live », le nombre seul, la durée,
+  le badge de 7TV, rien d'inventé, « Durée du direct » coupé, aucun nœud, le
+  réglage coupé puis allumé ;
+- le faux Twitch : les coins de ses cartes et le badge de 7TV.
+
+**Quarante-sept mutants nommés, tous pris.** Deux survivaient d'abord, deux trous du banc, comblés : « la marche attendue », que le banc ne distinguait pas — sa marche complète revient toutes les 3 s, plus vite que l'attente du test — : 227 d) pose désormais la liste juste après une marche, et la preuve doit venir avant la suivante ; « minuit oublié », qui ne se voyait que si le banc tournait entre 00:01 et 21:00 : l'onglet de 221 est mis à midi, quelle que soit l'heure.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la migration oubliée | 227 a) et b) : la liste de la 4.32.0.3 perdue, Tavor et Brune au Top 10 |
+| le filtre après les places | 227 b) : huit places au lieu de dix |
+| le classement qui n'en demande que dix | 227 c') et d) : en toutes langues, la preuve s'arrête à dix chaînes |
+| la liste tenue pour la seule langue de Twitch | 227 c') : en toutes langues, Tavor et Brune reviennent |
+| la marche attendue | 227 d) : la preuve attend la marche suivante |
+| la barre filtrée aussi | 227 e) : Tavor, Brune et Aldric manquent à Top Chaînes |
+| l'accueil qui lit la barre sans sa liste | 227 e) : lu sur la barre, le Top 10 les reprend |
+| la relecture sans les défauts | 227 f) : vidée dans l'autre onglet, la liste reste dans celui-ci |
+| la casse gardée | 227 a) et b) : « Brune » ne vaut pas « brune » |
+| le doublon gardé | 227 g) : un pseudo compté deux fois |
+| la borne ignorée | 227 g) : plus de vingt pseudos gardés |
+| la liste hors de la clé de l'évolution | 227 d) : des places « gagnées » sous les chaînes montées |
+| la clé nulle ignorée | 227 f) : le stockage vidé d'un coup, la liste reste |
+| l'adresse prise telle quelle | 120 : l'adresse de la chaîne refusée |
+| le refus muet | 120 : un refus sans message |
+| le doublon renvoyé | 120 : un pseudo déjà là ajouté une seconde fois |
+| la croix qui retire tout | 120 : une croix vide la liste |
+| le champ ouvert à la borne | 120 : à vingt, le champ reste ouvert |
+| le ruban droit | 229 a) et e) : rien ne pivote |
+| les légendes partout | 229 a) : les légendes des voisines visibles |
+| les plans dans l'ordre du DOM | 229 a) : une voisine devant la carte du centre |
+| « Précédent » toujours là | 229 a) et d) : les flèches allumées aux deux bouts |
+| la carte entière qui pivote | 229 a) et b) : la carte décentrée par l'aimant |
+| le clic de côté qui ouvre la chaîne | 229 c) : la chaîne s'ouvre, la carte ne vient pas au centre |
+| le clic du centre retenu | 229 c') : la carte du centre ne s'ouvre plus |
+| Ctrl ignoré | 229 c') : avec Ctrl, la carte vient au centre au lieu de s'ouvrir |
+| pas de reflet | 229 e) : pas de reflet |
+| la légende transparente | 229 e) : la légende sans le fond de la page |
+| les flèches à mi-hauteur du ruban | 229 a) : les flèches plus bas que la mi-hauteur de la vignette |
+| le rayon replié comme une grille | 217 l) : « À la une » en grille |
+| l'ordre des visites gardé | 221 b) : l'ordre des visites, pas celui de l'heure |
+| minuit oublié | 221 b) : « vers 00:00 » en tête, à midi |
+| l'ancien texte | 222 b) : « Vient de passer sur Elden Ring » |
+| l'étiquette Subathon fixe | 222 a'') : une seule teinte |
+| le bord qui ne suit pas | 222 a'') : le bord garde sa teinte |
+| l'étiquette posée sur la durée | 222 : l'étiquette sur notre durée |
+| une étiquette réglage coupé | 222 f) : des étiquettes, le réglage coupé |
+| une demande sans l'un ni l'autre | 222 f) : des chaînes demandées, les deux réglages coupés |
+| le « Live » de Twitch tel quel | 230 a) : « Live » au style de Twitch |
+| « spectateurs » gardé | 230 b) : le mot « spectateurs » reste |
+| pas de durée | 230 c) et d) : pas de durée, le badge de 7TV reste |
+| le badge de 7TV gardé | 230 d) : deux durées |
+| le coin calculé une fois pour toutes | 230 : « Ranger » rallumé, l'étiquette reste en haut |
+| l'habillage sans le réglage | 230 h) : « Ranger » coupé, la carte de Twitch habillée quand même |
+| les étiquettes avant le rangement | 230 : « Ranger » rallumé, l'étiquette reste en haut |
+| les coins de Twitch à leur place | 230 a) et b) : « Live » et le compteur hors de leurs coins |
+| le voile levé avant la peinture | 220 e') : le voile se lève avant que la bannière ne soit peinte |
+
+Le banc complet : 2298 assertions dans 229 scénarios, toutes vertes.
+
+## L'accueil, après usage : « À la une », une chaîne écartée, le relief de Twitch (v4.32.0.3)
+
+Quatre retours, rapport de diagnostic à l'appui. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « un streamer québécois est souvent dans le Top 10 français ; ses streams sont anglophones, malgré le tag Français » | un clic sur sa carte l'écarte du classement de cette langue — le Top 10 comme Top Chaînes —, et un clic sous le Top 10 le rétablit |
+| « retire "Vos chaînes suivies en direct", elle est de trop avec la barre sur le côté » | le rayon s'en va, avec son réglage |
+| « à la place, ajoute les streamers du carrousel » | « À la une » : les directs du carrousel que la bannière masque, en rayon |
+| « le survol des listes natives : le contour gauche et bas coloré, l'image qui se décale en haut à droite » | le même relief sur nos cartes, dans la couleur de la chaîne |
+
+Et « propose des idées de listes complexes en CSS » : quatre pistes en
+maquette, envoyées à part — rien n'en est livré tant qu'aucune n'est choisie.
+
+### Écarter une chaîne d'un classement
+
+Le classement lit le tag de langue tel que la chaîne le pose : une chaîne qui
+porte « Français » sans parler français est, pour lui, une chaîne française.
+Rien ne permet de le savoir sans deviner — la langue de ses réglages est celle
+de son tag, et un titre en anglais ne prouve rien : des chaînes françaises
+titrent en anglais. C'est donc vous qui le dites.
+
+- **Le bouton** : sur chaque place d'un Top 10 tenu dans une langue, à droite
+  des textes, visible au survol de la place ou au clavier. « Écarter Tavor de
+  ce classement ».
+- **De cette langue seule.** Dans le classement de toutes les langues, la
+  chaîne reste à sa place, qui est juste — et l'on n'y écarte personne.
+- **Partout où ce classement se montre** : le Top 10 de l'accueil et Top
+  Chaînes dans la barre, qui tiennent la même liste. Le filtre est posé dans
+  `top()`, avant les places : le classement garde ses dix, ou ses trente, et
+  un clic se voit aussitôt.
+- **Dit sous le Top 10** : « Écartées de ce classement : Tavor — Rétablir ».
+  Un Top 10 qui ne montre pas tout le dit.
+- **Gardé sur l'appareil** (`tse:ecartees`, langue → logins), cinquante au
+  plus ; relu et revu au chargement — une langue que la table ne connaît pas,
+  un login mal formé, ignorés ; suivi d'un onglet à l'autre.
+
+Le rapport : `accueil.ecartees` — clics, rétablies, montrées, langues,
+chaînes. Des comptes, aucune chaîne.
+
+### « À la une »
+
+Le carrousel que la bannière masque porte cinq directs ; chacun vit dans un
+`featured-content-carousel__item-container`, dont une classe dit la place
+(`--center`, `--right-1`, `--right-2`, `--left-2`, `--left-1`, relevées sur
+la vraie page), et sa miniature `live_user_<login>-320x180` nomme la chaîne.
+Le rayon les reprend **dans l'ordre du carrousel** — le centre, ce qui vient
+à sa droite, puis, en bout de boucle, ce qui est à sa gauche ; sans ces
+classes, dans l'ordre de la page, hors de la publicité « headliner ».
+
+- **Seulement quand le carrousel est masqué** — par la bannière, ou par
+  « Rien » : le carrousel affiché, ce serait deux fois les mêmes directs.
+- **Sans la chaîne de la bannière**, qui est juste au-dessus.
+- **Ce qu'une carte dit vient de `TseChannels`** : une chaîne que la barre ne
+  suit pas entre dans le lot commun le temps qu'elle est à la une. Aucune
+  opération de plus. Une chaîne que Twitch dit hors ligne ne se montre pas.
+- **Sa place, gardée en l'attendant.** Le carrousel arrive après notre
+  première image, et ses chaînes une réponse plus tard : le rayon paraissait
+  au-dessus du Top 10, qui descendait d'une rangée sous vos yeux — le banc
+  l'a pris. Une rangée de cartes vides, à la hauteur exacte des vraies, tient
+  sa place huit secondes au plus.
+- **À l'arrivée du carrousel**, ses chaînes sont relues à la mutation même,
+  sans attendre le réveil de cinq secondes.
+
+La bannière, elle, ne change pas : la plus regardée de vos chaînes suivies en
+direct. Le réglage « À la une » (`accueilUne`) remplace « Vos chaînes suivies
+en direct » ; une valeur restée sous l'ancienne clé est ignorée — ce n'est pas
+le même rayon. Le rapport : `accueil.une` — la voie (`places` ou `ordre`), les
+chaînes lues, montrées, en attente, la place gardée, les demandes, les
+relectures.
+
+### Le relief de Twitch au survol
+
+Relevé sur la page enregistrée : la vignette d'une carte de Twitch vit dans un
+`tw-hover-accent-effect`, avec quatre pièces à côté d'elle — deux coins
+(`ScCornerTop`, `ScCornerBottom`) et deux bords (`ScEdgeLeft`,
+`ScEdgeBottom`). Sur quarante-huit cartes, la classe du conteneur change d'une
+chaîne à l'autre, et dix la partagent : une couleur par chaîne, et une par
+défaut pour celles qui n'en ont pas choisi.
+
+- **Une pièce dessine les quatre** : un polygone de six points, replié sur les
+  bords gauche et bas au repos, déplié au survol — le flanc gauche et le
+  dessous d'un bloc, coins biseautés à 45°, exactement la surface que balaie
+  la vignette en montant de 6 pixels vers la droite. 100 ms, `ease`.
+- **Au repos, il tient dans la vignette** : toujours débordant, il élargissait
+  la grille — invisible, mais mesuré par le banc.
+- **Les angles droits de Twitch** : ses coins biseautés rejoignent des angles
+  droits. Le zoom de l'image au survol s'en va : le relief le remplace.
+- **La couleur de la chaîne** : `primaryColorHex`, un champ de `User` que les
+  requêtes de Twitch lui-même demandent pour les cartes de ses rayons
+  (`HomeShelfUser`, `DirectoryPageGameStreamWithTagsNode`…). `TseChannels` le
+  demande désormais — une vingtaine d'octets par chaîne, dans un lot qui part
+  de toute façon —, `TseCategoryTop` aussi, pour les rayons « Parce que vous
+  regardez souvent… ». Six chiffres hexadécimaux, ou le violet de Twitch.
+- **Au clavier** comme à la souris.
+
+Le rapport : `accueil.relief` — combien de nos cartes portent la couleur de
+leur chaîne, combien le violet.
+
+### Ce qui n'a pas pu être vérifié
+
+Twitch n'est pas joignable d'ici. La page enregistrée porte la structure du
+relief, pas ses feuilles de style : les 6 pixels sont les 0,6 rem de Twitch
+(un rem de dix pixels chez lui), la durée et la courbe sont celles qu'on lui
+connaît, pas relevées. Que la couleur soit `primaryColorHex` est tiré de deux
+faits — une couleur par chaîne, dix cartes sur quarante-huit à la même, et le
+champ demandé par les requêtes de ses propres cartes — : le rapport dira
+combien de nos cartes l'ont reçue. Si Twitch fait tourner un carrousel masqué,
+le rayon suit ce qu'il porte.
+
+### Le banc
+
+- 217, réécrit : « À la une » — l'ordre du carrousel, la bannière à part, le
+  coût, un direct qui s'arrête, le carrousel montré ou masqué, l'ordre de la
+  page sans les classes, le carrousel arrivé après nous, la place gardée et
+  sa fin, le pliage ;
+- 218, 219, 222, 226, revus : leurs cartes viennent d'« À la une » et du Top
+  10, plus du rayon des suivies ; 220 : la sonde des images lit un titre de
+  rayon qui se voit, quel qu'il soit, et les seize directs de « Depuis le
+  début » partent ensemble ;
+- 227, nouveau : écarter une chaîne — le bouton, le clic, la ligne, le
+  stockage, toutes les langues, la barre, « Rétablir », un autre onglet, le
+  stockage revu, la borne ;
+- 228, nouveau : le relief — au repos, au survol, au pixel, le violet, le
+  clavier, le champ demandé, une couleur mal formée ;
+- le faux Twitch : un carrousel aux classes de place, nommé par le scénario ;
+  la couleur d'une chaîne, rendue seulement quand on la demande.
+
+**Vingt-neuf mutants nommés, tous pris.** Un trentième, écarté comme équivalent : le relief passé sous le fond ne change rien sur la page du banc, où aucun fond ne sépare le relief de la page ; remplacé par le relief qui ne se déplie pas.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| l'ordre de la page | 217 a) : solvane, orvik, tessaly… au lieu du centre d'abord |
+| la bannière gardée dans le rayon | 217 a) : korbek deux fois, dans la bannière et à la une |
+| le rayon montré quel que soit le carrousel | 217 c) : « Comme Twitch », le rayon sous le carrousel |
+| rien de lu sans les classes de place | 217 d) : un rayon vide, sans l'ordre de la page |
+| pas de relecture à l'arrivée du carrousel | 217 e) : aucune relecture |
+| un direct arrêté gardé | 217 : solvane reste à la une |
+| la place jamais gardée | 217 e') et 220 a) : le rayon arrive, le Top 10 descend |
+| la place gardée sans fin | 217 e') : sans carrousel, la rangée vide reste |
+| le filtre après les places | 227 b) : neuf places |
+| écartée de toutes les langues | 227 c) : absente du classement de toutes les langues |
+| la barre oubliée | 227 d) : Tavor reste dans Top Chaînes |
+| la langue oubliée au stockage | 227 b) : la mémoire sans sa langue |
+| pas d'écoute du stockage | 227 f) : l'autre onglet n'est pas suivi |
+| la langue lue sans la table | 227 g) : « Klingon » compté |
+| le login lu sans sa forme | 227 g) : « Zephyr! » compté |
+| la borne ignorée | 227 h) : le bouton reste à cinquante |
+| le bouton toujours visible | 227 a) : visible au repos |
+| sans nom, le login | 227 b) : « tavor » au lieu de « Tavor » |
+| le relief déplié au repos | 228 a) : le polygone ouvert sans survol |
+| débordant au repos | 228 a) et 217 k) : la grille élargie de six pixels |
+| l'arrondi gardé | 228 a) : six pixels d'arrondi |
+| le sens du décalage | 228 b) : l'image descend à gauche |
+| la couleur de la chaîne ignorée | 228 b) et c) : le violet sur Tessaly |
+| le zoom gardé | 228 b) : l'image zoome encore |
+| le relief qui ne se déplie pas | 228 b) et c) : rien à gauche ni dessous |
+| sans couleur, rien | 228 d) : un relief transparent |
+| le champ oublié dans la requête | 228 b) : pas de couleur reçue |
+| une couleur mal formée prise | 228 e) : « url(x) » posée telle quelle |
+| le clavier oublié | 228 d) : rien au focus |
+
+Le banc complet : 2278 assertions dans 227 scénarios, toutes vertes.
+
+## L'accueil, après usage : une bannière nette, « Depuis le début », les rayons de Twitch (v4.32.0.2)
+
+Trois retours, rapport de diagnostic à l'appui. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « la vidéo de la bannière est toujours pixelisée » | le lecteur de la bannière demande son jeton avec l'échelle de qualité entière ; il était plafonné à 640 × 360 par l'anti-pub |
+| « "Depuis le début" n'amène pas au début » | le lien ouvre la rediffusion à `?t=1s`, et non plus `?t=0s` |
+| « les listes de Twitch sont plus petites ; reprends ce que l'extension fait » | les rayons de directs de Twitch prennent la grille des nôtres : autant de cartes par rangée, de la même taille, aux mêmes écarts |
+
+### Pourquoi la bannière restait en 360p
+
+Le rapport disait `heros.video.qualite 360p`, `auto false`, pour une
+hauteur de 644 pixels : la qualité posée par le pont était bien la plus
+haute que le lecteur avait — et il n'avait que 360p. La bannière porte le
+nom de frame de l'aperçu au survol, et l'anti-pub, qui y vit, réécrit le
+type de lecteur du jeton d'accès en `autoplay` : un plafond de 640 × 360
+que Twitch pose côté serveur, voulu pour une vignette de 480 × 270
+(adaptation (h) de `adblock.js`). Aucune qualité posée ne le franchit.
+
+Le plafond suit maintenant la qualité que l'URL du lecteur demande
+(adaptation (i)) : au-delà de 360p, le type d'amont, `popout`, et son
+échelle entière. La bannière demande au moins 720p : elle a la sienne. Un
+aperçu au survol reste en `autoplay` à son réglage d'origine, 360p — et
+celui qu'on règle plus haut dans « Réglages » obtient enfin ce qu'il
+demande : jusqu'ici, 480p et 720p restaient en 360p.
+
+Le rapport dit désormais aussi l'échelle que la chaîne sert au lecteur et
+la hauteur réellement décodée : `heros.video.echelle`
+(« 160/360/480/720/1080 »), `heros.video.decodee`.
+
+### « Depuis le début »
+
+Le lien menait à `/videos/…?t=0s`, et la rediffusion ne s'ouvrait pas au
+début. La seule lecture qui l'explique : un temps nul vaut « pas de
+temps » pour Twitch, et la rediffusion reprend où vous en étiez — pour un
+direct qu'on regarde, près de sa fin. Le lien porte maintenant `?t=1s` :
+la première seconde, demandée explicitement. Sur la bannière comme sur
+les cartes.
+
+### Les rayons de Twitch à la taille des nôtres
+
+La 4.32.0 leur donnait huit colonnes à partir de 1600 pixels : des cartes
+plus petites que les nôtres, juste au-dessus, et deux places vides quand
+Twitch n'en pose que six. Ils prennent maintenant la grille de nos rayons,
+à toutes les largeurs : autant de colonnes que tient une carte de 290
+pixels au moins, des écarts de 20 et 14 pixels — une seule définition
+pour les deux (`ACCUEIL_CARTE_MIN`, `ACCUEIL_ECARTS`). Seulement les
+rayons de directs, ceux qui portent des cartes d'aperçu : les jaquettes
+des catégories gardent la mise en page de Twitch. Toujours du CSS seul :
+rien de retiré, rien d'ajouté.
+
+Les textes qui disaient « huit cartes par rangée » — le réglage, le mode
+d'emploi, les fiches du Store — le disent dans les douze langues.
+
+### Ce qui n'a pas pu être vérifié
+
+Twitch n'est pas joignable d'ici : ni l'échelle que `popout` sert à un
+lecteur intégré, ni la lecture de `t=0s` par la page des rediffusions
+n'ont pu être relevées sur le vrai Twitch. La première est documentée en
+amont de l'anti-pub ; la seconde est la seule lecture qui explique « pas
+au début » sans autre changement. Le rapport dira l'échelle et la
+hauteur décodée.
+
+### Le banc
+
+- 32 : un aperçu réglé en 720p60 demande son jeton en `popout` ; à son
+  réglage d'origine, toujours `autoplay` ;
+- 216 j') : le rapport dit l'échelle servie et la hauteur décodée ;
+- 218 : « Depuis le début » à `?t=1s`, sur la bannière et sur les cartes ;
+- 226 e), revu : à 1600 comme à 1400 pixels, les rayons de directs de
+  Twitch ont la grille des nôtres — même nombre de colonnes, même largeur
+  de carte, mêmes écarts — et un rayon de jaquettes garde la sienne. Le
+  faux Twitch apprend les rayons de catégories (`jaquettes`).
+
+**Huit mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le plafond pour tous | 32 : un aperçu en 720p60 reste en `autoplay` |
+| le plafond au-delà de 720p | 32 : 720p60 reste en `autoplay` |
+| le début à zéro | 218 : `?t=0s` sur la bannière et les cartes |
+| huit colonnes | 226 e) : pas la grille de nos rayons, à 1600 comme à 1400 pixels |
+| d'autres écarts | 226 e) : les écarts ne sont pas les nôtres |
+| les jaquettes prises dans la grille | 226 e) : le rayon de catégories passe en grille |
+| la grille des grands écrans seulement | 226 e) : la grille de Twitch à 1400 pixels |
+| l'échelle tue au rapport | 216 j') : `heros.video.echelle` vide |
+
+Le banc complet : 2255 assertions dans 225 scénarios, toutes vertes.
+
+## L'accueil, après usage : la bannière, les étiquettes, l'aperçu (v4.32.0.1)
+
+Quatre retours, rapport de diagnostic à l'appui. Publiée sur `claude/chrome-homepage` seulement.
+
+| signalé | ce qui a été fait |
+| --- | --- |
+| « on voit le carrousel en haut, il n'y a pas la bannière Chaîne n°1 » | sans visite comptée parmi les suivies en direct, la bannière prend la première de « Vos chaînes suivies en direct » ; le carrousel ne revient que si aucune suivie n'est en direct |
+| « les étiquettes ne sont pas colorées comme sur la maquette » | une pastille ronde à la couleur de la maquette, une par sorte de fait : le texte, le bord et un point de cette couleur, sur un fond sombre |
+| « retire la partie "Depuis…" et la partie "… clips, le plus vu" » de l'aperçu | le récap de la 4.29.0 est retiré, entier : ses deux lignes, sa requête, son réglage, ses textes |
+| « augmente la qualité du stream de la bannière » | la qualité posée par le lecteur lui-même, d'après la hauteur de la bannière, jamais moins que 720p |
+
+### La bannière sans visite
+
+Le rapport disait `heros.sansVisite true` : cinq chaînes suivies en direct,
+aucune visitée sur cet appareil — cinq minutes sur sa page, la règle de
+toujours. La bannière exigeait une visite ; elle n'en exige plus. Elle prend
+la première de « Vos chaînes suivies en direct » : celle que vous regardez le
+plus, et sans visite parmi elles, celle qui a le plus de spectateurs. Le
+rapport dit désormais `heros.sansVisite true` quand la bannière tient sa
+chaîne de ce repli.
+
+L'amorce suit : sans le rayon des suivies, la bannière seule fait demander,
+au démarrage, les chaînes suivies dans la limite de ce que la barre sonde
+déjà — le voile ne se lève qu'une fois la bannière peinte, pas sur le
+carrousel qu'elle remplacerait sous vos yeux. Aucune requête de plus : ce
+sont les chaînes de la barre.
+
+### Des étiquettes en couleur
+
+Celles de la maquette, une par sorte de fait :
+
+| fait | couleur |
+| --- | --- |
+| « De retour après 41 jours », « ↗ +38 % en 10 min » | vert `#6bdb9d` |
+| « Subathon • JOUR 9 » | or pâle `#ffe38f` |
+| « Vient de commencer » | rouge `#ff6b62` |
+| « Vient de passer sur Elden Ring » | violet `#bf94ff` |
+| « N°3 en français » | or `#ffd68a` |
+| « Co-stream à 3 » | bleu `#8fc7ff` |
+
+Une pastille ronde, 22 pixels de haut, bord d'un pixel et point de 7 pixels
+de la même couleur, fond `rgba(14, 14, 16, 0.86)` — sur nos cartes comme sur
+celles de Twitch. Toujours un attribut et un pseudo-élément : la couleur est
+une variable posée par la sorte de fait, que le pseudo-élément hérite.
+
+### L'aperçu sans récap
+
+« Depuis 18:02 : 1h20 Discussions → 2h40 Elden Ring » et « 6 clips · le plus
+vu : … » ne se montrent plus. Partis avec eux : l'opération `TseRecapClips` —
+une de moins par direct survolé —, le badge « Le récap du direct » du réglage
+des badges, sa ligne au mode d'emploi et aux fiches du Store, dans les douze
+langues, et `reseau.recap` au rapport. La frise, qu'il lisait, ne bouge pas.
+« Pendant votre absence » garde son « le plus vu » : la phrase y vit
+désormais sous son nom à lui.
+
+### Une bannière plus nette
+
+L'URL du lecteur demandait 720p60, mais l'URL n'est qu'une préférence que
+l'adaptation de débit passe — mesuré pour l'aperçu, en 3.26. La qualité se
+pose maintenant comme dans la salle : par l'instance du lecteur de Twitch,
+dans l'échelle réelle de la chaîne. La bannière dit à son lecteur la hauteur
+que la vidéo remplit, en pixels d'écran — densité comprise —, à son
+chargement puis à chaque changement de taille ; le pont y pose la plus
+proche, un cran au-dessus, et jamais moins que 720p quand la chaîne l'a. Il
+la repose si le lecteur revient en automatique — cinq fois au plus par
+hauteur, jamais pendant une pub —, et relit l'instance toutes les cinq
+secondes : l'anti-pub, dans la même frame, peut recharger le lecteur. Le
+rapport dit la hauteur et ce que le lecteur joue : `heros.video.hauteur`,
+`.qualite`, `.auto`.
+
+Un nom de message partagé de plus entre les ponts et le module principal :
+dix-sept.
+
+### Ce qui n'a pas pu être vérifié
+
+L'instance du lecteur de Twitch, sa recherche dans l'arbre de la page et
+`setQuality` sont ceux que la salle emploie depuis la 4.24.0.10, sur le
+vrai lecteur ; le banc, lui, les imite. Que l'anti-pub, après une pub,
+rende un lecteur dont la qualité tient, ne se voit qu'en vrai : le rapport
+le dira.
+
+### Le banc
+
+- 31 : ouvert hors de l'accueil — la bannière, qui y paraît maintenant sans
+  visite, demande ses propres images, à d'autres tranches que la vignette
+  de l'aperçu ;
+- 207 δ) : la purge de la base attendue jusqu'à cinq secondes, et non six
+  cents millisecondes — sous la charge du banc complet, l'écriture venait
+  après ;
+- 216, revu : sans visite, la bannière prend la première des suivies en
+  direct, et le carrousel ne revient que sans aucune suivie en direct ; j')
+  la qualité — 720p60 à 1600 × 1000, hors de l'automatique ; à 1280 × 800,
+  320 pixels, 480p d'un cran : le plancher donne 720p60, à l'URL du lecteur
+  reposé comme au pont ; 1080p60 à 2560 × 1440 ; et le rapport ;
+- 216 k), revu : les poses et les retraits du lecteur comptés depuis k),
+  j') ayant reposé le lecteur une fois ;
+- 220, revu : la chaîne visitée qui passe en direct reprend la bannière au
+  lot même ; e') sans visite ni rayon, l'amorce demande les suivies et la
+  bannière est peinte quand le voile se lève ; « rien à attendre » devient
+  ni bannière ni rayon ;
+- 222 a') : la couleur de chaque sorte de fait, son bord et son point, sur
+  nos cartes et sur celles de Twitch ;
+- 223, réécrit : l'aperçu d'un direct à deux catégories — sa frise, et ni
+  « Depuis … », ni ligne de clips, ni demande, ni ligne au rapport ;
+- 226 : les nœuds comptés sont ceux de Twitch seuls — la bannière, qui
+  paraît maintenant, vit aussi dans `<main>`.
+
+**Treize mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| une visite exigée pour la bannière | 216 e) : pas de bannière, le carrousel revient |
+| l'amorce sans les suivies pour la bannière | 220 e') : le voile se lève avant la bannière |
+| le repli tu au rapport | 216 e) : `heros.sansVisite` faux |
+| une seule couleur | 222 a') : toutes les étiquettes en blanc |
+| le bord oublié | 222 a') : un bord transparent |
+| le point oublié | 222 a') : pas de point |
+| la place en rouge | 222 a') : « N°3 en français » en rouge |
+| aucune qualité posée | 216 j') : le lecteur reste en automatique, en 360p |
+| le plancher oublié au pont | 216 j') : 480p30 à 1280 × 800 |
+| l'URL sous le plancher | 216 j') : 480p30 dans l'URL à 1280 × 800 |
+| la taille jamais relue | 216 j') : toujours 720p60 à 2560 × 1440 |
+| la hauteur mal comptée | 216 j') : la hauteur dite n'est pas celle de la vidéo |
+| le plus vu de l'absence perdu | 224 : plus de « Le plus vu » au bandeau |
+
+Le banc complet : 2252 assertions dans 225 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : ranger l'accueil de Twitch (v4.32.0)
+
+Sixième et dernière idée du niveau 2. Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « CSS uniquement, jamais retirer un nœud de Twitch » | des attributs posés sur les nœuds de Twitch, et des règles qui les lisent : **aucun nœud retiré, aucun ajouté** — le banc compte chaque nœud de la page avant et après |
+| « masquer un rayon par catégorie en un clic » | « Masquer », juste à droite du titre d'un rayon de catégorie ; masqué, il tient en une ligne, avec « Réafficher » ; la catégorie est retenue sur l'appareil |
+| « rayons compacts (8 cartes par rangée sur grand écran) » | huit cartes par rangée à partir de 1600 pixels de large |
+| « remplir les vignettes « ? » avec l'avatar ou la dernière rediffusion » | la dernière rediffusion quand l'agenda la connaît, sinon l'avatar que la carte porte déjà |
+
+### Un rayon par catégorie, masqué d'un clic
+
+Un rayon de Twitch, c'est un titre et, à côté, son contenu, qui le nomme. Celui
+d'une catégorie porte dans son titre un lien vers `/directory/category/…` :
+c'est lui, et lui seul, qui se masque. Un rayon sans catégorie — « Chaînes live
+qui pourraient vous plaire » — n'a pas de nom stable sous lequel le retenir, et
+ne propose rien.
+
+« Masquer » n'est pas un bouton ajouté à la page : c'est le `::after` du titre,
+écrit juste à sa droite. Un clic sur lui se reconnaît à sa place — à droite du
+titre, dans sa hauteur — et ce clic-là seulement : un clic sur le titre, ou sur
+son lien, reste à Twitch. Masqué, le contenu du rayon s'en va ; le titre reste,
+une ligne, avec « Réafficher ». La catégorie est retenue sur l'appareil
+(cinquante au plus) : son rayon, demain, reste masqué. Masqué dans un onglet,
+il l'est dans les autres.
+
+### Huit cartes par rangée
+
+À partir de 1600 pixels de large, la grille des cartes d'un rayon de Twitch est
+remplacée par la nôtre, en CSS : huit colonnes égales. En deçà, celle de Twitch,
+telle quelle.
+
+### Les vignettes « ? »
+
+Un direct dont Twitch n'a pas encore d'image montre la sienne, `404_preview`.
+Elle est rendue transparente, et derrière elle paraît la vignette de la dernière
+rediffusion de la chaîne, quand l'agenda la connaît — une chaîne que vous
+suivez —, sinon l'avatar que la carte porte déjà. Quand Twitch pose la vraie
+image, elle reprend sa place. Aucune requête.
+
+### Ce qui n'a pas pu être vérifié
+
+La grille de Twitch n'a pu être lue que dans une page enregistrée, sans ses
+feuilles de style : les huit colonnes s'imposent en `display: grid` sur
+`.tw-tower`, quelle que soit la mise en page de Twitch, mais une carte que
+Twitch cacherait autrement qu'en la retirant pourrait reparaître. Et Twitch ne
+pose dans un rayon que les cartes qu'il veut montrer — six dans huit des neuf
+rayons de la page enregistrée, douze dans le troisième : huit colonnes en
+montrent alors six, plus serrées, et deux places restent libres jusqu'à
+« Afficher plus ».
+
+La vignette « ? » se reconnaît à son adresse, `404_preview` ; la page
+enregistrée n'en montrait aucune ce jour-là. Le titre d'un rayon, son lien de
+catégorie, son contenu qui le nomme et l'avatar de chaque carte, eux, y ont été
+relevés tels que le code les lit.
+
+### Ce qu'il coûte
+
+**Rien** : aucune requête. Une lecture de la page à chaque peinture de
+l'accueil, comme les étiquettes (4.28.0).
+
+### Le réglage
+
+« Ranger l'accueil de Twitch » rejoint le groupe « Page d'accueil » de
+« Réglages » : décoché, ni « Masquer », ni rayon masqué — même une catégorie
+retenue —, ni grille, ni vignette. Trente-quatre réglages.
+
+### Les textes
+
+Dix langues pour « Masquer » et « Réafficher » ; douze dans le panneau, le mode
+d'emploi (« L'accueil de Twitch ») et les fiches du Store.
+
+### Le banc
+
+**226**, nouveau. Le faux Twitch apprend ses rayons tels que la vraie page les
+écrit : un titre `<h2 id>` deux boîtes plus bas que le rayon, un lien de
+catégorie, un contenu qui le nomme, une `.tw-tower` de cartes.
+
+- a) « Masquer » sur le rayon d'une catégorie, rien sur un autre ; un clic sur
+  le titre lui-même reste à Twitch ;
+- b) un clic sur « Masquer » : le contenu s'en va, le titre reste avec
+  « Réafficher », la catégorie est retenue — et chaque nœud de la page est
+  toujours là ;
+- c) en revenant, la catégorie est toujours masquée ; d) « Réafficher » la rend ;
+- e) huit cartes par rangée à 1600 pixels, la grille de Twitch en deçà ;
+- f) une vignette « ? » : la dernière rediffusion de l'agenda derrière elle,
+  rendue transparente ; sans rediffusion, l'avatar ; une carte qui a son image,
+  rien ;
+- g) le réglage décoché : rien de posé, même une catégorie retenue.
+
+**Douze mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| tout titre masquable | 226 a) : « Masquer » sur un rayon sans catégorie |
+| le clic sur le titre qui masque | 226 a) : un clic sur le titre lui-même masque le rayon |
+| la catégorie oubliée au rechargement | 226 b) et c) : rien de retenu, le rayon revient |
+| le titre masqué avec son contenu | 226 b) : le titre disparaît avec le rayon |
+| pas de « Réafficher » | 226 b) et c) : « Masquer » sur un rayon masqué |
+| la grille à toutes les largeurs | 226 e) : huit colonnes à 1400 pixels |
+| six colonnes | 226 e) : six cartes par rangée |
+| l'avatar avant la rediffusion | 226 f) : l'avatar derrière givre, quand l'agenda a sa rediffusion |
+| le « ? » laissé devant | 226 f) : le « ? » reste opaque |
+| toute vignette remplacée | 226 f) : falun, qui a son image, reçoit un fond |
+| la plus vieille rediffusion | 226 f) : la vignette de l'archive d'avant |
+| le réglage ignoré | 226 g) : décoché, « Masquer » et le rayon retenu masqué |
+
+Le banc complet : 2258 assertions dans 225 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : des rayons qui disent pourquoi (v4.31.0)
+
+Cinquième idée du niveau 2. Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « Parce que tu regardes souvent Korbek (14 visites en 30 jours) » | un rayon titré « Parce que vous regardez souvent Korbek », et en sous-titre ce qui le prouve : « 14 visites en 30 jours · Discussions, en français » |
+| « vit dans sa catégorie habituelle, dans ta langue, hors de tes suivis » | les directs de la catégorie où la chaîne diffuse d'habitude, dans la langue de Twitch, sans vos chaînes suivies |
+| « données : visites locales + un TseCategoryTop par rayon » | les visites que l'extension compte déjà sur cet appareil, les archives que l'agenda lit déjà, et **une** requête `TseCategoryTop` par rayon |
+
+### D'où part un rayon
+
+De la chaîne que vous avez le plus visitée en trente jours — trois visites au
+moins. Une visite, c'est la règle de l'extension depuis la barre : cinq
+minutes au moins sur la page d'une chaîne, trois heures entre deux. Les vingt
+dernières seulement sont gardées : vingt dans les trente jours, et le compte se
+dit « au moins 20 ».
+
+### Sa catégorie habituelle
+
+Celle de la plupart de ses directs archivés des trente jours — un direct compté
+une fois, comme ailleurs (deux archives séparées d'une coupure de moins d'un
+quart d'heure en font un), à la catégorie où il a commencé. Deux directs au
+moins, et plus que toute autre :
+
+- **une égalité ne désigne personne** : deux directs en Elden Ring, deux en
+  Dark Souls, et pas de rayon ;
+- **un seul direct n'est pas une habitude** ;
+- **une chaîne que vous ne suivez pas** n'a pas d'archives lues par l'agenda :
+  pas de rayon. Elle compte pourtant ses visites ; ce qu'il manque, c'est la
+  preuve de sa catégorie.
+
+### Ce qui s'y montre
+
+Les directs de cette catégorie, dans la langue de l'interface de Twitch — la
+langue du Top 10 —, rangés par spectateurs, sans vos chaînes suivies. Douze au
+plus ; une rangée, puis « Afficher tout ». L'ordre se constate sur la réponse,
+il ne se suppose pas. Et la réponse doit **nommer la catégorie demandée** (la
+règle de Top Chaînes, 4.24.0.40) : un serveur qui rendrait une autre catégorie
+pour un nom presque pareil ne fait pas de rayon.
+
+Deux rayons au plus, de deux catégories différentes, juste après le Top 10.
+
+### Ce qu'il coûte
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| la chaîne d'où part le rayon, ses visites | **rien** : les visites sont comptées sur l'appareil, depuis toujours |
+| sa catégorie habituelle | **rien de plus** : les archives que l'agenda lit déjà |
+| le rayon | **une** opération `TseCategoryTop` par rayon, gardée dix minutes — deux au plus |
+
+### Le réglage
+
+« Parce que vous regardez souvent… » rejoint le groupe « Page d'accueil » de
+« Réglages », juste après la langue du Top 10 : décoché, ni rayon, ni requête.
+Trente-trois réglages.
+
+### Les textes
+
+Dix langues dans les rayons ; douze dans le panneau, le mode d'emploi (« L'accueil
+de Twitch ») et les fiches du Store.
+
+### Le banc
+
+**225**, nouveau.
+
+- a) vingt visites, toutes dans les trente jours : « au moins 20 visites en 30
+  jours · Discussions, en français » ; deux directs en français, par
+  spectateurs, ni la chaîne elle-même, ni une chaîne suivie, ni un direct en
+  anglais pourtant plus regardé ;
+- b) le second rayon, après une chaîne non suivie, un direct unique, une
+  égalité et une seconde chaîne de la même catégorie : « 5 visites en 30
+  jours · Minecraft, en français » — une visite d'il y a quarante jours hors du
+  compte, un direct coupé en deux archives compté une fois ; pas de troisième
+  rayon ;
+- c) une requête par rayon, dans la langue de Twitch, et rien de plus en
+  repeignant ;
+- e) une réponse qui nomme une autre catégorie : pas de rayon ; deux visites :
+  pas de rayon non plus ;
+- d) le réglage décoché : ni rayon, ni requête.
+
+**Quinze mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| deux visites suffisent | 225 e) : lune, deux visites, fait un rayon |
+| les trente jours oubliés | 225 b) : « 6 visites », celle d'il y a quarante jours comptée |
+| « au moins » tu | 225 a) : « 20 visites », quand il y en a eu peut-être plus |
+| une égalité qui désigne | 225 b) : nyxaria prend le second rayon |
+| un direct unique pour habitude | 225 b) : ourse prend le second rayon |
+| la coupure qui fait deux directs | 225 b) : le Terraria coupé égale Minecraft, plus de second rayon |
+| les chaînes suivies montrées | 225 a) : nyxaria, suivie, parmi les cartes |
+| toutes les langues | 225 a) et c) : houx, en anglais, en tête ; la requête sans langue |
+| l'ordre de la réponse cru | 225 a) et b) : gravier avant falun, ortie avant mousse |
+| une autre catégorie prise pour la demandée | 225 e) : « Just Chatting » rendu pour « just chatting » fait un rayon |
+| une demande à chaque peinture | 225 : le scénario ne finit plus — chaque réponse repeint, et chaque peinture redemande |
+| un troisième rayon demandé | 225 c) : trois requêtes, renard comprise |
+| le réglage ignoré | 225 d) : décoché, deux rayons et deux requêtes |
+| deux rayons de la même catégorie | 225 b) : loutre, Just Chatting encore, prend le second rayon |
+| les rayons après « Vos rendez-vous » | 225 a) : l'ordre des rayons |
+
+Le banc complet : 2247 assertions dans 224 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : « Pendant votre absence » (v4.30.0)
+
+Quatrième idée du niveau 2. Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « Pendant ton absence » | un bandeau en bas de l'accueil : les chaînes que vous regardez qui ont diffusé, leurs directs et leur durée, le plus vu de leurs clips, « Revoir le dernier » |
+| « après au moins 24 h d'absence » | une absence, c'est vingt-quatre heures sans un onglet de Twitch **à l'écran** — mesurée, pas supposée |
+| « données : agenda + clips » | les archives et la fin du dernier direct que l'agenda lit déjà ; une demande de clips par chaîne montrée, une fois par absence |
+
+### Ce qu'est une absence
+
+La présence, c'est le dernier instant où un onglet de twitch.tv était à
+l'écran — visible, pas seulement ouvert : un onglet en arrière-plan ne compte
+pas. Elle s'écrit au plus une fois par minute, dans le stockage que les onglets
+partagent. Au chargement, AVANT de l'écrire de nouveau : plus de vingt-quatre
+heures depuis, et c'est une absence, gardée — son début, sa fin — douze heures,
+ou jusqu'à ce qu'on ferme son bandeau.
+
+Sans présence connue — une installation neuve, ou la première visite après la
+mise à jour —, pas d'absence : on ne sait pas depuis quand. Le premier bandeau
+se voit donc au plus tôt un jour après.
+
+### Ce que dit le bandeau
+
+« Pendant votre absence · Depuis votre dernière visite, il y a 2 jours ». Puis
+une ligne par chaîne, cinq au plus : les chaînes suivies que vous regardez
+(une visite comptée au moins), dans l'ordre de vos visites, qui ont diffusé
+pendant l'absence.
+
+- **« 2 directs · 5h05 »** : les directs commencés pendant l'absence, comptés
+  comme ailleurs — deux archives séparées d'une coupure de moins d'un quart
+  d'heure en font un —, et leur durée ;
+- **« A diffusé, sans rediffusion »** : Twitch dit que la chaîne a fini un
+  direct pendant l'absence, et ses archives n'en ont aucun. Ni compte ni durée :
+  on ne les connaît pas ;
+- **« Le plus vu : « … » (5,2 k vues) »** : parmi ses clips faits PENDANT
+  l'absence, ceux d'avant n'entrent pas. La règle du récap (4.29.0) : nommé
+  seulement si la page les a tous, ou si elle est rangée par vues décroissantes
+  — l'ordre se constate sur la réponse ;
+- **« Revoir le dernier »** : la dernière archive de l'absence, quand son jeton
+  dit qu'elle est ouverte, ou que vous êtes abonné. Tant que le jeton n'est
+  pas lu, pas de lien.
+
+Une chaîne n'entre au bandeau qu'**une fois ses archives relues depuis votre
+retour** : la mémoire de l'agenda date de la dernière visite, d'avant
+l'absence, et n'en sait rien. Lue telle quelle, elle faisait dire « sans
+rediffusion » à une chaîne qui en avait trois.
+
+Au-delà de sept jours, les sept derniers — la portée de l'agenda —, et le
+bandeau le dit : « il y a 10 jours — les sept derniers ».
+
+### Fermé partout
+
+La croix ferme le bandeau dans tous les onglets ouverts, par l'événement du
+stockage, et il ne revient pas au rechargement. Sinon, il s'efface douze heures
+après le retour. L'absence suivante en pose un neuf.
+
+### Ce qui n'a pas pu être vérifié
+
+Comme pour le récap : `title` et `viewCount` des clips, et la forme
+`period: LAST_WEEK`, n'ont pas pu être éprouvés contre le vrai Twitch d'ici.
+Si le schéma refuse la demande, plus de demande de clips pour la session, et
+les lignes restent sans « plus vu » ; le rapport le dit (`absence.clips.refus`).
+
+### Ce qu'il coûte
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| la présence | une écriture dans le stockage local au plus une fois par minute, onglet à l'écran ; aucune requête |
+| le bandeau et ses directs | **rien de plus** : les archives et les fiches que l'agenda lit déjà ; sa seconde passe remonte jusqu'au début de l'absence, sept jours au plus |
+| le plus vu | **une** opération `TseAbsenceClips` par chaîne montrée et par absence — cinq au plus |
+
+### Le réglage
+
+« Pendant votre absence » rejoint le groupe « Page d'accueil » de
+« Réglages » : décoché, ni bandeau, ni demande de clips. Trente-deux réglages.
+
+### Les textes
+
+Dix langues dans le bandeau ; douze dans le panneau, le mode d'emploi (« L'accueil
+de Twitch ») et les fiches du Store.
+
+### Le banc
+
+**224**, nouveau. Huit clips par page au banc, trente en vrai.
+
+- a) trente heures sans Twitch : le bandeau, en dernier dans l'accueil ; cinq
+  chaînes dans l'ordre des visites — ni la sixième, ni la muette, ni celle
+  jamais regardée ; « 2 directs · 5h05 » d'une coupure et d'un second direct,
+  sans l'archive d'avant ; « A diffusé, sans rediffusion » ; le plus vu pendant
+  l'absence, pas celui d'avant, plus vu ; une page pleine rangée par vues nomme
+  son premier ; « Revoir le dernier », et pas pour une archive fermée aux
+  abonnés ; une demande de clips par chaîne, une seule ;
+- b) un second onglet : la même absence, pas recomptée ; fermée dans l'un,
+  fermée dans l'autre, et pas de retour au rechargement ;
+- c) dix jours : les sept derniers, et le bandeau le dit — ni le direct d'il y a
+  neuf jours, ni une chaîne jamais regardée ; une page pleine rangée par date
+  ne nomme aucun « plus vu », et ses clips ne sont demandés qu'une fois ;
+- d) vingt heures, e) le réglage décoché, f) une installation neuve, g) une
+  absence finie depuis treize heures : ni bandeau, ni clips ;
+- h) une mémoire d'avant l'absence, que le réseau tarde à relire : chaque image
+  est regardée, et la chaîne n'y est jamais dite « sans rediffusion » — elle
+  attend ses archives relues.
+
+Et 221 a) : l'ordre des rayons finit par le bandeau.
+
+**Vingt-deux mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| une absence sans le seuil d'un jour | 224 : le scénario ne finit plus — chaque chargement pose une absence |
+| la garde de douze heures oubliée | 224 g) : une absence finie il y a treize heures montre encore son bandeau |
+| fermé dans cet onglet seulement | 224 b) : l'autre onglet ne relit pas le stockage |
+| le bandeau fermé qui revient | 224 b) : fermé, il reste ; rechargé, il revient |
+| le réglage ignoré | 224 e) : décoché, le bandeau et ses clips |
+| les chaînes jamais regardées | 224 c) : iris, jamais regardée, entre au bandeau |
+| plus de cinq chaînes | 224 a) : dune, la sixième, entre au bandeau |
+| la coupure qui fait deux directs | 224 a) : « 3 directs » pour falaise |
+| l'archive d'avant l'absence comptée | 224 a) : l'archive d'avant entre au compte |
+| « a diffusé » tu | 224 a) : grotte, finie sans archive, disparaît |
+| la mémoire d'avant l'absence crue | 224 h) : « A diffusé, sans rediffusion » le temps de relire |
+| la semaine oubliée | 224 c) : le direct d'il y a neuf jours entre au bandeau |
+| le clip d'avant l'absence | 224 a) : le clip d'avant, plus vu, est nommé |
+| l'ordre des vues supposé | 224 c) : une page pleine rangée par date nomme un « plus vu » |
+| une page pleine jamais crue | 224 a) : la page pleine rangée par vues ne nomme rien |
+| les clips redemandés à chaque peinture | 224 : le scénario ne finit plus — chaque réponse repeint, et chaque peinture redemande |
+| la clé qui glisse avec l'heure | 224 c) : bornée à sept jours, chaque peinture redemande les clips |
+| « Revoir » une archive fermée | 224 a) : un lien vers l'archive fermée aux abonnés |
+| le bandeau en tête de l'accueil | 221 a) et 224 a) : le bandeau avant les autres rayons |
+| les sept jours tus | 224 c) : « il y a 10 jours » sans « les sept derniers » |
+| les jours arrondis au-dessus | 224 a) et c) : « il y a 2 jours » pour trente heures |
+| « le plus vu » sans majuscule | 224 a) : « le plus vu : … » seul sur sa ligne |
+
+Le banc complet : 2239 assertions dans 223 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : le récap du direct en cours, dans l'aperçu (v4.29.0)
+
+Troisième idée du niveau 2. Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « Depuis 18 h 02 : 1 h 20 Just Chatting → 2 h 40 Elden Ring · 6 clips, le plus vu : « … » (8,4 k vues) » | deux lignes dans l'aperçu, entre les badges et la frise : d'où vient le direct, puis ce que ses clips en ont gardé |
+| « données : la frise + TseClips LAST_DAY » | la frise telle qu'elle est déjà lue, et les clips du direct, une demande par direct |
+| « à vérifier : que le titre et les vues du clip sont disponibles anonymement » | **pas vérifiable d'ici** : la machine du banc n'atteint pas Twitch. On les demande, on s'en passe si le schéma les refuse, et le rapport dit lequel des deux est en jeu |
+
+### La première ligne : d'où vient le direct
+
+« Depuis 18:02 : 1h20 Discussions → 2h40 Elden Ring ». L'heure est celle du
+début du direct ENTIER — coupures comprises, comme la frise —, précédée de son
+jour quand ce n'est pas aujourd'hui (« Depuis mar. 14:04 »). Les étapes sont les
+segments de la frise, dans l'ordre du temps : la part non observée s'écrit
+« … », une frise faite de clips met un « ~ » devant chaque durée, et au-delà
+de quatre étapes viennent les trois dernières. Sans frise, l'heure seule.
+
+### La seconde : ce que ses clips en ont gardé
+
+« 6 clips · le plus vu : « Le boss en une vie » (8,4 k vues) ». Seuls les
+clips faits PENDANT le direct comptent : ceux d'avant, même très vus, n'y
+entrent pas. Et le compte ne dit que ce que la réponse prouve :
+
+- **une page pleine** (trente clips) ne dit pas combien il y en a : « 30+ » ;
+- **le plus vu** ne se nomme que si la page les a tous, ou si elle est rangée
+  par vues décroissantes et contient des clips du direct. L'ordre se constate
+  sur la réponse ; il ne se suppose pas ;
+- **un direct de plus d'un jour** : la première forme ne couvre que les
+  vingt-quatre dernières heures, et la ligne le dit (« 2 clips en 24 h ») ;
+- **une page pleine sans un clip du direct** ne dit rien de lui : la ligne se
+  tait ; une page incomplète sans clip du direct dit « Aucun clip ».
+
+### Ce qui n'a pas pu être vérifié, et ce qu'on en fait
+
+`title` et `viewCount` sont des champs ordinaires des clips de Twitch, mais
+rien d'ici n'a pu montrer qu'une requête anonyme les reçoit. Si le schéma les
+refuse — une erreur qui les nomme —, ils sont retirés de la demande pour la
+session : le compte reste, et aucun « plus vu » n'est dit. La forme de la
+requête, elle, avance comme celle de la troisième porte de la frise :
+`period: LAST_DAY` d'abord, puis `sort: CREATED_AT_DESC` si le serveur refuse
+la première, et plus rien si les deux le sont. Le rapport (`reseau.recap`)
+dit la forme en jeu, si les champs sont servis, et combien de clips portaient
+un titre et des vues.
+
+### Ce qu'il coûte
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| la première ligne | **rien** : la frise et le début du direct sont déjà connus |
+| la seconde | **une** opération `TseRecapClips` par direct survolé, au plus toutes les dix minutes |
+
+### Le réglage
+
+« Le récap du direct » rejoint les badges de l'aperçu, dans « Réglages » :
+décoché, ni ligne, ni demande à Twitch. Le nombre de réglages ne change pas.
+
+### Les textes
+
+Dix langues dans l'aperçu ; douze dans le panneau, le mode d'emploi
+(« Précédemment sur ce live ») et les fiches du Store.
+
+### Le banc
+
+**223**, nouveau. Huit clips par page au banc, trente en vrai.
+
+- a) « Depuis … : 1h20 Discussions → 2h40 Elden Ring », d'après les chapitres du
+  VOD arrivés après l'ouverture — et après les clips ; six clips du direct, et
+  pas les deux d'avant, plus vus ; le récap juste avant la frise ;
+- b) une page pleine : « 8+ », et le plus vu, la page étant rangée par vues ;
+- c) des clips d'avant le direct seulement : « Aucun clip » ;
+- d) un direct de trente heures : son jour, et « 2 clips en 24 h » ; une page
+  pleine sans un clip du direct : la ligne se tait ;
+- e) une demande par direct et par dix minutes ; la frise déjà là au premier
+  rendu, le récap la précède encore ;
+- f) `title` et `viewCount` refusés : retirés, le compte reste, sans « plus
+  vu » ;
+- g) la première forme refusée : la seconde, par date — une page pleine qui
+  atteint l'avant du direct compte juste ; une page pleine du direct seul n'a
+  pas tout vu ;
+- h) le récap retiré dans « Réglages » : ni ligne, ni demande ;
+- i) une page pleine qui n'est pas rangée par vues : le compte, sans « plus
+  vu ».
+
+**Quatorze mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le récap sans la frise | 223 a) : « Depuis … » sans ses étapes |
+| les clips d'avant le direct comptés | 223 a) et c) : les deux d'avant, plus vus, entrent au compte |
+| la page pleine prise pour le tout | 223 b) : « 8 clips » au lieu de « 8+ » |
+| le plus vu sans preuve | 223 g) : une page pleine du direct seul, rangée par date, nomme un « plus vu » |
+| l'ordre des vues supposé | 223 i) : une page pleine qui n'est pas rangée par vues nomme un « plus vu » |
+| la seconde forme qui ne voit pas le tout | 223 g) : la page qui atteint l'avant du direct se dit « 8+ » |
+| les vingt-quatre heures tues | 223 d) : « 2 clips », sans « en 24 h » |
+| les champs refusés pris pour une forme refusée | 223 f) : plus de compte du tout |
+| une demande à chaque survol | 223 e) : survolé de nouveau, nyx redemande |
+| le récap retiré qui demande quand même | 223 h) : une demande à Twitch, réglage décoché |
+| « 0+ clips » | 223 d) : une page pleine sans un clip du direct parle de lui |
+| l'heure sans son jour | 223 d) : un direct parti la veille dit son heure seule |
+| le récap après la frise | 223 e) : la frise déjà là, le récap passe après elle |
+| le récap qui ne suit pas la frise | 223 a) : les chapitres arrivés après les clips, le récap reste sans étapes |
+
+Le banc complet : 2221 assertions dans 222 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : une étiquette par carte (v4.28.0)
+
+Deuxième idée du niveau 2. Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « une étiquette factuelle par carte, sur nos cartes et sur celles de Twitch » | en bas à droite de la vignette, sur les cartes de l'accueil : celles de l'extension et celles des rayons de Twitch |
+| « une seule par carte, dans un ordre de priorité fixe » | sept faits, du plus rare au plus courant ; le premier qui soit vrai l'emporte |
+| « la tendance demande un historique des comptes » | les relevés de TseChannels, gardés dans l'onglet le temps qu'il faut |
+| « les cartes de Twitch absentes de la barre demandent un lot de TseChannels, pour les cartes visibles seulement » | leurs chaînes entrent dans le lot commun tant que leur carte est à l'écran, et seulement elles |
+
+### Les sept, dans l'ordre
+
+1. **« De retour après 41 jours ».** Ce que Twitch dit du dernier direct
+   (`lastBroadcast`) sur la fiche de l'agenda, lue PENDANT celui-ci : si ce
+   n'est pas lui — un autre identifiant —, c'est le précédent, et sa fin est
+   celle du précédent. Une semaine au moins. Une fiche lue avant le direct, ou
+   un dernier direct qui est celui en cours, ne disent rien : rien ne paraît.
+   Jamais un calcul sur les archives, qui s'effacent et mentiraient par
+   omission.
+2. **« Subathon • JOUR 9 ».** Le titre, lu comme la barre le lit (cf. 4.2).
+3. **« Vient de commencer ».** Moins de dix minutes, la règle de la barre
+   « frais » : une reprise après coupure n'est pas un début.
+4. **« Vient de passer sur Elden Ring ».** Vu entre deux relevés du même
+   direct, ou daté par les chapitres que l'aperçu a déjà lus — le badge de
+   l'aperçu et l'étiquette disent la même chose.
+5. **« ↗ +38 % en 10 min ».** Deux relevés du même direct, dix minutes
+   d'écart à deux minutes près ; un quart au moins, sur une audience d'au
+   moins cinquante. Le pourcentage et les minutes sont arrondis vers le bas,
+   et comptés en entiers : 140 sur 100 font 40 %, pas 39.
+6. **« N°3 en français ».** La place au Top 10 exact de l'accueil, dans sa
+   langue (« No. 3 in Swedish » quand l'extension parle anglais à un Twitch
+   suédois) ; « N°3 du Top 10 » quand le Top 10 est mondial. Pas sur les
+   cartes du Top 10 lui-même : la place y est déjà écrite en grand.
+7. **« Co-stream à 3 ».** La session que Guest Star décrit.
+
+Une carte sans fait reste nue. Le héros n'en porte pas.
+
+### Où elle se pose
+
+- **Un attribut et un pseudo-élément.** Aucun nœud n'entre dans la carte de
+  Twitch : React n'a rien à défaire, et l'étiquette part avec l'attribut.
+- **En bas à droite de la vignette**, la place que ni nos cartes ni celles de
+  Twitch n'occupent. Sur une carte de Twitch où une autre extension a déjà
+  posé un texte dans ce coin — c'est le cas de la capture de la vraie page —,
+  elle monte en haut à droite ; si les deux coins sont pris, elle se tait. On
+  regarde les textes posés sur la vignette, pas les classes de Twitch.
+- **En quittant l'accueil**, plus une étiquette nulle part.
+
+### Ce qu'elle coûte
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| une étiquette sur une chaîne suivie | **rien** : la barre la relit déjà toutes les trente secondes |
+| une étiquette sur une carte du Top 10, ou d'un rayon de Twitch | sa chaîne dans le lot commun de `TseChannels`, tant que sa carte est à l'écran (à deux cents pixels près) ; soixante au plus par réveil. Une chaîne que Twitch omet n'est redemandée qu'une fois par période de relevé. La sonde de reprise les voit passer comme les autres, dans sa propre fenêtre |
+| « De retour après N jours » | rien de plus : la fiche que l'agenda a déjà lue |
+
+### Le réglage
+
+« Une étiquette par carte », dans « Réglages », groupe « Page d'accueil ».
+Coupé : aucune étiquette, et les cartes de Twitch ne coûtent rien. Trente et
+un réglages : la remise à zéro du panneau et la fiche le disent, dans les
+douze langues.
+
+### Le rapport
+
+Le bloc ACCUEIL gagne `etiquettes.*` : combien de chaque sorte ont été
+posées, les chaînes demandées, les coins pris (en haut, aucun), les cartes de
+Twitch vues et étiquetées. Des comptes ; aucune chaîne n'est nommée.
+
+### Les textes
+
+Dix langues sur la page, douze dans le panneau, le mode d'emploi (« L'accueil
+de Twitch ») et les fiches du Store.
+
+### Le banc
+
+**222**, nouveau.
+
+- a) une étiquette par carte, dans l'ordre : le retour avant le début, le
+  subathon avant le début ; un début ; un co-stream ; rien pour une chaîne
+  sans fait, ni pour un dernier direct qui est celui en cours, ni pour trois
+  jours d'absence ;
+- b) le basculement, vu entre deux relevés du même direct ;
+- c) +40 % sur deux relevés ; rien pour +20 %, ni sous cinquante
+  spectateurs ;
+- d) sur les cartes de Twitch : une chaîne qu'on ne suit pas, la place au Top
+  10 dans sa langue, rien pour une carte sans fait, rien de la place sur le
+  Top 10 lui-même ; en bas à droite, en haut quand une autre extension tient
+  le coin ; zulu, jamais à l'écran, jamais demandée ; une chaîne omise
+  redemandée une fois par période ; une reprise n'est pas un retour ;
+- e) en quittant l'accueil, plus une étiquette ;
+- f) le réglage coupé : ni étiquette, ni chaîne des rayons de Twitch
+  demandée.
+
+**Vingt et un mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le retour jamais dit | 222 a) : aurore |
+| le dernier direct qui est celui en cours | 222 a) : lys, « de retour après 40 jours » |
+| la fiche d'un autre direct | 222 d) : une reprise prise pour un retour |
+| de retour après un jour | 222 a) : mica, trois jours d'absence |
+| de retour après cinquante jours seulement | 222 a) : aurore |
+| le subathon oublié | 222 a) : brisa |
+| le début oublié | 222 a), d) : cendre, xray, quebec |
+| le basculement oublié | 222 b) |
+| la hausse sans les relevés | 222 c) |
+| la hausse d'un cinquième | 222 c) : fjord, +20 % |
+| la hausse sur une petite audience | 222 c) : gale, de 30 à 60 |
+| le pourcentage flottant | 222 c) : 39 % au lieu de 40 |
+| la place écrite deux fois sur le Top 10 | 222 d) : la carte du Top 10 elle-même |
+| la place sans sa langue | 222 d) : « N°3 du Top 10 » |
+| le co-stream oublié | 222 a) : houle |
+| les cartes hors de l'écran demandées | 222 d) : zulu demandée |
+| le coin d'une autre extension ignoré | 222 d) : quebec, sur le badge d'à côté |
+| le réglage coupé qui étiquette quand même | 222 f) |
+| le réglage coupé qui demande quand même | 222 f) : xray demandée |
+| les étiquettes laissées en partant | 222 e) |
+| la chaîne omise redemandée à chaque peinture | 222 d) : zephyr, à chaque peinture |
+
+Le banc complet : 2207 assertions dans 221 scénarios, toutes vertes.
+
+## L'accueil, niveau 2 : vos rendez-vous (v4.27.0)
+
+Première idée du niveau 2, « de nouvelles vues sur des données déjà collectées
+ailleurs ». Publiée sur `claude/chrome-homepage` seulement.
+
+| demandé | ce qui a été fait |
+| --- | --- |
+| « les créneaux programmés d'aujourd'hui et de demain, avec un compte à rebours » | un rayon « Vos rendez-vous », une carte par créneau, dans l'ordre des heures |
+| « "Me prévenir" affiche une alerte dans les onglets Twitch ouverts, pas une notification système » | une alerte dans chaque onglet Twitch ouvert quand la chaîne passe en direct ; la fermer dans l'un la ferme dans tous |
+| « à trancher : "D'habitude vers 20 h — 5 de ses 6 derniers directs" » | tranché par l'auteur : oui, dit au passé, à part des créneaux programmés |
+
+### Vos rendez-vous
+
+Ce que l'agenda sait déjà, lu depuis l'accueil : le planning de chaque chaîne
+suivie (`segmentList`, cf. 4.25.0).
+
+- **Aujourd'hui et demain**, d'après les minuits du navigateur. Une carte par
+  créneau : l'avatar, le nom, « Aujourd'hui · 20:00 » ou « Demain · 18:30 », le
+  temps qui reste, le titre et la catégorie du créneau, puis « Me prévenir ».
+- **Le temps qui reste** est compté à la minute supérieure : « dans 1m »
+  jusqu'à l'heure, jamais « dans 0m ». Un créneau commencé sans que la chaîne
+  soit là dit « pas encore en direct », jusqu'à sa fin.
+- **Ce qui n'y est pas** : le créneau du direct en cours (c'est ce direct), un
+  créneau annulé, l'après-demain, le planning d'une chaîne muette depuis trois
+  mois (la règle de l'agenda, 4.25.0.7).
+- **Rien ne bouge en revenant** (la règle de la 4.26.0.5). La mémoire de
+  l'agenda se relit après la première peinture : le nombre de cartes de la
+  dernière visite est retenu, et autant de places vides tiennent les deux
+  rayons à leur hauteur le temps de cette lecture — et, pour un rayon encore
+  vide, jusqu'à la fin de la collecte : la mémoire ne sait rien des chaînes
+  que la barre n'a pas encore montrées. Les cartes ont une hauteur fixe : les
+  vraies remplacent les places au pixel.
+
+### Sans planning, au passé
+
+Peu de chaînes remplissent leur planning. Pour une chaîne que vous regardez
+(au moins une visite comptée) et qui n'a rien programmé, un second rayon,
+« Sans planning », dit l'heure où ses derniers directs ont commencé : « 5 de ses
+6 derniers directs ont commencé vers 20:00 ». C'est un constat, jamais une
+promesse, et c'est le choix de l'auteur.
+
+- **Les débuts sont ceux des rediffusions**, à la seconde : celui d'un direct
+  est celui de son enregistrement.
+- **Un direct, pas une archive.** Une reprise après coupure peut ouvrir un second
+  enregistrement : deux archives à moins d'un quart d'heure l'une de l'autre sont
+  un seul direct, qui a commencé à la première.
+- **Quatre sur six au moins**, dans la même demi-heure, minuit compris : 23:50 et
+  00:10 sont voisins. L'heure dite est leur médiane, au quart d'heure.
+- **Cinq chaînes au plus**, dans l'ordre de vos visites.
+
+### « Me prévenir »
+
+- **Une alerte dans les onglets Twitch ouverts**, en bas à gauche, sur la barre :
+  ni sur le lecteur, ni sur le chat. « Nyxaria est en direct », « Votre
+  rendez-vous de 20:00 », « Regarder », et une croix. Pas une notification du
+  système : elle demanderait une permission, et l'extension n'en a aucune.
+- **Quand.** La chaîne est en direct pour ce rendez-vous si son direct a commencé
+  au plus tôt une demi-heure avant le créneau, ou si le créneau a commencé. Une
+  chaîne en direct deux heures avant son créneau, ce n'est pas lui : rien ne se
+  pose. Au-delà d'une heure après la fin du créneau, le rappel s'oublie.
+- **D'un onglet à l'autre.** Le stockage de twitch.tv est partagé par ses
+  onglets : le premier qui voit la chaîne en direct le note, les autres
+  l'apprennent par l'événement `storage`. Fermer l'alerte dans l'un la ferme
+  dans tous ; « Regarder » aussi. Elle se ferme d'elle-même au bout d'un quart
+  d'heure. Avant chaque écriture, la mémoire est relue : partir de ce qu'on
+  croyait savoir effacerait la fermeture d'un autre onglet.
+- **Ce qui est gardé** : le login, le créneau, le nom et l'avatar qu'affichera
+  l'alerte ; vingt rappels au plus. Ce qui en est relu est vérifié : un login
+  hors de sa forme, un avatar qui n'est pas en `https`, une clé qui ne
+  correspond pas à son rappel ne passent pas.
+
+### L'agenda part de l'accueil
+
+Il ne partait que du panneau. L'accueil le demande maintenant, au même rythme
+(une requête à la fois, une seconde entre deux), et sa mémoire gardée sert
+d'abord : un retour sur l'accueil ne redemande que ce qui a passé sa fraîcheur.
+La seconde passe — les rediffusions — couvre les sept derniers jours, d'où se
+lit l'heure habituelle ; c'est une demande de l'accueil à côté de celle du
+panneau, jamais à sa place : si le panneau regarde une autre semaine au même
+moment, elle couvre les deux. La demande s'éteint deux minutes après que
+l'accueil a cessé de la renouveler.
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| « Vos rendez-vous », « Sans planning » | l'agenda, au rythme de l'agenda : un `TseAgendaChaines` et un `TseAgendaProgramme` par lot de vingt-cinq chaînes suivies, les jetons des dernières archives par quinze, puis un `TseAgendaDiffusions` par lot de dix pour les chaînes qui ont diffusé ces sept derniers jours. Rien de ce qui est frais : une fiche vaut dix minutes, une liste de rediffusions six heures, et la mémoire gardée sert d'un chargement à l'autre |
+| « Me prévenir » | **rien** d'ordinaire : la chaîne est suivie, la barre la relit déjà. Sinon, son login entre dans le lot commun de `TseChannels` d'une demi-heure avant le créneau jusqu'à l'alerte |
+
+La fiche du Store disait de l'agenda « rien n'est demandé à Twitch avant que
+vous l'ouvriez ». Elle dit maintenant « avant que vous l'ouvriez, ou que
+l'accueil de Twitch montre vos rendez-vous », dans les douze langues.
+
+Coupé (« Vos rendez-vous », dans « Réglages », groupe « Page d'accueil ») : ni
+rayon, ni agenda demandé depuis l'accueil ; les rappels déjà posés restent,
+jusqu'à leur heure.
+
+### Le rapport
+
+Le bloc ACCUEIL gagne `rdv.*` (lectures, créneaux et chaînes montrés, l'attente
+de la mémoire, l'agenda en cours, l'indice de la dernière visite) et
+`rappels.*` (posés, retirés, évincés, alertes, fermés, échus, chaînes demandées,
+écritures refusées, relectures venues d'un autre onglet ; actifs, montrés,
+fermés). Des comptes ; aucune chaîne
+n'est nommée.
+
+### Les textes
+
+Dix langues sur la page, douze dans le panneau, le mode d'emploi (« L'accueil de
+Twitch ») et les fiches du Store. Un réglage de plus : la remise à zéro du
+panneau et la fiche disent « trente réglages », dans les douze langues.
+
+### Le banc
+
+**221**, nouveau. Deux onglets d'un même navigateur, qui partagent leur
+stockage.
+
+- a) les créneaux d'aujourd'hui et de demain, dans l'ordre des heures ; ni le
+  direct en cours, ni l'annulé, ni l'après-demain, ni la chaîne muette ; le temps
+  qui reste, « pas encore en direct », le titre et la catégorie ;
+- b) sans planning : quatre chaînes, dont une autour de minuit et une coupée à
+  chaque direct ; rien pour des débuts épars ni pour une chaîne jamais
+  regardée ; l'agenda parti de l'accueil ;
+- c) « Me prévenir » posé dans un onglet, vu dans l'autre ; la chaîne en direct à
+  son rendez-vous, l'alerte dans les deux onglets — l'accueil et une page de
+  chaîne — alors qu'un seul la voit en direct ; rien pour une chaîne en direct
+  deux heures avant son créneau ; fermée dans l'un, fermée dans l'autre, par
+  l'événement du stockage ;
+- d) une mémoire forgée ne passe pas ; un rappel passé s'oublie ; une alerte se
+  ferme d'elle-même ; une chaîne que la barre ne suit pas n'est demandée qu'une
+  demi-heure avant son créneau ;
+- e) en revenant, les deux rayons à leur hauteur dès la première image, et pas un
+  pixel quand les vraies cartes arrivent ;
+- f) le réglage coupé : ni rayon, ni agenda.
+
+**Vingt et un mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le créneau du direct en cours montré | 221 a) : les créneaux, le temps qui reste |
+| le créneau annulé gardé | 221 a) : les créneaux, le temps qui reste |
+| un jour de plus | 221 a) : l'après-demain paraît |
+| la chaîne muette gardée | 221 a) : les créneaux, le temps qui reste |
+| l'habitude sans seuil | 221 b) : des débuts épars disent une heure |
+| l'habitude d'une chaîne jamais regardée | 221 b) : iris paraît |
+| minuit oublié | 221 b) : lune, autour de minuit |
+| l'heure à la minute, pas au quart d'heure | 221 b) : l'heure dite |
+| une archive pour un direct | 221 b) : pluie, coupée à chaque direct |
+| la seconde passe de l'accueil ignorée | 221 b) : ni habitude, ni agenda parti de l'accueil |
+| le rappel demandé avant son heure | 221 d) : brume demandée trois heures avant son créneau |
+| l'alerte qui ne passe pas d'un onglet à l'autre | 221 c) : la fermeture lue au réveil, pas par le stockage |
+| la fermeture locale | 221 c) : l'autre onglet attend que l'alerte se ferme d'elle-même |
+| l'avatar forgé lu | 221 d) : la mémoire forgée |
+| la clé qui ment acceptée | 221 d) : la mémoire forgée |
+| l'alerte éternelle | 221 d) : l'alerte qui se ferme d'elle-même |
+| le rappel passé gardé | 221 d) : le rappel passé |
+| sans places d'attente | 221 e) : les rayons à leur hauteur dès la première image |
+| le réglage coupé qui demande quand même | 221 f) : l'agenda demandé |
+| l'indice jamais écrit | 221 e) : les rayons à leur hauteur dès la première image |
+| « dans 0m » | 221 a) : le temps qui reste |
+
+Le banc complet : 2197 assertions dans 220 scénarios, toutes vertes.
+
+## L'accueil, sixième passe : le bas du héros fondu dans la page (v4.26.0.6)
+
+Le retour, capture de la vraie page à l'appui. Publié sur
+`claude/chrome-homepage` seulement.
+
+| retour | ce qui a été fait |
+| --- | --- |
+| « ça fonctionne bien pour le démarrage » | rien n'y touche |
+| « la partie basse du héros en fondu progressif transparent avec le fond du site » | le quart du bas du cadre s'efface vers la page, dans les deux thèmes ; le texte reste entier et lisible au-dessus |
+
+### Ce qui a changé
+
+- **L'image est dans une scène, et c'est elle qu'on efface.** Le fond flouté, la
+  vidéo, le voile et le noir sous eux sont réunis dans un bloc dont un masque
+  efface le bas. Au pied du cadre, ce qu'on voit n'est pas une couleur imitée :
+  c'est la page elle-même, noire dans le thème sombre, blanche dans le clair.
+- **Le quart du cadre, à toutes les tailles.** 80 px sur un cadre de 320, 121
+  sur 484 (une fenêtre de 2000 px, celle de la capture), 180 sur 720.
+- **Une courbe en S, pas une rampe.** Le masque suit 3t² − 2t³ sur onze
+  points : aucune marche à l'entrée du fondu ni à sa sortie. Une rampe droite
+  change d'un dixième de son écart au premier dixième du fondu, et ce bord se
+  voit ; la courbe en S, de moins de trois centièmes.
+- **Le texte n'est pas dans la scène.** Il ne s'efface donc jamais. Il reste
+  centré dans le cadre, comme avant, tant qu'il a la place au-dessus des quatre
+  cinquièmes du fondu, là où l'image tient encore à 90 %. Quand la place manque
+  (un cadre de 320 px de haut, un titre sur deux lignes, une ligne du direct sur
+  deux), c'est le texte qui remonte, jusqu'à seize pixels du haut. Aucune de ses
+  lignes ne rétrécit : le titre, qui coupe ce qui dépasse, en aurait perdu une.
+  Posé sur le haut du fondu, le bouton « Regarder » garde sa couleur exacte.
+
+Rien d'autre ne bouge : la hauteur du cadre, la vidéo, sa place, l'ambiance et
+ses couleurs sont celles de la 4.26.0.5.
+
+### Les textes
+
+Inchangés : c'est l'allure du héros, pas ce qu'il dit.
+
+### Le banc
+
+**216 n)**, nouveau. On lit l'écran lui-même : une bande de pixels au bord
+gauche du cadre, là où il n'y a pas de texte, dans les deux thèmes.
+
+- Au pied du cadre, la couleur de la page, dans le thème sombre comme dans le
+  clair, et le fondu prend le quart du cadre.
+- Entre l'image et la page, une montée sans retour, douce à ses deux bouts.
+- Le texte hors de ce qui s'efface, au milieu du cadre comme avant,
+  au-dessus du fondu.
+- La place qui manque, à 1024 px : le texte remonte sans perdre de ligne, et
+  « Regarder », posé sur le haut du fondu, garde sa couleur.
+
+**Sept mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le masque retiré | 216 n) : le pied du cadre n'est plus la page ; la montée ; la place qui manque |
+| une rampe droite | 216 n) : la montée, qui n'est plus douce à ses bouts |
+| le masque sur tout le cadre, texte compris | 216 n) : la montée ; « Regarder » perd sa couleur |
+| un fondu de hauteur fixe | 216 n) : le quart du cadre |
+| la cale du bas oubliée | 216 n) : le texte dans le fondu ; la place qui manque |
+| la cale du haut oubliée | 216 n) : la place qui manque, le texte collé en haut |
+| les lignes qui rétrécissent | 216 n) : la place qui manque, le titre qui perd une ligne |
+
+Le banc complet : 2184 assertions dans 219 scénarios, toutes vertes.
+
+## L'accueil, cinquième passe : d'emblée, et l'audit du module (v4.26.0.5)
+
+Les retours, capture de la vraie page et rapport à l'appui. Publiés sur
+`claude/chrome-homepage` seulement.
+
+| retour | ce qui a été fait |
+| --- | --- |
+| « un décalage avec la homepage native de Twitch pendant quelques secondes, puis la nouvelle homepage » | l'accueil de Twitch ne se montre plus le temps des données : le carrousel est masqué dès sa première image, la section se pose dans l'image où Twitch pose sa page, et l'on peint dès la réponse |
+| « fais un audit complet de cette nouvelle partie » | onze défauts trouvés et corrigés, détaillés plus bas ; le reste vérifié |
+| le rapport joint | il ne disait rien de l'accueil : le bloc manquait, il est imprimé |
+
+### D'où venaient les quelques secondes
+
+Trois causes, chacune mesurée image par image au banc.
+
+1. **Le carrousel arrivait après nous.** Twitch pose son défileur et sa
+   colonne, puis son carrousel une fois ses propres données arrivées, donc après
+   notre section. Rien ne le masquait avant la peinture suivante, au réveil de
+   cinq secondes : pendant ce temps, c'était la page native qu'on voyait. Sur
+   un faux accueil où le carrousel arrive une seconde et demie après le reste,
+   la 4.26.0.4 le montre pendant six images, alors que le réveil du banc ne
+   dure qu'un dixième de seconde. Sur la vraie page, ce réveil dure cinq
+   secondes : c'étaient les « quelques secondes » signalées.
+2. **On se posait avec cent cinquante millisecondes de retard.** L'observateur
+   regroupait les mouvements de la page avant de regarder, et l'accueil de
+   Twitch restait seul à l'écran le temps de ce regroupement. C'était aussi le
+   cas à chaque fois que React redessinait la page.
+3. **Les données arrivées attendaient le réveil.** La réponse de TseChannels
+   (qui est en direct parmi vos chaînes) arrivait, et rien ne peignait avant le
+   réveil suivant.
+
+### Ce qui a changé
+
+- **Le carrousel est masqué par une règle que porte `<html>`.** React ne
+  redessine jamais cet élément : la règle vaut pour tout carrousel que Twitch
+  pose, dès sa première image, quel que soit le moment où il arrive. La classe
+  d'avant ne sert plus qu'au carrousel qu'on reconnaît à sa seule forme. Sa
+  vidéo est arrêtée dès qu'on le trouve, et ceux que React a retirés sont
+  lâchés.
+- **Ce qui manque se repose dans la même image.** Un `MutationObserver` rend la
+  main avant que la page ne soit peinte. La section pas encore posée, ou
+  emportée par React, et le héros emporté seul, se reposent donc là, toujours.
+  Pendant les dix secondes qui suivent l'arrivée, tant que la section n'est pas
+  devant les rayons de Twitch, alignée sur leurs titres, et le carrousel arrêté,
+  chaque mouvement est regardé de même. Ensuite, l'observateur regroupe comme
+  avant. Le défileur se reconnaît dans les nœuds que la page vient d'ajouter :
+  un `querySelector` sur tout le document à chaque mouvement coûterait ce que
+  coûtait celui que la barre a dû espacer.
+- **L'amorce.** Qui est en direct parmi les chaînes qui décident du héros et du
+  rayon, on le demande dès le démarrage de la page, et non plus au premier
+  balayage de la barre. Ce sont les mêmes chaînes, dans la même file que la
+  barre, et la barre ne redemande plus ce qui est déjà en route : chaque chaîne
+  suivie n'est demandée qu'une fois au démarrage, mesuré au banc.
+- **On peint dès la réponse.** Chaque lot de TseChannels servi prévient
+  l'accueil, qui peint aussitôt, sans attendre le réveil.
+- **Le voile.** Tant qu'on ne sait pas qui est en direct, l'accueil est voilé :
+  ni celui de Twitch, qu'il faudrait remplacer sous vos yeux, ni le nôtre à
+  moitié rempli. Le voile se pose au tout début de la page, avant que Twitch
+  ne peigne quoi que ce soit, et se lève dans la même tâche que la peinture.
+  Le plus souvent, la réponse arrive avant que Twitch n'ait posé sa page, et
+  le voile ne se voit pas. Il est borné : une seconde et demie une fois
+  l'accueil de Twitch là, six secondes en tout. Au-delà, mieux vaut l'accueil
+  de Twitch qu'une page vide, et le nôtre le remplace à la réponse. Sans
+  chaîne visitée ni rayon des suivies, il n'y a rien à attendre et le voile
+  se lève à l'arrivée. L'accueil coupé, il ne se pose pas.
+- **Les images du héros partent avant lui.** Le héros se sait avant que Twitch
+  n'ait posé sa page : ses images sont demandées tout de suite, et elles sont
+  là quand il paraît.
+- **Un onglet ouvert en arrière-plan.** Un onglet caché ne peint pas : l'accueil
+  y était posé sans être peint, et en y venant, on voyait celui de Twitch
+  jusqu'au réveil. Il se peint à l'instant où l'onglet se montre, avant la
+  première image.
+
+### Rien qui bouge en arrivant
+
+Trois éléments faisaient descendre la page après coup ; ils gardent désormais
+leur place.
+
+- **Le Top 10 en attente de son classement** montrait une ligne « Classement en
+  cours… », puis gagnait une rangée entière à l'arrivée des places. Ses cinq
+  premières places s'affichent désormais vides, à leur taille exacte (les
+  chiffres, les vignettes, les lignes), et les vraies prennent leur place au
+  pixel.
+- **« Depuis le début »** se demande après la peinture, et le bouton paraissait
+  une seconde plus tard : la rangée grandissait d'une ligne. Tant que le
+  réglage est en marche, une carte qui n'a pas (encore) le sien en garde la
+  place, invisible, sans adresse ni infobulle, donc ni cliquable ni atteignable
+  au clavier. Le bouton devient un bloc à la largeur de son contenu : posé sur
+  une ligne, il en prenait la descente, et sa place gardée n'avait pas tout à
+  fait sa hauteur (deux pixels, mesurés).
+- **Le pied d'un rayon** a la hauteur du bouton « Afficher tout » même sans
+  bouton : dix places pour cinq colonnes le font paraître, et tout ce qui
+  suivait descendait d'autant.
+
+Au banc, le navigateur compte lui-même les décalages de mise en page
+(`layout-shift`). Dans chacun de ces cas, leur somme reste sous 0,005 une fois
+l'accueil paru.
+
+### L'audit
+
+| défaut trouvé | correction |
+| --- | --- |
+| le carrousel arrivé après nous restait à l'écran jusqu'au réveil | règle portée par `<html>` |
+| la pose regroupée à 150 ms, à l'arrivée et à chaque redessin de React | reposé dans la même image |
+| les données arrivées attendaient le réveil pour être peintes | l'accueil est prévenu à chaque lot servi |
+| un onglet ouvert en arrière-plan montrait l'accueil de Twitch en y venant | peint à l'instant où il se montre |
+| le Top 10 gagnait une rangée en arrivant | ses cinq places en attente, à leur taille |
+| « Depuis le début » faisait grandir la rangée une seconde après | sa place gardée |
+| « Afficher tout » faisait grandir le pied | la hauteur du bouton, toujours |
+| le rapport texte n'imprimait rien de l'accueil | le bloc ACCUEIL, les refus de place en clair |
+| les carrousels retirés par React restaient en mémoire, avec leur lecteur | lâchés dès qu'ils sortent de la page |
+| la mémoire de « Depuis le début » ne se vidait jamais, alors que le Top 10 change toute la journée | ce qui n'est plus affiché depuis une demi-heure s'oublie |
+| le sélecteur d'exclusion recomposé à chaque appel, sur chaque vidéo, miniature et titre lus | écrit une fois |
+
+Vérifié, et rien à changer :
+
+- **Sécurité.** Tout le DOM passe par `createElement` et `textContent`, et seuls
+  nos pictogrammes statiques traversent un analyseur. Un login n'entre dans une
+  adresse ou une requête qu'après sa forme vérifiée (`RE_CLE_LOGIN` au roster,
+  `RE_LOGIN` au Top 10 et aux cartes de Twitch). Un identifiant d'archive n'y
+  entre qu'en chiffres. Les avatars sont en `https` seulement. Les messages du
+  lecteur sont acceptés de lui seul (source et origine), et ses couleurs sont
+  vérifiées avant d'être lues (dimensions bornées, longueur exacte).
+- **Code mort.** Aucune règle de la feuille de l'accueil sans élément, aucun
+  texte inutilisé.
+- **Le Top 10 et les co-streams.** Une place par session, sur dix places : le
+  classement les compte en places, pas en chaînes.
+
+### Le rapport
+
+Le bloc **ACCUEIL / HOME PAGE** est imprimé désormais. On y lit :
+
+- `chrono.*` : en millisecondes depuis le début de la page, l'arrivée, le
+  défileur de Twitch, la pose, le héros, le lever du voile, la place vue, le
+  carrousel masqué ;
+- `voile.*` : ses poses, ce qui l'a levé (`donnees`, `attente`, `plafond`,
+  `rien`, `reveil`, `depart`), sa durée ;
+- `amorce.*` : les chaînes demandées au démarrage, et si la réponse est là ;
+- `synchrones` : les mouvements de la page regardés dans la même image ;
+- `peintureMaxMs`, `peinturesMs`, `peinturesDonnees` : ce que coûte une
+  peinture, et celles que la réponse a déclenchées ;
+- `heros.place`, `heros.vue` et `heros.rejets`, un refus par ligne (la place,
+  la raison, la largeur du héros sur celle du défileur, la mise en page de son
+  parent).
+
+Des comptes, des états, des temps ; aucune chaîne n'est nommée.
+
+### Les textes
+
+Inchangés : rien de ce que l'accueil promet n'a changé.
+
+### Le banc
+
+- **220**, nouveau. Une sonde posée avant tout script de la page relève, à
+  chaque image, ce qui est à l'écran : le carrousel de Twitch, ses rayons, notre
+  héros, notre section, le voile, ainsi que les décalages de mise en page. Le
+  faux accueil reçoit deux leviers, `carrouselApres` et `rayonsApres`, pour
+  poser le carrousel ou les rayons plus tard comme sur la vraie page, et
+  `__accueilRecarrousel()` pour redessiner le carrousel seul. Un décor
+  `__depart` est versé avant que l'extension ne démarre. Les cas éprouvés :
+  - les données avant Twitch, son carrousel après nous ;
+  - Twitch avant les données ;
+  - les données qui tardent ;
+  - le Top 10 en attente ;
+  - un onglet ouvert en arrière-plan ;
+  - React qui redessine bien après l'arrivée, et le héros emporté seul ;
+  - les rayons de Twitch après sa colonne ;
+  - ni accueil ni réponse ;
+  - une chaîne qui passe en direct, l'accueil déjà là ;
+  - rien à attendre ;
+  - l'accueil coupé.
+
+  Dans chacun : aucune image de l'accueil de Twitch qu'il faudrait remplacer.
+- **218** : la place de « Depuis le début », gardée, invisible et inerte ; la
+  carte qui reçoit son bouton ne grandit pas ; la mémoire qui s'oublie.
+- **70** : le bloc ACCUEIL du rapport.
+
+Contre la 4.26.0.4, le scénario 220 échoue dès son premier cas : six images du
+carrousel de Twitch, six de ses rayons sans les nôtres.
+
+**Vingt-cinq mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le carrousel masqué par la seule classe | 220 g) : React redessine le carrousel, et le neuf se voit avant d'être masqué |
+| l'observateur qui regroupe tout | 220 a) : le carrousel et les rayons de Twitch sans les nôtres, le héros absent de la première image, la page qui bouge |
+| l'amorce qui ne demande rien | 220 a), b) : le voile levé par la réponse de l'amorce ; Twitch avant les données ; la page qui bouge |
+| le voile jamais posé | 220 a), b) : les mêmes |
+| la réponse ignorée | 220 j) : la chaîne passée en direct peinte au réveil, pas au lot qui l'apprend |
+| le voile sans borne une fois l'accueil de Twitch là | 220 c) : les données qui tardent |
+| le voile sans plafond | 220 h) : ni accueil ni réponse |
+| rien à attendre, et le voile gardé | 220 e) : rien à attendre |
+| la place jugée sous le voile | 220 b) : la place vue au lever du voile |
+| la place pas revue au lever | 220 b) : la même |
+| l'onglet revenu sans peinture | 220 f) : l'onglet ouvert en arrière-plan |
+| le préchargement oublié | 220 a) : les images du héros demandées avant lui |
+| la barre qui redemande ce qui est en vol | 220 a) : chaque chaîne suivie demandée une fois |
+| les carrousels retirés gardés | 220 g) : l'ancien carrousel lâché |
+| le Top 10 sans places d'attente | 220 d) : le Top 10 en attente |
+| le pied sans la hauteur du bouton | 220 d) : le même |
+| la place du bouton pas gardée | 218 : la place gardée ; 220 d) |
+| la place gardée visible | 218 : la place invisible |
+| le bouton remis sur une ligne | 220 d) : la hauteur au pixel |
+| « Depuis le début » qui n'oublie rien | 218 : la mémoire qui s'oublie |
+| la section emportée reposée à 150 ms | 220 g) : React qui refait l'accueil |
+| le héros emporté seul, laissé | 220 g) : le héros emporté quatre fois |
+| l'alignement laissé à la seule peinture | 220 i) : les rayons de Twitch après sa colonne |
+| le bloc ACCUEIL absent du rapport | 70 : le bloc ACCUEIL |
+| les refus aplatis tels quels | 70 : les refus en clair |
+
+Le banc complet : 2179 assertions dans 219 scénarios, toutes vertes.
+
+## L'accueil, quatrième passe : un héros qui vérifie sa place (v4.26.0.4)
+
+Le retour, capture de la vraie page à l'appui. Publié sur `claude/chrome-homepage`
+seulement.
+
+| retour | ce qui a été fait |
+| --- | --- |
+| « y'a aucun héros » | le héros vérifie à l'écran qu'il se voit, et change de place tant que ce n'est pas le cas |
+
+### Ce que la capture montrait
+
+Le carrousel de Twitch était masqué, et la chaîne de tête manquait au rayon des
+suivies : le héros avait donc été choisi et peint, mais rien ne s'affichait en
+haut de la page. Seule sa place avait changé depuis la 4.26.0.2. Celle-ci le posait
+dans notre section, où on le voyait ; la 4.26.0.3 le posait en tête du défileur
+de la page (`.root-scrollable__content`), pour qu'il en prenne toute la largeur.
+
+### Pourquoi le banc ne l'a pas vu
+
+Dans le faux accueil, le défileur empile ses enfants comme un bloc ordinaire. Celui
+de Twitch les range selon sa feuille de style, et cette feuille ne se lit pas
+d'ici. Le réseau de l'environnement de travail refuse `static.twitchcdn.net` et
+`assets.twitch.tv`, et le `<body>` reçu ne porte que des noms de classes générés.
+
+Une mise en page très simple reproduit la capture : un défileur rangé en ligne
+(`display: flex`). Le héros tient sa largeur de son conteneur
+(`container-type: inline-size`, qui fixe la hauteur du cadre d'après sa largeur),
+et un tel conteneur n'a aucune largeur par lui-même. Dans une rangée flexible, où
+chaque enfant ne reçoit que la sienne, le héros mesure donc **0 px**. L'enveloppe
+de Twitch occupe alors toute la rangée : les rayons sont en tête, le carrousel
+reste masqué. La mesure le confirme : sur un faux accueil rangé ainsi, la
+4.26.0.3 pose un cadre de 0 × 320 px, et l'écran montre ce que montrait la
+capture, les rayons en tête et aucun héros.
+
+Rien ne prouve pourtant que c'est la mise en page de Twitch. Une grille, une
+enveloppe posée en absolu par-dessus ou un voile de la page cacheraient le héros
+tout autant. Plutôt que de corriger une hypothèse, le héros vérifie donc à l'écran
+qu'il se voit.
+
+### La place vérifiée
+
+Le héros essaie quatre places, de la plus large à la plus sûre :
+
+1. en tête du défileur, comme dans la 4.26.0.3 ;
+2. en tête de l'enveloppe de Twitch (`.root-scrollable__wrapper`) ;
+3. juste avant le carrousel, à sa place ;
+4. en haut de notre section, dans la colonne. C'est la place de la 4.26.0.2, que
+   la capture précédente montrait.
+
+Après chaque peinture, tant que sa place n'a pas été vue, le héros la contrôle.
+Il la refuse pour l'une de ces raisons :
+
+| raison | ce qui est constaté |
+| --- | --- |
+| `vide` | le cadre n'a pas de surface |
+| `etroit` | le cadre est moins large que le défileur ; ce contrôle ne vaut qu'aux deux premières places, qui doivent en prendre toute la largeur |
+| `recouvert` | l'élément suivant dans le flux commence avant la fin du héros (une grille, une rangée, une marge négative) |
+| `couvert` | en deux points de la partie visible du cadre, c'est un élément de la page de Twitch qui répond, et non le héros |
+
+Les éléments posés en absolu, comme une piste de défilement, ne comptent pas pour
+`recouvert` ; s'ils cachent le héros, c'est `couvert` qui le dit. Notre aperçu au
+survol ne compte pas non plus, ni ce qui vit hors de `<main>`.
+
+Un refus fait passer le héros à la place suivante, contrôlée aussitôt. Le tout
+tient dans la même image, sans éclair. Une place refusée l'est pour toute la
+session. Une place que la page n'offre pas encore (pas de carrousel trouvé, par
+exemple) est sautée pour cette fois, sans être refusée.
+
+Deux situations ne sont pas des refus : la page pas encore dessinée, et le héros
+hors de la vue. Dans ces cas, le contrôle reprend à la peinture suivante. Quand
+React redessine la page et que le héros est reposé, sa place est contrôlée de
+nouveau. La dernière place est gardée quoi qu'il arrive, et son éventuel défaut
+est noté au rapport.
+
+À la dernière place, le héros reprend l'allure de la 4.26.0.2 : des coins
+arrondis, et les marges de la colonne quand la fenêtre est grande. C'est le prix
+d'une page où aucune place plus large ne se voit, et le rapport le dira.
+
+Une règle de la feuille change. Dans un parent rangé en colonne qui centre ses
+enfants, le héros s'étire quand même (`align-self: stretch`) : sans cela, il
+n'aurait que sa largeur propre, c'est-à-dire aucune.
+
+### Le rapport
+
+Quatre champs de `accueil.heros` décrivent la place :
+
+- `place` : où le héros s'est posé (`defileur`, `enveloppe`, `carrousel` ou
+  `section`) ;
+- `vue` : s'il y a été vu ;
+- `rejets` : chaque place refusée, avec sa raison, la largeur du héros, celle du
+  défileur, et la mise en page du parent (`flex row`, `grid row`…) ;
+- `attentes` : le nombre de contrôles remis à plus tard.
+
+Si le héros manque encore, ou s'il a des marges, ces lignes diront pourquoi.
+C'est la seule mesure qu'on aura de la feuille de Twitch.
+
+### Les textes
+
+Inchangés. Le mode d'emploi, les réglages et les fiches posent le héros « sur
+toute la largeur », ce qu'il est aux trois premières places.
+
+### Le banc
+
+Le faux accueil reçoit un levier, `mise` (cf. `page.html`). Chacune de ses valeurs
+est une façon dont le défileur peut cacher le héros, et le scénario **216 m)** les
+éprouve toutes. Le héros doit chaque fois se voir, et le rapport doit dire ce qui
+a été refusé :
+
+| mise | ce que le faux accueil fait | où le héros se pose | refus |
+| --- | --- | --- | --- |
+| aucune | le défileur en bloc | le défileur | aucun |
+| `colonne` | le défileur rangé en colonne, qui centre ses enfants, et une piste de défilement en absolu | le défileur | aucun |
+| `rangee` | le défileur rangé en ligne | l'enveloppe | `vide` |
+| `dessus` | l'enveloppe posée en absolu par-dessus, sur un fond plein | l'enveloppe | `couvert` |
+| `grille` | le défileur en grille, l'enveloppe dans sa seule case | l'enveloppe | `recouvert` |
+| `marge` | des marges intérieures au défileur | la place du carrousel | `etroit` deux fois |
+| `rangees` | le défileur, l'enveloppe et la page rangés en ligne, sans carrousel | notre section | `vide` deux fois ; la place du carrousel, absente, est sautée |
+| `voile` | un bloc de `<main>` posé sur tout le haut de la page | notre section, gardée | `couvert` quatre fois |
+
+Le même scénario éprouve aussi trois cas. La page pas encore dessinée, puis le
+héros hors de la vue, ne donnent aucun refus. Revenu à l'écran, le héros est vu
+en tête du défileur. Enfin, la page redessinée en grille fait revoir sa place, qui
+est refusée.
+
+**Dix-sept mutants nommés, tous pris.** Le premier remet la 4.26.0.3 : sans
+contrôle, le héros reste dans la rangée, à 0 px de large.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la place jamais vérifiée (la 4.26.0.3) | 216 m) : toutes ses assertions — le héros reste dans la rangée, à 0 px |
+| « vide » oublié | 216 m) : la rangée ; tout rangé en ligne |
+| « etroit » oublié | 216 m) : les marges |
+| « etroit » à toutes les places | 216 m) : les marges ; tout rangé en ligne ; le voile |
+| « recouvert » oublié | 216 m) : la page redessinée en grille |
+| la piste en absolu prise pour un voisin | 216 m) : la colonne ; l'enveloppe par-dessus |
+| « couvert » oublié | 216 m) : l'enveloppe par-dessus ; le voile |
+| hors de la vue pris pour un refus | 216 m) : la page pas dessinée puis hors de la vue ; revenu à l'écran ; la grille |
+| la page pas encore dessinée prise pour un refus | 216 m) : la page pas dessinée puis hors de la vue ; revenu à l'écran ; la grille |
+| le défileur qui rogne toujours | 216 m) : l'enveloppe par-dessus |
+| la dernière place quittée | 216 m) : le voile ; rien ne bouge plus ensuite |
+| un refus qui ne fait pas avancer | 216 m) : la grille, la rangée, l'enveloppe par-dessus, et quatre autres |
+| la place reposée sans être revue | 216 m) : la page redessinée en grille |
+| une place absente qui arrête tout | 216 m) : tout rangé en ligne, sans carrousel |
+| l'enveloppe prise au hasard | 216 m) : l'enveloppe par-dessus |
+| l'étirement oublié | 216 m) : la colonne |
+| les coins de la dernière place oubliés | 216 m) : tout rangé en ligne |
+
+Le banc complet : 2158 assertions dans 218 scénarios, toutes vertes.
+
+## L'accueil, troisième passe : le héros bord à bord, le Top 10 par cinq (v4.26.0.3)
+
+Les retours, capture de la page réelle à 2560 × 1440 à l'appui. Publiés sur
+`claude/chrome-homepage` et `claude/firefox-homepage` seulement.
+
+| retour | ce qui a été fait |
+| --- | --- |
+| « en 1440, il y a encore des marges, je ne veux aucune marge pour le héro » | le héros sort de la colonne de Twitch : en tête de la page, de la barre latérale au bord de la fenêtre |
+| « le top 10 […] la taille de liste de base doit être de 5. En 1440, là sur une ligne il y a 6 contenus » | cinq places par rangée, à toutes les tailles |
+| « "Afficher tout" doit être en violet comme en natif » | le violet des liens de Twitch |
+| « il y a un `<hr>` entre le héro et la première liste, retire le » | plus de filet au-dessus des rayons |
+
+### Le héros, bord à bord
+
+La cause des marges qui restaient : en 4.26.0.2, le héros prenait la largeur de
+**la colonne** — et la colonne de Twitch est centrée, bornée à grande largeur.
+À 1920 px elle remplit la page ; à 2560, elle laisse du vide de part et
+d'autre, et le héros avec elle.
+
+Le héros vit désormais **hors de notre section**, dans un bloc à lui
+(`#tse-accueil-heros`), posé en tête du défileur de la page
+(`.root-scrollable__content`), avant l'enveloppe de Twitch. Il en prend toute la
+largeur — de la barre latérale au bord de la fenêtre — et vient juste sous la
+barre du haut, à la place qu'avait le carrousel ; sans coin arrondi ni liseré,
+puisqu'il touche les bords. Les rayons, eux, restent dans la colonne, alignés au
+pixel sur ceux de Twitch. Des marges négatives auraient pu tirer le héros hors
+de la colonne sans le déplacer ; mais un ancêtre qui rogne ce qui dépasse, ou
+une marge que Twitch calcule, l'aurait coupé ou décalé. Hors de la colonne,
+aucune de ses règles ne s'applique.
+
+Un bloc à part, ce sont des cas à tenir à part, et ils le sont : il part avec la
+section (on quitte l'accueil, le réglage maître est coupé), se réécrit avec
+elle quand Twitch change de langue, revient seul et en tête quand React
+redessine la page, se cache quand il n'y a pas de héros — pas de région vide
+annoncée en tête de page —, et ce qu'il contient est écarté de ce que l'on lit
+de la page de Twitch (le carrousel reconnu à sa forme, les cartes, l'aperçu) et
+des mutations que l'on guette — sa vidéo posée ou retirée n'est pas la page de
+Twitch qui bouge. Le rapport compte désormais les réveils de l'observateur
+(`accueil.reveils`) : ceux que la page de Twitch cause, et ceux-là seuls.
+
+Au banc, la colonne du faux accueil est désormais bornée à 1 800 px et centrée,
+comme la vraie : à 2560, ce qui s'y pose a des marges ; le héros prend toute la
+largeur du défileur, et les rayons restent dans la colonne.
+
+### Le Top 10, cinq par rangée
+
+La grille du Top 10 prenait autant de colonnes que la largeur en tenait, à
+300 px au moins la place : cinq à 1920, six sur l'écran signalé à 2560. Elle en
+a désormais **cinq, à toutes les tailles** : 1 à 5, puis 6 à 10 sous
+« Afficher tout ». Le rayon des suivies garde sa grille : autant de cartes que
+la largeur en tient, comme les rayons de Twitch.
+
+Une place va maintenant d'environ 150 px à plus de 400 selon la fenêtre : ses
+proportions se comptent donc en largeur de place, et non plus en pixels. Le
+chiffre en prend 28 %, la vignette les 79 % qui restent sous lui, et le chiffre
+prend la hauteur de la vignette. « 10 », deux chiffres, tient à 72 % de cette
+hauteur (116 px au plus) : sans quoi il dépasserait la place par la gauche et
+mordrait sur la voisine. Mesuré à 1100, 1920 et 2560 px, replié et déplié.
+
+### « Afficher tout », en violet
+
+Le bouton prend le violet des liens de Twitch, comme son « Afficher tout » : la
+variable de Twitch elle-même, `--color-text-link`, quand la page la donne —
+comme le filet prend déjà sa couleur de bordure —, et à défaut le violet des
+accents de l'accueil, `#bf94ff` en thème sombre, `#772ce8` en clair. Il le garde
+au survol.
+
+### Plus de filet sous le héros
+
+La 4.26.0.2 posait un filet au-dessus du premier rayon ; sous le héros, il le
+coupait de la liste. Il est retiré : chaque rayon n'a plus que son pied,
+filet — bouton — filet, et entre deux rayons il n'y a que le pied du premier.
+
+### Les textes
+
+Inchangés. Le mode d'emploi, les réglages et les fiches posaient déjà le héros
+« sur toute la largeur », et le mode d'emploi une rangée par rayon : c'est
+maintenant vrai à toutes les tailles.
+
+### Le banc
+
+- **215 c), d), e), f), g), h)** : le héros en tête du défileur, hors de la
+  section et de la colonne ; dix retouches dans le héros, dix dans la section,
+  et l'observateur ne se réveille pas — quatre dans les rayons de Twitch, et il
+  se réveille quatre fois ; redessiné par React, le héros revient seul et en
+  tête ; parti avec la section quand on quitte l'accueil ou que le réglage
+  maître est coupé ; sans repère du contenu ni carrousel, la section en tête du
+  conteneur des rayons, et elle y reste quand la page bouge ; un seul héros,
+  toujours en tête, quand la langue change.
+- **216 i)** : la colonne bornée à 1 800 px et centrée ; à 1600 et à 2560 px, le
+  héros de la largeur du défileur, collé à gauche et en haut, sans coin
+  arrondi ; à 2560, la colonne à 1 800 px et les rayons dedans.
+- **217 a)** : sans héros, son bloc est caché.
+- **217 h)** : cinq places par rangée à 1100, 1920 et 2560 px, repliées et
+  dépliées ; aucun chiffre qui morde sur sa voisine ; pas de filet au-dessus ;
+  « Afficher tout » en violet, et dans celui de Twitch quand la page le donne.
+- **217 i)** : entre deux rayons, le seul pied du premier.
+
+**Dix-huit mutants nommés, tous pris** ; les vingt-quatre de la 4.26.0.2 qui valent
+encore ont été rejoués contre le banc d'aujourd'hui, tous pris aussi. Deux sont
+retirés, sans objet : le filet du haut n'existe plus, et le chiffre à hauteur
+fixe est désormais t4. Deux mutants de la première série ont survécu — les
+mutations du héros prises pour celles de Twitch, le héros compté dans le
+conteneur — : le banc n'éprouvait ni l'un ni l'autre. Les deux assertions de
+215 qui manquaient sont écrites ; rejoués, les deux mutants tombent.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le héros rendu à la section | 215 c) : hors de la section ; 215 h) : la langue |
+| le héros dans la colonne, juste avant la section | 215 c) : hors de la colonne ; 215 g), h) |
+| les coins arrondis rendus au cadre | 216 i) : bord à bord |
+| les marges de la section rendues au héros | 216 i) : bord à bord, à 1600 et à 2560 |
+| le héros laissé en partant | 215 e), f) : plus de héros |
+| le bloc du héros jamais caché | 217 a) : sans héros, son bloc caché |
+| l'ancien héros laissé quand la langue change | 215 h) : un seul héros, en tête |
+| les mutations du héros prises pour celles de Twitch | 215 c) : les retouches du héros |
+| le héros pas exclu de la page de Twitch | 216 i) : la ligne du direct |
+| le héros compté dans le conteneur | 215 g) : la section reste dans la colonne |
+| le Top 10 rendu à la largeur | 217 h) : cinq par rangée |
+| le filet du haut remis | 217 h), i) : pas de filet au-dessus |
+| « Afficher tout » dans la couleur du texte | 217 h) : le violet |
+| la variable de Twitch ignorée | 217 h) : le violet de Twitch |
+| le chiffre à hauteur fixe | 217 h) : la hauteur de la vignette, à toutes les tailles |
+| la vignette mesurée à l'ancienne | 217 h) : la hauteur de la vignette |
+| la place du chiffre en pixels | 217 h) : la hauteur de la vignette |
+| « 10 » à la taille d'un chiffre seul | 217 h) : « 10 » mord sur sa voisine |
+
+Le banc complet : 2148 assertions dans 218 scénarios, toutes vertes.
+
+## L'accueil, deuxième passe : le héros en vidéo sur toute la largeur, des rayons à la manière de Twitch (v4.26.0.2)
+
+Les retours, captures de la page réelle à l'appui, à 1920 × 1080 et à
+2560 × 1440. Publiés sur `claude/chrome-homepage` et `claude/firefox-homepage`
+seulement.
+
+| retour | ce qui a été fait |
+| --- | --- |
+| « en 2560×1440, il y a des marges, il faut que le héro prenne bien toute la partie haute » | le héros prend la largeur de la colonne à toutes les tailles ; sa hauteur suit cette largeur |
+| « une vidéo à la place de l'image […] d'abord une image, ensuite la vidéo, avec l'antipub » | le lecteur de l'aperçu au survol, à l'identique, posé sur l'image |
+| « un effet flou avec les couleurs du stream […] comme si il y avait une continuité du live » | le lecteur relève les couleurs du direct chaque seconde ; le fond les reprend, en miroir de l'image |
+| « "Depuis le début" inutile car pas abonné » | le bouton ne paraît que si l'on peut voir la rediffusion |
+| « les places gagnées ou perdues juste à droite du pseudo […] pareil pour "Nouveau" » | l'évolution partage la ligne du nom |
+| « le 7 est croppé […] des `<hr>` en haut et en bas ; celui du bas possède "Afficher tout" » | les deux rayons tiennent dans la largeur, une rangée, et le reste sous « Afficher tout » |
+| « le 24 est un peu bizarre » | le compte à côté du titre est retiré |
+| « tu peux retirer la partie "En tête" » | le choix posé en haut à droite du héros est retiré ; il reste dans « Réglages » |
+
+### Le héros sur toute la largeur
+
+La cause des marges : le panneau tenait son format, 18:5, avec une hauteur
+plafonnée à 440 px. Un plafond de hauteur sur une boîte à format imposé se
+reporte sur sa largeur — 440 × 18 / 5 = **1 584 px** au plus. À 1920 px, la
+colonne en faisait à peine plus ; à 2560, il restait des centaines de pixels
+de part et d'autre.
+
+Le panneau prend désormais **la largeur de la colonne**, et sa hauteur se
+calcule sur cette largeur (une requête de conteneur) : 18:5, de 320 à 720 px,
+jamais plus des trois cinquièmes de la fenêtre. Au banc, dans une page de
+1920 px avec une barre de 240 px, le panneau fait 1 606 × 446 px ; à 2560,
+2 246 × 624 px. Son texte grandit d'un cran avec lui au-delà de 1920 : le
+nom jusqu'à 56 px, le titre jusqu'à 26, les boutons jusqu'à 42 de haut.
+
+### La vidéo : le lecteur de l'aperçu au survol
+
+« Prends le même comportement que l'aperçu au survol » : c'est le même
+lecteur. L'image du direct est là tout de suite ; le lecteur se pose
+par-dessus, invisible, et **se dévoile à sa première image**. Il porte le nom
+de l'aperçu (`tse-apercu`) : l'anti-pub et le pont de l'aperçu s'y éveillent,
+exactement comme dans la vignette — `adblock.js` n'a pas changé d'une ligne.
+Même adresse (muet, sans contrôles, lecture automatique), mêmes filets :
+dévoilé un instant après son chargement si le signal ne vient pas, rendu à
+l'image si une interstitielle de classification ne se lève pas.
+
+Trois différences, voulues :
+
+- **720p60** plutôt que la qualité de l'aperçu : le cadre fait la moitié de la
+  largeur de l'écran. Le lecteur prend la plus proche quand la chaîne ne la
+  sert pas.
+- **Huit secondes** pour que son document arrive, contre trois pour l'aperçu :
+  l'image tient l'écran pendant ce temps. Un lecteur qui n'a pas pris ne se
+  repose pas à chaque peinture ; il se retente cinq minutes plus tard.
+- **Il ne joue que s'il se voit** : onglet caché, héros sorti de l'écran, autre
+  page, réglage coupé — le lecteur est retiré, et son flux avec. Il revient
+  quand le héros revient.
+
+Le carrousel de Twitch, que le héros remplace, est toujours masqué et sa vidéo
+arrêtée : la page porte un lecteur, pas deux. Le lecteur ne prend ni clic ni
+focus — le lien de la chaîne est par-dessus, et « Regarder » à côté.
+
+Un réglage nouveau, **« Vidéo de votre chaîne n°1 »**, dans le groupe « Page
+d'accueil » : coupé, l'image seule, relue chaque minute. Vingt-neuf réglages,
+dans les douze langues du panneau et de la fiche.
+
+### L'ambiance : les couleurs du direct, sans second lecteur
+
+La façon évidente de prolonger le direct sous le texte était un second lecteur,
+flouté : deux flux du même direct, deux décodages, pour une tache de couleur.
+L'ambiance passe par le lecteur qui joue déjà. Le pont de l'aperçu, qui vit
+dans sa frame, reçoit du héros une demande (`tse:ambiance`) ; il dessine alors
+la vidéo en **16 × 9 pixels** sur une toile, chaque seconde, et en envoie les
+couleurs (`tse:ambiance-px`). Rien d'autre ne sort de la frame. Une vidéo
+protégée rendrait la toile illisible : la lecture lève, et le pont se tait pour
+de bon — le héros garde son image floutée.
+
+Le héros pose ces couleurs deux fois côte à côte, la première **en miroir**,
+sur une toile étirée sous tout le panneau et floutée de 40 px. La moitié
+droite tombe sous la vidéo — c'est elle qui transparaît par son bord fondu —,
+la moitié gauche s'étend vers le texte : au bord de la vidéo, la même colonne
+de pixels des deux côtés, et la lumière du direct continue sous le nom. Deux
+toiles, la plus récente fondue sur l'autre en 700 ms : la couleur change sans
+saut. Avant la première couleur, ou sans vidéo, le fond est l'image du direct,
+en miroir de même — en 320 × 180, puisqu'elle est floutée.
+
+Ce qui arrive est vérifié avant d'être lu : la source est le lecteur de CE
+héros, l'origine `player.twitch.tv`, les dimensions bornées à 64 et la
+longueur exacte. Deux noms de message de plus sont partagés par `cadres.js` et
+`content.js` : **seize** au lieu de quatorze, et `npm run addon` les compte.
+
+### « Depuis le début », seulement quand on peut le voir
+
+Le bouton portait un cadenas quand la chaîne réserve ses rediffusions aux
+abonnés : un bouton qui mène à un refus. Il ne paraît plus que si l'archive est
+**ouverte à tous**, d'après son jeton de lecture, ou si l'on vous sait **abonné**
+à la chaîne. Un jeton illisible ne dit pas que l'archive est ouverte : sans
+abonnement connu, pas de bouton. Le cadenas, son pictogramme et son libellé
+(dix langues) sont partis ; la requête, elle, n'a pas changé.
+
+### Les rayons, à la manière de Twitch
+
+Les rayons de Twitch, relevés sur la vraie page, tiennent dans la largeur : une
+rangée de cartes entières, un filet dessous, et au milieu du filet « Afficher
+tout » (son `show-more`), qui déroule le reste. Les nôtres défilaient de côté,
+et la carte du bord tombait à moitié dehors — « le 7 est croppé ».
+
+Ils font maintenant comme Twitch :
+
+- une grille qui prend **autant de colonnes que la largeur en tient** (290 px
+  au moins par carte, 300 par place du Top 10), aucune coupée — au banc, avec
+  une barre de 240 px, cinq places à 1920 px et sept à 2560 ;
+- **la première rangée seule** ; « Afficher tout » déroule les autres en
+  rangées dessous — le Top 10 devient « 1 à 5, puis 6 à 10 » —, et devient
+  « Afficher moins ». Le rayon reste déplié d'une peinture à l'autre ;
+- **un filet au-dessus** du premier rayon, et sous chacun le pied filet —
+  bouton — filet ; un seul filet entre deux rayons ; un rayon qui tient en une
+  rangée n'a pas de bouton, son pied n'est qu'un filet.
+
+Le nombre de colonnes est celui que la feuille a calculé : le script le relit
+sur la grille et ne fait que compter. Le chiffre du Top 10 prend la hauteur de
+la vignette, quelle que soit la largeur de la colonne, et « 10 » se resserre
+sans pousser sa carte.
+
+**L'évolution du Top 10** — « ▲ 2 », « ▼ 1 », « = », « Nouveau » — se lit
+désormais **juste à droite du pseudo**, sur sa ligne ; elle était sous le
+chiffre, dans la marge. **Le compte** à côté de « Vos chaînes suivies en
+direct » est retiré.
+
+Deux libellés nouveaux dans les dix langues de `content.js` : « Afficher tout »
+et « Afficher moins ». Cinq retirés avec le choix de la tête, un avec le
+cadenas.
+
+### Les textes
+
+- **Le mode d'emploi**, dans les douze langues : le héros (sur toute la
+  largeur, l'image puis le direct muet et sans publicité, ses couleurs), la
+  place de l'évolution, une puce pour « Afficher tout » — qu'il cite au mot
+  près, comme la page l'écrit —, la règle du bouton. La phrase sur le choix en
+  haut à droite du bandeau est retirée.
+- **Les réglages** : « Vidéo de votre chaîne n°1 », et les descriptions de « En
+  tête de l'accueil » et de « Depuis le début » ; « vingt-neuf réglages » dans
+  la phrase de remise à zéro.
+- **Les fiches du Store**, dans les douze langues : la tête de l'accueil, le
+  bouton, le compte des réglages, et la **portée de l'anti-pub**. La fiche
+  promettait qu'il « s'applique à la vignette d'aperçu au survol, et à rien
+  d'autre » ; il s'applique désormais aussi à la vidéo de votre chaîne n°1 en
+  tête de l'accueil, et la fiche le dit. Le stream que vous regardez vraiment
+  n'est toujours pas touché.
+
+### Le banc
+
+- **216 c)** : la vidéo d'un lecteur sans pont se dévoile par le filet, après
+  son chargement.
+- **216 i)** : le panneau mesuré à 1600 et à 2560 px — la largeur de la
+  colonne, la hauteur due, la vidéo à droite à son format, le fond en miroir,
+  le texte avant la vidéo, plus de choix de la tête.
+- **216 j) à l)** : la vidéo dans un faux lecteur servi à la vraie origine, avec
+  l'anti-pub et le pont, et une vraie vidéo rouge à gauche, bleue à droite —
+  le nom, l'adresse, l'invisibilité avant la première image, l'anti-pub actif
+  dans la frame, l'ambiance relevée et posée en miroir, sans couture, vérifiée
+  au pixel ; une image hors bornes écartée, celle d'un autre lecteur ignorée ;
+  l'onglet caché, le héros sorti de l'écran, le réglage coupé ;
+  l'interstitielle qui ne se lève pas.
+- **217 a), d), h), i)** : plus de compte ; l'évolution sur la ligne du nom ; le
+  Top 10 en une rangée de places entières, déplié, replié, à 1100 et 2560 px ;
+  le rayon des suivies, un seul filet entre deux rayons, un pied sans bouton.
+- **218** : pas de bouton pour une archive réservée sans abonnement, ni pour un
+  jeton illisible ; le bouton pour un abonné.
+- **96, 117, 120** : le guide cite « Afficher tout » ; vingt-neuf réglages dans
+  les douze langues, la ligne de la vidéo grisée avec les autres.
+
+**Vingt-six mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le lecteur sans le nom de l'aperçu | 216 j) : le nom, l'anti-pub, la première image, l'ambiance |
+| la vidéo dévoilée dès sa pose | 216 c), j) : l'image d'abord |
+| l'ambiance jamais demandée | 216 j) : l'ambiance |
+| le miroir oublié | 216 j) : la couture, au pixel |
+| les bornes de l'ambiance ôtées | 216 j) : l'image hors bornes |
+| la source de l'ambiance non vérifiée | 216 j) : l'image d'un autre lecteur |
+| l'onglet caché ignoré | 216 k) : l'onglet caché |
+| le guetteur jamais posé | 216 k) : le héros hors de l'écran |
+| le réglage de la vidéo ignoré | 216 k) : le réglage coupé |
+| la modale ignorée | 216 l) : l'interstitielle |
+| le lecteur raté reposé aussitôt | 216 l) : l'interstitielle |
+| le filet de la vidéo ôté | 216 c) : le lecteur sans pont |
+| l'ancien format rendu au cadre | 216 i) : à 2560, le cadre retombe à 1 584 px — le défaut signalé, reproduit |
+| la vidéo étirée sur toute la largeur | 216 i) : le format 16:9 |
+| le fond sans miroir | 216 i) : le reflet |
+| la ligne qui défile | 217 h) : six places coupées au bord |
+| rien ne se replie | 217 h) : une rangée |
+| « Afficher tout » qui ne déplie rien | 217 h), i) : le dépliage |
+| le libellé qui ne change pas | 217 h), i) : « Afficher moins » |
+| deux filets entre deux rayons | 217 i) : un seul filet |
+| le chiffre à hauteur fixe | 217 h) : la hauteur de la vignette |
+| le compte remis | 217 a) : pas de compte |
+| l'évolution hors de la ligne du nom | 217 d) : juste à droite du nom |
+| un bouton pour une archive réservée | 218 : sans abonnement |
+| le jeton illisible pris pour une archive ouverte | 218 : le jeton illisible |
+| l'abonnement ignoré | 218 : l'abonné |
+
+Le banc complet : 2144 assertions dans 218 scénarios, toutes vertes.
+
+## Le héros de l'accueil, refait d'après la maquette (v4.26.0.1)
+
+La demande, une capture de la page réelle à l'appui : « Je ne suis pas
+satisfait du Hero. C'est un peu moche c'est pas ressemblant aux maquette.
+Fais un travail plus beau design et soigné s'il te plait. Soit rigoureux. »
+Publiée sur `claude/chrome-homepage` et `claude/firefox-homepage` seulement.
+
+### Ce que montrait la capture
+
+Une vignette du direct à gauche, aux deux tiers ; à droite, une colonne de
+texte de quatorze pixels perdue dans le vide ; le tout dans une boîte grise.
+La maquette, elle, dessinait un **panneau plein cadre** : la scène tient tout
+le bandeau, un voile la fond dans le noir à gauche, et le texte se pose
+dessus — un nom de quarante pixels, le titre du direct, une ligne de
+contexte, de vrais boutons.
+
+La capture montrait aussi un défaut qui n'avait rien à voir avec le dessin :
+**« Your followed channels, live »** au-dessus d'un héros qui disait « Votre
+chaîne n°1 en direct ». Voir plus bas.
+
+### Le panneau
+
+| couche | ce qu'elle fait |
+| --- | --- |
+| le fond | l'image du direct, floutée (36 px), assombrie, sur tout le cadre |
+| l'image | le direct à droite, **à son format** : 16:9, à hauteur du panneau — rogner un 16:9 dans un bandeau près de quatre fois plus large que haut aurait coupé la moitié de la scène, et la caméra avec ; son bord gauche se fond dans le fond, sans arête |
+| le voile | un dégradé de la gauche, où se lit le texte, et un du bas, où s'assoient les boutons ; il ne prend pas les clics |
+| le texte | à gauche, centré dans la hauteur, blanc |
+
+Le panneau fait la largeur des rayons et de 300 à 440 px de haut selon elle
+(18:5). Sous 1 200 px de fenêtre, l'image prend tout le cadre et le voile se
+renforce. Il est **sombre dans les deux thèmes** : c'est une image, et son
+texte est blanc sur elle.
+
+Ce qu'il dit, de haut en bas, et tout ce qu'il dit est su :
+
+- « LIVE », puis « Votre chaîne n°1 en direct » ;
+- l'avatar, le nom en 40 px, et **l'ancienneté d'abonnement** quand
+  l'extension la connaît — « Abonné • 14 MOIS », dans l'or de l'aperçu, la
+  même chaîne et la même règle ; elle suit le réglage du badge d'abonnement ;
+- le titre du direct, sur deux lignes au plus ;
+- **une ligne de contexte** : la catégorie (dans la langue de Twitch),
+  l'audience, « en direct depuis 3h05 » (qui suit « Durée du direct »), et
+  **la place au Top 10** — « N°3 du Top 10 » — quand le classement exact de
+  l'accueil la donne ;
+- « Regarder » et « Depuis le début », en boutons de 36 px.
+
+En haut à droite, **le choix de la tête** : « Votre chaîne n°1 · Carrousel
+de Twitch · Rien ». C'est le réglage « En tête de l'accueil » lui-même, pas
+une copie : un clic le pose, le carrousel revient, et le panneau des
+réglages le lit. Son infobulle dit qu'il se règle aussi dans les réglages —
+le choix disparaît avec le héros, il faut savoir où le retrouver. Le mode
+d'emploi le dit aussi, dans les douze langues.
+
+Sept libellés nouveaux, dans les dix langues de `content.js`.
+
+### Une section écrite avant la langue
+
+Twitch ne dit pas toujours sa langue au premier instant ; l'extension la
+relit à chaque balayage (`refreshLanguage`). La section de l'accueil, elle,
+était écrite une fois : née avant que la langue soit établie, elle gardait
+ses titres en anglais, quand le héros — reconstruit à chaque changement de
+chaîne — parlait déjà français. Elle porte désormais la langue dans laquelle
+elle a été écrite, et **se réécrit entière** quand celle de l'extension
+change. C'est rare, et c'est la seule façon de n'oublier aucun libellé.
+
+### Le banc
+
+- **216 i)** : le panneau plein cadre mesuré — l'image à hauteur du panneau,
+  à droite, à 16:9 ; le même direct flouté derrière ; le texte à 36 px du
+  bord, blanc, avant l'image ; la ligne de contexte entière (« Discussions ·
+  2,3 k spectateurs · en direct depuis 42m · N°3 du Top 10 ») ; l'ancienneté,
+  et sa disparition quand le badge d'abonnement est coupé ; le choix de la
+  tête, cliqué. **216 a)** : pas de pastille sans ancienneté connue.
+- **215 h)** : Twitch passe à l'allemand sous nos yeux — la section se
+  réécrit, à sa place, et revient au français avec lui.
+- **96** : le chapitre de l'accueil cite toujours ses libellés au mot près.
+
+**Sept mutants nommés, tous pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la section qui ne se réécrit pas | 215 : la langue change |
+| la place au Top 10 jamais notée | 216 : la ligne de contexte |
+| la pastille posée sans ancienneté connue | 216 : le héros sans abonnement |
+| le bouton du choix qui ne pose rien | 216 : le choix de la tête |
+| l'image étirée sur toute la largeur | 216 : le panneau plein cadre |
+| la pastille ignore le badge éteint | 216 : l'ancienneté |
+| pas de fond flouté | 216 : le même direct derrière |
+
+Le banc complet : 2121 assertions dans 218 scénarios, toutes vertes.
+
+## La page d'accueil de Twitch, enrichie (v4.26.0)
+
+La demande : « Commence le grand chantier de la Home page seulement sur ces
+branches. Commence le "Niveau 1 : fort effet, sur des moteurs qui existent
+déjà". Bien entendu que tu mettes à jour les options pour qu'il soit
+activable ou désactivable à souhait. » Le niveau 1 tient en cinq ajouts, tous
+bâtis sur ce que l'extension sait déjà : la mémoire des visites, le cache des
+chaînes suivies, le classement de Top Chaînes, l'archive du direct que
+l'agenda lit, l'aperçu au survol. Publiée sur `claude/chrome-homepage` et
+`claude/firefox-homepage` seulement, pour le moment.
+
+### Ce que l'accueil gagne
+
+Sur `twitch.tv/` — et nulle part ailleurs —, une section se pose **dans la
+colonne centrale de Twitch, juste avant son contenu principal** : au-dessus de
+ses rayons, à leur largeur, alignée au pixel sur leur premier titre.
+
+- **« Votre chaîne n°1 en direct »** : celle des chaînes suivies en direct que
+  vous regardez le plus (le score des visites, celui du tri « Popularité perso »)
+  prend la place du carrousel de Twitch. Une grande image du direct, relue
+  chaque minute — **aucun lecteur, rien ne démarre seul** —, le nom, la
+  catégorie, l'audience, la durée, le titre, « Regarder » et « Depuis le
+  début ». Sans visite comptée, aucune chaîne n'est « la plus regardée » : le
+  carrousel garde sa place.
+- **« Vos chaînes suivies en direct »** : un rayon, dans l'ordre des visites,
+  l'audience à égalité, le héros à part, vingt-quatre cartes au plus. Chaque
+  carte dit ce que dit celle de la barre : la durée (et son réglage), le
+  compteur d'un co-stream combiné, la catégorie traduite.
+- **« Top 10 »** : les dix premières places du classement exact de Top
+  Chaînes, dans la langue de l'interface de Twitch (lue sur `<html lang>`)
+  ou toutes langues confondues, en chiffres de cent cinquante pixels. Une
+  place par co-stream, ses membres nommés dessous. Sous chaque chiffre,
+  l'évolution : « ▲ 2 », « ▼ 1 », « = », ou « Nouveau ».
+- **« Depuis le début »** : sur le héros et sur chaque carte, un bouton vers
+  l'archive du direct en cours, à `?t=0s`. Absent quand la chaîne n'enregistre
+  pas ce direct ; un cadenas quand ses rediffusions sont réservées aux
+  abonnés, sauf si l'extension vous sait abonné.
+- **L'aperçu au survol** s'ouvre aussi sur les cartes de l'accueil — les
+  nôtres, et celles de Twitch.
+
+### Sept réglages, et ceux qui n'ont plus d'effet le disent
+
+Un groupe « Page d'accueil » dans « Réglages ». Le panneau passe de
+vingt et un à vingt-huit réglages.
+
+| réglage | défaut | valeurs |
+| --- | --- | --- |
+| Enrichir l'accueil de Twitch | oui | coupé : l'accueil est celui de Twitch, et rien ne tourne |
+| En tête de l'accueil | Votre chaîne n°1 | Comme Twitch · Votre chaîne n°1 · Rien |
+| Vos chaînes suivies en direct | oui | |
+| Top 10 | oui | |
+| Langue du Top 10 | Celle de Twitch | Celle de Twitch · Toutes les langues |
+| Aperçu au survol sur l'accueil | oui | suit aussi « Afficher l'aperçu » |
+| « Depuis le début » | oui | |
+
+**Une ligne qui dépend d'un réglage coupé se grise**, et son infobulle dit
+lequel : « Sans effet tant que « Enrichir l'accueil de Twitch » est coupé ».
+La page dit de quoi chaque réglage dépend (`sous`, dans sa table) ; le panneau
+n'en tient aucune liste. La ligne reste modifiable : on prépare un réglage
+avant d'allumer celui qui le gouverne.
+
+### Où elle se pose, et nulle part ailleurs
+
+Le DOM de l'accueil a été relevé sur la vraie page : un défileur
+(`main .root-scrollable__content`), le carrousel
+(`[data-a-target="front-page-carousel"]`), qui porte aussi la publicité
+« headliner » de Twitch, puis la colonne centrale et le contenu principal
+(`[data-a-target="front-page-main-content"]`), où vivent les rayons.
+
+- **L'ancre** : juste avant le contenu principal ; à défaut, juste après le
+  carrousel ; à défaut des deux, en tête du conteneur des rayons. Rien ne
+  bouge si tout est en place — un déplacement inutile serait une mutation, donc
+  une vérification de plus, donc une boucle.
+- **L'alignement se mesure** : les marges de la colonne sont générées, pas
+  nommées. On lit où commence le premier titre de rayon de Twitch, et l'on y
+  cale les nôtres.
+- **Le carrousel se trouve par repère, puis par forme.** La forme : l'enfant
+  de l'ancêtre commun de sa vidéo et de la DERNIÈRE carte de l'accueil qui
+  contient la vidéo — et seulement s'il reste au moins six cartes de rayon
+  hors de lui. Le carrousel en porte cinq ; un accueil dont les rayons ne sont
+  pas encore là ne peut donc pas passer pour complet. Sans preuve, on ne
+  masque rien.
+- **Masqué, il est aussi arrêté** : sa vidéo est mise en pause, et une vidéo
+  que Twitch relance dans un bloc masqué est arrêtée aussitôt (`play` écouté
+  en capture). Rendu, il rejoue.
+- **L'observateur n'existe qu'à l'adresse « / »** : il attend le défileur,
+  repose la section quand React l'emporte, remasque un carrousel redessiné.
+  On quitte l'accueil : la section part, le carrousel revient avec sa vidéo,
+  l'observateur s'éteint. Les scénarios du banc qui tournent à « / » sans ce
+  décor — la plupart — n'en voient rien.
+
+### Le Top 10 : le moteur de Top Chaînes, pas un second
+
+Le classement de la barre est devenu une **fabrique** (`creerClassement`) :
+la barre en garde une instance, l'accueil en a une autre, réglée sur sa
+langue, sans catégorie, à dix places. Même descente, mêmes preuves, même
+voie du tag ; la barre n'a pas changé d'une ligne de comportement. Les
+compteurs que la barre relit (`TseChannels`) nourrissent les deux.
+
+- **Une seule question, un seul moteur** : quand Top Chaînes est ouvert dans
+  la barre, sans catégorie, dans la même langue, l'accueil lit son classement
+  et le sien se tait.
+- **L'évolution ne compare que des classements exacts, de la même langue.**
+  Un instantané par minute, gardé trente minutes ; la référence est le plus
+  ancien, et pas avant deux minutes. Une chaîne absente de la référence n'a
+  pas « gagné onze places » — on ne savait pas où elle était — : elle est
+  « Nouveau ». Un classement partiel s'affiche et se dit partiel, mais ne
+  laisse aucun instantané.
+
+### « Depuis le début » : une question par direct
+
+`user.stream.archiveVideo` est l'archive que Twitch enregistre dès le début
+du direct — quatre rapports de terrain l'ont établi pour l'agenda. La clé
+d'une réponse est **le début du direct** : un autre direct, une autre
+question. Une chaîne suivie peut aussi être au Top 10 ; le cache de la barre
+donne alors le début, pour qu'un même direct n'ait jamais deux clés.
+
+Le cadenas suit la règle de l'agenda, la même fonction (`fermeeSelonJeton`) :
+le jeton de lecture de l'archive réserve à la fois l'audio et la source, et
+vous n'êtes pas connu comme abonné.
+
+### Coût réseau
+
+| ce qui s'affiche | ce que ça coûte |
+| --- | --- |
+| le héros, le rayon des suivies | **rien** : ce sont les chaînes que la barre interroge déjà |
+| le Top 10 | le rythme de Top Chaînes — une passe légère toutes les 30 s, une marche complète au plus toutes les 2 min 30 ; dans une langue que Twitch étiquette, la marche est un seul `TseTagTop`. **Rien** quand la barre sert déjà la même question, quand l'accueil n'est pas à l'écran, ou quand le réglage est coupé |
+| « Depuis le début » | un `TseAccueilDebut` par lot de quinze chaînes au plus, **une fois par direct** ; puis un `TseAccueilAcces` pour les jetons des archives trouvées. Une archive absente se redemande au bout de dix minutes, elle seule |
+
+Les échecs se séparent comme dans l'agenda : une réponse sans données mais
+avec des erreurs dit quelque chose de la forme — une pause d'une minute, et
+trois d'affilée font taire la voie pour la session ; une coupure de transport
+ne dit rien — une pause, et l'on redemandera. Une réponse qui porte des
+données sert, même accompagnée d'une erreur. Tout est anonyme, comme le reste.
+
+### Le rapport et la console
+
+Le rapport gagne un bloc `accueil` : poses, reposes, retraits, peintures,
+l'ancre ; le carrousel (voie, signature, masquages, pauses, reprises) ; le
+héros ; le Top 10 (sa source, ses instantanés, sa langue, l'état de son
+classement) ; « Depuis le début » (envois, archives, jetons, refus, coupures).
+`tse.accueil.rapport()`, `tse.accueil.top(n)` et `tse.accueil.marche()` le
+lisent depuis la console.
+
+### Les textes
+
+Les libellés de l'accueil vivent dans `content.js`, dans la langue de Twitch,
+dix-neuf clés dans les dix langues. Les chaînes portugaises suivent le
+portugais du Brésil, comme le reste de `content.js` ; les libellés des
+réglages en russe, en chinois et en japonais ont été alignés sur ce que la
+page affiche (« С самого начала », « 从头观看 », « フォロー中のライブチャンネル »).
+
+**Le mode d'emploi passe à dix-neuf chapitres** : « L'accueil de Twitch »
+se range juste après Top Chaînes — son Top 10 en est le classement — et ne
+nomme rien de ce qui vient après. Le chapitre des réglages explique la ligne
+grisée. Les douze fiches du Store gagnent une section « L'accueil de Twitch,
+à votre image » et annoncent dix-neuf chapitres.
+
+### Le banc
+
+Le faux Twitch (`tests/page.html`) gagne un **faux accueil** bâti sur
+l'échantillon du DOM réel : défileur, carrousel (par repère, sans repère, ou
+absent), colonne centrale, contenu principal, rayons de cartes, une vidéo
+qui compte ses pauses. Ses leviers : `window.__accueil`, `__accueilArchives`,
+`__accueilSchema` (refus de forme), `__accueilRemonter()` (React qui redessine).
+Les chaînes sont inventées.
+
+- **215** : inerte à « / » sans défileur et hors de « / » ; posée avant le
+  contenu, dans la colonne, alignée au pixel ; reposée après un redessin ;
+  retirée en partant, carrousel et vidéo rendus, observateur éteint ; le
+  réglage maître ; l'ancre de repli sur le carrousel.
+- **216** : le héros par les visites, pas par l'audience ; le carrousel
+  masqué et arrêté, relancé puis réarrêté ; l'image relue sans lecteur ; la
+  passation quand le héros coupe ; le carrousel rendu sans chaîne visitée ;
+  « Rien », « Comme Twitch » ; la forme reconnue sans repère, et refusée sans
+  preuve.
+- **217** : l'ordre du rayon, chaque champ d'une carte, zéro requête, la mise
+  à jour sans recréer les cartes ; le Top 10 en français par la voie du tag ;
+  l'évolution (▲ 2, ▼ 1, =, « Nouveau ») ; « Toutes les langues » ; le
+  classement partagé avec la barre ; un classement partiel qui ne sert pas de
+  référence.
+- **218** : le bouton, le cadenas, l'abonné sans cadenas ; une demande pour
+  trois directs et un lot de jetons ; l'archive absente redemandée seule ;
+  vingt chaînes en deux lots ; deux refus puis la réponse ; trois refus, et la
+  voie se tait.
+- **219** : l'aperçu sur nos cartes et sur celles de Twitch, ni sur le lien du
+  nom ni sur le héros, son réglage, celui de la barre, et rien hors de « / ».
+- **120** : la ligne grisée, et elle seule, avec son infobulle ; la langue du
+  Top seule grisée sous « Top 10 » coupé. **117** : vingt-huit réglages.
+  **96** : dix-neuf chapitres, la notion « accueil », les libellés cités au
+  mot près — ceux de la page rendus par les fonctions de `content.js` dans la
+  langue de chaque fiche —, et le nombre de chapitres que les fiches
+  annoncent. **212** : la requête des jetons de l'accueil cite ses
+  identifiants comme celle de l'agenda, et le test les éprouve toutes les
+  deux — il lisait `PARAMS_JETON` dans l'agenda, d'où la constante est
+  sortie pour être partagée ; le premier banc complet l'a dit.
+
+**Vingt-trois mutants nommés, tous pris.** Chacun posé seul, le banc relancé
+sur le scénario qui garde ce qu'il casse. Deux ont demandé de reprendre le
+banc en route :
+
+- **« l'instantané pris sur un classement incomplet » survivait** : aucun
+  scénario ne montrait un classement partiel à l'accueil. Le 217 en fabrique
+  un — cent catégories toutes au-dessus du seuil, comme le 26 — et le mutant
+  tombe ;
+- **« la garde des dix minutes ôtée » ne fait pas échouer le 218, elle le
+  bloque** : l'archive absente se redemande à chaque peinture, et chaque
+  réponse en déclenche une autre. Le scénario ne finit plus ; le passage des
+  mutants borne désormais chaque essai à dix minutes et compte un blocage
+  comme une prise.
+
+| mutant | ce qui tombe |
+| --- | --- |
+| le `<body>` à défaut du défileur | 215 : inerte à « / » sans décor |
+| l'accueil partout | 215 : hors de « / », et le départ |
+| l'alignement par « SEL h2 » | 215 : l'écart au pixel |
+| retirer sans rendre le carrousel | 215 : le départ, le réglage maître |
+| le héros par l'audience | 216 : le héros, la forme |
+| masquer sans arrêter la vidéo | 216 : le carrousel masqué, « Rien » |
+| `play` écouté sans capture | 216 : la vidéo relancée |
+| le héros sans visite | 216 : le carrousel rendu |
+| la forme : remonter jusqu'à la première carte | 216 : la forme reconnue |
+| la preuve à trois cartes | 216 : rien masqué sans preuve |
+| un rang inconnu compté onzième | 217 : « Nouveau » |
+| le sens de l'évolution inversé | 217 : ▲ 2, ▼ 1 |
+| le classement jamais partagé | 217 : la barre sert déjà |
+| l'instantané sur un classement incomplet | 217 : le classement partiel |
+| le cadenas sur la seule archive | 218 : le héros sans cadenas |
+| la garde des dix minutes ôtée | 218 : bloqué |
+| le lot à vingt-cinq | 218 : vingt chaînes |
+| se taire au premier refus | 218 : deux refus puis la réponse |
+| la carte cherchée dans la seule barre | 219 : nos cartes, celles de Twitch |
+| l'aperçu sans la garde d'adresse | 219 : hors de « / » |
+| l'identifiant de l'archive collé dans la requête des jetons | 212 : un identifiant forgé n'en sort pas |
+| la ligne grisée par son seul premier parent | 120 : la langue du Top |
+| l'infobulle qui nomme l'identifiant | 120 : les six lignes grisées |
+
+Le banc complet : 2114 assertions dans 218 scénarios, toutes vertes.
 
 ## L'état du calage à gauche du bouton du chat, en deux lignes qui tiennent (v4.25.0.12)
 
@@ -22387,7 +27200,7 @@ jamais empaquetés.
 ```bash
 npm install                        # eslint + playwright + web-ext + react (le décor du 201)
 npx playwright install chromium    # une fois
-npm run check                      # lint + parité + paquet + harnais
+npm run check                      # lint + parité + fiches + paquet + banc en parallèle
 npm run package                    # le .zip à soumettre
 ```
 
@@ -22395,11 +27208,15 @@ Quatre vérifications, indépendantes :
 
 | Commande | Ce qu'elle contrôle |
 |---|---|
-| `npm run lint` | les six fichiers JavaScript livrés — no-undef, `require-atomic-updates`, etc. |
+| `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 213 scénarios, 2048 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2461 assertions |
+| `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
+| `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
+| `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |
 
 Ces deux nombres-là ne sont pas décoratifs : `run.mjs` les confronte à ce qu'il
 vient de compter, et échoue si le tableau ment. Un banc dont on annonce la
@@ -22408,6 +27225,34 @@ taille de mémoire finit toujours par l'annoncer fausse — cette ligne disait
 deux pages d'écart. Le compte des scénarios était faux lui aussi, pour une
 raison qu'aucune relecture n'attrape : la numérotation **saute le 52**, si
 bien qu'on lisait la plus haute étiquette au lieu de compter les blocs.
+
+### Le tableau de suivi (v4.32.0.5)
+
+Un banc complet dure plus d'une heure, et sa sortie ne dit pas où il en est.
+`tests/suivi/` le montre dans une page :
+
+```bash
+node tests/suivi/serveur.mjs              # la page : http://localhost:4790/
+node tests/suivi/lancer.mjs               # npm run check, suivi
+node tests/suivi/mutants.mjs LISTE.mjs    # une campagne de mutants, suivie
+```
+
+La page se relit toutes les deux secondes. Pour la vérification : l'étape en
+cours (lint, parité, fiches, paquet, banc), le scénario en cours et depuis
+quand, les assertions réussies et échouées sur celles qu'annonce ce README,
+chaque échec avec son détail, la fin estimée. Pour les mutants : chacun avec
+son état — en attente, en cours, pris, vivant, introuvable, erreur —, ce qui
+le prend, et le banc de celui qui tourne. Le temps restant vient des durées
+mesurées à la course précédente, scénario par scénario ; sans mesure, la page
+n'en donne pas.
+
+Le banc n'en dépend pas : `run.mjs` n'écrit ses événements que si `TSE_SUIVI`
+désigne un fichier, et une écriture qui échoue ne fait rien échouer. Les
+relevés vivent dans `tests/suivi/.etat/`, ignoré par git. Un mutant est
+appliqué à une copie de l'arbre, jamais au dépôt ; une construction ratée ou
+un banc qui plante avant qu'une assertion tombe donnent ERREUR, pas un
+verdict ; une assertion tombée, puis un plantage : PRIS, et le plantage est
+noté.
 
 ### Le paquet part sans ses commentaires (v3.59)
 
@@ -22419,13 +27264,13 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 1883 Ko | 805 Ko | 4 355 → **2** |
-| `cadres.js` | 66 Ko | 30 Ko | 158 → **0** |
-| `adblock.js` | 125 Ko | 101 Ko | 298 → **2** |
-| `panneau.js` | 159 Ko | 81 Ko | 220 → **0** |
+| `content.js` | 2358 Ko | 1111 Ko | 4 898 → **2** |
+| `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
+| `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
+| `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
-| `background.js` | 10 Ko | 2 Ko | 22 → **0** |
-| **les six** | **2258 Ko** | **1022 Ko** | **−55 %** |
+| `background.js` | 10 Ko | 2 Ko | 23 → **0** |
+| **les six** | **2737 Ko** | **1329 Ko** | **−51 %** |
 
 Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
 dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se

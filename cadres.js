@@ -33,7 +33,7 @@
  *  C'est à la fois un piège et une garde :
  *
  *   — le PIÈGE : dans le cadre principal, ce fichier et content.js
- *     tournent ensemble. Les quatorze noms qu'ils partagent — celui
+ *     tournent ensemble. Les dix-huit noms qu'ils partagent — celui
  *     de chaque frame, le type de chaque message — ne peuvent donc
  *     être globaux que d'un côté. Ils le sont dans content.js ; ici,
  *     ils vivent dans le bloc plus bas, hors de la portée de la page.
@@ -105,7 +105,7 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
   + '[data-test-selector="ad-banner-default-text"]';
 
 /* ── CE QUE content.js EMPLOIE AUSSI : DANS UN BLOC, HORS DE LA PAGE ──────
-   Les quatorze noms partagés sont déclarés ici en `const` de bloc : dans le
+   Les dix-huit noms partagés sont déclarés ici en `const` de bloc : dans le
    cadre principal, content.js les déclare au premier niveau, et une seconde
    déclaration globale du même nom y ferait échouer l'un des deux fichiers.
    Tout ce qui suit les emploie, et vit donc dans la même portée. */
@@ -191,6 +191,88 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
      vérifie qu'elles sont égales. */
   const TSE_PREVIEW_FRAME_NAME = 'tse-apercu';
 
+  /* L'AMBIANCE DU HÉROS DE L'ACCUEIL (4.26.0.2). Le héros pose un lecteur de
+     ce même nom, et lui demande ses couleurs (TSE_AMBIANCE_MSG) ; le pont
+     répond chaque seconde par une image de 16 × 9 pixels du direct
+     (TSE_AMBIANCE_PX_MSG), que le héros étend, floutée, sous son texte. Un
+     aperçu au survol ne demande rien : il ne relève rien. */
+  const TSE_AMBIANCE_MSG = 'tse:ambiance';
+  const TSE_AMBIANCE_PX_MSG = 'tse:ambiance-px';
+
+  /* LA QUALITÉ DE LA BANNIÈRE (4.32.0.1). Le héros dit à son lecteur la
+     hauteur que sa vidéo remplit, en pixels d'écran, et un plancher ; le
+     pont y pose la qualité comme dans une tuile de la salle (cf.
+     choisirQualite) — jamais sous le plancher quand la chaîne l'a —, et répond
+     par ce que le lecteur joue — son nom de qualité, et s'il est resté en
+     automatique. Même type de message dans les deux sens : la source dit
+     lequel. */
+  const TSE_HEROS_QUALITE_MSG = 'tse:heros-qualite';
+
+  /* ── LE LECTEUR DE TWITCH LUI-MÊME (4.24.0.10) ──────────────────────────
+     La qualité se choisit par l'instance du lecteur, pas par l'URL : le
+     paramètre « quality » n'est qu'une préférence que l'adaptation de débit
+     dépasse (mesuré en 3.26 pour l'aperçu). `setQuality` sur l'instance, lui,
+     fixe la qualité et sort le lecteur du mode automatique — c'est le chemin
+     du module anti-pub, repris de TwitchAdSolutions et éprouvé dans ce même
+     lecteur intégré. On l'atteint de la même façon : par l'arbre React de la
+     page du lecteur, jusqu'au composant qui porte `mediaPlayerInstance`.
+     Introuvable (Twitch a changé), rien ne casse : null.
+     PARTAGÉ (4.32.0.1) par les lecteurs de la salle et celui de la bannière
+     de l'accueil, chacun dans sa frame. */
+  const chercherInstance = () => {
+    try {
+      const racine = document.getElementById('root');
+      if (!racine) return null;
+      let fibre = racine._reactRootContainer?._internalRoot?.current || null;
+      if (!fibre) {
+        const cle = Object.keys(racine).find((k) => k.startsWith('__reactContainer'));
+        fibre = cle ? racine[cle] : null;
+      }
+      if (!fibre) return null;
+      // En largeur, pas en profondeur récursive : l'arbre d'une page de
+      // lecteur est profond, et une pile épuisée ne doit rien casser.
+      const file = [fibre];
+      for (let i = 0; i < file.length && i < 20_000; i++) {
+        const n = file[i];
+        const inst = n.stateNode && n.stateNode.props && n.stateNode.props.mediaPlayerInstance;
+        if (inst && n.stateNode.setPlayerActive) return inst.playerInstance || inst;
+        if (n.child) file.push(n.child);
+        if (n.sibling) file.push(n.sibling);
+      }
+    } catch { /* arbre illisible : pas de lecteur */ }
+    return null;
+  };
+  /* LA QUALITÉ VOULUE : une HAUTEUR en pixels d'écran. Le pont choisit dans
+     l'échelle RÉELLE de la chaîne — elle varie d'une chaîne à l'autre — la
+     qualité la plus proche, la plus haute à égalité. PROCHE EN PROPORTION,
+     pas en pixels : une tuile de 308 px est à 148 px de 160p et à 172 de
+     480p, mais 160p y serait agrandie deux fois, et 480p réduite d'un tiers
+     — c'est 480p qui est la plus proche de ce que l'œil voit.
+     UN CRAN AU-DESSUS (4.24.0.19) : à la demande — « ça pixellise » —, la
+     hauteur suivante de l'échelle, au-dessus de la plus proche : 720p pour
+     les tuiles de 551 px de la salle à trois, qui étaient en 480p. Rien
+     au-dessus de la plus haute. */
+  // La meilleure d'une hauteur : la plus fluide.
+  const meilleureA = (echelle, hauteur) => echelle.filter((q) => q && q.height === hauteur)
+    .reduce((p, q) => (!p || (q.framerate || 0) > (p.framerate || 0) ? q : p), null);
+  const choisirQualite = (echelle, h) => {
+    let meilleure = null;
+    for (const q of echelle) {
+      if (!q || !Number.isFinite(q.height)) continue;
+      const ecart = Math.abs(Math.log(q.height / h));
+      if (!meilleure || ecart < meilleure.ecart
+        || (ecart === meilleure.ecart && (q.height > meilleure.q.height
+          || (q.height === meilleure.q.height && (q.framerate || 0) > (meilleure.q.framerate || 0))))) {
+        meilleure = { q, ecart };
+      }
+    }
+    if (!meilleure) return null;
+    const dessus = echelle.filter((q) => q && Number.isFinite(q.height) && q.height > meilleure.q.height)
+      .reduce((p, q) => (p === null || q.height < p ? q.height : p), null);
+    return dessus === null ? meilleure.q : meilleureA(echelle, dessus);
+  };
+  const enPub = () => document.querySelector(TSE_PUB_REPERES) !== null;
+
   // Le levage de l'interstitielle. À false, on retrouve le comportement de la
   // 3.54 : les streams étiquetés restent sur leur vignette.
   const TSE_GATE_ENABLED = true;
@@ -224,6 +306,147 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
         try { window.parent.postMessage({ tse: quoi }, origin); } catch { /* origine refusée */ }
       }
     };
+
+    /* LES COULEURS DU DIRECT, À LA DEMANDE DU PARENT (cf. TSE_AMBIANCE_MSG).
+       La vidéo du lecteur est de cette frame : la dessiner en 16 × 9 sur une
+       toile et en lire les pixels ne sort rien d'ici que des couleurs. Une
+       image protégée rendrait la toile illisible — la lecture lève alors, et
+       le pont se tait pour de bon : le héros garde son image floutée. Rien ne
+       se relève tant que l'onglet est caché, ni avant qu'une image existe. */
+    const AMBIANCE_W = 16, AMBIANCE_H = 9, AMBIANCE_MS = 1000;
+    /* UNE LECTURE FALSIFIÉE SE TAIT (4.33.0.5). « La couleur de fond à gauche
+       sur le héros bug — seulement sur Firefox » : des bandes de toutes les
+       couleurs. La protection de Firefox contre le pistage par empreinte
+       falsifie la lecture d'une toile : relus chez l'utilisateur, un rouge et
+       un bleu purs revenaient « 87,137,55,236 » et « 58,162,237,69 ». Avant
+       chaque relevé, la toile reçoit donc un motif connu — des colonnes
+       rouge, vert, bleu — et en relit les couleurs, à huit près (l'alpha, le
+       héros le pose lui-même) : un arrondi passe, une lecture au hasard non —
+       un pixel au hasard tombe dans la tolérance une fois sur (256/17)³, plus
+       de trois mille, et il y en a cent quarante-quatre. Falsifiée, le pont
+       le dit et se tait pour de bon, comme devant une image protégée : le
+       héros garde son image floutée. La même toile, aux mêmes dimensions que
+       le relevé : une règle qui ne falsifierait que certaines tailles serait
+       prise aussi. */
+    const MOTIF = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
+    const LECTURE_ECART = 8;
+    const lectureFidele = (ctx) => {
+      for (let x = 0; x < AMBIANCE_W; x++) {
+        ctx.fillStyle = `rgb(${MOTIF[x % 3].join(',')})`;
+        ctx.fillRect(x, 0, 1, AMBIANCE_H);
+      }
+      const d = ctx.getImageData(0, 0, AMBIANCE_W, AMBIANCE_H).data;
+      for (let i = 0; i < d.length; i += 4) {
+        const m = MOTIF[(i / 4) % AMBIANCE_W % 3];
+        if (Math.abs(d[i] - m[0]) > LECTURE_ECART || Math.abs(d[i + 1] - m[1]) > LECTURE_ECART
+            || Math.abs(d[i + 2] - m[2]) > LECTURE_ECART) return false;
+      }
+      return true;
+    };
+    let ambiance = null;
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent || !TSE_PREVIEW_PARENTS.includes(e.origin)) return;
+      if (e.data?.tse !== TSE_AMBIANCE_MSG || ambiance) return;
+      const toile = document.createElement('canvas');
+      toile.width = AMBIANCE_W;
+      toile.height = AMBIANCE_H;
+      const ctx = toile.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      const origine = e.origin;
+      const relever = () => {
+        if (document.hidden) return;
+        const v = document.querySelector('video');
+        if (!v || v.readyState < 2 || !v.videoWidth) return;
+        try {
+          if (!lectureFidele(ctx)) {
+            clearInterval(ambiance);
+            window.parent.postMessage({ tse: TSE_AMBIANCE_PX_MSG, faussee: true }, origine);
+            return;
+          }
+          ctx.drawImage(v, 0, 0, AMBIANCE_W, AMBIANCE_H);
+          const px = ctx.getImageData(0, 0, AMBIANCE_W, AMBIANCE_H).data;
+          window.parent.postMessage({ tse: TSE_AMBIANCE_PX_MSG, w: AMBIANCE_W, h: AMBIANCE_H, px }, origine);
+        } catch { clearInterval(ambiance); }
+      };
+      ambiance = setInterval(relever, AMBIANCE_MS);
+      relever();
+    });
+
+    /* LA QUALITÉ DE LA BANNIÈRE (cf. TSE_HEROS_QUALITE_MSG). Seul le héros de
+       l'accueil dit une hauteur : un aperçu au survol ne dit rien, et son
+       lecteur reste tel qu'il est. La qualité se repose si le lecteur
+       revient en automatique — cinq fois au plus par hauteur et par
+       instance, jamais deux fois en trois secondes, jamais pendant une pub.
+       L'INSTANCE SE RELIT toutes les cinq secondes : l'anti-pub, qui vit
+       dans cette frame, peut recharger le lecteur après une pub, et une
+       instance gardée viserait alors un lecteur parti. Une minute sans
+       jamais la trouver, et l'on cesse : Twitch a changé. */
+    const heros = { hauteur: null, plancher: 0, origine: null, veille: null, instance: null, lue: 0, depuis: 0,
+                    essais: 0, t: 0, dit: null };
+    // La qualité de la hauteur dite ; sous le plancher, la plus fluide de la plus basse au-dessus.
+    const cibleHeros = (echelle) => {
+      const c = choisirQualite(echelle, heros.hauteur);
+      if (!c || c.height >= heros.plancher) return c;
+      const h = echelle.filter((q) => q && Number.isFinite(q.height) && q.height >= heros.plancher)
+        .reduce((p, q) => (p === null || q.height < p ? q.height : p), null);
+      return h === null ? c : meilleureA(echelle, h);
+    };
+    const instanceHeros = () => {
+      const now = Date.now();
+      if (heros.instance && now - heros.lue < 5000) return heros.instance;
+      if (!heros.instance && heros.depuis && now - heros.depuis > 60_000) return null;
+      if (!heros.depuis) heros.depuis = now;
+      const i = chercherInstance();
+      heros.lue = now;
+      if (i !== heros.instance) { heros.instance = i; heros.essais = 0; heros.t = 0; }
+      return i;
+    };
+    const tenirHeros = () => {
+      if (!heros.hauteur || document.hidden) return;
+      const lecteur = instanceHeros();
+      if (!lecteur || typeof lecteur.setQuality !== 'function') return;
+      let echelle = [], actuelle = null, auto = null;
+      try { echelle = lecteur.getQualities() || []; } catch { return; }
+      try { actuelle = lecteur.getQuality && lecteur.getQuality(); } catch { /* ignore */ }
+      try { auto = lecteur.isAutoQualityMode ? lecteur.isAutoQualityMode() : null; } catch { /* ignore */ }
+      const cible = cibleHeros(echelle);
+      if (cible && !(actuelle && actuelle.name === cible.name && auto === false)
+          && heros.essais < 5 && Date.now() - heros.t >= 3000 && !enPub()) {
+        try { lecteur.setQuality(cible); } catch { /* ignore */ }
+        heros.essais += 1;
+        heros.t = Date.now();
+        try { actuelle = lecteur.getQuality && lecteur.getQuality(); } catch { /* ignore */ }
+        try { auto = lecteur.isAutoQualityMode ? lecteur.isAutoQualityMode() : null; } catch { /* ignore */ }
+      }
+      const nom = actuelle && typeof actuelle.name === 'string' ? actuelle.name : null;
+      /* AU RAPPORT AUSSI (4.32.0.2) : les hauteurs de l'échelle que la chaîne
+         sert à ce lecteur — un plafond s'y lit d'un coup d'œil — et celle de
+         l'image réellement décodée, que le nom de qualité ne dit pas toujours. */
+      const echelleVue = [...new Set(echelle.map((q) => q && q.height).filter((h) => Number.isFinite(h)))]
+        .sort((a, b) => a - b).join('/');
+      const v = document.querySelector('video');
+      const decodee = v && Number.isFinite(v.videoHeight) && v.videoHeight > 0 ? v.videoHeight : null;
+      const dit = `${nom}|${auto}|${echelleVue}|${decodee}`;
+      if (dit === heros.dit) return;
+      heros.dit = dit;
+      try {
+        window.parent.postMessage({ tse: TSE_HEROS_QUALITE_MSG, nom, auto: typeof auto === 'boolean' ? auto : null,
+                                    echelle: echelleVue, decodee }, heros.origine);
+      } catch { /* parent parti */ }
+    };
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent || !TSE_PREVIEW_PARENTS.includes(e.origin)) return;
+      if (e.data?.tse !== TSE_HEROS_QUALITE_MSG) return;
+      const h = Number(e.data.hauteur);
+      const p = Number(e.data.plancher ?? 0);
+      if (!Number.isFinite(h) || h < 90 || h > 4320 || !Number.isFinite(p) || p < 0 || p > 4320) return;
+      heros.origine = e.origin;
+      if (Math.round(h) !== heros.hauteur || Math.round(p) !== heros.plancher) {
+        heros.hauteur = Math.round(h); heros.plancher = Math.round(p); heros.essais = 0; heros.t = 0;
+      }
+      if (!heros.veille) heros.veille = setInterval(tenirHeros, 1000);
+      tenirHeros();
+    });
 
     // Signe de vie, posté au démarrage. Il ne sert qu'au diagnostic (tse.apercu),
     // et il sert à trancher LA question qu'on ne pouvait pas trancher autrement :
@@ -394,6 +617,11 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
   const TSE_SALLE_CONSOLE_MSG = 'tse:salle-console';
   const TSE_SALLE_CONSOLE_REPONSE = 'tse:salle-console-reponse';
   const TSE_SALLE_CHAT_NAME = 'tse-salle-chat';
+  /* LES LECTEURS DU ZAPPING (4.33.0) prennent le même pont, sous leur nom :
+     le son, le silence, la pause, la reprise, la qualité, l'avertissement
+     levé. La salle ne les écoute pas — elle ne reçoit que de ses tuiles — et
+     le zapping ne lit que l'état. */
+  const TSE_ZAP_FRAME_NAME = 'tse-zapping';
 
   (() => {
     'use strict';
@@ -401,7 +629,7 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
     try {
       if (window.top === window) return;
       if (location.hostname !== 'player.twitch.tv') return;
-      if (window.name !== TSE_SALLE_FRAME_NAME) return;
+      if (window.name !== TSE_SALLE_FRAME_NAME && window.name !== TSE_ZAP_FRAME_NAME) return;
     } catch { return; }
     const parentConnu = tseOrigineParent();
     if (parentConnu && !TSE_PREVIEW_PARENTS.includes(parentConnu)) return;
@@ -409,7 +637,6 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
 
     const BOUTON_SON = 'button[data-a-target="player-mute-unmute-button"]';
     const BOUTON_LECTURE = 'button[data-a-target="player-play-pause-button"]';
-    const enPub = () => document.querySelector(TSE_PUB_REPERES) !== null;
     let ordre = null;
     let numeroOrdre = 0;
 
@@ -447,83 +674,25 @@ const TSE_PUB_REPERES = '[data-a-target="video-ad-label"], [data-a-target="video
       try { bouton.click(); } catch { /* retiré entre-temps */ }
       return true;
     };
-    /* ── LE LECTEUR DE TWITCH LUI-MÊME (4.24.0.10) ──────────────────────────
-       La qualité se choisit par l'instance du lecteur, pas par l'URL : le
-       paramètre « quality » n'est qu'une préférence que l'adaptation de débit
-       dépasse (mesuré en 3.26 pour l'aperçu). `setQuality` sur l'instance, lui,
-       fixe la qualité et sort le lecteur du mode automatique — c'est le chemin
-       du module anti-pub, repris de TwitchAdSolutions et éprouvé dans ce même
-       lecteur intégré. On l'atteint de la même façon : par l'arbre React de la
-       page du lecteur, jusqu'au composant qui porte `mediaPlayerInstance`.
-       Introuvable (Twitch a changé), le rapport le dit, et rien ne casse. */
+    /* L'INSTANCE DU LECTEUR (cf. chercherInstance), mémorisée : une minute de
+       recherche au plus, depuis la première — le temps que le lecteur se
+       monte. Au-delà, l'arbre a changé, et le parcourir à chaque relevé, dans
+       chaque tuile, ne coûterait que du temps. */
     let instanceLecteur = null;
-    // Une minute de recherche au plus, depuis la première : le temps que le
-    // lecteur se monte. Au-delà, l'arbre a changé, et le parcourir à chaque
-    // relevé, dans chaque tuile, ne coûterait que du temps.
     let rechercheDepuis = 0;
     const lecteurTwitch = () => {
       if (instanceLecteur) return instanceLecteur;
       if (!rechercheDepuis) rechercheDepuis = Date.now();
       else if (Date.now() - rechercheDepuis > 60_000) return null;
-      try {
-        const racine = document.getElementById('root');
-        if (!racine) return null;
-        let fibre = racine._reactRootContainer?._internalRoot?.current || null;
-        if (!fibre) {
-          const cle = Object.keys(racine).find((k) => k.startsWith('__reactContainer'));
-          fibre = cle ? racine[cle] : null;
-        }
-        if (!fibre) return null;
-        // En largeur, pas en profondeur récursive : l'arbre d'une page de
-        // lecteur est profond, et une pile épuisée ne doit rien casser.
-        const file = [fibre];
-        for (let i = 0; i < file.length && i < 20_000; i++) {
-          const n = file[i];
-          const inst = n.stateNode && n.stateNode.props && n.stateNode.props.mediaPlayerInstance;
-          if (inst && n.stateNode.setPlayerActive) {
-            instanceLecteur = inst.playerInstance || inst;
-            return instanceLecteur;
-          }
-          if (n.child) file.push(n.child);
-          if (n.sibling) file.push(n.sibling);
-        }
-      } catch { /* arbre illisible : pas de lecteur */ }
-      return null;
+      instanceLecteur = chercherInstance();
+      return instanceLecteur;
     };
-    /* LA QUALITÉ VOULUE : une HAUTEUR en pixels d'écran, donnée par la salle.
-       Le pont choisit dans l'échelle RÉELLE de la chaîne — elle varie d'une
-       chaîne à l'autre — la qualité la plus proche, la plus haute à égalité,
-       et la pose. PROCHE EN PROPORTION, pas en pixels : une tuile de 308 px
-       est à 148 px de 160p et à 172 de 480p, mais 160p y serait agrandie deux
-       fois, et 480p réduite d'un tiers — c'est 480p qui est la plus proche de
-       ce que l'œil voit. Reposée si le lecteur revient en automatique, cinq fois au
-       plus par demande, jamais deux fois en trois secondes.
-       UN CRAN AU-DESSUS (4.24.0.19) : à la demande — « ça pixellise » —, la
-       hauteur suivante de l'échelle, au-dessus de la plus proche : 720p pour
-       les tuiles de 551 px de la salle à trois, qui étaient en 480p. Rien
-       au-dessus de la plus haute. */
+    /* LA QUALITÉ VOULUE, donnée par la salle (cf. choisirQualite) : reposée si
+       le lecteur revient en automatique, cinq fois au plus par demande,
+       jamais deux fois en trois secondes. */
     let hauteurVoulue = null;
     let qualiteEssais = 0;
     let qualiteT = 0;
-    // La meilleure d'une hauteur : la plus fluide.
-    const meilleureA = (echelle, hauteur) => echelle.filter((q) => q && q.height === hauteur)
-      .reduce((p, q) => (!p || (q.framerate || 0) > (p.framerate || 0) ? q : p), null);
-    const choisirQualite = (echelle, h) => {
-      let meilleure = null;
-      for (const q of echelle) {
-        if (!q || !Number.isFinite(q.height)) continue;
-        const ecart = Math.abs(Math.log(q.height / h));
-        if (!meilleure || ecart < meilleure.ecart
-          || (ecart === meilleure.ecart && (q.height > meilleure.q.height
-            || (q.height === meilleure.q.height && (q.framerate || 0) > (meilleure.q.framerate || 0))))) {
-          meilleure = { q, ecart };
-        }
-      }
-      if (!meilleure) return null;
-      const dessus = echelle.filter((q) => q && Number.isFinite(q.height) && q.height > meilleure.q.height)
-        .reduce((p, q) => (p === null || q.height < p ? q.height : p), null);
-      return dessus === null ? meilleure.q : meilleureA(echelle, dessus);
-    };
     /* PAS PENDANT UNE PUB (4.24.0.27) : le lecteur y joue l'image de la pub —
        1920 × 1080 au relevé réel, quelle que soit la qualité posée —, et
        chaque essai usé là manquerait après : une pub d'entrée de quatorze

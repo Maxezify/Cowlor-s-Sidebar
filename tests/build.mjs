@@ -35,6 +35,12 @@ const subs = [
   [/LOADING_STABILITY_MS:\s*1_500/, 'LOADING_STABILITY_MS: 300'],
   [/MAINTENANCE_TICK: 30_000/,     'MAINTENANCE_TICK: 1_200'],
   [/LAG_SETTLE_MS:\s*60_000/,      'LAG_SETTLE_MS:        700'],
+  // La barre qui glisse (4.33.0.12) : à zéro, aucun trajet ne part — le relevé
+  // et le plan se font, et se comptent au rapport, mais aucune carte n'est
+  // en vol quand un scénario mesure la mise en page. Le scénario 236 sert le
+  // script avec les durées de production pour voir les trajets eux-mêmes.
+  [/BARRE_GLISSE_MS:\s*320/,        'BARRE_GLISSE_MS:       0'],
+  [/BARRE_ENTREE_MS:\s*260/,        'BARRE_ENTREE_MS:       0'],
   // Tranche de cache des miniatures : 2 min 30 en production. Réduite ici pour
   // qu'un changement de tranche — et donc la purge du registre de préchargement
   // — se produise pendant un test au lieu d'après.
@@ -177,6 +183,37 @@ const subs = [
   // La mémoire gardée (4.25.0.4) s'écrit trois secondes après un changement : 200 ms au banc.
   [/AGENDA_ECRITURE_MS:\s*3_000/,    'AGENDA_ECRITURE_MS:     200'],
   [/AGENDA_ECRITURE_REPRISE_MS:\s*60_000/, 'AGENDA_ECRITURE_REPRISE_MS: 1_500'],
+  /* L'accueil (4.26.0). L'évolution du Top 10 — trente minutes au plus, deux
+     au moins, un instantané par minute en production — ramenée à vingt
+     secondes, une et demie, et 0,4 : le RAPPORT entre le plancher et la
+     cadence est gardé (plusieurs instantanés avant la première flèche), et le
+     scénario 217 voit l'instantané le plus vieux sortir de la fenêtre. Une
+     archive absente, redemandée au bout de dix minutes, l'est au bout de
+     deux secondes ; un refus de forme, qui suspend une minute, suspend 0,5 s
+     — le scénario 218 compte les trois refus qui font taire la voie. L'image
+     du héros, relue à la minute, l'est toutes les 1,5 s. */
+  [/ACCUEIL_EVOLUTION_MS:\s*30 \* 60_000/,  'ACCUEIL_EVOLUTION_MS:   20_000'],
+  [/ACCUEIL_EVOLUTION_MIN_MS:\s*2 \* 60_000/, 'ACCUEIL_EVOLUTION_MIN_MS: 1_500'],
+  [/ACCUEIL_INSTANTANE_MS:\s*60_000/,  'ACCUEIL_INSTANTANE_MS:  400'],
+  [/ACCUEIL_IMAGE_MS:\s*60_000/,       'ACCUEIL_IMAGE_MS:       1_500'],
+  [/ACCUEIL_DEBUT_TTL:\s*10 \* 60_000/, 'ACCUEIL_DEBUT_TTL:      2_000'],
+  [/ACCUEIL_DEBUT_OUBLI_MS:\s*30 \* 60_000/, 'ACCUEIL_DEBUT_OUBLI_MS: 3_000'],
+  // D'emblée (4.26.0.5) : la page suivie de près deux secondes, le voile borné à trois en tout.
+  [/ACCUEIL_SYNCHRONE_MS:\s*10_000/,  'ACCUEIL_SYNCHRONE_MS:   2_000'],
+  [/ACCUEIL_VOILE_MAX_MS:\s*6_000/,   'ACCUEIL_VOILE_MAX_MS:   3_000'],
+  // « À la une » (4.32.0.3) : sa place gardée quatre secondes au banc, plus que le carrousel posé après nous (cf. 220 a).
+  [/ACCUEIL_UNE_ATTENTE_MS:\s*8_000/, 'ACCUEIL_UNE_ATTENTE_MS: 4_000'],
+  /* Vos rendez-vous (4.27.0) : l'agenda relu tous les dixièmes de seconde
+     pendant sa collecte, et l'alerte d'un rappel qui se ferme seule au bout
+     de trois secondes au lieu d'un quart d'heure. */
+  [/ACCUEIL_RDV_RELECTURE_MS:\s*800/,  'ACCUEIL_RDV_RELECTURE_MS: 100'],
+  [/RAPPEL_ALERTE_MS:\s*15 \* 60_000/, 'RAPPEL_ALERTE_MS:       3_000'],
+  // La hausse d'une étiquette (4.28.0) : quatre secondes au banc, à trois près, au lieu de dix minutes à deux près.
+  [/ETIQ_TENDANCE_MS:\s*10 \* 60_000/, 'ETIQ_TENDANCE_MS:       4_000'],
+  [/ETIQ_TENDANCE_MARGE_MS:\s*2 \* 60_000/, 'ETIQ_TENDANCE_MARGE_MS: 3_000'],
+  // Pendant votre absence (4.30.0) : de même, huit clips par page.
+  [/ABSENCE_CLIPS:\s*30,/, 'ABSENCE_CLIPS:          8,'],
+  [/ACCUEIL_DEBUT_PAUSE:\s*60_000/,    'ACCUEIL_DEBUT_PAUSE:    500'],
   /* Le relevé des chaînes suivies (4.25.0.3). Il charge une page de plus à
      chaque chargement de Twitch, et l'agenda se relit tant qu'il est attendu :
      le banc l'ÉTEINT pour tous les scénarios. Le 209 le rallume sur sa copie

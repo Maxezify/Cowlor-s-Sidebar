@@ -152,6 +152,11 @@ const TSE_PREVIEW_FIRST_FRAME_MSG = 'tse:preview-first-frame';
 const TSE_PREVIEW_GATE_MSG = 'tse:preview-gate';
 const TSE_PREVIEW_HELLO_MSG = 'tse:preview-hello';
 const TSE_PREVIEW_FRAME_NAME = 'tse-apercu';
+// Le lecteur du héros de l'accueil, qui porte ce même nom : la demande d'ambiance, et ses couleurs ;
+// la hauteur que sa vidéo remplit, et la qualité qu'il en joue (4.32.0.1).
+const TSE_AMBIANCE_MSG = 'tse:ambiance';
+const TSE_AMBIANCE_PX_MSG = 'tse:ambiance-px';
+const TSE_HEROS_QUALITE_MSG = 'tse:heros-qualite';
 // Le levage de l'interstitielle de classification, que la salle cite à son rapport.
 const TSE_GATE_ENABLED = true;
 // La salle multistream : ses lecteurs, ses chats, et ce qu'ils échangent.
@@ -162,6 +167,8 @@ const TSE_SALLE_RELEVE_MSG = 'tse:salle-releve';
 const TSE_SALLE_CONSOLE_MSG = 'tse:salle-console';
 const TSE_SALLE_CONSOLE_REPONSE = 'tse:salle-console-reponse';
 const TSE_SALLE_CHAT_NAME = 'tse-salle-chat';
+// Les lecteurs du zapping (4.33.0) : le pont de la salle, sous un nom à eux (cf. cadres.js).
+const TSE_ZAP_FRAME_NAME = 'tse-zapping';
 // Le relevé des chaînes suivies : sa frame, et la clé de ce qu'elle poste.
 const TSE_SUIVIES_FRAME_NAME = 'tse-suivies';
 const TSE_SUIVIES_MSG = 'tse:suivies';
@@ -364,6 +371,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // principe que les stories : le préfixe, jamais le texte, qui se traduit.
     serieSelector:           'a[class*="saveYourStreakSideNavRow"]',
     followedCardSelector:    'a[data-test-selector="followed-channel"]',
+    /* LA CARTE SPONSORISÉE D'UNE CHAÎNE SUIVIE N'A PAS CE MARQUEUR (4.33.0.11).
+       Son lien est `side-nav-card__link--promoted-followed` : la même chaîne
+       suivie, une autre mise en page. Le filtre de la liste ne connaissait que
+       le premier, et la laissait à l'écran sous n'importe quelle catégorie.
+       Même forme que la feuille, qui la redresse : le suffixe lisible, jamais
+       les classes hachées. */
+    promotedFollowedSelector: 'a[class*="--promoted-followed"]',
     // Indicateur de statut live (point coloré) présent sur une carte EN LIGNE,
     // absent d'une carte hors-ligne. Sélecteur Twitch → centralisé ici (utilisé
     // par la détection hors-ligne et par l'auto-diagnostic).
@@ -480,10 +494,124 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Donner le son à ${nom}`,
       uiSalleChat:               (nom) => `Chat de ${nom}`,
       uiSalleChatSon:            (nom) => `Son de ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping : vos suivis en direct',
+      uiZapTitre:                'Zapping · vos suivis en direct',
+      uiZapListe:                'Vos suivis en direct',
+      uiZapChanger:              'changer',
+      uiZapPrecedente:           'Chaîne précédente',
+      uiZapSuivante:             'Chaîne suivante',
+      uiZapOuvrir:               'ouvrir la chaîne',
+      uiZapSalleAjouter:         'ajouter à la salle',
+      uiZapSalleRetirer:         'retirer de la salle',
+      uiZapSalleOuvrir:          (n) => `ouvrir la salle (${n})`,
+      uiZapQuitter:              'quitter',
+      uiZapEntree:               'Entrée',
+      uiZapEchap:                'Échap',
+      uiZapPrechargee:           'préchargée',
+      uiZapDansSalle:            'dans la salle',
+      uiZapVide:                 'Aucune de vos chaînes suivies n\'est en direct.',
+      uiZapMuet:                 'Son coupé',
+      uiZapSonTitre:             'Couper ou rendre le son',
+      uiZapHorsLigne:            'Hors ligne',
+      uiZapSubathon:             (n) => (n === null ? 'subathon' : `subathon, jour ${n}`),
+      uiZapSallePleine:          (n) => `La salle tient ${n} streams au plus.`,
+      uiZapSalleDeux:            'Il faut au moins deux chaînes pour ouvrir la salle.',
       uiSalleOnglets:            'Choisir le chat',
       uiSalleOnglet:             (nom) => `Afficher le chat de ${nom}, sans changer le son`,
       uiSalleChatMasque:         'Chat masqué : fenêtre trop étroite',
       uiSallePoints:             'Pas de points de chaîne dans la salle',
+      /* LA PAGE D'ACCUEIL (4.26.0, cf. pageAccueil). `v` : un nombre déjà
+         écrit à la locale de Twitch ; `n` : le même, pour l'accord ; `m` : des
+         minutes ; `f` : la fente des noms (cf. FENTE). « Live » et non « En
+         direct » : c'est ce que les cartes de l'accueil de Twitch écrivent en
+         français, relevé sur la page. */
+      uiAccSection:              'Ajouts de Cowlor\'s Sidebar à l\'accueil',
+      uiAccHeros:                'Votre chaîne n°1 en direct',
+      uiAccRegarder:             'Regarder',
+      uiAccUne:                  'À la une',
+      uiAccPrecedent:            'Précédent',
+      uiAccSuivant:              'Suivant',
+      uiAccCarrousel:            'carrousel',
+      uiAccDiapo:                'diapositive',
+      uiAccDiapoN:               (n, m) => `${n} sur ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} sur ${m} : ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Live',
+      uiAccDebut:                'Depuis le début',
+      uiAccDebutTitre:           (nom) => `Revoir le direct de ${nom} depuis sa première seconde`,
+      uiAccSpect:                (n, v) => `${v} spectateur${n > 1 ? 's' : ''}`,
+      uiAccNouveau:              'Nouveau',
+      uiAccHausse:               (n, m) => `${n} place${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''} en ${m} min`,
+      uiAccBaisse:               (n, m) => `${n} place${n > 1 ? 's' : ''} perdue${n > 1 ? 's' : ''} en ${m} min`,
+      uiAccStable:               (m) => `Même place qu'il y a ${m} min`,
+      uiAccEntree:               (m) => `Hors du Top 15 il y a ${m} min`,
+      uiAccAttente:              'Classement en cours…',
+      uiAccVide:                 'Aucune chaîne à classer pour l\'instant',
+      uiAccCsAvec:               'En live avec :',
+      uiAccCsPhrase:             (nom, liste) => `${nom} est en live avec ${liste}`,
+      uiAccPlace:                (n, nom) => `Place ${n} : ${nom}`,
+      uiAccDepuis:               (d) => `en direct depuis ${d}`,
+      uiAccRang:                 (n) => `N°${n} du Top 15`,
+      uiAccAfficherTout:         'Afficher tout',
+      uiAccAfficherMoins:        'Afficher moins',
+      /* VOS RENDEZ-VOUS (4.27.0, cf. RENDEZ_VOUS). `d` : une durée déjà écrite
+         (« 2h14 ») ; `h` : une heure à la locale ; `k`/`n` : les directs qui
+         tombent dans la même demi-heure, sur les derniers comptés ; `f` : la
+         fente du nom (cf. FENTE). L'habitude se dit au passé — un constat,
+         jamais une promesse. */
+      uiAccRdv:                  'Vos rendez-vous',
+      uiAccAujourdhui:           'Aujourd\'hui',
+      uiAccDemain:               'Demain',
+      uiAccDans:                 (d) => `dans ${d}`,
+      uiAccAttendu:              'pas encore en direct',
+      uiAccPrevenir:             'Me prévenir',
+      uiAccPrevenu:              'Rappel activé',
+      uiAccPrevenirTitre:        (nom) => `Une alerte dans vos onglets Twitch ouverts quand ${nom} passera en direct`,
+      uiAccHabitudes:            'Sans planning',
+      uiAccHabitudesNote:        'L\'heure à laquelle leurs derniers directs ont commencé',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Ses ${n} derniers directs ont commencé vers ${h}`
+                                                       : `${k} de ses ${n} derniers directs ont commencé vers ${h}`),
+      uiRappelEnDirect:          (f) => `${f} est en direct`,
+      uiRappelCreneau:           (h) => `Votre rendez-vous de ${h}`,
+      uiRappelFermer:            'Fermer',
+      /* UNE ÉTIQUETTE PAR CARTE (4.28.0, cf. ETIQUETTES). `j` : des jours ;
+         `p` : un pourcentage entier, arrondi vers le bas ; `m` : des minutes ;
+         `n` : une place, ou un nombre de chaînes. Le subathon reprend le
+         badge de l'aperçu (uiBadgeSubathon), la place celle du Top 15 quand il
+         est mondial. LES PLACES D'AILLEURS (4.33.0.6) : le monde, et une autre
+         langue, nommée dans celle de l'interface par le navigateur
+         (Intl.DisplayNames) — « anglais », « Englisch ». Le polonais et le
+         russe déclinent : « po angielsku », « на английском » se forment sur
+         l'adjectif que le navigateur rend ; un nom d'une autre forme s'écrit
+         tel quel, après un point médian. LE BASCULEMENT A SON TEXTE (4.32.0.4) : celui de
+         l'aperçu, « Vient de passer sur … », ne laissait au jeu que sa
+         première lettre dans une pastille d'une demi-vignette — « dis plutôt
+         "Va sur VALORANT" ». Plus court, dans chaque langue. */
+      uiEtiqCommence:            'Vient de commencer',
+      uiEtiqRetour:              (j) => `De retour après ${j} jours`,
+      uiEtiqTendance:            (p, m) => `↗ +${p} % en ${m} min`,
+      uiEtiqRangLangue:          (n) => `N°${n} en français`,
+      uiEtiqRangMonde:           (n) => `N°${n} mondial`,
+      uiEtiqRangAutre:           (n, langue) => `N°${n} en ${langue}`,
+      uiEtiqBascule:             (jeu) => `Va sur ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream à ${n}`,
+      /* PENDANT VOTRE ABSENCE (4.30.0, cf. ABSENCE). `j` : des jours ; `borne` :
+         l'absence passe les sept jours que l'agenda couvre ; `n`, `d` : des
+         directs et leur durée déjà écrite ; `t`, `v`, `nv` : le titre du plus
+         vu de ses clips, ses vues écrites, et leur nombre. */
+      uiAbsTitre:                'Pendant votre absence',
+      uiAbsSous:                 (j, borne) => (borne ? `Depuis votre dernière visite, il y a ${j} jours — les sept derniers`
+                                                      : `Depuis votre dernière visite, il y a ${j} jour${j > 1 ? 's' : ''}`),
+      uiAbsSansRedif:            'A diffusé, sans rediffusion',
+      uiAbsRevoir:               'Revoir le dernier',
+      uiAbsPlusVu:               (t, v, nv) => `clip le plus vu : « ${t} » (${v} vue${nv > 1 ? 's' : ''})`,
+      uiAbsNDirects:             (n) => `${n} direct${n > 1 ? 's' : ''}`,
+      uiAccPourquoi:             (nom) => `Parce que vous regardez souvent ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'au moins ' : ''}${n} visite${n > 1 ? 's' : ''} en 30 jours`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, en français`),
+      uiRangerMasquer:           'Masquer',
+      uiRangerReafficher:        'Réafficher',
       /* L'ÉTAT DU CALAGE DANS L'EN-TÊTE (4.25.0.11, cf. etatCalage). `e` : la
          cause, `x`/`m` les calculs du son reçus sur ceux qu'il faut, `s` un
          écart en secondes déjà écrit à la locale, `avance` son sens, `el`/`tot`
@@ -694,10 +822,97 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Give the sound to ${nom}`,
       uiSalleChat:               (nom) => `${nom}'s chat`,
       uiSalleChatSon:            (nom) => `Sound from ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: your followed channels, live',
+      uiZapTitre:                'Zapping · your followed channels, live',
+      uiZapListe:                'Your followed channels, live',
+      uiZapChanger:              'switch',
+      uiZapPrecedente:           'Previous channel',
+      uiZapSuivante:             'Next channel',
+      uiZapOuvrir:               'open the channel',
+      uiZapSalleAjouter:         'add to the room',
+      uiZapSalleRetirer:         'remove from the room',
+      uiZapSalleOuvrir:          (n) => `open the room (${n})`,
+      uiZapQuitter:              'exit',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'preloaded',
+      uiZapDansSalle:            'in the room',
+      uiZapVide:                 'None of your followed channels is live.',
+      uiZapMuet:                 'Sound off',
+      uiZapSonTitre:             'Mute or unmute',
+      uiZapHorsLigne:            'Offline',
+      uiZapSubathon:             (n) => (n === null ? 'subathon' : `subathon, day ${n}`),
+      uiZapSallePleine:          (n) => `The room holds ${n} streams at most.`,
+      uiZapSalleDeux:            'The room needs at least two channels.',
       uiSalleOnglets:            'Choose the chat',
       uiSalleOnglet:             (nom) => `Show ${nom}'s chat, without changing the sound`,
       uiSalleChatMasque:         'Chat hidden: window too narrow',
       uiSallePoints:             'No channel points in the room',
+      uiAccSection:              'Cowlor\'s Sidebar additions to the home page',
+      uiAccHeros:                'Your #1 channel, live',
+      uiAccRegarder:             'Watch',
+      uiAccUne:                  'Featured',
+      uiAccPrecedent:            'Previous',
+      uiAccSuivant:              'Next',
+      uiAccCarrousel:            'carousel',
+      uiAccDiapo:                'slide',
+      uiAccDiapoN:               (n, m) => `${n} of ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} of ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Live',
+      uiAccDebut:                'From the start',
+      uiAccDebutTitre:           (nom) => `Watch ${nom}'s stream from its very first second`,
+      uiAccSpect:                (n, v) => `${v} viewer${n === 1 ? '' : 's'}`,
+      uiAccNouveau:              'New',
+      uiAccHausse:               (n, m) => `Up ${n} place${n === 1 ? '' : 's'} in ${m} min`,
+      uiAccBaisse:               (n, m) => `Down ${n} place${n === 1 ? '' : 's'} in ${m} min`,
+      uiAccStable:               (m) => `Same place as ${m} min ago`,
+      uiAccEntree:               (m) => `Outside the Top 15 ${m} min ago`,
+      uiAccAttente:              'Ranking in progress…',
+      uiAccVide:                 'No channel to rank right now',
+      uiAccCsAvec:               'Live with:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} is live with ${liste}`,
+      uiAccPlace:                (n, nom) => `Rank ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `live for ${d}`,
+      uiAccRang:                 (n) => `#${n} in the Top 15`,
+      uiAccAfficherTout:         'Show all',
+      uiAccAfficherMoins:        'Show less',
+      uiAccRdv:                  'Your scheduled streams',
+      uiAccAujourdhui:           'Today',
+      uiAccDemain:               'Tomorrow',
+      uiAccDans:                 (d) => `in ${d}`,
+      uiAccAttendu:              'not live yet',
+      uiAccPrevenir:             'Remind me',
+      uiAccPrevenu:              'Reminder set',
+      uiAccPrevenirTitre:        (nom) => `An alert in your open Twitch tabs when ${nom} goes live`,
+      uiAccHabitudes:            'No schedule',
+      uiAccHabitudesNote:        'When their last streams started',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Their last ${n} streams started around ${h}`
+                                                       : `${k} of their last ${n} streams started around ${h}`),
+      uiRappelEnDirect:          (f) => `${f} is live`,
+      uiRappelCreneau:           (h) => `Scheduled for ${h}`,
+      uiRappelFermer:            'Close',
+      uiEtiqCommence:            'Just started',
+      uiEtiqRetour:              (j) => `Back after ${j} days`,
+      uiEtiqTendance:            (p, m) => `↗ +${p}% in ${m} min`,
+      uiEtiqRangLangue:          (n, langue) => `#${n} in ${langue || 'English'}`,
+      uiEtiqRangMonde:           (n) => `#${n} worldwide`,
+      uiEtiqRangAutre:           (n, langue) => `#${n} in ${langue}`,
+      uiEtiqBascule:             (jeu) => `Switched to ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream of ${n} channels`,
+      uiAbsTitre:                'While you were away',
+      uiAbsSous:                 (j, borne) => (borne ? `Since your last visit, ${j} days ago — the last seven`
+                                                      : `Since your last visit, ${j} day${j === 1 ? '' : 's'} ago`),
+      uiAbsSansRedif:            'Streamed, no replay',
+      uiAbsRevoir:               'Watch the last one',
+      uiAbsPlusVu:               (t, v, nv) => `most viewed clip: “${t}” (${v} view${nv === 1 ? '' : 's'})`,
+      uiAbsNDirects:             (n) => `${n} stream${n === 1 ? '' : 's'}`,
+      uiAccPourquoi:             (nom) => `Because you often watch ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'at least ' : ''}${n} visit${n === 1 ? '' : 's'} in 30 days`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, in ${langue || 'English'}`),
+      uiRangerMasquer:           'Hide',
+      uiRangerReafficher:        'Show again',
       uiCalCoupe:                'Alignment turned off in settings',
       uiCalIndispo:              'Alignment unavailable: this browser cannot capture the sound',
       uiCalArrete:               'Alignment stopped',
@@ -883,10 +1098,97 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Ton für ${nom} einschalten`,
       uiSalleChat:               (nom) => `Chat von ${nom}`,
       uiSalleChatSon:            (nom) => `Ton von ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: deine gefolgten Kanäle, live',
+      uiZapTitre:                'Zapping · deine gefolgten Kanäle, live',
+      uiZapListe:                'Deine gefolgten Kanäle, live',
+      uiZapChanger:              'wechseln',
+      uiZapPrecedente:           'Vorheriger Kanal',
+      uiZapSuivante:             'Nächster Kanal',
+      uiZapOuvrir:               'Kanal öffnen',
+      uiZapSalleAjouter:         'zum Raum hinzufügen',
+      uiZapSalleRetirer:         'aus dem Raum entfernen',
+      uiZapSalleOuvrir:          (n) => `Raum öffnen (${n})`,
+      uiZapQuitter:              'beenden',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'vorgeladen',
+      uiZapDansSalle:            'im Raum',
+      uiZapVide:                 'Keiner deiner gefolgten Kanäle ist live.',
+      uiZapMuet:                 'Ton aus',
+      uiZapSonTitre:             'Ton aus- oder einschalten',
+      uiZapHorsLigne:            'Offline',
+      uiZapSubathon:             (n) => (n === null ? 'Subathon' : `Subathon, Tag ${n}`),
+      uiZapSallePleine:          (n) => `Der Raum fasst höchstens ${n} Streams.`,
+      uiZapSalleDeux:            'Der Raum braucht mindestens zwei Kanäle.',
       uiSalleOnglets:            'Chat auswählen',
       uiSalleOnglet:             (nom) => `Chat von ${nom} anzeigen, ohne den Ton zu wechseln`,
       uiSalleChatMasque:         'Chat ausgeblendet: Fenster zu schmal',
       uiSallePoints:             'Keine Kanalpunkte im Raum',
+      uiAccSection:              'Ergänzungen von Cowlor\'s Sidebar auf der Startseite',
+      uiAccHeros:                'Dein Kanal Nr. 1, live',
+      uiAccRegarder:             'Ansehen',
+      uiAccUne:                  'Empfohlen',
+      uiAccPrecedent:            'Zurück',
+      uiAccSuivant:              'Weiter',
+      uiAccCarrousel:            'Karussell',
+      uiAccDiapo:                'Folie',
+      uiAccDiapoN:               (n, m) => `${n} von ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} von ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Live',
+      uiAccDebut:                'Von Anfang an',
+      uiAccDebutTitre:           (nom) => `Den Stream von ${nom} ab der ersten Sekunde ansehen`,
+      uiAccSpect:                (n, v) => `${v} Zuschauer`,
+      uiAccNouveau:              'Neu',
+      uiAccHausse:               (n, m) => `${n} ${n === 1 ? 'Platz' : 'Plätze'} gewonnen in ${m} Min.`,
+      uiAccBaisse:               (n, m) => `${n} ${n === 1 ? 'Platz' : 'Plätze'} verloren in ${m} Min.`,
+      uiAccStable:               (m) => `Gleicher Platz wie vor ${m} Min.`,
+      uiAccEntree:               (m) => `Vor ${m} Min. nicht in den Top 15`,
+      uiAccAttente:              'Rangliste wird erstellt …',
+      uiAccVide:                 'Gerade kein Kanal einzuordnen',
+      uiAccCsAvec:               'Live mit:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} ist live mit ${liste}`,
+      uiAccPlace:                (n, nom) => `Platz ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `seit ${d} live`,
+      uiAccRang:                 (n) => `Platz ${n} der Top 15`,
+      uiAccAfficherTout:         'Alle anzeigen',
+      uiAccAfficherMoins:        'Weniger anzeigen',
+      uiAccRdv:                  'Deine geplanten Streams',
+      uiAccAujourdhui:           'Heute',
+      uiAccDemain:               'Morgen',
+      uiAccDans:                 (d) => `in ${d}`,
+      uiAccAttendu:              'noch nicht live',
+      uiAccPrevenir:             'Erinnern',
+      uiAccPrevenu:              'Erinnerung aktiv',
+      uiAccPrevenirTitre:        (nom) => `Ein Hinweis in deinen offenen Twitch-Tabs, sobald ${nom} live geht`,
+      uiAccHabitudes:            'Ohne Zeitplan',
+      uiAccHabitudesNote:        'Wann ihre letzten Streams begonnen haben',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Die letzten ${n} Streams begannen gegen ${h}`
+                                                       : `${k} der letzten ${n} Streams begannen gegen ${h}`),
+      uiRappelEnDirect:          (f) => `${f} ist live`,
+      uiRappelCreneau:           (h) => `Geplant für ${h}`,
+      uiRappelFermer:            'Schließen',
+      uiEtiqCommence:            'Gerade gestartet',
+      uiEtiqRetour:              (j) => `Zurück nach ${j} Tagen`,
+      uiEtiqTendance:            (p, m) => `↗ +${p} % in ${m} Min.`,
+      uiEtiqRangLangue:          (n) => `Platz ${n} auf Deutsch`,
+      uiEtiqRangMonde:           (n) => `Platz ${n} weltweit`,
+      uiEtiqRangAutre:           (n, langue) => `Platz ${n} auf ${langue}`,
+      uiEtiqBascule:             (jeu) => `Wechselt zu ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-Stream mit ${n} Kanälen`,
+      uiAbsTitre:                'Während du weg warst',
+      uiAbsSous:                 (j, borne) => (borne ? `Seit deinem letzten Besuch vor ${j} Tagen – die letzten sieben`
+                                                      : `Seit deinem letzten Besuch vor ${j} Tag${j === 1 ? '' : 'en'}`),
+      uiAbsSansRedif:            'Hat gestreamt, ohne Aufzeichnung',
+      uiAbsRevoir:               'Den letzten ansehen',
+      uiAbsPlusVu:               (t, v, nv) => `meistgesehener Clip: „${t}“ (${v} Aufruf${nv === 1 ? '' : 'e'})`,
+      uiAbsNDirects:             (n) => `${n} Stream${n === 1 ? '' : 's'}`,
+      uiAccPourquoi:             (nom) => `Weil du oft ${nom} schaust`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'mindestens ' : ''}${n} Besuch${n === 1 ? '' : 'e'} in 30 Tagen`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, auf Deutsch`),
+      uiRangerMasquer:           'Ausblenden',
+      uiRangerReafficher:        'Wieder anzeigen',
       uiCalCoupe:                'Ausrichtung in den Einstellungen ausgeschaltet',
       uiCalIndispo:              'Ausrichtung nicht verfügbar: Dieser Browser kann den Ton nicht abgreifen',
       uiCalArrete:               'Ausrichtung gestoppt',
@@ -1072,10 +1374,97 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Dar el sonido a ${nom}`,
       uiSalleChat:               (nom) => `Chat de ${nom}`,
       uiSalleChatSon:            (nom) => `Sonido de ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: tus canales seguidos en directo',
+      uiZapTitre:                'Zapping · tus canales seguidos en directo',
+      uiZapListe:                'Tus canales seguidos en directo',
+      uiZapChanger:              'cambiar',
+      uiZapPrecedente:           'Canal anterior',
+      uiZapSuivante:             'Canal siguiente',
+      uiZapOuvrir:               'abrir el canal',
+      uiZapSalleAjouter:         'añadir a la sala',
+      uiZapSalleRetirer:         'quitar de la sala',
+      uiZapSalleOuvrir:          (n) => `abrir la sala (${n})`,
+      uiZapQuitter:              'salir',
+      uiZapEntree:               'Intro',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'precargado',
+      uiZapDansSalle:            'en la sala',
+      uiZapVide:                 'Ninguno de tus canales seguidos está en directo.',
+      uiZapMuet:                 'Sin sonido',
+      uiZapSonTitre:             'Quitar o devolver el sonido',
+      uiZapHorsLigne:            'Desconectado',
+      uiZapSubathon:             (n) => (n === null ? 'subatón' : `subatón, día ${n}`),
+      uiZapSallePleine:          (n) => `La sala admite ${n} streams como máximo.`,
+      uiZapSalleDeux:            'La sala necesita al menos dos canales.',
       uiSalleOnglets:            'Elegir el chat',
       uiSalleOnglet:             (nom) => `Mostrar el chat de ${nom}, sin cambiar el sonido`,
       uiSalleChatMasque:         'Chat oculto: ventana demasiado estrecha',
       uiSallePoints:             'Sin puntos de canal en la sala',
+      uiAccSection:              'Añadidos de Cowlor\'s Sidebar a la página de inicio',
+      uiAccHeros:                'Tu canal n.º 1 en directo',
+      uiAccRegarder:             'Ver',
+      uiAccUne:                  'Destacados',
+      uiAccPrecedent:            'Anterior',
+      uiAccSuivant:              'Siguiente',
+      uiAccCarrousel:            'carrusel',
+      uiAccDiapo:                'diapositiva',
+      uiAccDiapoN:               (n, m) => `${n} de ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} de ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'En directo',
+      uiAccDebut:                'Desde el principio',
+      uiAccDebutTitre:           (nom) => `Ver el directo de ${nom} desde su primer segundo`,
+      uiAccSpect:                (n, v) => `${v} espectador${n === 1 ? '' : 'es'}`,
+      uiAccNouveau:              'Nuevo',
+      uiAccHausse:               (n, m) => `Sube ${n} puesto${n === 1 ? '' : 's'} en ${m} min`,
+      uiAccBaisse:               (n, m) => `Baja ${n} puesto${n === 1 ? '' : 's'} en ${m} min`,
+      uiAccStable:               (m) => `Mismo puesto que hace ${m} min`,
+      uiAccEntree:               (m) => `Fuera del Top 15 hace ${m} min`,
+      uiAccAttente:              'Clasificación en curso…',
+      uiAccVide:                 'Ningún canal que clasificar por ahora',
+      uiAccCsAvec:               'En vivo con:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} está en vivo con ${liste}`,
+      uiAccPlace:                (n, nom) => `Puesto ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `en directo desde hace ${d}`,
+      uiAccRang:                 (n) => `N.º ${n} del Top 15`,
+      uiAccAfficherTout:         'Mostrar todo',
+      uiAccAfficherMoins:        'Mostrar menos',
+      uiAccRdv:                  'Tus directos programados',
+      uiAccAujourdhui:           'Hoy',
+      uiAccDemain:               'Mañana',
+      uiAccDans:                 (d) => `en ${d}`,
+      uiAccAttendu:              'aún no está en directo',
+      uiAccPrevenir:             'Recordármelo',
+      uiAccPrevenu:              'Recordatorio activado',
+      uiAccPrevenirTitre:        (nom) => `Un aviso en tus pestañas de Twitch abiertas cuando ${nom} empiece en directo`,
+      uiAccHabitudes:            'Sin horario',
+      uiAccHabitudesNote:        'Cuándo empezaron sus últimos directos',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Sus últimos ${n} directos empezaron hacia las ${h}`
+                                                       : `${k} de sus últimos ${n} directos empezaron hacia las ${h}`),
+      uiRappelEnDirect:          (f) => `${f} está en directo`,
+      uiRappelCreneau:           (h) => `Programado para las ${h}`,
+      uiRappelFermer:            'Cerrar',
+      uiEtiqCommence:            'Acaba de empezar',
+      uiEtiqRetour:              (j) => `De vuelta tras ${j} días`,
+      uiEtiqTendance:            (p, m) => `↗ +${p} % en ${m} min`,
+      uiEtiqRangLangue:          (n) => `N.º ${n} en español`,
+      uiEtiqRangMonde:           (n) => `N.º ${n} mundial`,
+      uiEtiqRangAutre:           (n, langue) => `N.º ${n} en ${langue}`,
+      uiEtiqBascule:             (jeu) => `Pasa a ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream de ${n} canales`,
+      uiAbsTitre:                'Mientras no estabas',
+      uiAbsSous:                 (j, borne) => (borne ? `Desde tu última visita, hace ${j} días — los siete últimos`
+                                                      : `Desde tu última visita, hace ${j} día${j === 1 ? '' : 's'}`),
+      uiAbsSansRedif:            'Emitió, sin repetición',
+      uiAbsRevoir:               'Ver el último',
+      uiAbsPlusVu:               (t, v, nv) => `el clip más visto: «${t}» (${v} vista${nv === 1 ? '' : 's'})`,
+      uiAbsNDirects:             (n) => `${n} directo${n === 1 ? '' : 's'}`,
+      uiAccPourquoi:             (nom) => `Porque sueles ver a ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'al menos ' : ''}${n} visita${n === 1 ? '' : 's'} en 30 días`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, en español`),
+      uiRangerMasquer:           'Ocultar',
+      uiRangerReafficher:        'Mostrar de nuevo',
       uiCalCoupe:                'Alineación desactivada en los ajustes',
       uiCalIndispo:              'Alineación no disponible: este navegador no puede capturar el sonido',
       uiCalArrete:               'Alineación detenida',
@@ -1261,10 +1650,97 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Dar o som a ${nom}`,
       uiSalleChat:               (nom) => `Chat de ${nom}`,
       uiSalleChatSon:            (nom) => `Som de ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: seus canais seguidos ao vivo',
+      uiZapTitre:                'Zapping · seus canais seguidos ao vivo',
+      uiZapListe:                'Seus canais seguidos ao vivo',
+      uiZapChanger:              'mudar',
+      uiZapPrecedente:           'Canal anterior',
+      uiZapSuivante:             'Próximo canal',
+      uiZapOuvrir:               'abrir o canal',
+      uiZapSalleAjouter:         'adicionar à sala',
+      uiZapSalleRetirer:         'tirar da sala',
+      uiZapSalleOuvrir:          (n) => `abrir a sala (${n})`,
+      uiZapQuitter:              'sair',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'pré-carregado',
+      uiZapDansSalle:            'na sala',
+      uiZapVide:                 'Nenhum dos seus canais seguidos está ao vivo.',
+      uiZapMuet:                 'Sem som',
+      uiZapSonTitre:             'Tirar ou devolver o som',
+      uiZapHorsLigne:            'Offline',
+      uiZapSubathon:             (n) => (n === null ? 'subathon' : `subathon, dia ${n}`),
+      uiZapSallePleine:          (n) => `A sala comporta no máximo ${n} streams.`,
+      uiZapSalleDeux:            'A sala precisa de pelo menos dois canais.',
       uiSalleOnglets:            'Escolher o chat',
       uiSalleOnglet:             (nom) => `Mostrar o chat de ${nom}, sem trocar o som`,
       uiSalleChatMasque:         'Chat oculto: janela estreita demais',
       uiSallePoints:             'Sem pontos do canal na sala',
+      uiAccSection:              'Adições do Cowlor\'s Sidebar à página inicial',
+      uiAccHeros:                'Seu canal nº 1 ao vivo',
+      uiAccRegarder:             'Assistir',
+      uiAccUne:                  'Em destaque',
+      uiAccPrecedent:            'Anterior',
+      uiAccSuivant:              'Seguinte',
+      uiAccCarrousel:            'carrossel',
+      uiAccDiapo:                'diapositivo',
+      uiAccDiapoN:               (n, m) => `${n} de ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} de ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Ao vivo',
+      uiAccDebut:                'Desde o início',
+      uiAccDebutTitre:           (nom) => `Assistir à transmissão de ${nom} desde o primeiro segundo`,
+      uiAccSpect:                (n, v) => `${v} espectador${n === 1 ? '' : 'es'}`,
+      uiAccNouveau:              'Novo',
+      uiAccHausse:               (n, m) => `Sobe ${n} posiç${n === 1 ? 'ão' : 'ões'} em ${m} min`,
+      uiAccBaisse:               (n, m) => `Desce ${n} posiç${n === 1 ? 'ão' : 'ões'} em ${m} min`,
+      uiAccStable:               (m) => `Mesma posição de ${m} min atrás`,
+      uiAccEntree:               (m) => `Fora do Top 15 ${m} min atrás`,
+      uiAccAttente:              'Classificação em andamento…',
+      uiAccVide:                 'Nenhum canal para classificar no momento',
+      uiAccCsAvec:               'Ao vivo com:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} está ao vivo com ${liste}`,
+      uiAccPlace:                (n, nom) => `Posição ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `ao vivo há ${d}`,
+      uiAccRang:                 (n) => `Nº ${n} do Top 15`,
+      uiAccAfficherTout:         'Mostrar tudo',
+      uiAccAfficherMoins:        'Mostrar menos',
+      uiAccRdv:                  'Suas transmissões programadas',
+      uiAccAujourdhui:           'Hoje',
+      uiAccDemain:               'Amanhã',
+      uiAccDans:                 (d) => `em ${d}`,
+      uiAccAttendu:              'ainda não está ao vivo',
+      uiAccPrevenir:             'Lembrete',
+      uiAccPrevenu:              'Lembrete ativado',
+      uiAccPrevenirTitre:        (nom) => `Um aviso nas suas abas abertas da Twitch quando ${nom} ficar ao vivo`,
+      uiAccHabitudes:            'Sem programação',
+      uiAccHabitudesNote:        'Quando suas últimas transmissões começaram',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Suas últimas ${n} transmissões começaram por volta das ${h}`
+                                                       : `${k} das suas últimas ${n} transmissões começaram por volta das ${h}`),
+      uiRappelEnDirect:          (f) => `${f} está ao vivo`,
+      uiRappelCreneau:           (h) => `Programado para as ${h}`,
+      uiRappelFermer:            'Fechar',
+      uiEtiqCommence:            'Acabou de começar',
+      uiEtiqRetour:              (j) => `De volta após ${j} dias`,
+      uiEtiqTendance:            (p, m) => `↗ +${p}% em ${m} min`,
+      uiEtiqRangLangue:          (n) => `Nº ${n} em português`,
+      uiEtiqRangMonde:           (n) => `Nº ${n} mundial`,
+      uiEtiqRangAutre:           (n, langue) => `Nº ${n} em ${langue}`,
+      uiEtiqBascule:             (jeu) => `Vai para ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream com ${n} canais`,
+      uiAbsTitre:                'Enquanto você esteve fora',
+      uiAbsSous:                 (j, borne) => (borne ? `Desde a sua última visita, há ${j} dias — os últimos sete`
+                                                      : `Desde a sua última visita, há ${j} dia${j === 1 ? '' : 's'}`),
+      uiAbsSansRedif:            'Transmitiu, sem reprise',
+      uiAbsRevoir:               'Rever a última',
+      uiAbsPlusVu:               (t, v, nv) => `o clipe mais visto: «${t}» (${v} visualizaç${nv === 1 ? 'ão' : 'ões'})`,
+      uiAbsNDirects:             (n) => `${n} transmiss${n === 1 ? 'ão' : 'ões'}`,
+      uiAccPourquoi:             (nom) => `Porque você assiste muito a ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'pelo menos ' : ''}${n} visita${n === 1 ? '' : 's'} em 30 dias`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, em português`),
+      uiRangerMasquer:           'Ocultar',
+      uiRangerReafficher:        'Mostrar de novo',
       uiCalCoupe:                'Alinhamento desligado nas definições',
       uiCalIndispo:              'Alinhamento indisponível: este navegador não consegue capturar o som',
       uiCalArrete:               'Alinhamento parado',
@@ -1450,10 +1926,97 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Dai l'audio a ${nom}`,
       uiSalleChat:               (nom) => `Chat di ${nom}`,
       uiSalleChatSon:            (nom) => `Audio di ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: i tuoi canali seguiti in diretta',
+      uiZapTitre:                'Zapping · i tuoi canali seguiti in diretta',
+      uiZapListe:                'I tuoi canali seguiti in diretta',
+      uiZapChanger:              'cambia',
+      uiZapPrecedente:           'Canale precedente',
+      uiZapSuivante:             'Canale successivo',
+      uiZapOuvrir:               'apri il canale',
+      uiZapSalleAjouter:         'aggiungi alla sala',
+      uiZapSalleRetirer:         'togli dalla sala',
+      uiZapSalleOuvrir:          (n) => `apri la sala (${n})`,
+      uiZapQuitter:              'esci',
+      uiZapEntree:               'Invio',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'precaricato',
+      uiZapDansSalle:            'nella sala',
+      uiZapVide:                 'Nessuno dei tuoi canali seguiti è in diretta.',
+      uiZapMuet:                 'Audio disattivato',
+      uiZapSonTitre:             'Disattiva o riattiva l\'audio',
+      uiZapHorsLigne:            'Offline',
+      uiZapSubathon:             (n) => (n === null ? 'subathon' : `subathon, giorno ${n}`),
+      uiZapSallePleine:          (n) => `La sala contiene al massimo ${n} stream.`,
+      uiZapSalleDeux:            'Servono almeno due canali per aprire la sala.',
       uiSalleOnglets:            'Scegli la chat',
       uiSalleOnglet:             (nom) => `Mostra la chat di ${nom}, senza cambiare l'audio`,
       uiSalleChatMasque:         'Chat nascosta: finestra troppo stretta',
       uiSallePoints:             'Niente punti canale nella sala',
+      uiAccSection:              'Aggiunte di Cowlor\'s Sidebar alla home',
+      uiAccHeros:                'Il tuo canale n. 1 in diretta',
+      uiAccRegarder:             'Guarda',
+      uiAccUne:                  'In primo piano',
+      uiAccPrecedent:            'Precedente',
+      uiAccSuivant:              'Successivo',
+      uiAccCarrousel:            'carosello',
+      uiAccDiapo:                'diapositiva',
+      uiAccDiapoN:               (n, m) => `${n} di ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} di ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Live',
+      uiAccDebut:                'Dall\'inizio',
+      uiAccDebutTitre:           (nom) => `Guarda la diretta di ${nom} dal primo secondo`,
+      uiAccSpect:                (n, v) => `${v} spettator${n === 1 ? 'e' : 'i'}`,
+      uiAccNouveau:              'Nuovo',
+      uiAccHausse:               (n, m) => `Sale di ${n} posizion${n === 1 ? 'e' : 'i'} in ${m} min`,
+      uiAccBaisse:               (n, m) => `Scende di ${n} posizion${n === 1 ? 'e' : 'i'} in ${m} min`,
+      uiAccStable:               (m) => `Stessa posizione di ${m} min fa`,
+      uiAccEntree:               (m) => `Fuori dalla Top 15 ${m} min fa`,
+      uiAccAttente:              'Classifica in corso…',
+      uiAccVide:                 'Nessun canale da classificare per ora',
+      uiAccCsAvec:               'In diretta con:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} è in diretta con ${liste}`,
+      uiAccPlace:                (n, nom) => `Posizione ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `in diretta da ${d}`,
+      uiAccRang:                 (n) => `N. ${n} della Top 15`,
+      uiAccAfficherTout:         'Mostra tutto',
+      uiAccAfficherMoins:        'Mostra meno',
+      uiAccRdv:                  'Le tue dirette in programma',
+      uiAccAujourdhui:           'Oggi',
+      uiAccDemain:               'Domani',
+      uiAccDans:                 (d) => `tra ${d}`,
+      uiAccAttendu:              'non ancora in diretta',
+      uiAccPrevenir:             'Ricordamelo',
+      uiAccPrevenu:              'Promemoria attivo',
+      uiAccPrevenirTitre:        (nom) => `Un avviso nelle schede di Twitch aperte quando ${nom} andrà in diretta`,
+      uiAccHabitudes:            'Senza programma',
+      uiAccHabitudesNote:        'Quando sono iniziate le loro ultime dirette',
+      uiAccHabitude:             (k, n, h) => (k === n ? `Le sue ultime ${n} dirette sono iniziate verso le ${h}`
+                                                       : `${k} delle sue ultime ${n} dirette sono iniziate verso le ${h}`),
+      uiRappelEnDirect:          (f) => `${f} è in diretta`,
+      uiRappelCreneau:           (h) => `In programma alle ${h}`,
+      uiRappelFermer:            'Chiudi',
+      uiEtiqCommence:            'Appena iniziato',
+      uiEtiqRetour:              (j) => `Di ritorno dopo ${j} giorni`,
+      uiEtiqTendance:            (p, m) => `↗ +${p}% in ${m} min`,
+      uiEtiqRangLangue:          (n) => `N. ${n} in italiano`,
+      uiEtiqRangMonde:           (n) => `N. ${n} al mondo`,
+      uiEtiqRangAutre:           (n, langue) => `N. ${n} in ${langue}`,
+      uiEtiqBascule:             (jeu) => `Passa a ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream con ${n} canali`,
+      uiAbsTitre:                'Mentre eri via',
+      uiAbsSous:                 (j, borne) => (borne ? `Dalla tua ultima visita, ${j} giorni fa — gli ultimi sette`
+                                                      : `Dalla tua ultima visita, ${j} giorn${j === 1 ? 'o' : 'i'} fa`),
+      uiAbsSansRedif:            'Ha trasmesso, senza replica',
+      uiAbsRevoir:               'Rivedi l\'ultima',
+      uiAbsPlusVu:               (t, v, nv) => `la clip più vista: «${t}» (${v} visualizzazion${nv === 1 ? 'e' : 'i'})`,
+      uiAbsNDirects:             (n) => `${n} dirett${n === 1 ? 'a' : 'e'}`,
+      uiAccPourquoi:             (nom) => `Perché guardi spesso ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `${auMoins ? 'almeno ' : ''}${n} visit${n === 1 ? 'a' : 'e'} in 30 giorni`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, in italiano`),
+      uiRangerMasquer:           'Nascondi',
+      uiRangerReafficher:        'Mostra di nuovo',
       uiCalCoupe:                'Allineamento disattivato nelle impostazioni',
       uiCalIndispo:              'Allineamento non disponibile: questo browser non può catturare l\'audio',
       uiCalArrete:               'Allineamento fermato',
@@ -1639,10 +2202,102 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Włącz dźwięk: ${nom}`,
       uiSalleChat:               (nom) => `Czat: ${nom}`,
       uiSalleChatSon:            (nom) => `Dźwięk: ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Zapping: obserwowane kanały na żywo',
+      uiZapTitre:                'Zapping · obserwowane kanały na żywo',
+      uiZapListe:                'Obserwowane kanały na żywo',
+      uiZapChanger:              'zmień',
+      uiZapPrecedente:           'Poprzedni kanał',
+      uiZapSuivante:             'Następny kanał',
+      uiZapOuvrir:               'otwórz kanał',
+      uiZapSalleAjouter:         'dodaj do sali',
+      uiZapSalleRetirer:         'usuń z sali',
+      uiZapSalleOuvrir:          (n) => `otwórz salę (${n})`,
+      uiZapQuitter:              'wyjdź',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'wczytany',
+      uiZapDansSalle:            'w sali',
+      uiZapVide:                 'Żaden z obserwowanych kanałów nie nadaje na żywo.',
+      uiZapMuet:                 'Dźwięk wyłączony',
+      uiZapSonTitre:             'Wyłącz lub włącz dźwięk',
+      uiZapHorsLigne:            'Offline',
+      uiZapSubathon:             (n) => (n === null ? 'subathon' : `subathon, dzień ${n}`),
+      uiZapSallePleine:          (n) => `Sala mieści najwyżej ${n} ${n === 1 ? 'stream' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'streamy' : 'streamów'}.`,
+      uiZapSalleDeux:            'Sala potrzebuje co najmniej dwóch kanałów.',
       uiSalleOnglets:            'Wybierz czat',
       uiSalleOnglet:             (nom) => `Pokaż czat: ${nom}, bez zmiany dźwięku`,
       uiSalleChatMasque:         'Czat ukryty: okno jest za wąskie',
       uiSallePoints:             'Brak punktów kanału w sali',
+      uiAccSection:              'Dodatki Cowlor\'s Sidebar na stronie głównej',
+      uiAccHeros:                'Twój kanał nr 1 na żywo',
+      uiAccRegarder:             'Oglądaj',
+      uiAccUne:                  'Polecane',
+      uiAccPrecedent:            'Poprzedni',
+      uiAccSuivant:              'Następny',
+      uiAccCarrousel:            'karuzela',
+      uiAccDiapo:                'slajd',
+      uiAccDiapoN:               (n, m) => `${n} z ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} z ${m}: ${nom}`,
+      uiAccTop:                  'Top 15',
+      uiAccDirect:               'Na żywo',
+      uiAccDebut:                'Od początku',
+      uiAccDebutTitre:           (nom) => `Obejrzyj transmisję ${nom} od pierwszej sekundy`,
+      uiAccSpect:                (n, v) => `${v} ${n === 1 ? 'widz' : 'widzów'}`,
+      uiAccNouveau:              'Nowość',
+      uiAccHausse:               (n, m) => `W górę o ${n} ${(n === 1 ? 'miejsce' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'miejsca' : 'miejsc'))} w ${m} min`,
+      uiAccBaisse:               (n, m) => `W dół o ${n} ${(n === 1 ? 'miejsce' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'miejsca' : 'miejsc'))} w ${m} min`,
+      uiAccStable:               (m) => `To samo miejsce co ${m} min temu`,
+      uiAccEntree:               (m) => `Poza Top 15 ${m} min temu`,
+      uiAccAttente:              'Trwa układanie rankingu…',
+      uiAccVide:                 'Na razie brak kanałów do sklasyfikowania',
+      uiAccCsAvec:               'Na żywo z:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} — na żywo z ${liste}`,
+      uiAccPlace:                (n, nom) => `Miejsce ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `na żywo od ${d}`,
+      uiAccRang:                 (n) => `Nr ${n} w Top 15`,
+      uiAccAfficherTout:         'Pokaż wszystko',
+      uiAccAfficherMoins:        'Pokaż mniej',
+      uiAccRdv:                  'Zaplanowane transmisje',
+      uiAccAujourdhui:           'Dziś',
+      uiAccDemain:               'Jutro',
+      uiAccDans:                 (d) => `za ${d}`,
+      uiAccAttendu:              'jeszcze nie nadaje',
+      uiAccPrevenir:             'Przypomnij mi',
+      uiAccPrevenu:              'Przypomnienie włączone',
+      uiAccPrevenirTitre:        (nom) => `Powiadomienie w otwartych kartach Twitcha, gdy ${nom} zacznie transmisję`,
+      uiAccHabitudes:            'Bez harmonogramu',
+      uiAccHabitudesNote:        'Kiedy zaczynały się ich ostatnie transmisje',
+      uiAccHabitude:             (k, n, h) => (k === n
+        ? `${plurielSlave(n, ['Ostatnia', 'Ostatnie', 'Ostatnich'])} ${n} ${plurielSlave(n, ['transmisja', 'transmisje', 'transmisji'])} ${plurielSlave(n, ['zaczęła', 'zaczęły', 'zaczęło'])} się około ${h}`
+        : `${k} z ostatnich ${n} transmisji ${plurielSlave(k, ['zaczęła', 'zaczęły', 'zaczęło'])} się około ${h}`),
+      uiRappelEnDirect:          (f) => `${f} nadaje na żywo`,
+      uiRappelCreneau:           (h) => `Zaplanowano na ${h}`,
+      uiRappelFermer:            'Zamknij',
+      uiEtiqCommence:            'Właśnie wystartował',
+      uiEtiqRetour:              (j) => `Wraca po ${j} dniach`,
+      uiEtiqTendance:            (p, m) => `↗ +${p}% w ${m} min`,
+      uiEtiqRangLangue:          (n) => `Nr ${n} po polsku`,
+      uiEtiqRangMonde:           (n) => `Nr ${n} na świecie`,
+      uiEtiqRangAutre:           (n, langue) => (/(?:sk|ck|zk)i$/.test(langue) ? `Nr ${n} po ${langue.replace(/i$/, 'u')}` : `Nr ${n} · ${langue}`),
+      uiEtiqBascule:             (jeu) => `Przechodzi na ${jeu}`,
+      uiEtiqCostream:            (n) => `Co-stream: ${n} ${plurielSlave(n, ['kanał', 'kanały', 'kanałów'])}`,
+      uiAbsTitre:                'Podczas twojej nieobecności',
+      uiAbsSous:                 (j, borne) => (borne ? `Od ostatniej wizyty, ${j} dni temu — ostatnie siedem`
+                                                      : `Od ostatniej wizyty, ${j === 1 ? 'dzień' : j + ' dni'} temu`),
+      uiAbsSansRedif:            'Nadawał, bez powtórki',
+      uiAbsRevoir:               'Obejrzyj ostatnią',
+      uiAbsPlusVu:               (t, v) => `najczęściej oglądany klip: „${t}” (${v} wyśw.)`,
+      uiAbsNDirects:             (n) => `${n} ${plurielSlave(n, ['transmisja', 'transmisje', 'transmisji'])}`,
+      uiAccPourquoi:             (nom) => `Bo często oglądasz ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => {
+        const m10 = n % 10, m100 = n % 100;
+        const mot = n === 1 ? 'wizyta' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'wizyty' : 'wizyt';
+        return `${auMoins ? 'co najmniej ' : ''}${n} ${mot} w ciągu 30 dni`;
+      },
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, po polsku`),
+      uiRangerMasquer:           'Ukryj',
+      uiRangerReafficher:        'Pokaż ponownie',
       uiCalCoupe:                'Wyrównanie wyłączone w ustawieniach',
       uiCalIndispo:              'Wyrównanie niedostępne: ta przeglądarka nie przechwytuje dźwięku',
       uiCalArrete:               'Wyrównanie zatrzymane',
@@ -1828,10 +2483,101 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `Включить звук: ${nom}`,
       uiSalleChat:               (nom) => `Чат: ${nom}`,
       uiSalleChatSon:            (nom) => `Звук: ${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'Переключение: отслеживаемые каналы в эфире',
+      uiZapTitre:                'Переключение · отслеживаемые каналы в эфире',
+      uiZapListe:                'Отслеживаемые каналы в эфире',
+      uiZapChanger:              'переключить',
+      uiZapPrecedente:           'Предыдущий канал',
+      uiZapSuivante:             'Следующий канал',
+      uiZapOuvrir:               'открыть канал',
+      uiZapSalleAjouter:         'добавить в зал',
+      uiZapSalleRetirer:         'убрать из зала',
+      uiZapSalleOuvrir:          (n) => `открыть зал (${n})`,
+      uiZapQuitter:              'выйти',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           'загружен заранее',
+      uiZapDansSalle:            'в зале',
+      uiZapVide:                 'Ни один из отслеживаемых каналов сейчас не в эфире.',
+      uiZapMuet:                 'Звук выключен',
+      uiZapSonTitre:             'Выключить или включить звук',
+      uiZapHorsLigne:            'Не в сети',
+      uiZapSubathon:             (n) => (n === null ? 'сабатон' : `сабатон, день ${n}`),
+      uiZapSallePleine:          (n) => `В зале не больше ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'трансляции' : 'трансляций'}.`,
+      uiZapSalleDeux:            'Для зала нужно не меньше двух каналов.',
       uiSalleOnglets:            'Выбрать чат',
       uiSalleOnglet:             (nom) => `Показать чат: ${nom}, не меняя звук`,
       uiSalleChatMasque:         'Чат скрыт: окно слишком узкое',
       uiSallePoints:             'В зале баллы канала не начисляются',
+      uiAccSection:              'Дополнения Cowlor\'s Sidebar на главной',
+      uiAccHeros:                'Ваш канал № 1 в эфире',
+      uiAccRegarder:             'Смотреть',
+      uiAccUne:                  'Рекомендуемые',
+      uiAccPrecedent:            'Назад',
+      uiAccSuivant:              'Вперёд',
+      uiAccCarrousel:            'карусель',
+      uiAccDiapo:                'слайд',
+      uiAccDiapoN:               (n, m) => `${n} из ${m}`,
+      uiAccAnnonce:              (n, m, nom) => `${n} из ${m}: ${nom}`,
+      uiAccTop:                  'Топ-15',
+      uiAccDirect:               'В эфире',
+      uiAccDebut:                'С самого начала',
+      uiAccDebutTitre:           (nom) => `Смотреть трансляцию ${nom} с первой секунды`,
+      uiAccSpect:                (n, v) => `${v} ${(n % 10 === 1 && n % 100 !== 11 ? 'зритель' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'зрителя' : 'зрителей'))}`,
+      uiAccNouveau:              'Новый',
+      uiAccHausse:               (n, m) => `Вверх на ${n} ${(n % 10 === 1 && n % 100 !== 11 ? 'место' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'места' : 'мест'))} за ${m} мин`,
+      uiAccBaisse:               (n, m) => `Вниз на ${n} ${(n % 10 === 1 && n % 100 !== 11 ? 'место' : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'места' : 'мест'))} за ${m} мин`,
+      uiAccStable:               (m) => `То же место, что ${m} мин назад`,
+      uiAccEntree:               (m) => `${m} мин назад — вне топ-15`,
+      uiAccAttente:              'Рейтинг составляется…',
+      uiAccVide:                 'Пока нечего ранжировать',
+      uiAccCsAvec:               'В эфире с:',
+      uiAccCsPhrase:             (nom, liste) => `${nom} — в эфире с ${liste}`,
+      uiAccPlace:                (n, nom) => `Место ${n}: ${nom}`,
+      uiAccDepuis:               (d) => `в эфире ${d}`,
+      uiAccRang:                 (n) => `№ ${n} в Топ-15`,
+      uiAccAfficherTout:         'Показать все',
+      uiAccAfficherMoins:        'Показать меньше',
+      uiAccRdv:                  'Запланированные трансляции',
+      uiAccAujourdhui:           'Сегодня',
+      uiAccDemain:               'Завтра',
+      uiAccDans:                 (d) => `через ${d}`,
+      uiAccAttendu:              'ещё не в эфире',
+      uiAccPrevenir:             'Напомнить',
+      uiAccPrevenu:              'Напоминание включено',
+      uiAccPrevenirTitre:        (nom) => `Уведомление в открытых вкладках Twitch, когда ${nom} выйдет в эфир`,
+      uiAccHabitudes:            'Без расписания',
+      uiAccHabitudesNote:        'Когда начинались их последние трансляции',
+      uiAccHabitude:             (k, n, h) => (k === n
+        ? `Последние ${n} ${plurielSlave(n, ['трансляция', 'трансляции', 'трансляций'])} начались около ${h}`
+        : `${k} из ${n} последних трансляций начались около ${h}`),
+      uiRappelEnDirect:          (f) => `${f} в эфире`,
+      uiRappelCreneau:           (h) => `Запланировано на ${h}`,
+      uiRappelFermer:            'Закрыть',
+      uiEtiqCommence:            'Только что начался',
+      uiEtiqRetour:              (j) => `Вернулся спустя ${j} ${plurielSlave(j, ['день', 'дня', 'дней'])}`,
+      uiEtiqTendance:            (p, m) => `↗ +${p}% за ${m} мин`,
+      uiEtiqRangLangue:          (n) => `№ ${n} на русском`,
+      uiEtiqRangMonde:           (n) => `№ ${n} в мире`,
+      uiEtiqRangAutre:           (n, langue) => (/(?:ий|ый|ой)$/.test(langue) ? `№ ${n} на ${langue.replace(/(?:ий|ый|ой)$/, 'ом')}` : `№ ${n} · ${langue}`),
+      uiEtiqBascule:             (jeu) => `Переходит на ${jeu}`,
+      uiEtiqCostream:            (n) => `Совместный стрим: ${n} ${plurielSlave(n, ['канал', 'канала', 'каналов'])}`,
+      uiAbsTitre:                'Пока вас не было',
+      uiAbsSous:                 (j, borne) => `С вашего последнего визита, ${j} ${plurielSlave(j, ['день', 'дня', 'дней'])} назад${borne ? ' — последние семь' : ''}`,
+      uiAbsSansRedif:            'Был в эфире, без записи',
+      uiAbsRevoir:               'Смотреть последнюю',
+      uiAbsPlusVu:               (t, v) => `самый просматриваемый клип: «${t}» (${v} просм.)`,
+      uiAbsNDirects:             (n) => `${n} ${plurielSlave(n, ['трансляция', 'трансляции', 'трансляций'])}`,
+      uiAccPourquoi:             (nom) => `Потому что вы часто смотрите ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => {
+        const m10 = n % 10, m100 = n % 100;
+        const mot = m10 === 1 && m100 !== 11 ? 'визит' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'визита' : 'визитов';
+        return `${auMoins ? 'не менее ' : ''}${n} ${mot} за 30 дней`;
+      },
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}, на русском`),
+      uiRangerMasquer:           'Скрыть',
+      uiRangerReafficher:        'Показать снова',
       uiCalCoupe:                'Выравнивание отключено в настройках',
       uiCalIndispo:              'Выравнивание недоступно: этот браузер не может захватывать звук',
       uiCalArrete:               'Выравнивание остановлено',
@@ -2017,10 +2763,96 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `${nom} の音声に切り替え`,
       uiSalleChat:               (nom) => `${nom} のチャット`,
       uiSalleChatSon:            (nom) => `音声：${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               'ザッピング：フォロー中のライブ',
+      uiZapTitre:                'ザッピング · フォロー中のライブ',
+      uiZapListe:                'フォロー中のライブ',
+      uiZapChanger:              '切り替え',
+      uiZapPrecedente:           '前のチャンネル',
+      uiZapSuivante:             '次のチャンネル',
+      uiZapOuvrir:               'チャンネルを開く',
+      uiZapSalleAjouter:         'ルームに追加',
+      uiZapSalleRetirer:         'ルームから外す',
+      uiZapSalleOuvrir:          (n) => `ルームを開く (${n})`,
+      uiZapQuitter:              '終了',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           '先読み済み',
+      uiZapDansSalle:            'ルームに追加済み',
+      uiZapVide:                 'フォロー中のチャンネルは今ライブ配信していません。',
+      uiZapMuet:                 'ミュート中',
+      uiZapSonTitre:             'ミュートの切り替え',
+      uiZapHorsLigne:            'オフライン',
+      uiZapSubathon:             (n) => (n === null ? 'サブアソン' : `サブアソン ${n}日目`),
+      uiZapSallePleine:          (n) => `ルームに入るのは最大 ${n} 配信です。`,
+      uiZapSalleDeux:            'ルームを開くには 2 チャンネル以上が必要です。',
       uiSalleOnglets:            'チャットを選ぶ',
       uiSalleOnglet:             (nom) => `${nom} のチャットを表示（音声はそのまま）`,
       uiSalleChatMasque:         'チャット非表示：ウィンドウが狭すぎます',
       uiSallePoints:             'ルームではチャンネルポイントは貯まりません',
+      uiAccSection:              'Cowlor\'s Sidebar によるホームの追加表示',
+      uiAccHeros:                'あなたの No.1 チャンネル・ライブ中',
+      uiAccRegarder:             '視聴する',
+      uiAccUne:                  'おすすめ',
+      uiAccPrecedent:            '前へ',
+      uiAccSuivant:              '次へ',
+      uiAccCarrousel:            'カルーセル',
+      uiAccDiapo:                'スライド',
+      uiAccDiapoN:               (n, m) => `${m}件中${n}件目`,
+      uiAccAnnonce:              (n, m, nom) => `${m}件中${n}件目：${nom}`,
+      uiAccTop:                  'トップ 15',
+      uiAccDirect:               'ライブ',
+      uiAccDebut:                '最初から',
+      uiAccDebutTitre:           (nom) => `${nom} の配信を最初の1秒から見る`,
+      uiAccSpect:                (n, v) => `視聴者 ${v} 人`,
+      uiAccNouveau:              '新登場',
+      uiAccHausse:               (n, m) => `${m} 分で ${n} 位上昇`,
+      uiAccBaisse:               (n, m) => `${m} 分で ${n} 位下降`,
+      uiAccStable:               (m) => `${m} 分前と同じ順位`,
+      uiAccEntree:               (m) => `${m} 分前はトップ15圏外`,
+      uiAccAttente:              'ランキングを作成中…',
+      uiAccVide:                 '現在ランキングできるチャンネルはありません',
+      uiAccCsAvec:               '一緒に配信中：',
+      uiAccCsPhrase:             (nom, liste) => `${nom} は ${liste} と配信中`,
+      uiAccPlace:                (n, nom) => `${n} 位：${nom}`,
+      uiAccDepuis:               (d) => `配信開始から ${d}`,
+      uiAccRang:                 (n) => `トップ 15 の ${n} 位`,
+      uiAccAfficherTout:         'すべて表示',
+      uiAccAfficherMoins:        '表示を減らす',
+      uiAccRdv:                  '予定されている配信',
+      uiAccAujourdhui:           '今日',
+      uiAccDemain:               '明日',
+      uiAccDans:                 (d) => `あと${d}`,
+      uiAccAttendu:              'まだ配信していません',
+      uiAccPrevenir:             'リマインド',
+      uiAccPrevenu:              'リマインド設定済み',
+      uiAccPrevenirTitre:        (nom) => `${nom}が配信を始めたら、開いているTwitchのタブでお知らせします`,
+      uiAccHabitudes:            'スケジュールなし',
+      uiAccHabitudesNote:        '直近の配信が始まった時刻',
+      uiAccHabitude:             (k, n, h) => (k === n ? `直近${n}回の配信は${h}ごろに始まりました`
+                                                       : `直近${n}回のうち${k}回の配信が${h}ごろに始まりました`),
+      uiRappelEnDirect:          (f) => `${f}が配信中`,
+      uiRappelCreneau:           (h) => `${h}に予定`,
+      uiRappelFermer:            '閉じる',
+      uiEtiqCommence:            '配信開始直後',
+      uiEtiqRetour:              (j) => `${j} 日ぶりの配信`,
+      uiEtiqTendance:            (p, m) => `↗ ${m} 分で +${p}%`,
+      uiEtiqRangLangue:          (n) => `日本語で ${n} 位`,
+      uiEtiqRangMonde:           (n) => `世界で ${n} 位`,
+      uiEtiqRangAutre:           (n, langue) => `${langue}で ${n} 位`,
+      uiEtiqBascule:             (jeu) => `${jeu} に切り替え`,
+      uiEtiqCostream:            (n) => `${n} チャンネルでコラボ配信`,
+      uiAbsTitre:                'お留守の間に',
+      uiAbsSous:                 (j, borne) => `前回の訪問から ${j} 日${borne ? ' — 直近 7 日分' : ''}`,
+      uiAbsSansRedif:            '配信あり（アーカイブなし）',
+      uiAbsRevoir:               '最新の配信を見る',
+      uiAbsPlusVu:               (t, v) => `最多再生クリップ：「${t}」（${v} 回）`,
+      uiAbsNDirects:             (n) => `配信 ${n} 回`,
+      uiAccPourquoi:             (nom) => `${nom}をよく見ているので`,
+      uiAccPourquoiVisites:      (n, auMoins) => `30日間で${auMoins ? '少なくとも' : ''}${n}回の訪問`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}・日本語`),
+      uiRangerMasquer:           '非表示',
+      uiRangerReafficher:        '再表示',
       uiCalCoupe:                '同期は設定でオフになっています',
       uiCalIndispo:              '同期は使えません：このブラウザは音声を取り込めません',
       uiCalArrete:               '同期を停止しました',
@@ -2204,10 +3036,96 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiSalleSonPour:            (nom) => `切换到 ${nom} 的声音`,
       uiSalleChat:               (nom) => `${nom} 的聊天`,
       uiSalleChatSon:            (nom) => `声音：${nom}`,
+      // Le zapping (4.33.0).
+      uiZapBouton:               '换台：你关注的直播',
+      uiZapTitre:                '换台 · 你关注的直播',
+      uiZapListe:                '你关注的直播',
+      uiZapChanger:              '切换',
+      uiZapPrecedente:           '上一个频道',
+      uiZapSuivante:             '下一个频道',
+      uiZapOuvrir:               '打开频道',
+      uiZapSalleAjouter:         '加入放映室',
+      uiZapSalleRetirer:         '移出放映室',
+      uiZapSalleOuvrir:          (n) => `打开放映室（${n}）`,
+      uiZapQuitter:              '退出',
+      uiZapEntree:               'Enter',
+      uiZapEchap:                'Esc',
+      uiZapPrechargee:           '已预载',
+      uiZapDansSalle:            '在放映室中',
+      uiZapVide:                 '你关注的频道目前都没有直播。',
+      uiZapMuet:                 '已静音',
+      uiZapSonTitre:             '静音或恢复声音',
+      uiZapHorsLigne:            '离线',
+      uiZapSubathon:             (n) => (n === null ? '订阅马拉松' : `订阅马拉松第 ${n} 天`),
+      uiZapSallePleine:          (n) => `放映室最多容纳 ${n} 个直播。`,
+      uiZapSalleDeux:            '放映室至少需要两个频道。',
       uiSalleOnglets:            '选择聊天室',
       uiSalleOnglet:             (nom) => `显示 ${nom} 的聊天（不切换声音）`,
       uiSalleChatMasque:         '聊天已隐藏：窗口太窄',
       uiSallePoints:             '放映室内不获得频道积分',
+      uiAccSection:              'Cowlor\'s Sidebar 在首页的新增内容',
+      uiAccHeros:                '你的第 1 频道 · 直播中',
+      uiAccRegarder:             '观看',
+      uiAccUne:                  '精选',
+      uiAccPrecedent:            '上一个',
+      uiAccSuivant:              '下一个',
+      uiAccCarrousel:            '轮播',
+      uiAccDiapo:                '幻灯片',
+      uiAccDiapoN:               (n, m) => `第${n}个，共${m}个`,
+      uiAccAnnonce:              (n, m, nom) => `第${n}个，共${m}个：${nom}`,
+      uiAccTop:                  '前 15 名',
+      uiAccDirect:               '直播',
+      uiAccDebut:                '从头观看',
+      uiAccDebutTitre:           (nom) => `从第一秒开始观看 ${nom} 的直播`,
+      uiAccSpect:                (n, v) => `${v} 名观众`,
+      uiAccNouveau:              '新上榜',
+      uiAccHausse:               (n, m) => `${m} 分钟内上升 ${n} 名`,
+      uiAccBaisse:               (n, m) => `${m} 分钟内下降 ${n} 名`,
+      uiAccStable:               (m) => `与 ${m} 分钟前名次相同`,
+      uiAccEntree:               (m) => `${m} 分钟前未进入前 15 名`,
+      uiAccAttente:              '排名生成中…',
+      uiAccVide:                 '目前没有可排名的频道',
+      uiAccCsAvec:               '一起直播：',
+      uiAccCsPhrase:             (nom, liste) => `${nom} 正在与 ${liste} 直播`,
+      uiAccPlace:                (n, nom) => `第 ${n} 名：${nom}`,
+      uiAccDepuis:               (d) => `已直播 ${d}`,
+      uiAccRang:                 (n) => `前 15 名中第 ${n} 名`,
+      uiAccAfficherTout:         '显示全部',
+      uiAccAfficherMoins:        '收起',
+      uiAccRdv:                  '计划中的直播',
+      uiAccAujourdhui:           '今天',
+      uiAccDemain:               '明天',
+      uiAccDans:                 (d) => `${d}后`,
+      uiAccAttendu:              '尚未开播',
+      uiAccPrevenir:             '提醒我',
+      uiAccPrevenu:              '已设置提醒',
+      uiAccPrevenirTitre:        (nom) => `当 ${nom} 开播时，在已打开的 Twitch 标签页中提醒`,
+      uiAccHabitudes:            '没有日程',
+      uiAccHabitudesNote:        '最近几场直播的开始时间',
+      uiAccHabitude:             (k, n, h) => (k === n ? `最近 ${n} 场直播都在 ${h} 左右开始`
+                                                       : `最近 ${n} 场直播中有 ${k} 场在 ${h} 左右开始`),
+      uiRappelEnDirect:          (f) => `${f} 正在直播`,
+      uiRappelCreneau:           (h) => `计划于 ${h}`,
+      uiRappelFermer:            '关闭',
+      uiEtiqCommence:            '刚刚开播',
+      uiEtiqRetour:              (j) => `时隔 ${j} 天回归`,
+      uiEtiqTendance:            (p, m) => `↗ ${m} 分钟内 +${p}%`,
+      uiEtiqRangLangue:          (n) => `中文第 ${n} 名`,
+      uiEtiqRangMonde:           (n) => `全球第 ${n} 名`,
+      uiEtiqRangAutre:           (n, langue) => `${langue}第 ${n} 名`,
+      uiEtiqBascule:             (jeu) => `转到 ${jeu}`,
+      uiEtiqCostream:            (n) => `${n} 个频道联合直播`,
+      uiAbsTitre:                '你不在的时候',
+      uiAbsSous:                 (j, borne) => `距上次访问 ${j} 天${borne ? '——仅显示最近 7 天' : ''}`,
+      uiAbsSansRedif:            '有直播，无回放',
+      uiAbsRevoir:               '观看最近一场',
+      uiAbsPlusVu:               (t, v) => `播放最多的剪辑：「${t}」（${v} 次）`,
+      uiAbsNDirects:             (n) => `${n} 场直播`,
+      uiAccPourquoi:             (nom) => `因为你常看 ${nom}`,
+      uiAccPourquoiVisites:      (n, auMoins) => `30 天内${auMoins ? '至少' : ''}访问 ${n} 次`,
+      uiAccPourquoiOu:           (jeu, langue) => (langue === null ? jeu : `${jeu}・中文`),
+      uiRangerMasquer:           '隐藏',
+      uiRangerReafficher:        '重新显示',
       uiCalCoupe:                '对齐已在设置中关闭',
       uiCalIndispo:              '对齐不可用：此浏览器无法捕获声音',
       uiCalArrete:               '对齐已停止',
@@ -2508,6 +3426,15 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     } catch { return null; }
   })();
 
+  /* CE QUE TWITCH REND N'EST PAS CE QU'ON LUI SUPPOSE (4.33.0.17). Son API
+     n'est pas documentée : un champ d'un autre type que le sien levait au
+     milieu d'un lot, et la suite du lot ne se faisait pas. Un texte se lit par
+     ici, une liste aussi ; toute autre valeur vaut leur absence. */
+  const enTexte = (v) => (typeof v === 'string' ? v.trim() : '');
+  const enListe = (v) => (Array.isArray(v) ? v : []);
+  // Le nom canonique d'une catégorie sert de clé et repart dans des requêtes : tel quel, ou rien.
+  const enNom = (v) => (typeof v === 'string' && v ? v : null);
+
   const erreurs = (() => {
     const MAX = 40;
     const liste = [];
@@ -2603,7 +3530,19 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); throw e; }
     };
 
-    return { noter, garde, tout: () => liste.slice(), bilan };
+    /* CHACUN POUR SOI (4.33.0.17). Au démarrage et à chaque battement, les
+       modules s'enchaînaient : une exception dans l'un, et les suivants ne
+       tournaient pas — au démarrage, l'observateur de la barre lui-même, qui
+       vient après le zapping. L'exception reste visible : journal, et console
+       par `reportError`, comme si personne ne l'avait rattrapée. */
+    const chacun = (modules) => {
+      for (const [nom, fn] of Object.entries(modules)) {
+        try { fn(); }
+        catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); window.reportError(e); }
+      }
+    };
+
+    return { noter, garde, chacun, tout: () => liste.slice(), bilan };
   })();
 
   /* Le pont posé plus haut peut désormais servir le journal, même s'il ne
@@ -2760,6 +3699,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     HEALTH_CONFIRM:       2,
     HEALTH_RECHECK:       5_000,
     SCAN_DEBOUNCE:  250,
+    /* LA BARRE QUI GLISSE (4.33.0.12, cf. mouvementBarre). Un trajet de
+       carte, une arrivée, le temps laissé à la place pour s'ouvrir, et
+       l'écart entre deux arrivées du même balayage — au plus cinq écarts :
+       une sixième arrivée part avec la cinquième. Assez court pour ne
+       jamais faire attendre une lecture, assez long pour que l'œil suive
+       la carte qu'il regardait. */
+    BARRE_GLISSE_MS:       320,
+    BARRE_ENTREE_MS:       260,
+    BARRE_ENTREE_DELAI_MS: 120,
+    BARRE_ECHELON_MS:       40,
+    BARRE_ECHELONS_MAX:      5,
     /* Cadence maximale du relevé « sidebar réduite ? » hors mutation de la
        barre. La détection coûte 130 µs (sélecteur de classe sans
        correspondance = parcours du document entier) et se faisait à chaque lot
@@ -3573,6 +4523,25 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // LA SALLE PRÊTE (4.24.0.34) : la première tuile qui joue, ou ce délai —
     // l'anneau du curseur ne tourne pas plus longtemps.
     SALLE_PRETE_MAX_MS:    3_000,
+    // === Le zapping (4.33.0) ===
+    // Les lecteurs préchargés attendent que le courant ait pris sa place —
+    // celui du sens où l'on va d'abord, l'autre ensuite (4.33.0.1) ; un lecteur
+    // que son pont ne décrit pas paraît quand même au bout de ZAP_PRET_MAX_MS ;
+    // le fondu d'une image à l'autre ; la relecture des chaînes ; l'avis à
+    // l'écran ; le son relancé, comme dans la salle ; la garde du bouton dans
+    // la barre, et le délai après un redimensionnement. L'interface s'efface
+    // après ZAP_REPOS_MS sans que la souris bouge (4.33.0.1).
+    ZAP_PRECHARGE_MS:      500,
+    ZAP_PRECHARGE_AUTRE_MS: 1_500,
+    ZAP_REPOS_MS:          3_000,
+    ZAP_PRET_MAX_MS:       4_000,
+    ZAP_FONDU_MS:          180,
+    ZAP_RELEVE_MS:         2_000,
+    ZAP_AVIS_MS:           2_600,
+    ZAP_SON_ESSAIS:        5,
+    ZAP_SON_ECART_MS:      2_000,
+    ZAP_GARDE_MS:          2_000,
+    ZAP_REDIM_MS:          250,
     /* LE CURSEUR DE LA BARRE (4.24.0.34) : le pointeur tenu sur la gélule
        avant qu'elle s'étire — un pointeur qui balaie la liste ne s'y tient
        pas — ; le temps qu'il a pour revenir avant le repli ; et l'indice
@@ -3809,6 +4778,189 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // Une écriture refusée — quota plein, base abîmée — ne se retente qu'au bout d'une minute.
     AGENDA_ECRITURE_REPRISE_MS: 60_000,
 
+    /* === La page d'accueil de Twitch (4.26.0) ===
+       Cf. le module pageAccueil. Le Top 15 est une seconde instance du moteur
+       de Top Chaînes : ses cadences sont les siennes (GLOBAL_*). QUINZE PLACES
+       (4.33.0.13, « peux-tu aller jusqu'au Top 15 sur l'accueil ? ») ; DIX
+       jusque-là. Cinq colonnes au plus, comme avant, mais moins quand la
+       largeur ne tient pas cinq places d'une carte de rayon (cf. la feuille,
+       `.tse-acc-liste--top`) : trois rangées pleines de cinq, cinq de trois. */
+    ACCUEIL_TOP_N:          15,
+    ACCUEIL_TOP_COLONNES:   5,
+    /* « À LA UNE » (4.32.0.3) : les chaînes du carrousel de Twitch, en
+       rayon, quand la bannière le masque — il en porte cinq. Huit au plus,
+       si Twitch en pose davantage. */
+    ACCUEIL_UNE_MAX:        8,
+    /* SA PLACE, GARDÉE EN ATTENDANT (cf. peindreUne) : le carrousel arrive
+       après notre première image, et ses chaînes une réponse plus tard. Huit
+       secondes au plus depuis l'arrivée ; au-delà, mieux vaut un rayon de
+       moins qu'une rangée vide. */
+    ACCUEIL_UNE_ATTENTE_MS: 8_000,
+    /* LE RUBAN D'« À LA UNE » (4.32.0.4) : les valeurs de la piste B de la
+       maquette, reprises telles quelles — la carte du centre de 420 pixels
+       (70 % de la largeur au plus), ses voisines pivotées de 52°, réduites
+       à 72 %, reculées de 120 pixels, et chevauchées d'un septième de carte
+       de chaque côté ; une perspective de 1200 pixels. Le reflet au sol,
+       une nappe de 36 % de la vignette, à 34 % d'opacité sous les voisines,
+       éteint sous la carte du centre (4.32.0.5 ; un pavé de 40 % à 18 %
+       auparavant). */
+    ACCUEIL_RUBAN_CARTE:    420,
+    ACCUEIL_RUBAN_ANGLE:    52,
+    ACCUEIL_RUBAN_ECHELLE:  0.72,
+    ACCUEIL_RUBAN_RECUL:    120,
+    ACCUEIL_RUBAN_PERSPECTIVE: 1200,
+    ACCUEIL_RUBAN_REFLET:   0.34,
+    // Le fondu d'une carte qui change de bout quand le ruban tourne (4.33.0.1, cf. RUBAN).
+    ACCUEIL_RUBAN_ENTREE_MS: 320,
+    /* Le temps qu'on laisse au ruban pour arriver à la carte qu'on lui a
+       donnée (un défilement doux en prend moins d'une seconde) : passé, un
+       défilement qui finit ailleurs est réputé fait à la main. */
+    ACCUEIL_RUBAN_MENE_MS: 1_500,
+    /* LE CO-STREAM D'UNE PLACE DU TOP 15 (4.33.0.2) : sa fenêtre s'ouvre
+       quand le pointeur s'attarde sur « + N ⌄ » — un passage ne l'ouvre
+       pas —, et se ferme quand il a quitté le bouton ET la fenêtre depuis
+       ce délai : de quoi franchir l'écart qui les sépare. */
+    ACCUEIL_CS_OUVRE_MS:    100,
+    ACCUEIL_CS_FERME_MS:    250,
+    /* LA CARTE D'UN CO-STREAM EST CELLE DE SON MEMBRE LE PLUS REGARDÉ
+       (4.33.0.3). Une autre ne la lui prend qu'en le dépassant de 5 % : deux
+       audiences voisines ne font pas changer la carte à chaque relevé. */
+    ACCUEIL_CS_TETE_ECART:  0.05,
+    /* LE RELIEF AU SURVOL (4.32.0.3), celui des cartes de Twitch : l'image
+       monte de six pixels vers la droite, un relief de la couleur de la
+       chaîne paraît à gauche et dessous. Six pixels : 0,6 rem, le rem de
+       Twitch valant dix pixels. Le violet de Twitch quand la chaîne n'a pas
+       de couleur, ou qu'on ne la connaît pas. */
+    ACCUEIL_RELIEF_PX:      6,
+    ACCUEIL_RELIEF_MS:      100,
+    ACCUEIL_RELIEF_DEFAUT:  '#9147ff',
+    /* LA GRILLE DES RAYONS (4.26.0.2) : autant de colonnes que tient une carte
+       de 290 pixels au moins, et ces écarts. Les rayons de Twitch la prennent
+       aussi depuis la 4.32.0.2 (cf. RANGER). */
+    ACCUEIL_CARTE_MIN:      290,
+    ACCUEIL_ECARTS:         '20px 14px',
+    // L'évolution du Top 15 : trente minutes au plus, deux au moins, un instantané par minute.
+    ACCUEIL_EVOLUTION_MS:   30 * 60_000,
+    ACCUEIL_EVOLUTION_MIN_MS: 2 * 60_000,
+    ACCUEIL_INSTANTANE_MS:  60_000,
+    ACCUEIL_IMAGE_MS:       60_000, // l'image du héros se relit à la minute
+    /* La vidéo du héros (4.26.0.2), cf. poserLecteur. Le lecteur est celui de
+       l'aperçu, en plus grand. SA QUALITÉ (4.32.0.1, « augmente la qualité ») :
+       celle de la salle, d'après la hauteur du cadre en pixels d'écran — la
+       plus proche, un cran au-dessus —, et jamais moins que 720p, ce que
+       l'URL demandait jusque-là sans l'obtenir : l'adaptation de débit la
+       passait. Le pont la pose dans l'échelle réelle de la chaîne ; l'URL en
+       porte la plus proche des qualités usuelles. Son document
+       a huit secondes pour arriver, l'image restant à l'écran ; un lecteur
+       qui n'a pas pris se retente cinq minutes plus tard, jamais à chaque
+       peinture. */
+    ACCUEIL_VIDEO_QUALITE:  '720p60',
+    ACCUEIL_VIDEO_PLANCHER: 720,
+    ACCUEIL_VIDEO_DELAI_MS: 8_000,
+    ACCUEIL_VIDEO_REPRISE_MS: 5 * 60_000,
+    // L'ambiance : chaque relevé du lecteur se fond sur le précédent, en ce temps.
+    ACCUEIL_AMBIANCE_FONDU_MS: 700,
+    // Le carrousel reconnu à sa forme : six cartes de rayon hors de lui, au moins (cf. trouverCarrousel).
+    ACCUEIL_PREUVE_CARTES:  6,
+    /* « Depuis le début » : quinze alias par envoi — la limite de Twitch,
+       mesurée par l'agenda (cf. AGENDA_LOT_ACCES) ; une archive absente se
+       redemande au bout de dix minutes ; un refus de forme suspend une minute. */
+    ACCUEIL_DEBUT_LOT:      15,
+    ACCUEIL_DEBUT_TTL:      10 * 60_000,
+    ACCUEIL_DEBUT_PAUSE:    60_000,
+    ACCUEIL_DEBUT_OUBLI_MS: 30 * 60_000,   // une réponse qui n'est plus affichée s'oublie au bout d'une demi-heure
+    /* D'emblée (4.26.0.5), cf. VOILE_ACCUEIL. Le voile attend au plus une
+       seconde et demie une fois l'accueil de Twitch là — au-delà, mieux vaut
+       l'accueil de Twitch qu'une page vide —, et jamais plus de six secondes
+       en tout. Pendant les dix premières secondes, chaque mouvement de la page
+       est suivi dans la même image ; ensuite, à cent cinquante millisecondes. */
+    ACCUEIL_VOILE_MS:       1_500,
+    ACCUEIL_VOILE_MAX_MS:   6_000,
+    ACCUEIL_SYNCHRONE_MS:   10_000,
+    /* Vos rendez-vous (4.27.0), cf. RENDEZ_VOUS. Aujourd'hui et demain ; la
+       seconde passe de l'agenda remonte sept jours pour l'heure habituelle,
+       tant que l'accueil renouvelle sa demande (deux minutes sans lui, elle
+       s'éteint). L'habitude : quatre des six derniers débuts au moins dans la
+       même demi-heure, cinq chaînes au plus. */
+    ACCUEIL_RDV_JOURS:      2,
+    ACCUEIL_RDV_RECUL_MS:   7 * 86_400_000,
+    ACCUEIL_RDV_DEMANDE_MS: 2 * 60_000,
+    ACCUEIL_RDV_MAX:        12,
+    /* Un créneau commencé sans la chaîne dit « pas encore en direct » ; deux
+       heures après son heure, toujours personne, il quitte l'accueil
+       (4.33.0.12, cf. agenda.rendezVous). L'agenda du panneau, lui, le garde :
+       c'est la semaine telle qu'elle était prévue. */
+    ACCUEIL_RDV_RETARD_MAX_MS: 2 * 3_600_000,
+    ACCUEIL_HABITUDE_N:     6,
+    ACCUEIL_HABITUDE_MIN:   4,
+    ACCUEIL_HABITUDE_FENETRE_MIN: 30,
+    ACCUEIL_HABITUDES_MAX:  5,
+    ACCUEIL_RDV_RELECTURE_MS: 800,   // pendant une collecte, l'accueil relit l'agenda à ce rythme
+    /* « Me prévenir » : l'alerte se pose dans les onglets Twitch ouverts
+       quand la chaîne passe en direct — dès une demi-heure avant son créneau,
+       jusqu'à une heure après sa fin ; au-delà, le rendez-vous s'oublie. Elle
+       reste un quart d'heure, ou jusqu'à ce qu'on la ferme, dans un onglet ou
+       dans tous. */
+    RAPPEL_AVANCE_MS:       30 * 60_000,
+    RAPPEL_APRES_MS:        60 * 60_000,
+    RAPPEL_ALERTE_MS:       15 * 60_000,
+    RAPPELS_MAX:            20,
+    /* UNE ÉTIQUETTE PAR CARTE (4.28.0, cf. ETIQUETTES). « De retour » à partir
+       d'une semaine sans direct. La hausse se lit entre deux relevés du même
+       direct, dix minutes d'écart à deux minutes près : un quart au moins, sur
+       une audience d'au moins cinquante. Au plus soixante chaînes de Twitch
+       demandées par réveil, celles des cartes à l'écran. */
+    ETIQ_RETOUR_JOURS:      7,
+    ETIQ_TENDANCE_MS:       10 * 60_000,
+    ETIQ_TENDANCE_MARGE_MS: 2 * 60_000,
+    ETIQ_TENDANCE_PCT:      25,
+    ETIQ_TENDANCE_MIN:      50,
+    ETIQ_HISTO_MAX:         400,
+    ETIQ_TWITCH_MAX:        60,
+    /* LA PULSATION (4.33.0.8, cf. ETIQUETTES) : continue — une période,
+       grossir et rapetisser, de deux secondes —, et discrète : la taille au
+       plus fort. Cinq phases décalées d'un cinquième de période, pour que les
+       cartes ne battent pas ensemble. */
+    ETIQ_PULSATION_MS:      2000,
+    ETIQ_PULSATION_TEMPS:   5,
+    ETIQ_PULSATION_ECHELLE: 1.06,
+    /* LES PLACES D'AILLEURS (4.33.0.6, cf. ETIQUETTES). Le Top 15 mondial, et
+       celui des autres langues des cartes de l'accueil : trois langues au plus
+       à la fois — les plus nombreuses —, chacune au rythme du Top 15 (une
+       passe légère toutes les 30 s, une marche au plus toutes les 2 min 30).
+       Six classements gardés en mémoire au plus ; une carte compte pour sa
+       langue tant qu'elle a été peinte, son direct connu, depuis deux durées
+       de vie du cache (une minute). */
+    ETIQ_LANGUES_MAX:       3,
+    ETIQ_CLASSEMENTS_MAX:   6,
+    /* PENDANT VOTRE ABSENCE (4.30.0, cf. ABSENCE). Une absence, c'est vingt-
+       quatre heures sans un onglet de Twitch à l'écran ; son bandeau reste
+       douze heures, ou jusqu'à ce qu'on le ferme. La présence s'écrit au plus
+       une fois par minute. Cinq chaînes au plus, et leurs clips d'une
+       semaine : trente par chaîne, une fois par absence. */
+    ABSENCE_MIN_MS:         24 * 3_600_000,
+    ABSENCE_GARDE_MS:       12 * 3_600_000,
+    ABSENCE_PRESENCE_MS:    60_000,
+    ABSENCE_MAX:            5,
+    ABSENCE_CLIPS:          30,
+    /* DES RAYONS QUI DISENT POURQUOI (4.31.0, cf. POURQUOI). Une chaîne que
+       vous regardez souvent — trois visites au moins en trente jours —, la
+       catégorie où elle diffuse d'habitude — celle de la plupart de ses
+       directs archivés de trente jours, deux au moins —, et ce qui y est en
+       direct dans la langue de Twitch, hors de vos suivis. Deux rayons au
+       plus, un TseCategoryTop chacun, au plus toutes les dix minutes. */
+    POURQUOI_JOURS:         30,
+    POURQUOI_MIN_VISITES:   3,
+    POURQUOI_MIN_DIRECTS:   2,
+    POURQUOI_RAYONS:        2,
+    POURQUOI_N:             30,
+    POURQUOI_CARTES:        12,
+    POURQUOI_TTL:           10 * 60_000,
+    /* RANGER L'ACCUEIL DE TWITCH (4.32.0, cf. RANGER) : cinquante catégories
+       masquées au plus, gardées sur l'appareil. Les cartes de ses rayons
+       prennent la grille des nôtres (4.32.0.2, cf. ACCUEIL_CARTE_MIN). */
+    RANGER_MASQUES_MAX:     50,
+
     /* === Le panneau incrusté ===
        LES DEUX NOMBRES SONT CEUX DE LA POPUP DE BARRE D'OUTILS (cf. la borne
        760 × 580 de panneau.css). Les deux chemins mènent au même panneau ; ils
@@ -3828,7 +4980,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   /* ============================================================
    *  LES RÉGLAGES
    *  ------------------------------------------------------------
-   *  Vingt et un réglages, une table, et trois règles qui tiennent
+   *  Vingt-huit réglages, une table, et trois règles qui tiennent
    *  l'ensemble.
    *
    *  1. ON N'ÉCRIT QUE LES ÉCARTS. Le stockage ne contient que ce
@@ -3883,6 +5035,73 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        alignements du septième rapport réel ont paru justes. Pas « css » : il
        ne masque rien, il pilote. */
     salleAuto:       { defaut: true,      type: 'bool' },
+    /* LE ZAPPING (4.33.0, cf. le module ZAPPING) : le bouton à droite de la
+       loupe de la recherche, et l'écran qu'il ouvre. Coupé : ni bouton ni
+       écran, et un écran ouvert se ferme. Son groupe au panneau. */
+    zapping:         { defaut: true,      type: 'bool' },
+
+    /* — L'ACCUEIL DE TWITCH (4.26.0), cf. le module ACCUEIL — */
+    /* Le maître : coupé, l'accueil est celui de Twitch, tel quel, et rien de
+       ce qui suit ne tourne — ni requête, ni observateur. `sous` dit au
+       panneau de quel réglage une ligne dépend, pour la griser quand il est
+       coupé : c'est une indication de présentation, la page ne la lit pas (le
+       module teste lui-même ce dont il dépend). */
+    accueil:         { defaut: true,      type: 'bool' },
+    /* Ce qui tient la tête de l'accueil : le carrousel de Twitch tel quel,
+       la chaîne suivie la plus regardée parmi celles en direct (le carrousel
+       revient quand aucune ne l'est), ou rien du tout. */
+    accueilTete:     { defaut: 'heros',   type: 'choix',
+                       valeurs: ['twitch', 'heros', 'rien'], sous: ['accueil'] },
+    /* La vidéo du héros (4.26.0.2) : son direct se lance dans le bandeau,
+       muet, sans publicité — le lecteur de l'aperçu, son anti-pub compris.
+       Coupée : l'image seule, qui se relit à la minute. */
+    accueilVideo:    { defaut: true,      type: 'bool', sous: ['accueil'] },
+    /* « À la une » (4.32.0.3) : les chaînes du carrousel, en rayon, quand la
+       bannière le masque. Il remplace « Vos chaînes suivies en direct » —
+       « elle est de trop avec la barre sur le côté » — : une valeur restée au
+       stockage sous l'ancienne clé, « accueilSuivis », est une clé inconnue,
+       ignorée comme toutes (cf. `propre`). Ce n'est pas le même rayon : son
+       interrupteur ne passe pas à l'autre. */
+    accueilUne:      { defaut: true,      type: 'bool', sous: ['accueil'] },
+    accueilTop:      { defaut: true,      type: 'bool', sous: ['accueil'] },
+    /* « interface » : la langue que Twitch déclare sur la page, et non celle
+       de nos libellés (cf. localeTwitch) ; « toutes » : le classement mondial. */
+    accueilTopLangue: { defaut: 'interface', type: 'choix',
+                       valeurs: ['interface', 'toutes'], sous: ['accueil', 'accueilTop'] },
+    /* LES CHAÎNES ÉCARTÉES DU TOP 15 (4.32.0.4) : des pseudos, tapés dans les
+       Réglages — « retire le bouton ; mets-le dans les options, on met le
+       pseudo du streamer ». Une chaîne qui porte le tag d'une langue sans la
+       parler, par exemple : rien ne le dit sans deviner, c'est vous qui le
+       dites. Écartées du Top 15 de l'accueil, quelle qu'en soit la langue ;
+       Top Chaînes, dans la barre, n'en sait rien.
+
+       UN TYPE NEUF, « liste » : des logins, en minuscules, dans l'ordre où
+       on les a ajoutés. QUINZE AU PLUS (vingt avant la 4.33.0.13), et le
+       nombre n'est pas choisi : le Top 15 se prouve sur quinze places de plus
+       que la liste (cf. pageAccueil,
+       `nPreuve`), et la réponse du tag de langue, qui le prouve d'une seule
+       requête, en porte trente (GLOBAL_TAG_MAX). Au-delà, chaque marche
+       redescendrait toutes les catégories. */
+    accueilTopEcartees: { defaut: [],     type: 'liste', max: CFG.GLOBAL_TAG_MAX - CFG.ACCUEIL_TOP_N,
+                          sous: ['accueil', 'accueilTop'] },
+    /* L'aperçu de la barre, sur les cartes de l'accueil. Il suit AUSSI
+       « apercu » : couper l'aperçu le coupe partout. */
+    accueilApercu:   { defaut: true,      type: 'bool', sous: ['accueil', 'apercu'] },
+    accueilDebut:    { defaut: true,      type: 'bool', sous: ['accueil'] },
+    /* Vos rendez-vous (4.27.0) : ce que vos chaînes ont programmé aujourd'hui
+       et demain, et l'heure de leurs derniers directs quand elles n'ont rien
+       programmé. Coupé : l'agenda ne part plus de l'accueil, et les rappels
+       déjà posés restent, jusqu'à leur heure. */
+    accueilRdv:      { defaut: true,      type: 'bool', sous: ['accueil'] },
+    accueilEtiquettes: { defaut: true,    type: 'bool', sous: ['accueil'] },
+    /* La pulsation des étiquettes (4.33.0.8, continue ; un rebond à la
+       4.33.0.6) : un jeton de la feuille, comme la durée — la feuille seule
+       l'anime, et la coupe. */
+    accueilPulsation: { defaut: true,     type: 'bool', sous: ['accueil', 'accueilEtiquettes'], css: true },
+    accueilAbsence:  { defaut: true,      type: 'bool', sous: ['accueil'] },
+    accueilPourquoi: { defaut: true,      type: 'bool', sous: ['accueil'] },
+    accueilRanger:   { defaut: true,      type: 'bool', sous: ['accueil'] },
+
     abonnes:         { defaut: 'plein',   type: 'choix',
                        valeurs: ['plein', 'discret', 'aucun'], css: true },
     subathonJour:    { defaut: true,      type: 'bool', css: true },
@@ -3941,11 +5160,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      être ACTIF chez tout le monde sans que personne n'ait à rouvrir le
      panneau. Une liste de gardés l'aurait masqué à tous ceux qui avaient déjà
      touché au réglage. Le défaut d'un jeu est donc la liste vide. */
+  const RE_LOGIN_OPTION = /^[a-z0-9_]{1,25}$/;
   const options = (() => {
     const valeurs = Object.create(null);
-    for (const [id, d] of Object.entries(OPT_DEFS)) {
-      valeurs[id] = Array.isArray(d.defaut) ? d.defaut.slice() : d.defaut;
-    }
 
     /* VALIDER CE QUI VIENT DU STOCKAGE, toujours. C'est du JSON écrit par une
        version antérieure, ou par une main humaine dans la console : un
@@ -3965,9 +5182,34 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const gardes = v.filter((x) => d.valeurs.includes(x));
         return [...new Set(gardes)];
       }
+      /* Une liste de logins (4.32.0.4) : la casse ne distingue pas deux
+         chaînes, elle se replie ; ce qui n'a pas la forme d'un login est
+         ignoré, comme un membre inconnu d'un jeu ; un doublon ne compte
+         qu'une fois ; au-delà de la borne, la suite est ignorée. */
+      if (d.type === 'liste') {
+        if (!Array.isArray(v)) return undefined;
+        const gardes = [];
+        for (const x of v) {
+          const l = typeof x === 'string' ? x.trim().toLowerCase() : '';
+          if (gardes.length < d.max && RE_LOGIN_OPTION.test(l) && !gardes.includes(l)) gardes.push(l);
+        }
+        return gardes;
+      }
       return undefined;
     };
 
+    /* RELIRE PART DES DÉFAUTS (4.32.0.4). Un réglage remis à son défaut dans
+       un autre onglet DISPARAÎT du stockage — on n'y garde que les écarts —,
+       et `charger` ne posait que ce qu'il y trouvait : l'onglet qui écoutait
+       gardait l'ancienne valeur. Toutes les remises au défaut se perdaient
+       ainsi, « Remettre les défauts » compris (vu à l'audit de l'accueil :
+       une chaîne retirée de la liste des écartées dans un onglet restait
+       écartée dans l'autre). */
+    const auxDefauts = () => {
+      for (const [id, d] of Object.entries(OPT_DEFS)) {
+        valeurs[id] = Array.isArray(d.defaut) ? d.defaut.slice() : d.defaut;
+      }
+    };
     const charger = () => {
       let brut = null;
       try { brut = JSON.parse(localStorage.getItem(CFG.OPTIONS_KEY) || 'null'); }
@@ -4003,6 +5245,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const abonnes = new Set();
     const prevenir = () => { for (const f of abonnes) { try { f(); } catch { /* un abonné qui jette n'empêche pas les autres */ } } };
 
+    auxDefauts();
     charger();
 
     return {
@@ -4033,16 +5276,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         ecrire(); prevenir();
         return true;
       },
-      remettre: () => {
-        for (const [id, d] of Object.entries(OPT_DEFS)) {
-          valeurs[id] = Array.isArray(d.defaut) ? d.defaut.slice() : d.defaut;
-        }
-        ecrire(); prevenir();
-      },
+      remettre: () => { auxDefauts(); ecrire(); prevenir(); },
       /* RELIRE SANS ÉCRIRE, pour l'événement « storage » : c'est un AUTRE
          onglet qui vient de changer quelque chose, et le réécrire d'ici ne
          ferait que renvoyer l'événement à l'expéditeur. */
-      relire: () => { charger(); prevenir(); },
+      relire: () => { auxDefauts(); charger(); prevenir(); },
       surChangement: (f) => { abonnes.add(f); }
     };
   })();
@@ -4148,9 +5386,29 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      pas expliquer à celui qui le voit. L'événement « storage » ne part QUE
      vers les autres onglets de la même origine — celui qui écrit ne le reçoit
      pas — donc il n'y a pas d'aller-retour à craindre. */
+  // `null` : le stockage vidé d'un coup (clear) — les réglages avec.
   window.addEventListener('storage', (e) => {
-    if (e.key === CFG.OPTIONS_KEY) options.relire();
+    if (e.key === CFG.OPTIONS_KEY || e.key === null) options.relire();
   });
+
+  /* LES ÉCARTÉES DE LA 4.32.0.3 PASSENT AU RÉGLAGE (4.32.0.4), une fois. Elles
+     vivaient sous « tse:ecartees », langue → logins, posées par un bouton sur
+     les places du Top 15 ; le bouton s'en va, la liste est désormais un
+     réglage, et sans langue. Ce que vous aviez écarté le reste, toutes
+     langues réunies, revu par `propre` comme tout ce qui entre ; puis la clé
+     s'en va. Deux onglets qui chargent ensemble font deux fois la même
+     union : le résultat est le même. */
+  try {
+    const brut = localStorage.getItem('tse:ecartees');
+    if (brut !== null) {
+      let x = null;
+      try { x = JSON.parse(brut); } catch { x = null; }
+      const anciens = x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.values(x).filter(Array.isArray).flat() : [];
+      if (anciens.length) options.poser('accueilTopEcartees', [...options.get('accueilTopEcartees'), ...anciens]);
+      localStorage.removeItem('tse:ecartees');
+    }
+  } catch { /* stockage refusé : il n'y a rien à reprendre */ }
 
   /* ============================================================
    *  STATE
@@ -4218,6 +5476,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        s'accroche pas au « data-a-theme » de Twitch — quatre versions ont
        appris ce que coûte une règle suspendue à un attribut de l'hôte. */
     :root {
+      /* LE SCHÉMA DE NOS SURFACES (4.33.0.10). Une zone qui défile porte une
+         barre que le NAVIGATEUR dessine, claire ou sombre selon
+         « color-scheme » — pas selon nos variables. Sans lui, nos menus et la
+         salle héritaient de celui de Twitch, quel qu'il soit ; avec lui, ils
+         suivent notre thème (Modern Web Guidance, « dark-mode »). */
+      --tse-schema:       dark;
       /* ── L'ENCRE, ET CE QU'ELLE ÉVITE ─────────────────────────────────
          Une trentaine de couleurs de cette feuille sont du BLANC à une
          opacité donnée : un texte à 0,42, un filet à 0,17, une hachure à
@@ -4260,6 +5524,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       --tse-decoupe:      #1f1f23;
     }
     html[data-tse-theme="light"] {
+      --tse-schema:       light;
       --tse-encre:        0, 0, 0;
       --tse-surface:      var(--color-background-alt, #ffffff);
       --tse-surface-2:    var(--color-background-alt-2, #f7f7f8);
@@ -5264,8 +6529,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .tse-noeud__anneau {
       position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; opacity: 0; pointer-events: none;
       background: conic-gradient(from var(--tse-tour), var(--tse-noeud-encre, #0e0e10) 0 28%, transparent 28% 100%);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
       mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
       transition: opacity 120ms linear;
     }
@@ -5581,34 +6844,30 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .side-nav-card.tse-sub .tse-sub-cat {
       color: #e6c68d;
     }
-    @supports (-webkit-background-clip: text) or (background-clip: text) {
-      .side-nav-card.tse-sub p.tse-nom {
-        background: linear-gradient(100deg,
-          #ffc86e   0%,
-          #fff6dc  32%,
-          #ffb3d9  46%,
-          #ffc86e  64%,
-          #ffc86e 100%) 0 0 / 300% 100%;
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
-        /* Le halo est posé par un filtre, non par text-shadow : avec un
-           remplissage transparent, une ombre de texte se verrait AU TRAVERS
-           des lettres, en double flou. Le filtre, lui, s'applique au résultat
-           déjà découpé — il entoure les lettres au lieu de les traverser. */
-        filter: drop-shadow(0 0 3.5px rgba(255, 214, 142, 0.375));
-      }
-      .side-nav-card.tse-sub .tse-sub-cat {
-        background: linear-gradient(100deg,
-          #d4b076   0%,
-          #f4e3c2  34%,
-          #dcb4c6  47%,
-          #d4b076  64%,
-          #d4b076 100%) 0 0 / 300% 100%;
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
+    .side-nav-card.tse-sub p.tse-nom {
+      background: linear-gradient(100deg,
+        #ffc86e   0%,
+        #fff6dc  32%,
+        #ffb3d9  46%,
+        #ffc86e  64%,
+        #ffc86e 100%) 0 0 / 300% 100%;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      /* Le halo est posé par un filtre, non par text-shadow : avec un
+         remplissage transparent, une ombre de texte se verrait AU TRAVERS
+         des lettres, en double flou. Le filtre, lui, s'applique au résultat
+         déjà découpé — il entoure les lettres au lieu de les traverser. */
+      filter: drop-shadow(0 0 3.5px rgba(255, 214, 142, 0.375));
+    }
+    .side-nav-card.tse-sub .tse-sub-cat {
+      background: linear-gradient(100deg,
+        #d4b076   0%,
+        #f4e3c2  34%,
+        #dcb4c6  47%,
+        #d4b076  64%,
+        #d4b076 100%) 0 0 / 300% 100%;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     /* L'AVATAR — seul élément qui subsiste en mode réduit, donc le seul qui
@@ -5685,28 +6944,26 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        Seule l'IMAGE change entre les thèmes. On ne pose donc qu'elle ; la
        découpe, la taille (300 %) et la position restent celles des règles du
        sombre. Le scénario 115 lit désormais la découpe calculée. */
-    @supports (-webkit-background-clip: text) or (background-clip: text) {
-      html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom {
-        background-image: linear-gradient(100deg,
-          #8a5900   0%,
-          #7a4e00  32%,
-          #9c4f6b  46%,
-          #8a5900  64%,
-          #8a5900 100%);
-        /* LE HALO PART EN CLAIR. C'est un filtre de lueur, pensé pour détacher
-           des lettres claires d'un fond noir ; sur du blanc il ne détache
-           rien et salit les contours. */
-        filter: none;
-      }
-      html[data-tse-theme="light"] .side-nav-card.tse-sub .tse-sub-cat {
-        background-image: linear-gradient(100deg,
-          #7c5a1e   0%,
-          #6b4700  34%,
-          #8f3f63  47%,
-          #7c5a1e  64%,
-          #7c5a1e 100%);
-        filter: none;
-      }
+    html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom {
+      background-image: linear-gradient(100deg,
+        #8a5900   0%,
+        #7a4e00  32%,
+        #9c4f6b  46%,
+        #8a5900  64%,
+        #8a5900 100%);
+      /* LE HALO PART EN CLAIR. C'est un filtre de lueur, pensé pour détacher
+         des lettres claires d'un fond noir ; sur du blanc il ne détache
+         rien et salit les contours. */
+      filter: none;
+    }
+    html[data-tse-theme="light"] .side-nav-card.tse-sub .tse-sub-cat {
+      background-image: linear-gradient(100deg,
+        #7c5a1e   0%,
+        #6b4700  34%,
+        #8f3f63  47%,
+        #7c5a1e  64%,
+        #7c5a1e 100%);
+      filter: none;
     }
     /* LA LUEUR DE FOND S'INVERSE AUSSI. Quatre nappes de blanc crème à 13 %
        sur du noir font une carte qui respire ; les mêmes sur du blanc ne font
@@ -5846,8 +7103,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          entière ; leur DIFFÉRENCE ne laisse que l'anneau du padding. C'est ce
          qui fait un dégradé conique en bordure, chose qu'aucune propriété
          « border » ne sait faire. */
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
       mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       mask-composite: exclude;
     }
@@ -6202,61 +7457,158 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .tse-filter-field { display: flex; align-items: center; }
     .tse-filter-field--cat  { flex: 1 1 auto; min-width: 0; }       /* place restante */
     .tse-filter-field--lang { flex: 0 0 auto; margin-left: auto; }  /* compacte, à droite */
-    /* === Dropdowns personnalisés (catégorie + langue), même structure ===
-       On n'utilise plus de <select> natif : un <option> ne peut afficher que
-       du texte (pas les drapeaux SVG) et on veut une mise en forme homogène.  */
-    .tse-dd { position: relative; width: 100%; }
+    /* === Les deux filtres : des <select> (4.33.0.14) ===
+       La boîte est le <select> lui-même. Là où il se personnalise
+       (appearance: base-select), son bouton et sa liste prennent l'aspect du
+       menu d'avant, drapeaux compris ; la liste est posée par le navigateur
+       au-dessus de tout, sans z-index. Ailleurs, la même boîte, et la liste
+       du système. Le schéma de couleurs est posé sur la boîte : la liste en
+       hérite, et ses barres de défilement suivent notre thème. */
+    .tse-dd { width: 100%; min-width: 0; }
     .tse-dd-btn {
       display: flex; align-items: center; gap: 4px;
-      width: 100%; height: 28px; padding: 0 8px;
+      width: 100%; height: 28px; margin: 0; padding: 0 8px;
       background-color: var(--tse-champ);
       border: 1px solid rgba(var(--tse-encre), 0.08); border-radius: 4px;
       color: var(--color-text-base, #efeff1);
-      font-size: 1.15rem;                /* agrandi pour la lisibilité */
+      font: inherit; font-size: 1.15rem;  /* agrandi pour la lisibilité */
+      color-scheme: var(--tse-schema);
       cursor: pointer; outline: none; box-sizing: border-box;
       transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
     }
+    .tse-dd-btn, .tse-dd-btn::picker(select) { appearance: base-select; }
+    /* La flèche est la nôtre (.tse-dd-caret) : celle du navigateur ferait
+       double emploi. */
+    .tse-dd-btn::picker-icon { display: none; }
     .tse-dd-btn:hover:not(:disabled) { border-color: rgba(145, 71, 255, 0.5); }
-    .tse-dd.tse-open .tse-dd-btn { border-color: ${CFG.PURPLE}; box-shadow: 0 0 0 1px ${CFG.PURPLE}; }
+    /* LE FOCUS SE VOIT. Le bouton d'avant ôtait le contour et n'en rendait
+       aucun : au clavier, on ne savait pas où l'on était. Il prend le liseré
+       du menu ouvert. */
+    .tse-dd-btn:open,
+    .tse-dd-btn:focus-visible { border-color: ${CFG.PURPLE}; box-shadow: 0 0 0 1px ${CFG.PURPLE}; }
     .tse-dd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    /* Le bouton du <select> personnalisé : transparent, il remplit la boîte.
+       Le libellé y reste CENTRÉ, comme dans le <button> d'avant.
+
+       SA POLICE EST CELLE DE LA PAGE, comme celle des onglets « Chaînes
+       suivies / Top Chaînes » juste au-dessus, à la même taille. Le bouton
+       d'avant ne la posait pas : il prenait celle que le navigateur — ou la
+       page — donne aux boutons. Le navigateur fait hériter le bouton d'un
+       <select> ; la boîte hérite de la page, la liste de la boîte, comme le
+       menu d'avant, qui était un <div>. Mesuré contre la version
+       précédente : le seul écart est là. */
+    .tse-dd-bouton {
+      display: flex; align-items: center; gap: 4px;
+      flex: 1 1 auto; min-width: 0; height: 100%;
+      margin: 0; padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; text-align: center; cursor: inherit;
+    }
     .tse-dd-current { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
+    /* <selectedcontent> recopie l'option choisie ENTIÈRE ; le compteur n'a
+       rien à faire dans le bouton, il n'y était pas. */
+    .tse-dd-current .tse-dd-n { display: none; }
     .tse-dd-caret {
       flex: 0 0 auto; width: 0; height: 0;
       border-left: 4px solid transparent; border-right: 4px solid transparent;
       border-top: 5px solid var(--tse-texte-doux);
     }
-    /* Menu déroulant : popup sous le bouton, scrollable. */
-    .tse-dd-menu {
-      display: none;
-      position: absolute; top: calc(100% + 4px); z-index: 9999;
-      min-width: 100%; max-height: 260px; overflow-y: auto; padding: 4px;
-      background: var(--tse-surface); border: 1px solid rgba(var(--tse-encre), 0.12);
+    /* La liste : sous le bouton, à quatre pixels, défilante. Mesurée contre
+       le menu d'avant : sa largeur minimale était celle du bouton PLUS son
+       cadre — d'où « content-box », la boîte du navigateur comptant le cadre
+       dedans. */
+    .tse-dd-btn::picker(select) {
+      box-sizing: content-box; min-width: anchor-size(width);
+      margin-block: 4px; max-height: 260px; overflow-y: auto; padding: 4px;
+      background: var(--tse-surface); color: var(--tse-texte);
+      border: 1px solid rgba(var(--tse-encre), 0.12);
       border-radius: 6px; box-shadow: 0 4px 16px var(--tse-ombre-menu);
     }
-    .tse-dd.tse-open .tse-dd-menu { display: block; }
+    /* « min-height: 0 » : le navigateur donne 24 px de CONTENU à une option,
+       qui en faisait 36 avec nos marges. La ligne d'avant faisait 24 px en
+       tout — la taille de cible minimale, qu'elle garde. */
     .tse-dd-opt {
-      display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 6px; min-height: 0;
       padding: 6px 8px; border-radius: 4px; cursor: pointer;
       font-size: 1.15rem; color: var(--tse-texte); white-space: nowrap;
     }
-    .tse-dd-opt:hover { background: rgba(145, 71, 255, 0.25); }
+    /* L'option choisie se dit par son fond, comme avant : pas de coche. */
+    .tse-dd-opt::checkmark { display: none; }
+    .tse-dd-opt:hover,
+    .tse-dd-opt:focus-visible { background: rgba(145, 71, 255, 0.25); }
+    .tse-dd-opt:focus-visible { outline: 2px solid ${CFG.PURPLE}; outline-offset: -2px; }
+    .tse-dd-opt:checked,
     .tse-dd-opt[aria-selected="true"] { background: rgba(145, 71, 255, 0.4); }
     .tse-dd-n { flex: 0 0 auto; color: var(--tse-texte-doux); font-variant-numeric: tabular-nums; }
 
-    /* Catégorie : prend la place, bouton tronqué « … », menu aligné à gauche
-       et élargi au contenu (noms lisibles), plafonné à la largeur sidebar. */
+    /* Catégorie : prend la place, bouton tronqué « … », liste alignée à
+       gauche et élargie au contenu (noms lisibles), plafonnée à la largeur
+       de la sidebar. */
     .tse-dd--cat .tse-dd-current { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tse-dd--cat .tse-dd-menu { left: 0; right: auto; width: max-content; max-width: 208px; }
+    .tse-dd--cat .tse-dd-btn::picker(select) { width: max-content; max-width: 208px; }
     .tse-dd--cat .tse-dd-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Langue : compacte, menu aligné à droite. Le bouton est inchangé (caret
-       conservé, juste l'emoji globe passé en SVG). Le centrage demandé ne
-       concerne QUE le menu : chaque ligne y est centrée (option « toutes les
-       langues » = globe seul, options de langue = « N | drapeau »). */
+    /* Langue : compacte, liste alignée à droite. Chaque ligne y est centrée
+       (« toutes les langues » = globe seul, une langue = « N | drapeau »). */
     .tse-dd--lang { width: 50px; }
     .tse-dd--lang .tse-dd-current { justify-content: center; }
-    .tse-dd--lang .tse-dd-menu { right: 0; left: auto; min-width: 64px; }
+    .tse-dd--lang .tse-dd-btn::picker(select) { position-area: block-end span-inline-start; min-width: 64px; }
     .tse-dd--lang .tse-dd-opt { justify-content: center; }
+
+    /* LE <select> ORDINAIRE PREND L'ASPECT DU PERSONNALISÉ (4.33.0.15).
+       Firefox n'a pas base-select : son <select> ne montre que du texte, et
+       la 4.33.0.14 y partageait la ligne à parts égales — « Toutes les cat »,
+       « Toutes les lan », la flèche du système. Signalé capture à l'appui :
+       « on doit retrouver la même disposition, avec le globe, et "Toutes les
+       catégories" plus grande ». La boîte reste la même, aux mêmes largeurs
+       — la langue à cinquante pixels, la catégorie sur le reste. Son texte
+       est tu et sa flèche ôtée ; par-dessus, le bouton de Chrome — mêmes
+       classes, donc mêmes règles — montre l'option choisie, recopiée (cf.
+       recopierChoix) : le globe, le drapeau, le nom de la catégorie. Les
+       clics le traversent : c'est le <select> qui les reçoit, ouvre sa
+       liste, prend le focus et son liseré. La liste, elle, reste celle du
+       système, en texte — « 12 | Français » —, et ses options gardent leur
+       couleur : elles la posent elles-mêmes (.tse-dd-opt). */
+    .tse-filter[data-tse-select="natif"] .tse-dd { position: relative; }
+    .tse-filter[data-tse-select="natif"] .tse-dd-btn { display: block; appearance: none; color: transparent; }
+    .tse-filter[data-tse-select="natif"] .tse-dd-bouton {
+      position: absolute; inset: 1px; height: auto; padding: 0 8px; box-sizing: border-box;
+      pointer-events: none;
+      color: var(--color-text-base, #efeff1); font-size: 1.15rem;
+      transition: opacity 0.15s;
+    }
+    /* Grisé avec sa boîte : l'opacité du <select> ne descend pas sur un
+       voisin. */
+    .tse-filter[data-tse-select="natif"] .tse-dd-btn:disabled + .tse-dd-bouton { opacity: 0.45; }
+    /* SA LISTE AUSSI, DRAPEAUX COMPRIS (4.33.0.15). « Pas oublier que les
+       langues en cliquant on a pas les drapeaux sur Firefox » : la liste du
+       système n'écrit que du texte. Au clic, au clavier, c'est donc la nôtre
+       qui s'ouvre (cf. ouvrirListe) — un popover, posé au-dessus de tout
+       comme celle de Chrome, et qui en recopie les déclarations : une liste
+       de sélecteurs qui nommerait ::picker(select), inconnu de Firefox,
+       serait jetée tout entière. Ses lignes sont des .tse-dd-opt : les règles
+       des options valent pour elles. Le côté où elle s'aligne est dit ici
+       (--tse-dd-cote) ; le script la pose d'après la boîte du <select>,
+       Firefox 150 n'ayant pas le positionnement par ancre. */
+    .tse-dd-liste {
+      position: fixed; inset: auto; margin: 0;
+      box-sizing: content-box; min-width: var(--tse-ancre-l, 0px);
+      max-height: 260px; overflow-y: auto; padding: 4px;
+      background: var(--tse-surface); color: var(--tse-texte);
+      border: 1px solid rgba(var(--tse-encre), 0.12);
+      border-radius: 6px; box-shadow: 0 4px 16px var(--tse-ombre-menu);
+      color-scheme: var(--tse-schema);
+      --tse-dd-cote: debut;
+    }
+    .tse-dd--cat .tse-dd-liste { width: max-content; max-width: 208px; }
+    .tse-dd--lang .tse-dd-liste { min-width: 64px; --tse-dd-cote: fin; }
+    /* Ouverte à la souris, la ligne qui prend le focus ne porte pas son
+       anneau — comme chez Chrome —, sauf si la boîte portait déjà le sien :
+       on vient du clavier. La première touche le rend. */
+    .tse-dd-liste[data-tse-souris] .tse-dd-opt:focus-visible { outline: none; }
+    /* Ouverte, sa boîte prend le liseré du menu ouvert, comme :open — et à
+       la même force : « :where » ne compte pas, si bien que le survol, plus
+       fort que :open chez Chrome, l'emporte ici aussi sur le cadre. */
+    :where(.tse-dd:has(> .tse-dd-liste:popover-open)) > .tse-dd-btn { border-color: ${CFG.PURPLE}; box-shadow: 0 0 0 1px ${CFG.PURPLE}; }
     .tse-lang-code  { font-weight: 600; }
     /* ── LE DRAPEAU D'UN CO-STREAMER D'UNE AUTRE LANGUE ────────────────────
        DEMANDÉ APRÈS LE FILTRE DE LANGUE : un membre de session qui ne porte
@@ -6565,13 +7917,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       box-shadow: 0 0 0 1px ${CFG.PURPLE};
     }
     /* Curseur actif : dégradé vertical léger et ombre portée courte, pour
-       qu'il se lise POSÉ SUR la piste et non découpé dedans. */
+       qu'il se lise POSÉ SUR la piste et non découpé dedans.
+       UN CRAN PLUS SOMBRE (4.33.0.14). Le dégradé partait du violet du
+       survol, #a970ff : le blanc n'y tenait que 3,26:1, sous les 4,5 d'un
+       texte de cette taille. Il part maintenant du violet de Twitch (4,62:1)
+       et descend vers #772ce8 (6,35:1) — la même pente, une teinte plus bas.
+       Le survol prend le violet de Twitch, lui aussi au-dessus du seuil. */
     .tse-mode-tab[aria-pressed="true"] {
-      background: linear-gradient(180deg, ${CFG.PURPLE_HOVER} 0%, ${CFG.PURPLE} 100%);
+      background: linear-gradient(180deg, ${CFG.PURPLE} 0%, #772ce8 100%);
       color: #fff;
       box-shadow: 0 1px 2px var(--tse-ombre-portee);
     }
-    .tse-mode-tab[aria-pressed="true"]:hover { background: ${CFG.PURPLE_HOVER}; }
+    .tse-mode-tab[aria-pressed="true"]:hover { background: ${CFG.PURPLE}; }
 
     /* ── LA ROUE CRANTÉE, DANS LE TITRE DE TWITCH ──────────────────────────
        LE TITRE N'EST PASSÉ EN « flex » QUE LÀ OÙ NOUS AVONS POSÉ QUELQUE
@@ -6796,7 +8153,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          ne vaut pas ce qu'il dit finit toujours par tromper le calcul d'à
          côté. */
       box-sizing: border-box;
-      width: 330px; max-width: calc(100vw - 24px);
+      width: 330px; max-width: calc(100dvw - 24px);
       padding: 14px 14px 15px;
       border-radius: 10px;
       border: 1px solid var(--tse-anneau);
@@ -6881,11 +8238,19 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        qu'un panneau flottant : il n'y a rien à cliquer derrière, donc rien à
        cliquer par erreur. Le z-index est au-dessus de celui des modales de
        Twitch, sans quoi leur propre couche passerait devant la nôtre. */
+    /* UN <dialog> (4.33.0.14) : la couche supérieure le pose au-dessus de
+       tout, sans z-index. Il couvre l'écran lui-même — c'est son fond qui fait
+       le voile —, sans les marges ni la bordure que le navigateur lui donne. */
     .tse-incruste {
-      position: fixed; inset: 0; z-index: 2147483000;
-      display: flex; align-items: center; justify-content: center;
+      position: fixed; inset: 0;
+      width: 100%; height: 100%; max-width: none; max-height: none;
+      margin: 0; padding: 0; border: 0;
+      align-items: center; justify-content: center;
       background: rgba(0, 0, 0, 0.55);
+      overscroll-behavior: contain;
     }
+    .tse-incruste[open] { display: flex; }
+    .tse-incruste::backdrop { background: transparent; }
     /* LES DEUX NOMBRES SONT CEUX DE LA POPUP DE BARRE D'OUTILS. Les deux
        chemins mènent au même panneau ; ils doivent y mener à la même taille,
        sans quoi les captures d'écran d'un rapport ne se comparent plus.
@@ -6894,7 +8259,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .tse-incruste-cadre {
       position: relative;
       width: ${CFG.INCRUSTE_W}px; height: ${CFG.INCRUSTE_H}px;
-      max-width: calc(100vw - 24px); max-height: calc(100vh - 24px);
+      max-width: calc(100dvw - 24px); max-height: calc(100dvh - 24px);
       border-radius: 8px;
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
       /* PAS D'« overflow: hidden » ICI, et c'est ce qui permet à la croix de
@@ -7744,8 +9109,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     }
     html[data-tse-off~="filtreCategorie"] .tse-dd--lang { width: auto; flex: 1 1 auto; }
     html[data-tse-off~="filtreCategorie"] .tse-dd--lang .tse-dd-current { justify-content: flex-start; }
-    html[data-tse-off~="filtreCategorie"] .tse-dd--lang .tse-dd-menu {
-      left: 0; right: 0; min-width: 0;
+    html[data-tse-off~="filtreCategorie"] .tse-dd--lang .tse-dd-btn::picker(select) {
+      /* La largeur de la boîte, cadre compris — celle du menu d'avant
+         (left: 0; right: 0). */
+      position-area: block-end span-inline-end;
+      box-sizing: border-box; width: anchor-size(width); min-width: 0;
+    }
+    html[data-tse-off~="filtreCategorie"] .tse-dd--lang .tse-dd-liste {
+      --tse-dd-cote: debut; box-sizing: border-box; width: var(--tse-ancre-l); min-width: 0;
     }
     html[data-tse-off~="filtreCategorie"] .tse-dd--lang .tse-dd-opt { justify-content: flex-start; }
     html[data-tse-off~="filtreLangue"] .tse-filter-field--cat { flex: 1 1 auto; }
@@ -7856,6 +9227,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       display: flex; flex-direction: column;
       background: var(--color-background-base, #0e0e10);
       color: var(--tse-texte);
+      color-scheme: var(--tse-schema);
       font-size: 13px; line-height: 1.4;
     }
     html[data-tse-theme="light"] #tse-salle { background: var(--color-background-base, #f7f7f8); }
@@ -8005,6 +9377,1091 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .tse-salle__onglet[aria-selected="true"] { color: var(--tse-texte); border-bottom-color: #9147ff; }
     .tse-salle__onglet:focus-visible { outline: 2px solid #9147ff; outline-offset: -2px; }
     .tse-salle__chat iframe { flex: 1 1 auto; width: 100%; border: 0; }
+    /* ── LE ZAPPING (4.33.0, cf. son module) ────────────────────────────────
+       LE BOUTON : un carré comme la loupe de Twitch, à ses couleurs — ses
+       variables, avec les valeurs relevées en repli. L'ÉCRAN, d'après la
+       maquette : le direct en plein cadre, recadré comme une image de
+       couverture — le lecteur garde le 16/9 de Twitch et déborde de l'écran
+       plutôt que de laisser des bandes — ; ce qui se lit, posé sur des
+       dégradés sombres et des pavés translucides. Sombre dans les deux
+       thèmes : c'est un écran de télévision. PAS DE FLOU D'ARRIÈRE-PLAN : sur
+       une vidéo qui change à chaque image, il se recalculerait à chaque image,
+       pour un effet que l'opacité des pavés rend à peine visible. */
+    .tse-zap-porteur { display: flex; align-items: center; flex: 0 0 auto; margin-left: 8px; }
+    .tse-zap-bouton {
+      display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+      border: 0; border-radius: var(--border-radius-medium, 4px); cursor: pointer;
+      background: var(--color-background-button-secondary-default, rgba(83, 83, 95, 0.38));
+      color: var(--color-fill-button-icon, #efeff1);
+    }
+    .tse-zap-bouton:hover { background: var(--color-background-button-secondary-hover, rgba(83, 83, 95, 0.48)); }
+    .tse-zap-bouton:focus-visible { outline: 2px solid #9147ff; outline-offset: 2px; }
+    .tse-zap-bouton svg { width: 20px; height: 20px; fill: currentColor; }
+    /* Le <dialog> qui l'enveloppe (4.33.0.14) : tout l'écran, noir, sans les
+       marges ni la bordure du navigateur. */
+    .tse-zap-dialogue {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%; max-width: none; max-height: none;
+      margin: 0; padding: 0; border: 0;
+      background: #000; overflow: hidden; overscroll-behavior: contain;
+    }
+    .tse-zap-dialogue::backdrop { background: #000; }
+    #tse-zap {
+      position: fixed; inset: 0; z-index: 9000; overflow: hidden; background: #000; color: #fff;
+      font-family: Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif; line-height: 1.35;
+      --tse-zap-marge: clamp(20px, 3.2vw, 60px); --tse-zap-colonne: 330px;
+    }
+    #tse-zap:focus { outline: none; }
+    /* La scène isole ses lecteurs : leurs plans (courant, sortant, en attente) ne passent pas devant l'écran. */
+    .tse-zap__scene { position: absolute; inset: 0; z-index: 0; }
+    .tse-zap__lecteur {
+      position: absolute; left: 50%; top: 50%; width: max(100dvw, 177.78dvh); height: max(100dvh, 56.25dvw);
+      transform: translate(-50%, -50%); border: 0; opacity: 0; pointer-events: none;
+      transition: opacity ${CFG.ZAP_FONDU_MS}ms ease;
+    }
+    /* Le courant passe devant, et ne se montre qu'une fois qu'il joue : jusque-là, l'image d'avant reste. */
+    .tse-zap__lecteur--attente { z-index: 0; }
+    .tse-zap__lecteur--sortant { z-index: 1; opacity: 1; }
+    .tse-zap__lecteur--courant { z-index: 2; }
+    .tse-zap__lecteur--courant.tse-zap__lecteur--pret { opacity: 1; }
+    .tse-zap__capot {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0) 22%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0, rgba(0, 0, 0, 0.35) 24%, rgba(0, 0, 0, 0) 42%),
+        linear-gradient(270deg, rgba(0, 0, 0, 0.4) 0, rgba(0, 0, 0, 0) 32%);
+    }
+    .tse-zap__trait { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #e9407a, #9147ff 50%, #3d7cff); }
+    .tse-zap__compteur, .tse-zap__aide, .tse-zap__chaine, .tse-zap__son {
+      background: rgba(14, 14, 16, 0.82); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    }
+    .tse-zap__compteur {
+      position: absolute; left: var(--tse-zap-marge); top: 44px; display: flex; align-items: center; gap: 14px;
+      padding: 12px 18px; font-size: 15px; color: #dedee3;
+    }
+    .tse-zap__rang { font-size: 28px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+    .tse-zap__aide {
+      position: absolute; right: var(--tse-zap-marge); top: 44px; display: flex; align-items: center; flex-wrap: wrap;
+      gap: 8px 18px; padding: 10px 16px; max-width: calc(100dvw - 2 * var(--tse-zap-marge) - 360px);
+      font-size: 14px; color: #e5e5ea;
+    }
+    .tse-zap__groupe { display: inline-flex; align-items: center; gap: 6px; }
+    .tse-zap__touche {
+      display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 4px; background: none;
+      color: #e5e5ea; font: inherit; font-size: 14px; cursor: pointer;
+    }
+    .tse-zap__touche[hidden] { display: none; }
+    .tse-zap__touche:disabled { cursor: default; opacity: 0.45; }
+    .tse-zap__touche:focus-visible { outline: 2px solid #a970ff; outline-offset: 3px; }
+    .tse-zap__libelle { white-space: nowrap; }
+    .tse-zap__kbd {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 7px;
+      border-radius: 4px; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+      font: 700 12px/1 Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff;
+    }
+    .tse-zap__touche--fleche .tse-zap__kbd { width: 26px; min-width: 0; padding: 0; }
+    .tse-zap__touche:not(:disabled):hover .tse-zap__kbd { background: rgba(255, 255, 255, 0.22); }
+    /* La colonne défile quand les chaînes ne tiennent pas : son bas se fond
+       plutôt que de trancher une carte, et une marge intérieure laisse sa
+       lueur à la carte courante, que le défilement rognerait. */
+    .tse-zap__liste {
+      position: absolute; right: calc(var(--tse-zap-marge) - 12px); top: 140px; bottom: 140px; width: calc(var(--tse-zap-colonne) + 24px);
+      box-sizing: border-box; margin: 0; padding: 10px 12px 28px; list-style: none; display: flex; flex-direction: column; gap: 10px;
+      overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+      mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+    }
+    .tse-zap__item { flex: 0 0 auto; }
+    .tse-zap__chaine {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; text-align: left;
+      color: #fff; font: inherit; cursor: pointer;
+    }
+    .tse-zap__chaine:hover { background: rgba(31, 31, 35, 0.92); }
+    .tse-zap__chaine:focus-visible { outline: 2px solid #a970ff; outline-offset: 2px; }
+    .tse-zap__chaine--courante { box-shadow: inset 0 0 0 2px #a970ff, 0 0 0 1px rgba(169, 112, 255, 0.35), 0 0 22px rgba(145, 71, 255, 0.45); }
+    .tse-zap__vignette { flex: 0 0 auto; width: 112px; aspect-ratio: 16 / 9; border-radius: 4px; object-fit: cover; background: #26262c; }
+    .tse-zap__chaine-textes { display: grid; gap: 2px; min-width: 0; }
+    .tse-zap__chaine-nom { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-zap__chaine-meta { font-size: 12.5px; color: #adadb8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-zap__marques { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+    .tse-zap__marques:empty { display: none; }
+    .tse-zap__marque { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4; }
+    .tse-zap__marque--prechargee { color: #3ccf7e; box-shadow: inset 0 0 0 1px #3ccf7e; }
+    .tse-zap__marque--salle { color: #c8a6ff; box-shadow: inset 0 0 0 1px #a970ff; }
+    .tse-zap__infos {
+      position: absolute; left: var(--tse-zap-marge); bottom: 56px; right: calc(var(--tse-zap-marge) + var(--tse-zap-colonne) + 40px);
+      display: flex; align-items: center; gap: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+    .tse-zap__infos[hidden] { display: none; }
+    .tse-zap__visage {
+      position: relative; flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; overflow: hidden;
+      display: grid; place-items: center; font-size: 32px; font-weight: 700;
+      background: linear-gradient(135deg, #b23ad8, #6b2bd9); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+    }
+    .tse-zap__visage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .tse-zap__visage img[hidden] { display: none; }
+    .tse-zap__textes { display: grid; gap: 6px; min-width: 0; }
+    .tse-zap__ligne-nom { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .tse-zap__nom { font-size: 38px; font-weight: 800; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-zap__titre-direct { font-size: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-zap__titre-direct[hidden] { display: none; }
+    .tse-zap__meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; color: #e5e5ea; }
+    .tse-zap__meta-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-zap__direct {
+      flex: 0 0 auto; padding: 1px 6px; border-radius: 3px; background: var(--tse-frais, #e91916); color: #fff;
+      font-size: 12px; font-weight: 600; text-transform: uppercase; text-shadow: none;
+    }
+    .tse-zap__direct--hors { background: #53535f; }
+    /* La pastille du subathon, celle de la barre, à la taille du nom (cf. .tse-subathon-teintes). */
+    #tse-zap .tse-subathon-jour {
+      display: inline-grid; flex: 0 0 auto; padding: 2px 7px; border: 2px solid currentColor; border-radius: 6px;
+      font-size: 20px; font-weight: 800; line-height: 1; color: transparent; text-shadow: none;
+    }
+    #tse-zap .tse-subathon-jour[hidden] { display: none; }
+    #tse-zap .tse-subathon-jour > .tse-subathon-teintes {
+      display: grid; grid-area: 1 / 1; margin: -4px -9px; padding: 0; font: inherit; letter-spacing: inherit;
+      border-radius: inherit; isolation: isolate; pointer-events: none;
+    }
+    #tse-zap .tse-subathon-jour > .tse-subathon-teintes > span { padding: 2px 7px; border-width: 2px; }
+    .tse-zap__son {
+      position: absolute; right: var(--tse-zap-marge); bottom: 56px; display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border: 0; color: #fff; font: inherit; font-size: 15px; cursor: pointer;
+    }
+    .tse-zap__son[hidden] { display: none; }
+    .tse-zap__son:hover { background: rgba(31, 31, 35, 0.92); }
+    .tse-zap__son:focus-visible { outline: 2px solid #a970ff; outline-offset: 2px; }
+    .tse-zap__son[aria-pressed="true"] { color: #adadb8; }
+    .tse-zap__son-icone { display: inline-flex; }
+    .tse-zap__son-icone svg { width: 20px; height: 20px; fill: currentColor; }
+    .tse-zap__vide {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 18px 26px;
+      border-radius: 10px; background: rgba(14, 14, 16, 0.82); font-size: 18px; text-align: center;
+    }
+    .tse-zap__vide[hidden] { display: none; }
+    .tse-zap__avis {
+      position: absolute; left: 50%; bottom: 170px; transform: translateX(-50%); padding: 10px 18px; border-radius: 8px;
+      background: rgba(14, 14, 16, 0.92); box-shadow: inset 0 0 0 1px rgba(169, 112, 255, 0.55); font-size: 15px;
+    }
+    .tse-zap__avis[hidden] { display: none; }
+    /* AU REPOS (4.33.0.1, cf. L'INTERFACE AU REPOS) : tout ce qui se pose sur
+       le direct s'efface, le pointeur avec ; l'avis, lui, dit ce qu'on vient
+       de faire et garde sa propre durée. Le retour est plus vif que le
+       départ : on attend ce qu'on cherche, pas ce qu'on quitte. Rien ne
+       bouge dans la mise en page : seule l'opacité change, et elle passe au
+       compositeur. */
+    .tse-zap__capot, .tse-zap__trait, .tse-zap__compteur, .tse-zap__aide, .tse-zap__liste, .tse-zap__infos, .tse-zap__son {
+      transition: opacity 0.18s ease;
+    }
+    #tse-zap.tse-zap--repos { cursor: none; }
+    #tse-zap.tse-zap--repos :is(.tse-zap__capot, .tse-zap__trait, .tse-zap__compteur, .tse-zap__aide, .tse-zap__liste, .tse-zap__infos, .tse-zap__son) {
+      opacity: 0; transition-duration: 0.6s;
+    }
+    @media (max-width: 1100px) {
+      #tse-zap { --tse-zap-colonne: 260px; }
+      .tse-zap__vignette { width: 88px; }
+      .tse-zap__nom { font-size: 30px; }
+      .tse-zap__titre-direct { font-size: 17px; }
+    }
+    @media (max-width: 760px) {
+      .tse-zap__liste { display: none; }
+      .tse-zap__infos { right: var(--tse-zap-marge); bottom: 110px; }
+      .tse-zap__aide { left: var(--tse-zap-marge); top: 110px; max-width: none; }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       LA PAGE D'ACCUEIL (4.26.0) — cf. le module pageAccueil
+       ──────────────────────────────────────────────────────────────────────
+       Nos rayons se posent DANS la page de Twitch, au fil de ses propres
+       rayons : ils en prennent la typographie — titres de 18 px, cartes en
+       16:9 — et les couleurs neutres viennent de la palette nommée plus haut,
+       qui suit le thème. Les tailles sont en pixels : Twitch fixe la racine à
+       62,5 %, et un « rem » n'y vaut que dix pixels.
+
+       LES DEUX TEINTES DE L'ÉVOLUTION sont écrites deux fois, comme tous les
+       accents : un vert lisible sur #0e0e10 ne l'est pas sur du blanc. */
+    #tse-accueil {
+      --tse-hausse: #3ccf91; --tse-baisse: #ff7a7a; --tse-violet-texte: #bf94ff;
+      display: block; margin: 0 0 12px; padding: 10px 30px 0; color: var(--tse-texte);
+    }
+    html[data-tse-theme="light"] #tse-accueil {
+      --tse-hausse: #0a7a4b; --tse-baisse: #c62828; --tse-violet-texte: #772ce8;
+    }
+    /* L'attribut « hidden » se perd sous un « display » posé par une classe :
+       on le rend souverain dans tout ce que nous peignons. */
+    #tse-accueil[hidden], #tse-accueil [hidden]:not([hidden="until-found"]),
+    #tse-accueil-heros[hidden], #tse-accueil-heros [hidden] { display: none !important; }
+    /* REPLIÉES, MAIS TROUVABLES (4.33.0.14). Les cartes d'un rayon replié
+       portent hidden="until-found" : Ctrl+F y cherche, et le navigateur
+       déplie ce qu'il trouve (cf. plier). Il ne masque pourtant que leur
+       CONTENU — la boîte, elle, garde sa place dans la grille, et une rangée
+       repliée resterait là, vide. Sortie du flux et ramenée à rien, elle ne
+       prend plus de place ; son texte reste cherchable. */
+    #tse-accueil .tse-acc-liste > [hidden="until-found"] {
+      position: absolute; width: 0; height: 0; margin: 0; padding: 0; border: 0; overflow: hidden;
+    }
+    /* Le carrousel de Twitch, quand on le masque. Sa vidéo est arrêtée à part. */
+    .tse-acc-masque { display: none !important; }
+    /* D'EMBLÉE (4.26.0.5) : « un décalage avec la homepage native pendant
+       quelques secondes, puis la nouvelle ». Deux règles portées par <html>,
+       que React ne redessine jamais, et qui valent donc pour ce qu'il pose
+       APRÈS nous. Le carrousel masqué par son repère dès sa première image —
+       il arrivait après notre section, et restait à l'écran jusqu'à la
+       peinture suivante, cinq secondes plus tard ; la classe ci-dessus ne
+       sert plus qu'à celui qu'on ne reconnaît qu'à sa forme. Et le voile :
+       tant qu'on ne sait pas qui est en direct parmi vos chaînes, rien de
+       l'accueil ne se montre — ni celui de Twitch, qu'il faudrait remplacer
+       sous vos yeux, ni le nôtre, à moitié rempli (cf. VOILE_ACCUEIL). */
+    html[data-tse-accueil-carrousel] [data-a-target="front-page-carousel"],
+    html[data-tse-accueil-carrousel] .front-page-carousel { display: none !important; }
+    html[data-tse-accueil-voile] main .root-scrollable__content { visibility: hidden !important; }
+    #tse-accueil a:focus-visible, #tse-accueil-heros a:focus-visible { outline: 2px solid #9147ff; outline-offset: 2px; border-radius: 6px; }
+    /* « Durée du direct » vaut ici comme sur les cartes de la barre. */
+    html[data-tse-off~="duree"] #tse-accueil .tse-acc-duree,
+    html[data-tse-off~="duree"] #tse-accueil-heros .tse-acc-heros-duree { display: none !important; }
+
+    .tse-acc-titre {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 16px 0 10px;
+      font-size: 18px; font-weight: 600; line-height: 1.25; color: var(--tse-texte);
+    }
+    .tse-acc-langue { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--tse-texte-doux); }
+
+    /* ── Les rayons, à la manière de Twitch (4.26.0.2) ─────────────────
+       Une grille qui tient dans la largeur : autant de colonnes que la
+       largeur minimale d'une carte le permet, et pas une carte coupée au
+       bord. Le script ne montre que la première rangée tant que le rayon
+       n'est pas déplié (cf. plier). Le filet est celui des rayons de
+       Twitch, sa couleur aussi quand la page la donne. */
+    .tse-acc-filet {
+      flex: 1 1 0; min-width: 0; height: 0; margin: 0; border: 0;
+      border-top: 1px solid var(--color-border-base, rgba(var(--tse-encre), 0.12));
+    }
+    .tse-acc-liste {
+      --tse-col: ${CFG.ACCUEIL_CARTE_MIN}px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tse-col), 100%), 1fr));
+      gap: ${CFG.ACCUEIL_ECARTS}; margin: 0; padding: 0; list-style: none;
+    }
+    /* La hauteur du bouton même sans bouton (4.26.0.5) : le Top l'obtient
+       en arrivant — plus de places que de colonnes —, et tout ce qui suit
+       descendait d'autant. */
+    .tse-acc-pied { display: flex; align-items: center; min-height: 30px; margin: 14px 0 4px; }
+    .tse-acc-plus {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; height: 30px; margin: 0 10px;
+      padding: 0 6px 0 10px; border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+      font: inherit; font-size: 13px; font-weight: 600; line-height: 30px; white-space: nowrap;
+      /* Le violet des liens de Twitch, comme son « Afficher tout » (4.26.0.3) :
+         sa propre variable quand la page la donne, comme le filet la sienne ;
+         à défaut, le violet de nos accents, qui suit le thème. */
+      color: var(--color-text-link, var(--tse-violet-texte));
+    }
+    .tse-acc-plus:hover { background: rgba(var(--tse-encre), 0.1); color: var(--color-text-link, var(--tse-violet-texte)); }
+    .tse-acc-plus:focus-visible { outline: 2px solid #9147ff; outline-offset: 1px; }
+    .tse-acc-plus svg { width: 20px; height: 20px; fill: currentColor; transition: transform 0.2s ease; }
+    .tse-acc-plus[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+    /* ── Les cartes ──────────────────────────────────────────────────── */
+    .tse-acc-carte { min-width: 0; }
+    /* LES ANGLES DROITS DE TWITCH (4.32.0.3) : ses vignettes de direct n'ont
+       pas d'arrondi, et son relief au survol en dépend — ses coins biseautés
+       rejoignent des angles droits. Le zoom de l'image au survol s'en va : le
+       relief le remplace, comme chez Twitch. */
+    .tse-acc-vignette {
+      position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 0;
+      overflow: hidden; background: var(--tse-surface-2);
+    }
+    .tse-acc-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    /* LE RELIEF AU SURVOL (4.32.0.3, cf. fabriquerCarte), celui de
+       \`tw-hover-accent-effect\`. Au repos, rien : le relief est replié sur
+       les bords gauche et bas, sans surface. Au survol, la vignette monte de
+       ${CFG.ACCUEIL_RELIEF_PX} pixels vers la droite, et le relief se déplie
+       derrière elle : le flanc gauche et le dessous d'un bloc, coins biseautés
+       à 45° — exactement la surface que balaie la vignette en montant. Un
+       polygone de six points, les mêmes au repos et au survol : la transition
+       les fait glisser, en ${CFG.ACCUEIL_RELIEF_MS} ms, comme la vignette.
+       AU REPOS, LE RELIEF TIENT DANS LA VIGNETTE : il ne déborde de six pixels,
+       en haut et à droite, qu'au survol. Toujours débordant, il élargissait
+       la grille — la dernière colonne dépassait de la liste, invisible mais
+       mesurable : le banc l'a pris. */
+    .tse-acc-relief { position: relative; --tse-accent: ${CFG.ACCUEIL_RELIEF_DEFAUT}; --tse-relief: ${CFG.ACCUEIL_RELIEF_PX}px; }
+    .tse-acc-accent {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+      background: var(--tse-accent); pointer-events: none;
+      clip-path: polygon(0 0, 0 0, 0 100%, 100% 100%, 100% 100%, 0 100%);
+      transition: clip-path ${CFG.ACCUEIL_RELIEF_MS}ms ease, top ${CFG.ACCUEIL_RELIEF_MS}ms ease, right ${CFG.ACCUEIL_RELIEF_MS}ms ease;
+    }
+    .tse-acc-relief > .tse-acc-vignette { transition: transform ${CFG.ACCUEIL_RELIEF_MS}ms ease; }
+    /* ── LE RUBAN D'« À LA UNE » (4.32.0.4, cf. RUBAN) ────────────────────
+       Une ligne qui défile, aimantée au centre. Le cadre est un conteneur de
+       requêtes : la largeur d'une carte se dit en cqw, et les flèches, posées
+       sur lui, se calent à mi-hauteur de la vignette par le même calcul — un
+       pourcentage, en hauteur, se rapporterait à la hauteur. La première et
+       la dernière carte n'ont pas de chevauchement vers le bord : la
+       première se centre à l'arrivée, sans défiler.
+       LES BORDS SE FONDENT DANS LA PAGE (4.32.0.5) : sur un écran étroit, les
+       cartes du bout étaient tranchées net par le cadre, une flèche posée sur
+       la coupe. Un masque, pas un dégradé peint : il ne suppose aucune
+       couleur de fond. */
+    .tse-acc-ruban-cadre {
+      position: relative; container-type: inline-size;
+      --tse-ruban-carte: min(${CFG.ACCUEIL_RUBAN_CARTE}px, 70cqw); --tse-ruban-haut: 16px; --tse-ruban-fondu: 56px;
+    }
+    .tse-acc-liste.tse-acc-ruban {
+      display: flex; gap: ${CFG.ACCUEIL_ECARTS.split(' ')[1]}; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory; scrollbar-width: none;
+      padding: var(--tse-ruban-haut) calc(50cqw - var(--tse-ruban-carte) / 2) 28px;
+      mask-image: linear-gradient(90deg, transparent, #000 var(--tse-ruban-fondu), #000 calc(100% - var(--tse-ruban-fondu)), transparent);
+    }
+    /* Le temps d'un chemin mené par nous, l'aimant se tait (cf. allerA). */
+    .tse-acc-liste.tse-acc-ruban.tse-acc-ruban--mene { scroll-snap-type: none; }
+    .tse-acc-ruban > .tse-acc-carte, .tse-acc-ruban > .tse-acc-carte-attente {
+      flex: 0 0 var(--tse-ruban-carte); position: relative; isolation: isolate; scroll-snap-align: center;
+    }
+    /* LE MOUVEMENT SUIT LE DÉFILEMENT : chaque carte avance sur sa propre
+       ligne de temps — sa traversée du ruban —, droite et pleine au milieu,
+       pivotée, réduite, reculée et assombrie aux bords. Sans ces lignes de
+       temps (un navigateur trop ancien), le ruban reste droit, ses cartes
+       côte à côte : il défile, aimanté, sans pivoter ni se chevaucher.
+
+       CE QUI PIVOTE, CE SONT LES DEUX MOITIÉS DE LA CARTE, PAS LA CARTE. Le
+       défilement aimanté mesure la boîte de la carte TRANSFORMÉE : pivotée,
+       elle n'a plus son centre au centre, et « Suivant » s'arrêtait à 274
+       pixels au lieu de 300 — mesuré. La carte reste donc droite, et c'est
+       sa vignette et ses textes qui pivotent, autour d'un même point — le
+       milieu de leur jointure —, chacun avec sa perspective : la même pour
+       les deux, la carte reste d'un seul tenant.
+
+       La carte, elle, porte ce qui ne la déplace pas : l'ombre des bords
+       (un filtre) et l'ordre des plans (un z-index) — les cartes se
+       chevauchent, et sans lui la dernière du DOM couvrirait sa voisine de
+       gauche. LES TEXTES NE SE LISENT QU'AU CENTRE : ceux d'une voisine
+       paraissaient sous ceux de la carte du centre, qu'elle chevauche — vu à
+       l'image. Comme le ruban dont il vient, seul le centre a sa légende.
+
+       CE QUI RESTE AU FIL PRINCIPAL : le z-index ne passe pas au compositeur,
+       et le filtre, animé avec lui, reste avec lui — une exception nommée du
+       banc (213). Leur ligne de temps est le défilement : leurs valeurs ne
+       changent que quand le ruban défile. La rotation et le fondu des
+       légendes, eux, n'animent que transformation et opacité. */
+    /* LA CARTE QUI CHANGE DE BOUT (4.33.0.1, cf. RUBAN) entre en fondu : le
+       tour la fait passer d'un bout de la ligne à l'autre, et elle ne surgit
+       pas. Sans lignes de temps, elle est seule ; avec elles, elle s'ajoute
+       à celle des plans (ci-dessous) : cette règle-ci vient AVANT, sans
+       quoi elle remplacerait l'autre. */
+    .tse-acc-ruban > .tse-acc-carte--arrivee { animation: tse-acc-ruban-arrivee ${CFG.ACCUEIL_RUBAN_ENTREE_MS}ms ease-out both; }
+    @keyframes tse-acc-ruban-arrivee { from { opacity: 0; } }
+    @supports (animation-timeline: view()) {
+      .tse-acc-liste.tse-acc-ruban { gap: 0; }
+      .tse-acc-ruban > .tse-acc-carte, .tse-acc-ruban > .tse-acc-carte-attente {
+        margin: 0 calc(var(--tse-ruban-carte) / -7);
+        animation: tse-acc-ruban-plan linear both; animation-timeline: view(inline);
+        view-timeline: --tse-ruban-traversee inline;
+      }
+      .tse-acc-ruban > :first-child { margin-left: 0; }
+      .tse-acc-ruban > :last-child { margin-right: 0; }
+      .tse-acc-ruban > * > :first-child {
+        transform-origin: 50% 100%; animation: tse-acc-ruban linear both; animation-timeline: view(inline);
+      }
+      /* LA LÉGENDE N'A PAS DE FOND (4.32.0.5). Elle avait celui de la page,
+         pour cacher les reflets qui passaient dessous — mais la page de
+         Twitch n'a pas toujours la couleur que dit sa variable : chez un
+         utilisateur, la légende du centre faisait une boîte grise sur un
+         fond plus sombre, relevé sur sa capture. Plus rien ne passe dessous :
+         le reflet du centre s'éteint (cf. LE REFLET), ceux des voisines se
+         resserrent sous leur vignette. */
+      .tse-acc-ruban > * > :last-child {
+        transform-origin: 50% 0; animation: tse-acc-ruban linear both, tse-acc-ruban-legende linear both;
+        animation-timeline: view(inline), view(inline);
+      }
+      /* LE REFLET AU SOL, dans la couleur de la chaîne — celle du relief —,
+         sous la vignette, derrière les textes de la carte (z-index -1 dans la
+         carte, isolée). Pas un miroir de l'image : le direct, les badges et
+         l'étiquette, retournés, ne diraient rien. UNE NAPPE, PAS UN PAVÉ
+         (4.32.0.5) : un rectangle de la largeur de la carte, à bords francs,
+         se lisait comme un bloc de couleur sous chaque voisine, coupé par
+         celui de la suivante. Une ellipse qui se perd vers les côtés ; et
+         sous la carte du centre, rien — sa légende est là. Il suit la
+         traversée de la carte (une ligne de temps nommée : un
+         pseudo-élément n'a pas la sienne) et n'anime que son opacité. Sans
+         lignes de temps, pas de reflet : les légendes s'y lisent toutes. */
+      .tse-acc-ruban .tse-acc-relief::after {
+        content: ''; position: absolute; left: 4%; right: 4%; top: 100%; height: 36%; z-index: -1; pointer-events: none;
+        background: radial-gradient(ellipse 50% 100% at 50% 0, var(--tse-accent), transparent 72%);
+        opacity: ${CFG.ACCUEIL_RUBAN_REFLET}; animation: tse-acc-ruban-reflet linear both; animation-timeline: --tse-ruban-traversee;
+      }
+      .tse-acc-ruban > .tse-acc-carte--arrivee {
+        animation: tse-acc-ruban-plan linear both, tse-acc-ruban-arrivee ${CFG.ACCUEIL_RUBAN_ENTREE_MS}ms ease-out both;
+        animation-timeline: view(inline), auto;
+      }
+    }
+    @keyframes tse-acc-ruban {
+      0% { transform: perspective(${CFG.ACCUEIL_RUBAN_PERSPECTIVE}px) rotateY(${CFG.ACCUEIL_RUBAN_ANGLE}deg) scale(${CFG.ACCUEIL_RUBAN_ECHELLE}) translateZ(-${CFG.ACCUEIL_RUBAN_RECUL}px); }
+      50% { transform: perspective(${CFG.ACCUEIL_RUBAN_PERSPECTIVE}px) rotateY(0deg) scale(1) translateZ(0px); }
+      100% { transform: perspective(${CFG.ACCUEIL_RUBAN_PERSPECTIVE}px) rotateY(-${CFG.ACCUEIL_RUBAN_ANGLE}deg) scale(${CFG.ACCUEIL_RUBAN_ECHELLE}) translateZ(-${CFG.ACCUEIL_RUBAN_RECUL}px); }
+    }
+    @keyframes tse-acc-ruban-plan { 0%, 100% { z-index: 0; filter: brightness(0.5); } 50% { z-index: 10; filter: none; } }
+    @keyframes tse-acc-ruban-legende { 0%, 40%, 60%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    @keyframes tse-acc-ruban-reflet { 0%, 40%, 60%, 100% { opacity: ${CFG.ACCUEIL_RUBAN_REFLET}; } 50% { opacity: 0; } }
+    /* LA PROFONDEUR : une ombre portée sous chaque vignette. Les cartes se
+       chevauchent ; sans elle, une voisine collait à la carte du centre,
+       bord contre bord, sans dessus ni dessous. Sur le relief, pas sur la
+       vignette : au survol, celle-ci monte, et son ombre tomberait sur les
+       flancs du bloc qu'elle découvre. */
+    .tse-acc-ruban .tse-acc-relief { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); }
+    .tse-acc-ruban-fleche {
+      position: absolute; z-index: 20; top: calc(var(--tse-ruban-haut) + var(--tse-ruban-carte) * 9 / 32 - 20px);
+      width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(14, 14, 16, 0.72); color: #fff; transition: opacity 0.15s ease, background 0.15s ease;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    /* L'annonce du carrousel : lue, pas vue. */
+    /* Les titres des rayons se coupent en lignes égales quand ils passent à
+       la ligne (4.33.0.14). */
+    #tse-accueil .tse-acc-titre { text-wrap: balance; }
+    .tse-acc-annonce {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .tse-acc-ruban-fleche--prec { left: 8px; }
+    .tse-acc-ruban-fleche--suiv { right: 8px; }
+    .tse-acc-ruban-fleche svg { width: 22px; height: 22px; fill: currentColor; }
+    .tse-acc-ruban-fleche--prec svg { transform: rotate(90deg); }
+    .tse-acc-ruban-fleche--suiv svg { transform: rotate(-90deg); }
+    .tse-acc-ruban-fleche:hover { background: rgba(14, 14, 16, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 6px 18px rgba(0, 0, 0, 0.45); }
+    .tse-acc-ruban-fleche:focus-visible { outline: 2px solid #9147ff; outline-offset: 2px; }
+    .tse-acc-ruban-fleche:disabled { opacity: 0; pointer-events: none; }
+    .tse-acc-relief:hover > .tse-acc-vignette,
+    .tse-acc-relief:focus-within > .tse-acc-vignette { transform: translate(var(--tse-relief), calc(-1 * var(--tse-relief))); }
+    .tse-acc-relief:hover > .tse-acc-accent,
+    .tse-acc-relief:focus-within > .tse-acc-accent {
+      top: calc(-1 * var(--tse-relief)); right: calc(-1 * var(--tse-relief));
+      clip-path: polygon(0 var(--tse-relief), var(--tse-relief) 0, var(--tse-relief) calc(100% - var(--tse-relief)),
+                         100% calc(100% - var(--tse-relief)), calc(100% - var(--tse-relief)) 100%, 0 100%);
+    }
+    .tse-acc-direct, .tse-acc-duree, .tse-acc-spect {
+      position: absolute; padding: 0 5px; border-radius: 4px;
+      font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; color: #fff;
+    }
+    .tse-acc-direct { top: 8px; left: 8px; background: var(--tse-frais); text-transform: uppercase; }
+    .tse-acc-duree { top: 8px; right: 8px; background: rgba(0, 0, 0, 0.62); font-variant-numeric: tabular-nums; }
+    .tse-acc-spect { bottom: 8px; left: 8px; background: rgba(0, 0, 0, 0.62); font-weight: 500; }
+    /* PENDANT VOTRE ABSENCE (4.30.0 ; un rayon de cartes depuis la 4.33.0.3,
+       cf. ABSENCE), en bas de nos rayons — ce qui est déjà à l'écran ne
+       descend pas quand il arrive. Son titre est celui des autres rayons ; la
+       croix, au bout de sa ligne. Ses cartes sont les nôtres, d'une archive :
+       le nombre de directs à la place de « Live », dans le gris des autres
+       pastilles. Sans archive, l'avatar flouté tient la place de l'image. */
+    .tse-acc-absence-tete { display: flex; align-items: center; gap: 10px; }
+    .tse-acc-absence-tete .tse-acc-titre { flex: 1 1 auto; min-width: 0; }
+    .tse-acc-absence-fermer {
+      flex: 0 0 auto; width: 28px; height: 28px; margin-top: 6px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--tse-texte-doux); font-size: 18px; line-height: 28px; cursor: pointer;
+    }
+    .tse-acc-absence-fermer:hover { background: rgba(var(--tse-encre), 0.1); color: var(--tse-texte); }
+    .tse-acc-absence-fermer:focus-visible { outline: 2px solid #9147ff; outline-offset: 1px; }
+    .tse-acc-direct.tse-acc-direct--archive { background: rgba(0, 0, 0, 0.62); }
+    .tse-acc-vignette--avatar .tse-acc-img { filter: blur(14px) brightness(0.55); transform: scale(1.2); }
+    /* UNE ÉTIQUETTE PAR CARTE (4.28.0, cf. ETIQUETTES). Sur nos cartes comme
+       sur celles de Twitch, en bas à droite de la vignette — la place que ni
+       l'une ni l'autre n'occupe. Un attribut et un pseudo-élément : aucun
+       nœud n'entre dans la carte de Twitch, et React n'a rien à défaire. Sur
+       une carte de Twitch où une autre extension a déjà posé quelque chose
+       dans ce coin, l'étiquette monte en haut à droite ; si les deux coins
+       sont pris, elle ne se montre pas. */
+    .tse-acc-vignette[data-tse-etiquette]::after,
+    main a[data-a-target="preview-card-image-link"][data-tse-etiquette]::after {
+      content: attr(data-tse-etiquette); position: absolute; right: 8px; bottom: 8px; z-index: 3;
+      box-sizing: border-box; max-width: calc(55% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      height: 22px; padding: 0 9px 0 22px; border: 1px solid currentColor; border-radius: 999px;
+      background: radial-gradient(circle at 12.5px 50%, currentColor 3.5px, transparent 4px), rgba(14, 14, 16, 0.86);
+      color: var(--tse-etiq-couleur, #fff); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 20px;
+      pointer-events: none;
+    }
+    /* LA COULEUR DIT LA SORTE DE FAIT (4.32.0.1), celle de la maquette : le
+       texte, le bord et le point d'une même couleur, sur un fond sombre. Une
+       variable posée sur la carte, que son ::after hérite : la règle du
+       dessus, plus précise, n'a pas à être répétée par sorte. */
+    [data-tse-etiq="retour"]   { --tse-etiq-couleur: #6bdb9d; }
+    [data-tse-etiq="subathon"] { --tse-etiq-couleur: #ffe38f; }
+    [data-tse-etiq="commence"] { --tse-etiq-couleur: #ff6b62; }
+    [data-tse-etiq="bascule"]  { --tse-etiq-couleur: #bf94ff; }
+    [data-tse-etiq="tendance"] { --tse-etiq-couleur: #6bdb9d; }
+    [data-tse-etiq="rang"]     { --tse-etiq-couleur: #ffd68a; }
+    [data-tse-etiq="costream"] { --tse-etiq-couleur: #8fc7ff; }
+    /* Les places d'ailleurs (4.33.0.6) : une autre langue est une place comme
+       la vôtre, de la même couleur ; le monde, plus rare, d'un or plus chaud. */
+    [data-tse-etiq="langue"]   { --tse-etiq-couleur: #ffd68a; }
+    [data-tse-etiq="monde"]    { --tse-etiq-couleur: #ffb35c; }
+    /* LE SUBATHON CLIGNOTE COMME AILLEURS (4.32.0.4, « fais la pastille
+       Subathon qui clignote comme ailleurs ») : les huit teintes de la
+       pastille de la barre et du badge de l'aperçu, au même tour d'une
+       seconde et demie. Le texte, le bord et le point les suivent — tous en
+       currentColor — ; le fond reste sombre : ce sont des teintes PÂLES, faites
+       pour briller sur du noir, et la vignette derrière est une image qui
+       bouge. La pastille, 22 pixels de haut sur une demi-vignette au plus,
+       reste loin de l'aire que vise la règle WCAG 2.3.1 (cf. la pastille de
+       la barre). Une couleur animée se repeint, et c'est assumé : un
+       pseudo-élément ne porte pas de copies, et le subathon est rare — une
+       exception nommée du banc (213), comme le badge de l'aperçu. */
+    .tse-acc-vignette[data-tse-etiq="subathon"]::after,
+    main a[data-a-target="preview-card-image-link"][data-tse-etiq="subathon"]::after {
+      animation: tse-acc-etiq-subathon 1.5s linear infinite;
+    }
+    @keyframes tse-acc-etiq-subathon {
+      0%, 100% { color: #ff8f8f; } 12.5% { color: #ffe38f; } 25% { color: #c7ff8f; } 37.5% { color: #8fffb4; }
+      50% { color: #8ffdff; } 62.5% { color: #8fabff; } 75% { color: #c78fff; } 87.5% { color: #ff8fe3; }
+    }
+    /* LA PULSATION (4.33.0.8 ; un rebond à la 4.33.0.6, une pulsation par
+       cycle de cinq secondes à la 4.33.0.7). « Pour les pastilles sur les
+       listes de contenus, je souhaite qu'il puisse y avoir une animation
+       bounce, pour qu'elles se démarquent un peu du visuel des contenus » :
+       sur une vignette qui bouge, une pastille immobile se fond dans l'image.
+       Puis « la pastille devrait faire une pulsation, sa taille grossit et
+       rapetisse », et enfin « c'est une pulsation infinie et plus discrète
+       que j'aimerais, pas une animation toutes les cinq secondes : il faut
+       que ce soit tout le temps en mouvement ». La pastille grossit jusqu'à
+       ETIQ_PULSATION_ECHELLE et rapetisse jusqu'à sa taille, sans repos, sur
+       une période de ETIQ_PULSATION_MS ; ease-in-out sur chaque moitié : elle
+       ne s'arrête qu'à l'instant où elle change de sens.
+       ELLE BAT DEPUIS SON CENTRE (4.33.0.9, « une pulsation centrée, et pas
+       qui s'élargit sur le côté gauche ») : elle grossit autant de chaque
+       côté, (ETIQ_PULSATION_ECHELLE − 1) / 2 de sa largeur et de sa hauteur —
+       3 %. Sa marge en fait 8 px : sa largeur étant bornée à 55 % de la
+       vignette moins 8 px, elle reste dans la vignette tant que celle-ci fait
+       moins de 500 px de large.
+       LES CARTES NE BATTENT PAS ENSEMBLE : chacune prend une phase parmi cinq,
+       dans l'ordre où ses étiquettes paraissent (data-tse-etiq-temps). La
+       phase est un retard NÉGATIF : l'animation part déjà avancée d'un, deux…
+       cinquièmes de période — un retard positif laisserait la pastille
+       immobile le temps de l'attendre. Une variable posée sur la carte, que
+       son ::after hérite, comme la couleur. Rien que la transformation : le
+       compositeur la prend (213). Le subathon garde son clignotement, et bat
+       avec — la seconde règle, plus loin dans la feuille, l'emporte à
+       précision égale. « Les étiquettes pulsent », coupé, rend la feuille
+       d'avant. */
+    html:not([data-tse-off~="accueilPulsation"]) .tse-acc-vignette[data-tse-etiquette]::after,
+    html:not([data-tse-off~="accueilPulsation"]) main a[data-a-target="preview-card-image-link"][data-tse-etiquette]::after {
+      transform-origin: center;
+      animation: tse-acc-etiq-pulsation ${CFG.ETIQ_PULSATION_MS}ms ease-in-out var(--tse-etiq-phase, 0ms) infinite;
+    }
+    html:not([data-tse-off~="accueilPulsation"]) .tse-acc-vignette[data-tse-etiq="subathon"]::after,
+    html:not([data-tse-off~="accueilPulsation"]) main a[data-a-target="preview-card-image-link"][data-tse-etiq="subathon"]::after {
+      animation: tse-acc-etiq-subathon 1.5s linear infinite,
+                 tse-acc-etiq-pulsation ${CFG.ETIQ_PULSATION_MS}ms ease-in-out var(--tse-etiq-phase, 0ms) infinite;
+    }
+    ${Array.from({ length: CFG.ETIQ_PULSATION_TEMPS - 1 }, (_, i) =>
+      `[data-tse-etiq-temps="${i + 1}"] { --tse-etiq-phase: -${Math.round((i + 1) * CFG.ETIQ_PULSATION_MS / CFG.ETIQ_PULSATION_TEMPS)}ms; }`).join('\n    ')}
+    @keyframes tse-acc-etiq-pulsation {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(${CFG.ETIQ_PULSATION_ECHELLE}); }
+    }
+    /* UN LIEN EN LIGNE N'EST PAS UN CADRE (4.33.0.5). « Les pastilles sur ce
+       type de liste ont un problème — seulement sur Firefox » : la durée à
+       gauche de sa carte, hors d'elle, l'étiquette réduite à son point, le
+       compteur d'un co-stream qui rogne son icône. Le lien de la carte de
+       Twitch est EN LIGNE, et il contient un bloc, la vignette. Positionné
+       pour porter la durée et l'étiquette, il devient leur cadre — et celui
+       des coins de Twitch qu'il contient. Chrome prend alors pour cadre la
+       boîte de la vignette ; Firefox, celle des fragments en ligne du lien,
+       avant et après le bloc : une boîte de largeur nulle au bord gauche de
+       la carte. La durée, à huit pixels de son bord droit, sortait à gauche ;
+       l'étiquette, bornée à 55 % de rien, n'avait plus que son point ; un
+       coin, sans largeur où s'étendre, prenait sa largeur minimale. En bloc,
+       le lien a la boîte de la vignette sous les deux moteurs ; autour d'un
+       bloc seul, rien ne bouge dans la carte. */
+    main a[data-a-target="preview-card-image-link"][data-tse-etiquette] { position: relative; display: block !important; }
+    /* RANGER L'ACCUEIL DE TWITCH (4.32.0, cf. RANGER). Des attributs sur ses
+       nœuds, et ces règles : rien de retiré, rien d'ajouté. Le « Masquer »
+       d'un titre est son ::after, posé juste à droite du titre — le clic
+       s'y reconnaît à sa position (cf. clicRanger). */
+    html[data-tse-ranger] main h2[data-tse-masquable] { position: relative; width: fit-content; }
+    html[data-tse-ranger] main h2[data-tse-masquable]::after {
+      content: attr(data-tse-masquer); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%);
+      padding: 2px 8px; border-radius: 4px; white-space: nowrap; cursor: pointer;
+      font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--tse-texte-doux); background: rgba(var(--tse-encre), 0.08);
+    }
+    html[data-tse-ranger] main h2[data-tse-masquable]:hover::after { color: var(--tse-texte); background: rgba(var(--tse-encre), 0.14); }
+    html[data-tse-ranger] main [data-tse-masque] [aria-labelledby] { display: none !important; }
+    html[data-tse-ranger] main [data-tse-masque] h2[data-tse-masquable] { opacity: 0.6; }
+    /* LES RAYONS DE TWITCH À LA TAILLE DES NÔTRES (4.32.0.2, « les listes
+       natives sont plus petites ; reprends ce que l'extension fait ») : la
+       grille de nos rayons — autant de colonnes que tient une carte de
+       ${CFG.ACCUEIL_CARTE_MIN} pixels, les mêmes écarts —, à toutes les
+       largeurs. Jusque-là, huit colonnes à partir de 1600 pixels : des
+       cartes plus petites que les nôtres, juste au-dessus. Seulement les
+       rayons de directs — ceux qui portent des cartes d'aperçu — : les
+       jaquettes des catégories gardent la mise en page de Twitch. */
+    html[data-tse-ranger] main .find-me [aria-labelledby] .tw-tower:has(a[data-a-target="preview-card-image-link"]) {
+      display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(${CFG.ACCUEIL_CARTE_MIN}px, 100%), 1fr)) !important;
+      gap: ${CFG.ACCUEIL_ECARTS} !important;
+    }
+    html[data-tse-ranger] main .find-me [aria-labelledby] .tw-tower:has(a[data-a-target="preview-card-image-link"]) > * {
+      width: auto !important; min-width: 0 !important; max-width: none !important; flex: none !important; margin: 0 !important;
+      padding: 0 !important;
+    }
+    html[data-tse-ranger] main a[data-tse-vignette] { background: #18181b var(--tse-vignette) center / cover no-repeat; }
+    html[data-tse-ranger] main a[data-tse-vignette="avatar"] { background-size: contain; }
+    html[data-tse-ranger] main a[data-tse-vignette] img[src*="/ttv-static/404_preview"] { opacity: 0 !important; }
+    /* LES CARTES DE TWITCH AUX MARQUES DES NÔTRES (4.32.0.4, cf. HABILLER) :
+       les valeurs de .tse-acc-direct, .tse-acc-duree et .tse-acc-spect, recopiées
+       une à une — la page enregistrée porte la structure de Twitch, pas sa
+       feuille, d'où les !important. Ses deux coins (« Live » en haut à gauche,
+       le compteur en bas à gauche) se reposent à huit pixels du bord, comme
+       les nôtres. */
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] div:has(> .tw-channel-status-text-indicator),
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] div:has(> .tw-media-card-stat) {
+      position: absolute !important; margin: 0 !important; padding: 0 !important; left: 8px !important; right: auto !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] div:has(> .tw-channel-status-text-indicator) {
+      top: 8px !important; bottom: auto !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] div:has(> .tw-media-card-stat) {
+      bottom: 8px !important; top: auto !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-channel-status-text-indicator,
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat {
+      display: block !important; height: auto !important; margin: 0 !important; padding: 0 5px !important; border: 0 !important;
+      border-radius: 4px !important; color: #fff !important; font-family: inherit !important; font-size: 12px !important;
+      line-height: 18px !important; white-space: nowrap !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-channel-status-text-indicator {
+      background: var(--tse-frais) !important; font-weight: 600 !important; text-transform: uppercase !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-channel-status-text-indicator * {
+      margin: 0 !important; padding: 0 !important; color: inherit !important; font: inherit !important; text-transform: inherit !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat {
+      background: rgba(0, 0, 0, 0.62) !important; font-weight: 500 !important;
+    }
+    /* LE NOMBRE ET SON ICÔNE SUR UNE LIGNE (4.33.0.2). « On voit 12,4 k et un
+       symbole juste en dessous, il faudrait qu'il soit à la même ligne » :
+       sur un co-stream, Twitch pose dans son compteur une icône — deux
+       silhouettes — à côté du nombre combiné. Mis en bloc, notre compteur
+       envoyait cette icône, un bloc, à la ligne. En flex, le nombre et elle
+       se tiennent sur la ligne de dix-huit, centrés, quelle que soit la
+       profondeur à laquelle Twitch la range. */
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat {
+      display: flex !important; align-items: center !important;
+    }
+    /* LE NOMBRE, SANS LE MOT : celui de TseChannels, écrit comme sur nos cartes. */
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect] { font-size: 0 !important; }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect]::before {
+      content: attr(data-tse-spect); font-size: 12px;
+    }
+    /* Le mot de Twitch est éteint, pas absent : ses écarts et ses marges
+       sépareraient encore notre nombre de l'icône, d'une distance qu'on ne
+       choisit pas. On les défait, et l'écart est le nôtre, quatre pixels —
+       seulement s'il y a une icône. */
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect],
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect] :not(svg, svg *) {
+      column-gap: 0 !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect] :not(svg, svg *) {
+      margin: 0 !important;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"] .tw-media-card-stat[data-tse-spect]:has(svg, img)::before {
+      margin-right: 4px;
+    }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"][data-tse-duree] { position: relative; display: block !important; }
+    html[data-tse-ranger] main a[data-a-target="preview-card-image-link"][data-tse-duree]::before {
+      content: attr(data-tse-duree); position: absolute; top: 8px; right: 8px; z-index: 3; padding: 0 5px; border-radius: 4px;
+      background: rgba(0, 0, 0, 0.62); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px;
+      white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none;
+    }
+    html[data-tse-off~="duree"] main a[data-a-target="preview-card-image-link"][data-tse-duree]::before { display: none; }
+    html[data-tse-ranger]:not([data-tse-off~="duree"]) main a[data-a-target="preview-card-image-link"][data-tse-duree] .seventv-stream-card-uptime-badge {
+      display: none !important;
+    }
+    main a[data-a-target="preview-card-image-link"][data-tse-etiq-coin="haut"]::after { bottom: auto; top: 8px; }
+    /* Sous notre durée, quand elle se montre : huit pixels, sa ligne de 18, six d'écart. */
+    html[data-tse-ranger]:not([data-tse-off~="duree"]) main a[data-a-target="preview-card-image-link"][data-tse-duree][data-tse-etiq-coin="haut"]::after {
+      top: 32px;
+    }
+    main a[data-a-target="preview-card-image-link"][data-tse-etiq-coin="aucun"]::after { display: none; }
+    .tse-acc-infos { display: flex; gap: 10px; min-width: 0; padding-top: 8px; }
+    .tse-acc-avatar { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--tse-surface-2); }
+    .tse-acc-textes { flex: 1 1 auto; min-width: 0; }
+    /* Le nom, et juste à sa droite l'évolution du Top 15. */
+    .tse-acc-nom-ligne { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .tse-acc-nom {
+      flex: 0 1 auto; min-width: 0; color: var(--tse-texte); font-size: 14px; font-weight: 600; line-height: 1.3;
+      text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tse-acc-nom:hover { color: var(--tse-violet-texte); }
+    .tse-acc-titre-carte, .tse-acc-jeu {
+      margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--tse-texte-doux);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    /* LE CO-STREAM D'UNE PLACE (4.33.0.2, cf. CO-STREAM) : « + 2 ⌄ » juste
+       après le nom, comme sur la carte de Twitch ; il ne rétrécit pas, le nom
+       s'abrège avant lui. Huit pixels du nom par l'écart de la ligne, moins
+       les quatre de son propre fond. */
+    .tse-acc-cs {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 0 -4px; padding: 0 2px 0 4px;
+      border: 0; border-radius: 4px; background: transparent; color: var(--tse-texte);
+      font: inherit; font-size: 13px; font-weight: 400; line-height: 20px; white-space: nowrap; cursor: pointer;
+    }
+    .tse-acc-cs:hover, .tse-acc-cs[aria-expanded="true"] { background: rgba(var(--tse-encre), 0.1); }
+    .tse-acc-cs:focus-visible { outline: 2px solid var(--tse-violet-texte); outline-offset: 1px; }
+    .tse-acc-cs svg { flex: 0 0 16px; width: 16px; height: 16px; fill: currentColor; }
+    /* Sa fenêtre, dans la couche supérieure : on défait le placement et le
+       cadre que le navigateur donne à un popover (centré, bordé) ; le
+       script la pose sous le bouton. Jamais de \`display\` ici : c'est lui
+       qui la cache quand elle est fermée. */
+    .tse-acc-cs-fen {
+      position: fixed; inset: auto; margin: 0; box-sizing: border-box;
+      min-width: 200px; max-width: min(320px, calc(100dvw - 16px)); padding: 6px; overflow: visible;
+      border: 1px solid rgba(var(--tse-encre), 0.12); border-radius: 6px;
+      background: var(--tse-surface); color: var(--tse-texte); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      font-size: 13px; line-height: 18px; text-align: left;
+    }
+    .tse-acc-cs-titre { margin: 6px 6px 2px; font-weight: 700; }
+    .tse-acc-cs-membre {
+      display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px;
+      color: inherit; text-decoration: none;
+    }
+    .tse-acc-cs-membre:hover, .tse-acc-cs-membre:focus-visible { background: var(--tse-surface-2); }
+    .tse-acc-cs-membre:focus-visible { outline: 2px solid var(--tse-violet-texte); outline-offset: -2px; }
+    .tse-acc-cs-avatar {
+      flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: var(--tse-surface-2);
+    }
+    /* Masqués par \`#tse-accueil [hidden]\` (cf. plus haut) : la fenêtre, dans
+       la couche supérieure, reste dans la section pour le DOM et la cascade. */
+    .tse-acc-cs-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .tse-acc-cs-nom { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Le point rouge et le nombre, à droite : ceux de la chaîne seule. */
+    .tse-acc-cs-vues {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; margin-left: 12px;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .tse-acc-cs-vues::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--tse-frais); }
+    /* Un bloc à la largeur de son contenu, et non un élément de ligne : posé
+       sur une ligne, il en prenait la descente, et sa place gardée — vide —
+       n'avait pas la hauteur du bouton (4.26.0.5). */
+    .tse-acc-debut {
+      display: flex; width: fit-content; align-items: center; gap: 5px; margin-top: 6px; padding: 0 8px;
+      border-radius: 4px; background: rgba(var(--tse-encre), 0.1); color: var(--tse-texte);
+      font-size: 12px; font-weight: 600; line-height: 24px; text-decoration: none; white-space: nowrap;
+    }
+    .tse-acc-debut:hover { background: rgba(var(--tse-encre), 0.18); }
+    /* JAMAIS PLUS LARGE QUE SA CARTE (4.33.0.13) : à sa largeur de contenu, il
+       sortait d'une carte étroite — et la page défilait de côté. Le libellé
+       s'abrège ; son infobulle dit toujours ce qu'il fait. */
+    .tse-acc-debut { max-width: 100%; }
+    .tse-acc-debut > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* SA PLACE, GARDÉE (4.26.0.5). L'archive se demande après la peinture,
+       et le bouton paraissait une seconde plus tard : la rangée grandissait
+       d'une ligne, et tout ce qui suit descendait. Tant que « Depuis le
+       début » est en marche, une carte qui n'a pas (encore) le sien en garde
+       la place, invisible. */
+    .tse-acc-debut[data-tse-reserve] { visibility: hidden; }
+    .tse-acc-debut { min-height: 24px; box-sizing: border-box; }
+    /* Le Top 15 en attente de son classement : ses cinq premières places,
+       vides, à leur taille exacte — les chiffres, les vignettes, les lignes. */
+    .tse-acc-carte-attente { min-width: 0; }
+    .tse-acc-place--attente .tse-acc-vignette, .tse-acc-place--attente .tse-acc-avatar, .tse-acc-os,
+    .tse-acc-carte-attente .tse-acc-vignette, .tse-acc-carte-attente .tse-acc-avatar {
+      animation: tse-acc-attente 1.1s ease-in-out infinite alternate;
+    }
+    .tse-acc-os {
+      display: inline-block; width: 62%; height: 0.75em; border-radius: 4px; vertical-align: middle;
+      background: var(--tse-surface-2);
+    }
+    .tse-acc-place--attente .tse-acc-jeu .tse-acc-os, .tse-acc-carte-attente .tse-acc-jeu .tse-acc-os { width: 38%; }
+    /* La ligne du nom : la hauteur de celle des vraies cartes (14 px × 1,3). */
+    .tse-acc-ligne-os { margin: 0; font-size: 14px; line-height: 1.3; }
+    @keyframes tse-acc-attente { from { opacity: 0.55; } to { opacity: 1; } }
+    .tse-acc-debut svg, .tse-acc-bouton svg { flex: 0 0 auto; width: 12px; height: 12px; fill: currentColor; }
+
+    /* ── Vos rendez-vous (4.27.0) ──────────────────────────────────────
+       Une carte sans vignette — il n'y a pas encore d'image à montrer :
+       l'avatar, le nom, le jour et l'heure, le temps qui reste, le titre et
+       la catégorie du créneau, puis « Me prévenir ». Une hauteur fixe : les
+       places vides qui tiennent le rayon le temps de relire la mémoire
+       (cf. peindreRdv) ont celle des vraies cartes, et rien ne bouge quand
+       elles arrivent. */
+    .tse-acc-sous-titre { font-size: 13px; font-weight: 500; color: var(--tse-texte-doux); }
+    .tse-acc-liste--rdv { --tse-col: 250px; }
+    .tse-acc-rdv {
+      display: flex; gap: 12px; min-width: 0; height: 156px; box-sizing: border-box; padding: 12px;
+      border-radius: 6px; background: var(--tse-surface); overflow: hidden;
+    }
+    .tse-acc-rdv--habitude { height: 104px; }
+    .tse-acc-rayon--habitudes .tse-acc-rdv--attente { height: 104px; }
+    .tse-acc-rdv-av { flex: 0 0 48px; display: block; }
+    .tse-acc-rdv .tse-acc-avatar { display: block; flex-basis: 48px; width: 48px; height: 48px; }
+    .tse-acc-rdv .tse-acc-nom { display: block; }
+    .tse-acc-rdv-quand, .tse-acc-rdv-reste {
+      margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tse-acc-rdv-quand { margin-top: 4px; color: var(--tse-texte); }
+    .tse-acc-rdv-reste { color: var(--tse-violet-texte); }
+    .tse-acc-rdv-reste--attendu { color: var(--tse-texte-doux); font-weight: 500; }
+    .tse-acc-rdv-habitude {
+      margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--tse-texte-doux);
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .tse-acc-rappel {
+      display: flex; width: fit-content; align-items: center; gap: 5px; min-height: 24px; box-sizing: border-box;
+      margin-top: 8px; padding: 0 8px; border: 0; border-radius: 4px; background: rgba(var(--tse-encre), 0.1);
+      color: var(--tse-texte); font: inherit; font-size: 12px; font-weight: 600; line-height: 24px;
+      white-space: nowrap; cursor: pointer;
+    }
+    .tse-acc-rappel:hover { background: rgba(var(--tse-encre), 0.18); }
+    .tse-acc-rappel[aria-pressed="true"] { background: #9147ff; color: #fff; }
+    .tse-acc-rappel[aria-pressed="true"]:hover { background: #772ce8; }
+    .tse-acc-rappel:focus-visible { outline: 2px solid #9147ff; outline-offset: 2px; }
+    .tse-acc-rappel svg { flex: 0 0 auto; width: 12px; height: 12px; fill: currentColor; }
+    .tse-acc-rdv--attente .tse-acc-avatar { animation: tse-acc-attente 1.1s ease-in-out infinite alternate; }
+
+    /* ── L'alerte d'un rendez-vous (4.27.0, cf. rappels) ─────────────────
+       En bas à gauche, sur la barre : ni sur le lecteur, ni sur le chat.
+       Les couleurs de Twitch quand la page les donne, celles du thème
+       sombre sinon. */
+    #tse-rappels {
+      position: fixed; left: 16px; bottom: 16px; z-index: 6000; display: flex; flex-direction: column; gap: 8px;
+      width: min(360px, calc(100dvw - 32px)); pointer-events: none;
+    }
+    .tse-rappel {
+      pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px;
+      border-radius: 8px; background: var(--color-background-alt, #18181b); color: var(--color-text-base, #efeff1);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(145, 71, 255, 0.7);
+      font-size: 13px; line-height: 1.35;
+    }
+    .tse-rappel-avatar { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .tse-rappel-textes { flex: 1 1 auto; min-width: 0; }
+    .tse-rappel-textes p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tse-rappel-creneau { color: var(--color-text-alt, #adadb8); }
+    .tse-rappel-voir {
+      flex: 0 0 auto; padding: 0 10px; border-radius: 4px; background: #9147ff; color: #fff !important;
+      font-weight: 600; line-height: 28px; text-decoration: none !important; white-space: nowrap;
+    }
+    .tse-rappel-voir:hover { background: #772ce8; }
+    .tse-rappel-fermer {
+      flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent;
+      color: inherit; font: inherit; font-size: 18px; line-height: 28px; cursor: pointer;
+    }
+    .tse-rappel-fermer:hover { background: rgba(127, 127, 127, 0.2); }
+    .tse-rappel-voir:focus-visible, .tse-rappel-fermer:focus-visible { outline: 2px solid #9147ff; outline-offset: 2px; }
+
+    /* ── Le héros (4.26.0.2 : la vidéo, l'ambiance ; 4.26.0.3 : sans marge) ─
+       Son bloc est en tête du défileur de la page, hors de la colonne de
+       Twitch (cf. ID_HEROS) : il en prend toute la largeur, bord à bord, et
+       vient sous la barre du haut — d'où ni coin arrondi, ni liseré. Le
+       cadre prend sa hauteur d'après SA largeur — 18:5, de 320 à 720 px,
+       jamais plus des trois cinquièmes de la fenêtre. Quatre couches : le
+       fond — l'image du direct puis ses couleurs relevées, en miroir,
+       floutées —, la vidéo à droite à son format, le voile, le texte. Sombre
+       dans les deux thèmes : le texte est blanc sur l'image, ses couleurs
+       sont donc fixes.
+       SA PLACE EST VÉRIFIÉE (4.26.0.4, cf. PLACES_HEROS). Dans un parent
+       rangé en colonne qui centre ses enfants, il s'étire quand même : sans
+       quoi il n'aurait que sa largeur propre, c'est-à-dire aucune. Une
+       rangée, elle, se constate et se quitte. À la dernière place, dans
+       notre section, il reprend l'allure de la 4.26.0.2 : des coins
+       arrondis, et l'espace avant le premier rayon.
+       SON BAS SE FOND DANS LA PAGE (4.26.0.6) : « la partie basse du héros en
+       fondu progressif transparent avec le fond du site ». L'image — le fond,
+       la vidéo, le voile, et le noir sous eux — est dans une scène dont un
+       masque efface le bas : ce qu'on voit au pied du cadre, c'est la page
+       elle-même, dans l'un et l'autre thème. Le texte n'est pas dans la
+       scène, il ne s'efface donc jamais ; il se tient au-dessus du fondu
+       (cf. .tse-acc-heros-infos). */
+    #tse-accueil-heros { display: block; align-self: stretch; margin: 0; padding: 0; }
+    #tse-accueil-heros[data-tse-place="section"] { margin: 0 0 8px; }
+    #tse-accueil-heros[data-tse-place="section"] .tse-acc-heros-cadre { border-radius: 10px; }
+    .tse-acc-heros { container: tse-heros / inline-size; margin: 0; }
+    .tse-acc-heros-cadre {
+      --tse-heros-h: clamp(320px, min(27.78cqw, 60dvh), 720px);
+      /* Le fondu prend le quart du cadre, à toutes les tailles : 80 px sur
+         320, 121 sur 484 (une fenêtre de 2000 px), 180 sur 720. */
+      --tse-fondu: calc(var(--tse-heros-h) * 0.25);
+      position: relative; isolation: isolate; overflow: hidden; height: var(--tse-heros-h);
+      border-radius: 0; color: #efeff1;
+    }
+    /* Le masque suit une courbe en S (3t² − 2t³, onze points) : ni marche à
+       l'entrée du fondu, ni à sa sortie — une rampe droite laisse voir ses
+       deux bords. */
+    .tse-acc-heros-scene {
+      position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0e0e10;
+      mask-image: linear-gradient(0deg, transparent 0,
+        rgba(0, 0, 0, 0.028) calc(var(--tse-fondu) * 0.1), rgba(0, 0, 0, 0.104) calc(var(--tse-fondu) * 0.2),
+        rgba(0, 0, 0, 0.216) calc(var(--tse-fondu) * 0.3), rgba(0, 0, 0, 0.352) calc(var(--tse-fondu) * 0.4),
+        rgba(0, 0, 0, 0.5) calc(var(--tse-fondu) * 0.5), rgba(0, 0, 0, 0.648) calc(var(--tse-fondu) * 0.6),
+        rgba(0, 0, 0, 0.784) calc(var(--tse-fondu) * 0.7), rgba(0, 0, 0, 0.896) calc(var(--tse-fondu) * 0.8),
+        rgba(0, 0, 0, 0.972) calc(var(--tse-fondu) * 0.9), #000 var(--tse-fondu));
+    }
+    /* Le fond : deux fois la largeur de la vidéo, calé à droite — sa moitié
+       droite sous la vidéo, sa moitié gauche en miroir vers le texte. Il
+       déborde du cadre pour que le flou ne s'éteigne pas sur ses bords. */
+    .tse-acc-heros-fond {
+      position: absolute; z-index: 0; top: -48px; bottom: -48px; right: -48px;
+      width: calc(var(--tse-heros-h) * 32 / 9 + 96px); min-width: calc(100% + 96px);
+      pointer-events: none; filter: blur(40px) saturate(1.45) brightness(0.74);
+    }
+    .tse-acc-heros-reflet { position: absolute; inset: 0; display: flex; }
+    .tse-acc-heros-reflet img { flex: 1 1 50%; min-width: 0; height: 100%; object-fit: cover; }
+    .tse-acc-heros-reflet img:first-child { transform: scaleX(-1); }
+    .tse-acc-heros-ambiance {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease;
+    }
+    .tse-acc-heros-ambiance--vue { opacity: 1; }
+    .tse-acc-heros-ambiance--dessus { z-index: 1; }
+    .tse-acc-heros-media {
+      position: absolute; top: 0; right: 0; z-index: 1; height: 100%;
+      aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent 0, #000 24%);
+    }
+    .tse-acc-heros-img, .tse-acc-heros-video {
+      position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0;
+    }
+    .tse-acc-heros-img { object-fit: cover; }
+    /* La vidéo : invisible jusqu'à sa première image, comme l'aperçu ; elle
+       ne prend pas les clics, le lien de la chaîne est par-dessus. */
+    .tse-acc-heros-video { opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+    .tse-acc-heros-video[data-tse-loaded="true"] { opacity: 1; }
+    .tse-acc-heros-lien { position: absolute; inset: 0; z-index: 1; }
+    /* Le voile, plus léger qu'en 4.26.0.1 : c'est l'ambiance qui doit se
+       voir sous le texte, pas un noir uni. Il ne prend pas les clics. */
+    .tse-acc-heros-voile {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(14, 14, 16, 0.72) 0%, rgba(14, 14, 16, 0.5) 28%,
+                        rgba(14, 14, 16, 0.16) 46%, rgba(14, 14, 16, 0) 58%),
+        linear-gradient(0deg, rgba(14, 14, 16, 0.5) 0%, rgba(14, 14, 16, 0) 40%);
+    }
+    /* LE TEXTE AU-DESSUS DU FONDU (4.26.0.6). Il reste centré dans le cadre
+       — deux cales égales, avant et après lui —, mais la cale du bas ne
+       descend jamais sous les quatre cinquièmes du fondu, là où le masque
+       laisse encore 90 % de l'image : quand la place manque, c'est le texte
+       qui remonte, pas le fondu qui le gagne. Il remonte jusqu'à seize
+       pixels du haut ; au-delà seulement, il entre dans le fondu. Et il ne
+       se coupe pas : aucune de ses lignes ne rétrécit — le titre, qui coupe
+       ce qui dépasse, en aurait perdu une. */
+    .tse-acc-heros-infos {
+      position: absolute; z-index: 3; left: clamp(24px, 2.4cqw, 56px); top: 0; bottom: 0;
+      display: flex; flex-direction: column;
+      width: min(760px, 46%); min-width: 0; padding: 0;
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+    }
+    .tse-acc-heros-infos::before, .tse-acc-heros-infos::after { content: ""; flex: 1 1 0; }
+    .tse-acc-heros-infos::before { min-height: 16px; }
+    .tse-acc-heros-infos::after { min-height: calc(var(--tse-fondu) * 0.8); }
+    .tse-acc-heros-infos > * { flex-shrink: 0; }
+    .tse-acc-heros-l1 {
+      display: flex; align-items: center; gap: 10px; margin: 0;
+      font-size: clamp(13px, 0.7cqw, 15px); font-weight: 500; line-height: 20px; color: rgba(255, 255, 255, 0.8);
+    }
+    .tse-acc-heros-l1 .tse-acc-direct { position: static; font-size: inherit; line-height: 20px; padding: 0 6px; text-shadow: none; }
+    .tse-acc-surtitre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tse-acc-heros-tete { display: flex; align-items: center; gap: 14px; min-width: 0; margin: 16px 0 10px; }
+    /* Le grand cadre grandit son texte avec lui : à 1920, les tailles de la
+       maquette ; à 2560, un cran au-dessus, pour ne pas lire un titre de
+       vignette sur un panneau de six cents pixels. */
+    .tse-acc-heros-tete .tse-acc-avatar {
+      --tse-av: clamp(56px, 2.9cqw, 68px);
+      flex: 0 0 var(--tse-av); width: var(--tse-av); height: var(--tse-av); background: #26262c;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+    }
+    .tse-acc-heros-nom {
+      min-width: 0; color: #fff; text-decoration: none;
+      font-size: clamp(28px, 2.5cqw, 56px); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tse-acc-heros-nom:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+    /* L'ancienneté d'abonnement, dans l'or de l'aperçu et de la barre. */
+    .tse-acc-heros-abo {
+      flex: 0 0 auto; display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+      border-radius: 999px; background: rgba(255, 201, 102, 0.22); color: #ffd591; text-shadow: none;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+    }
+    html[data-tse-off~="badge-sub"] #tse-accueil-heros .tse-acc-heros-abo { display: none !important; }
+    .tse-acc-heros-titre {
+      margin: 0 0 8px; color: #fff; font-size: clamp(18px, 1.15cqw, 26px); font-weight: 600; line-height: 1.3;
+      overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .tse-acc-heros-meta {
+      display: flex; flex-wrap: wrap; align-items: baseline; margin: 0 0 18px;
+      font-size: clamp(14px, 0.75cqw, 17px); line-height: 1.45; color: rgba(255, 255, 255, 0.8);
+    }
+    .tse-acc-heros-meta > span:not([hidden]) ~ span:not([hidden])::before {
+      content: "·"; margin: 0 8px; color: rgba(255, 255, 255, 0.5);
+    }
+    .tse-acc-heros-jeu { color: #fff; font-weight: 600; }
+    .tse-acc-heros-duree { font-variant-numeric: tabular-nums; }
+    .tse-acc-heros .tse-acc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+    .tse-acc-bouton {
+      display: inline-flex; align-items: center; gap: 8px; height: clamp(36px, 1.8cqw, 42px); margin: 0; padding: 0 16px;
+      border-radius: 6px; font-size: clamp(14px, 0.72cqw, 16px); font-weight: 600; line-height: 1; text-decoration: none;
+      white-space: nowrap; text-shadow: none;
+    }
+    .tse-acc-bouton svg { flex: 0 0 auto; width: 16px; height: 16px; fill: currentColor; }
+    .tse-acc-bouton--principal { background: #9147ff; color: #fff; }
+    .tse-acc-bouton--principal:hover { background: #772ce8; color: #fff; }
+    .tse-acc-heros .tse-acc-debut {
+      height: clamp(36px, 1.8cqw, 42px); margin: 0; padding: 0 16px; border-radius: 6px; line-height: 1;
+      font-size: clamp(14px, 0.72cqw, 16px);
+      background: rgba(255, 255, 255, 0.16); color: #fff;
+      backdrop-filter: blur(8px);
+    }
+    .tse-acc-heros .tse-acc-debut:hover { background: rgba(255, 255, 255, 0.24); }
+    /* Étroit : la vidéo prend plus de la moitié du cadre, le texte passe sur
+       elle ; le voile se renforce et le texte s'élargit. */
+    @container tse-heros (max-width: 1100px) {
+      .tse-acc-heros-voile {
+        background:
+          linear-gradient(90deg, rgba(14, 14, 16, 0.88) 0%, rgba(14, 14, 16, 0.7) 45%, rgba(14, 14, 16, 0.2) 80%, rgba(14, 14, 16, 0.08) 100%),
+          linear-gradient(0deg, rgba(14, 14, 16, 0.7) 0%, rgba(14, 14, 16, 0) 45%);
+      }
+      .tse-acc-heros-infos { width: min(560px, 72%); }
+    }
+
+    /* ── Le Top 15 ───────────────────────────────────────────────────────
+       COMME UN RAYON DE TWITCH (4.33.0.13). Signalé, capture à l'appui :
+       « le top 10 n'est pas responsive ». Cinq places par rangée À TOUTES LES
+       TAILLES (4.26.0.3) : à 1 024 pixels, une place en faisait 179 — des
+       noms abrégés en trois lettres, « Depuis le début » sorti de sa carte —,
+       à 375, 49, et la page entière défilait de côté. La grille est désormais
+       celle des autres rayons, et celle que prennent les rayons de Twitch
+       (cf. RANGER) : autant de colonnes que tient une place de
+       ${CFG.ACCUEIL_CARTE_MIN} pixels, les mêmes écarts entre colonnes — les
+       colonnes s'alignent d'un rayon à l'autre —, et ${CFG.ACCUEIL_TOP_COLONNES}
+       au plus : la largeur minimale d'une colonne est aussi le cinquième de la
+       liste. Replié, la première rangée, comme un rayon (cf. \`plier\`) : 1 à
+       5 sur un grand écran — « la taille de liste de base doit être de 5 » —,
+       1 à 3, 1 à 2 ou la première seule quand la place manque.
+       Le chiffre en creux, à gauche de la vignette qui le recouvre en partie,
+       et son pied aligné sur le bas de la vignette. Tout se mesure en largeur
+       de place : le chiffre en prend 28 %, la vignette les 79 % qui restent
+       sous lui, et le chiffre en prend la hauteur — une place étroite garde
+       ses proportions. */
+    .tse-acc-liste--top {
+      grid-template-columns: repeat(auto-fill, minmax(max(min(${CFG.ACCUEIL_CARTE_MIN}px, 100%),
+        calc((100% - ${CFG.ACCUEIL_TOP_COLONNES - 1} * ${CFG.ACCUEIL_ECARTS.split(' ')[1]}) / ${CFG.ACCUEIL_TOP_COLONNES})), 1fr));
+      gap: 22px ${CFG.ACCUEIL_ECARTS.split(' ')[1]};
+    }
+    .tse-acc-place { container-type: inline-size; display: flex; align-items: flex-start; min-width: 0; }
+    .tse-acc-rang {
+      --tse-vignette-h: calc(79cqw * 9 / 16);
+      flex: 0 0 28cqw; min-width: 0; display: flex; align-items: flex-end; justify-content: flex-end;
+      height: var(--tse-vignette-h); margin-right: -7cqw;
+      font-size: min(150px, var(--tse-vignette-h)); font-weight: 900; line-height: 1; letter-spacing: -0.06em;
+      color: transparent; -webkit-text-stroke: 4px rgba(var(--tse-encre), 0.42);
+      font-variant-numeric: lining-nums; user-select: none; pointer-events: none; white-space: nowrap;
+    }
+    .tse-acc-rang--double { font-size: min(116px, calc(var(--tse-vignette-h) * 0.72)); letter-spacing: -0.12em; }
+    .tse-acc-place .tse-acc-carte { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; }
+    .tse-acc-evol {
+      flex: 0 0 auto; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .tse-acc-evol--hausse { color: var(--tse-hausse); }
+    .tse-acc-evol--baisse { color: var(--tse-baisse); }
+    /* « = » est un texte, et dit quelque chose : la place n'a pas bougé. Le
+       gris faible de Twitch n'y tenait que 3,83:1 en sombre (4.33.0.14). */
+    .tse-acc-evol--stable { color: var(--tse-texte-doux); }
+    .tse-acc-evol--nouveau { padding: 0 6px; border-radius: 4px; background: #9147ff; color: #fff; font-size: 11px; }
+    .tse-acc-note { margin: 2px 0 0; font-size: 12px; color: var(--tse-texte-doux); }
   `;
 
   const injectCSS = () => {
@@ -8112,6 +10569,45 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (!b) return null;
     if (Date.now() - b.ts > CFG.CATEGORY_SWITCH_TTL) { basculements.delete(login); return null; }
     return b;
+  };
+
+  /* ── L'AUDIENCE D'IL Y A DIX MINUTES (4.28.0, cf. ETIQUETTES) ─────────────
+     « ↗ +38 % en 10 min » se lit sur deux relevés du MÊME direct : celui de
+     maintenant, et un d'il y a dix minutes, à deux minutes près. Les deux
+     sont des nombres que TseChannels a rendus, combinés comme la carte les
+     affiche (le co-stream compte ensemble). La mémoire est celle de l'onglet :
+     après un rechargement, il n'y a rien d'il y a dix minutes, et
+     l'étiquette attend qu'il y en ait. Un autre direct efface la série : une
+     reprise n'est pas une hausse. */
+  const audiencesVues = new Map();   // login -> [{ t, n, id }], de la plus ancienne à la plus récente
+  const audienceAffichee = (login, e) => getCollabViewers(e.id) ?? combineDuMembre(login) ?? e.viewers;
+  const noterAudience = (login, e) => {
+    const id = e?.stream?.id;
+    const n = id ? audienceAffichee(login, e) : null;
+    if (!id || !Number.isFinite(n)) { audiencesVues.delete(login); return; }
+    const now = Date.now();
+    const garde = CFG.ETIQ_TENDANCE_MS + CFG.ETIQ_TENDANCE_MARGE_MS;
+    const serie = (audiencesVues.get(login) || []).filter((x) => x.id === id && now - x.t <= garde);
+    serie.push({ t: now, n, id });
+    // Retirée puis remise : la borne évince d'abord ce qu'on n'a pas revu depuis longtemps.
+    audiencesVues.delete(login);
+    audiencesVues.set(login, serie);
+    while (audiencesVues.size > CFG.ETIQ_HISTO_MAX) audiencesVues.delete(audiencesVues.keys().next().value);
+  };
+  const tendanceDe = (login, e) => {
+    const id = e?.stream?.id;
+    const n = id ? audienceAffichee(login, e) : null;
+    if (!id || !Number.isFinite(n)) return null;
+    const now = Date.now();
+    const avant = (audiencesVues.get(login) || []).filter((x) => x.id === id
+      && now - x.t >= CFG.ETIQ_TENDANCE_MS && now - x.t <= CFG.ETIQ_TENDANCE_MS + CFG.ETIQ_TENDANCE_MARGE_MS);
+    if (!avant.length) return null;
+    const ref = avant[avant.length - 1];   // la plus proche des dix minutes
+    if (ref.n < CFG.ETIQ_TENDANCE_MIN) return null;
+    // Vers le bas, l'un et l'autre : on ne dit jamais plus que ce qui a été compté.
+    // En entiers : 140 sur 100 font 40 %, et non les 39,999… d'un quotient flottant.
+    const pct = Math.floor(((n - ref.n) * 100) / ref.n);
+    return pct >= CFG.ETIQ_TENDANCE_PCT ? { pct, min: Math.floor((now - ref.t) / 60_000) } : null;
   };
 
   /* ── REPRISE APRÈS COUPURE ────────────────────────────────────────────────
@@ -8987,9 +11483,22 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     return NETWORK_ERROR;
   };
 
-  const post = (payload) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CFG.GQL_TIMEOUT);
+  /* ── LE DÉLAI EST UN SIGNAL, PAS UN MINUTEUR (4.33.0.10) ──────────────────
+     `AbortSignal.timeout()` remplace le trio AbortController + setTimeout +
+     clearTimeout (Modern Web Guidance, « js ») : rien à nettoyer, rien à
+     oublier. Il abandonne avec une TimeoutError, et non plus une AbortError :
+     c'est elle que la ligne « abandon après … ms » reconnaît. Une AbortError
+     viendrait d'ailleurs — la page qui s'en va — et se dit « échec de fetch ».
+
+     LA PRIORITÉ (4.33.0.10). Ces requêtes partagent le réseau avec celles de
+     Twitch, sur le même hôte. Celles dont rien n'attend la réponse à l'écran
+     passent en `priority: 'low'` (« deprioritize-background-fetches ») :
+     tout ce qui part d'un onglet caché, et les compléments que l'appelant
+     désigne (`fond`) — les places d'ailleurs, « Depuis le début ». Jamais ce
+     qui tient le voile ou peint une carte : le guide l'interdit, et c'est
+     ce que l'utilisateur attend. Un navigateur qui ne connaît pas l'option
+     l'ignore. */
+  const post = (payload, { fond = false } = {}) => {
     reseau.appels++;
     return fetch(CFG.GQL_URL, {
       method: 'POST',
@@ -8997,7 +11506,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                  'Accept-Language': localeTwitch() },
       body: JSON.stringify(payload),
       credentials: 'omit',
-      signal: controller.signal
+      signal: AbortSignal.timeout(CFG.GQL_TIMEOUT),
+      ...(fond || document.hidden ? { priority: 'low' } : {}),
     })
       /* Deux arguments à `then` plutôt qu'un `.catch` en aval : le second ne
          voit QUE le rejet de fetch. Un `.catch` terminal attraperait aussi ce
@@ -9042,11 +11552,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
             () => echecReseau('corps illisible (JSON)', ''));
         },
         (e) => echecReseau(
-          e && e.name === 'AbortError'
+          e && e.name === 'TimeoutError'
             ? `abandon après ${CFG.GQL_TIMEOUT} ms`
             : 'échec de fetch',
-          (e && (e.name || e.message)) || ''))
-      .finally(() => clearTimeout(timer));
+          (e && (e.name || e.message)) || ''));
   };
 
   /* ══════════════════════════════════════════════════════════════════════════
@@ -9125,8 +11634,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      deux. */
   const RE_JOURS = [
     new RegExp('(?<![\\p{L}\\p{N}])(?:' + JOUR_MOTS.join('|')
-      + ')(?![\\p{L}])\\s*[:#.\\-–—]?\\s*(\\d{1,3})(?![\\p{N}])', 'iu'),
-    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*[:#.\-]?\s*(\d{1,3})(?![\p{N}])/iu,
+      + ')(?![\\p{L}])\\s*(?:[:#.\\-–—]\\s*)?(\\d{1,3})(?![\\p{N}])', 'iu'),
+    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*(?:[:#.-]\s*)?(\d{1,3})(?![\p{N}])/iu,
     /(\d{1,3})\s*(?:日目|일차|日|일)/u,
     /第\s*(\d{1,3})\s*天/u,
   ];
@@ -9178,6 +11687,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     '    login' +
     '    displayName' +
     '    profileImageURL(width: 70)' +
+    /* LA COULEUR DE LA CHAÎNE (4.32.0.3), celle que Twitch donne au relief de
+       ses cartes au survol. Un champ de `User` que les requêtes de Twitch
+       lui-même demandent pour chaque carte de ses rayons (HomeShelfUser,
+       DirectoryPageGameStreamWithTagsNode…) : six chiffres hexadécimaux, ou
+       null quand la chaîne n'en a pas choisi. Une vingtaine d'octets par
+       chaîne, dans un lot qui part de toute façon. */
+    '    primaryColorHex' +
     '    stream {' +
     /* LE TITRE, ET CE QU'IL COÛTE. C'est un champ de plus dans une requête qui
        part de toute façon : aucune opération supplémentaire, aucune permission,
@@ -9205,6 +11721,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     '    }' +
     '  }' +
     '}';
+
+  // Six chiffres hexadécimaux, et rien d'autre : la couleur finit dans une feuille de style.
+  const couleurChaine = (v) => (typeof v === 'string' && /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toLowerCase() : null);
 
   // UNE opération couvre TOUTE une tranche de logins. C'est la différence
   // décisive avec la forme `user(login:)` : celle-ci imposait une opération
@@ -9286,7 +11805,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       const byLogin = new Map();
       for (const u of list) {
-        const l = u?.login?.toLowerCase();
+        const l = typeof u?.login === 'string' ? u.login.toLowerCase() : null;
         if (l) byLogin.set(l, u);
       }
       return byLogin;
@@ -9351,7 +11870,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         return;
       }
 
-      slice.forEach((login) => {
+      const appliquer = (login) => {
         const user = byLogin.get(login);
         // Login absent de la réponse : on ne sait pas. Surtout PAS « hors
         // ligne » — ce serait masquer une carte sur une absence de preuve.
@@ -9379,19 +11898,21 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              motif, et seul un NOMBRE en ressort. Le popup, lui, l'affiche —
              par textContent, comme tout ce qui vient de Twitch. */
           subathon: detecterSubathon(stream?.title, tags),
-          game:    stream?.game?.name || null,
+          game:    enNom(stream?.game?.name),
           // Le libellé traduit, avec le nom canonique en repli : si Twitch ne
           // sert pas de traduction pour cette catégorie — c'est le cas des
           // titres de jeux, qui ne se traduisent pas — displayName vaut name,
           // et l'affichage est exactement celui d'avant.
-          gameLabel: stream?.game?.displayName?.trim() || stream?.game?.name || null,
+          gameLabel: enTexte(stream?.game?.displayName) || enNom(stream?.game?.name),
           viewers: Number.isFinite(stream?.viewersCount) ? stream.viewersCount : null,
           // Nom affiché et avatar : nécessaires UNIQUEMENT pour fabriquer une
           // carte que Twitch n'a pas encore posée (cf. module CARTES EN
           // AVANCE). On préserve une valeur déjà connue si la réponse ne la
           // porte pas, pour ne pas perdre l'avatar d'une carte déjà rendue.
-          name:    user?.displayName?.trim() || cache.get(login)?.name || null,
+          name:    enTexte(user?.displayName) || cache.get(login)?.name || null,
           avatar:  user?.profileImageURL || cache.get(login)?.avatar || null,
+          // Sa couleur, ou null : la réponse porte la chaîne, elle dit aussi qu'elle n'en a pas.
+          couleur: couleurChaine(user.primaryColorHex),
           ts:      now
         };
         /* AVANT d'écraser : l'entrée précédente est encore là, et c'est la
@@ -9407,6 +11928,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // retient que le dernier pas, la frise en garde le chemin.
         suivreCategorie(login, entry);
         cache.set(login, entry);
+        noterAudience(login, entry);
         // Le mode global se nourrit du MÊME lot : un compteur frais met à
         // jour le classement sans une seule requête de plus. C'est ce qui
         // rend la cadence de 30 s réelle plutôt que théorique — la marche
@@ -9466,8 +11988,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            désormais les mêmes sources. */
         const combine = getCollabViewers(id) ?? combineDuMembre(login);
         const hote = getHostId(id);
-        if (Number.isFinite(combine)) globalChannels.setViewers(login, combine, true);
-        else if (typeof hote !== 'string') globalChannels.setViewers(login, entry.viewers);
+        if (Number.isFinite(combine)) verserAudience(login, combine, true);
+        else if (typeof hote !== 'string') verserAudience(login, entry.viewers);
         fresh++;
         /* ── L'ORIGINE, DEMANDÉE ICI ET NON AU SURVOL ──────────────────────
            C'est le seul endroit qui voie passer TOUTES les chaînes qui ont une
@@ -9484,13 +12006,30 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            qu'une occasion de plus de la dépenser, jamais une autorisation. */
         if (entry?.stream?.id) aSonder.push(login);
         (pending.get(login) || []).forEach(fn => fn(entry));
-      });
+      };
+      /* UNE CHAÎNE ILLISIBLE NE COÛTE QU'ELLE (4.33.0.17). Un champ d'un autre
+         type que le sien levait ici, et tout le lot partait avec : les chaînes
+         suivantes n'étaient ni lues ni répondues — leurs promesses restaient en
+         suspens —, et aucun scan ne suivait. Trouvé en rejouant le banc sur des
+         réponses abîmées au hasard. Elle est « inconnue », et le journal le dit. */
+      for (const login of slice) {
+        try { appliquer(login); }
+        catch (e) {
+          erreurs.noter('gql', 'chaîne illisible', `${login} : ${(e && e.message) || e}`);
+          (pending.get(login) || []).forEach(fn => fn(UPTIME_UNKNOWN));
+        }
+      }
     });
     preview.sonderOrigines(aSonder);
 
     // Données fraîches → re-scan pour répercuter viewers, catégories, langues
     // (options des filtres) et l'ordre de tri sur l'ensemble de la sidebar.
     if (fresh) scheduleScan();
+    /* Et l'accueil, s'il est à l'écran, peint ce qu'il vient d'apprendre sans
+       attendre le réveil de cinq secondes (4.26.0.5, cf. VOILE_ACCUEIL). Même
+       sur un lot qui n'a rien appris : c'est une réponse, et le voile attend
+       des réponses, pas des bonnes nouvelles. */
+    pageAccueil.donnees();
   }
 
   // ID numérique d'une chaîne si on l'a déjà appris, sinon null.
@@ -9527,12 +12066,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (Date.now() < gqlCooldownUntil) {
       return Promise.resolve(cache.get(login) ?? UPTIME_UNKNOWN);
     }
-    return new Promise(resolve => {
-      const arr = queue.get(login) || [];
-      arr.push(resolve);
-      queue.set(login, arr);
-      queueTimer ??= setTimeout(flushQueue, CFG.BATCH_DELAY);
-    });
+    // Le résolveur attend dans la file : Promise.withResolvers (4.33.0.10).
+    const { promise, resolve } = Promise.withResolvers();
+    const arr = queue.get(login) || [];
+    arr.push(resolve);
+    queue.set(login, arr);
+    queueTimer ??= setTimeout(flushQueue, CFG.BATCH_DELAY);
+    return promise;
   };
 
   /* ============================================================
@@ -9582,7 +12122,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  de `complete`, qui ne parle QUE de la descente entre catégories et jamais
    *  de ce qui se passe à l'intérieur de l'une d'elles.
    * ============================================================ */
-  const globalChannels = (() => {
+  /* UNE FABRIQUE, ET DEUX CLASSEMENTS (4.26.0). Le module servait la seule
+     barre, et lisait son état — le mode « Top Chaînes », la langue et la
+     catégorie choisies, le nombre de places. L'accueil demande le même
+     classement exact, mais dans SA langue et sans que la barre soit en
+     « Top Chaînes » : deux demandes qu'un module unique ne peut pas tenir à
+     la fois. Le corps n'a pas changé d'un mot ; il lit désormais ce qu'on lui
+     demande par `lire()`, qui rend { actif, lang, categorie, n }. La barre lui
+     passe exactement ce qu'elle lisait — son comportement est le même octet
+     pour octet. Les mesures des menus de la barre (`mesures`) n'ont de sens
+     que pour elle : l'accueil ne les demande pas. */
+  const creerClassement = (lire, mesures = true, fond = false) => {
     /* Requêtes INLINE, sans sha256Hash : ce module ne dépend d'AUCUNE
        persisted query, comme le reste de la sidebar. Anonymes (post() pose
        credentials: 'omit' et le Client-ID public), sur des données strictement
@@ -9666,6 +12216,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     let degraded      = false; // cadence structurelle retombée sur la marche
     let running       = false;
     let complete      = false; // le dernier classement est-il PROUVÉ complet ?
+    /* JUSQU'OÙ (4.32.0.4) : le nombre de chaînes que cette preuve couvre. Il
+       était sous-entendu — `lire().n` — tant que `n` ne bougeait pas ; celui
+       de l'accueil grandit avec les chaînes écartées, et une preuve faite
+       pour dix ne dit rien de la onzième. Une preuve trop courte appelle une
+       marche complète sans attendre son tour (cf. `tick`). */
+    let nPreuve       = 0;
     let windowFloor   = 0;     // total de la dernière catégorie de la fenêtre
     const stats = { walks: 0, light: 0, scoped: 0, ops: 0, failedSlices: 0,
                     /* « sousPlancher » compte les absences qu'on REFUSE de
@@ -9760,7 +12316,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (!ops.length) return { out: [], transport: false };
       const slices = chunk(ops, CFG.GLOBAL_BATCH_OPS);
       stats.ops += ops.length;
-      const responses = await Promise.all(slices.map(s => post(s)));
+      const responses = await Promise.all(slices.map(s => post(s, { fond })));
       const out = [];
       // Par opération : le serveur a-t-il répondu par une ERREUR ? C'est ce
       // qui distingue un refus du schéma d'une réponse vide (4.24.0.40).
@@ -10026,13 +12582,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return {
         login,
         id:        node.broadcaster.id ?? null,
-        name:      node.broadcaster.displayName?.trim() || login,
+        name:      enTexte(node.broadcaster.displayName) || login,
         avatar:    node.broadcaster.profileImageURL || null,
         viewers:   vus,
         // Le nombre est-il un combiné connu ? (cf. `chutesParNature`)
         combinee:  Number.isFinite(combine),
-        game:      node.game?.name || null,
-        gameLabel: node.game?.displayName?.trim() || node.game?.name || null,
+        game:      enNom(node.game?.name),
+        gameLabel: enTexte(node.game?.displayName) || enNom(node.game?.name),
         createdAt: node.createdAt || null,
         // Tags bruts, canonicalisés à la LECTURE comme pour TseChannels :
         // c'est ce qui alimentera le filtre pays sans requête supplémentaire.
@@ -10100,7 +12656,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          COMPLÉTÉ n'y est justement pas : il est montré avec sa place, pas
          classé pour lui-même. Répondre oui ferait mentir `estAuClassement` et
          le bilan de co-stream, qui comptent ce que la marche connaît. */
-      if (!state.globalMode) return presents;
+      if (!lire().actif) return presents;
       /* ── ET SOUS FILTRE DE LANGUE, ON COMPLÈTE QUAND MÊME ──────────────
          LA 4.18.1 S'EN ABSTENAIT, faute de connaître la langue d'un membre que
          le répertoire ne rend pas. L'utilisateur a tranché autrement, et c'est
@@ -10202,11 +12758,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const list = [];
       for (const e of edges) {
         const node = e?.node;
-        if (!node?.name || !Number.isFinite(node.viewersCount)) continue;
+        if (!enNom(node?.name) || !Number.isFinite(node.viewersCount)) continue;
         list.push({
           id:      node.id ?? null,
           name:    node.name,
-          display: node.displayName?.trim() || node.name,
+          display: enTexte(node.displayName) || node.name,
           viewers: node.viewersCount
         });
       }
@@ -10232,7 +12788,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          plus petit compteur rendu — et seulement quand la réponse était
          PLEINE, car une réponse plus courte que demandée est exhaustive. */
       const planchers = new Map();
-      if (!cats.length) return { queried, seen, planchers, done: 0, transport: false };
+      if (!cats.length) return { queried, seen, planchers, done: 0, transport: false, rendues: 0 };
       // Par identifiant quand on l'a et que le schéma ne l'a pas refusé ; par
       // nom sinon (cf. catTopQuery).
       const parId = (c) => !idJeuRefuse && c.id != null && c.id !== '';
@@ -10262,6 +12818,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       const now  = Date.now();
       let done = 0;
+      // Les arêtes RENDUES, avant `readStream` : avec `seen`, ce que la
+      // lecture a gardé, elles disent ce qu'elle a écarté (cf. `portee`).
+      let rendues = 0;
       data.forEach((d, i) => {
         if (d && !d.game) { stats.sansJeu += 1; return; }
         const edges = d?.game?.streams?.edges;
@@ -10277,6 +12836,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const sienne = formes[i] ? String(g.id) === String(cats[i].id) : g.name === cats[i].name;
         if (!sienne) { stats.homonymes += 1; return; }
         done += 1;
+        rendues += edges.length;
         queried.add(cats[i].name);
         // Total de la catégorie tel que vu à l'instant de la réponse : plus
         // frais que celui de la liste `games`, on en profite.
@@ -10299,7 +12859,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            exhaustive alors qu'elle était pleine. */
         planchers.set(cats[i].name, plancherReponse(lus, edges.length));
       });
-      return { queried, seen, planchers, done, transport };
+      return { queried, seen, planchers, done, transport, rendues };
     };
 
     // Réconciliation — le cœur de la tolérance à l'échantillonnage.
@@ -10432,7 +12992,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              celles dont la réponse ne dit rien. Un pool qui dépasse à peine
              l'affichage n'en a pas : tout le monde y est au-dessus, et chaque
              échantillonnage devient une condamnation. */
-          if (pool.size <= options.get('topN') + CFG.GLOBAL_MISS_CONFIRM) {
+          if (pool.size <= lire().n + CFG.GLOBAL_MISS_CONFIRM) {
             stats.sansReserve += 1;
             continue;
           }
@@ -10783,7 +13343,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       ranking      = [...pool.values()].map(plusJuste).sort((a, b) => b.viewers - a.viewers);
       rankingDirty = false;
       rankingTs    = Date.now();
-      threshold    = nthViewers(pool, options.get('topN'));
+      threshold    = nthViewers(pool, lire().n);
       recalculerCombines(ranking);
       /* CE QUE L'AUDIENCE PROPRE A CONFIRMÉ porte un combiné (cf.
          `chutesParNature`) ; le simple soupçon, non. Et la preuve d'une chaîne
@@ -10976,7 +13536,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (!langues.length) return;
         const ops = langues.map(l => categorie
           ? { operationName: 'TseCatLangCount',
-              variables: { name: categorie, n: options.get('topN') },
+              variables: { name: categorie, n: lire().n },
               query: catLangCountQuery(LANG_API[l]) }
           : { operationName: 'TseTagCount',
               variables: { tag: l, n: CFG.GLOBAL_TAG_MAX },
@@ -11045,7 +13605,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const noms = categories.slice(0, CFG.GLOBAL_CATEGORIES_MAX).map(c => c.name);
         const ops = noms.map(name => ({
           operationName: 'TseCatLangCount',
-          variables: { name, n: options.get('topN') },
+          variables: { name, n: lire().n },
           query: catLangCountQuery(code)
         }));
         bilanMesures.passes += 1;
@@ -11104,7 +13664,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          que d'écrire cette dépendance en commentaire et d'espérer qu'on la
          lise, on la fait tenir : au-delà du plafond, la descente reprend la
          main, silencieusement, comme dans tous les autres cas d'échec. */
-      if (wl?.lang && !tagRefuse && options.get('topN') <= CFG.GLOBAL_TAG_MAX) {
+      if (wl?.lang && !tagRefuse && lire().n <= CFG.GLOBAL_TAG_MAX) {
         const parTag = await tagTop(wl.lang);
         if (gen !== walkGen) return { ok: true, complete: false };
         if (parTag) {
@@ -11124,6 +13684,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              visiter ; le tag rend un classement DÉJÀ TRIÉ par le serveur, dont
              les cent premiers contiennent forcément les trente affichés. */
           complete = true;
+          // La réponse du tag est un top GLOBAL_TAG_MAX trié par le serveur : elle les prouve tous.
+          nPreuve = CFG.GLOBAL_TAG_MAX;
           windowFloor = 0;
           // eslint-disable-next-line require-atomic-updates
           worldLang = wl.lang;
@@ -11160,7 +13722,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // peut que MONTER à mesure que le pool grossit ; conserver la valeur
       // basse rend la condition d'arrêt plus prudente — on visite plus de
       // catégories que strictement nécessaire, jamais moins.
-      const t = nthViewers(pool, options.get('topN'));
+      const nT = lire().n;
+      const t = nthViewers(pool, nT);
 
       const rest = cats.slice(seed.length);
       const todo = [];
@@ -11220,6 +13783,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       stats.nonLues = nonLues;
       complete = !truncated && nonLues === 0
         && (cats.length < CFG.GLOBAL_CATEGORIES_MAX || windowFloor <= threshold);
+      /* T a coupé les catégories pour `nT` chaînes, et `threshold` vient de la
+         publication, juste au-dessus, sans attente entre les deux : la preuve
+         vaut pour la plus courte des deux demandes. */
+      nPreuve = complete ? Math.min(nT, lire().n) : 0;
 
       // Langue finale calculée AVANT d'être publiée, et relue nulle part
       // ensuite : la marche n'interroge plus l'état global une fois ses
@@ -11270,7 +13837,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           }
         }
       } else if (ranking.length
-                 <= options.get('topN') * CFG.GLOBAL_RESERVE_RATIO) {
+                 <= lire().n * CFG.GLOBAL_RESERVE_RATIO) {
         /* ── LE SEUIL À ZÉRO EST LE CAS DANGEREUX, PAS LE CAS NEUTRE ────────
            `nthViewers` rend zéro quand le pool est PLUS COURT que le top : il
            n'y a pas de trentième rang, donc pas de seuil. Le balayage
@@ -11331,6 +13898,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // Aucune exception n'est possible de ce côté-là.
     let scope        = null;   // nom canonique de la catégorie servie, ou null
     let scopeRanking = [];
+    // La dernière passe de catégorie : reçu, gardé (cf. le rapport, `portee`).
+    let dernierePortee = null;
     let scopeTs      = 0;
     let scopeDirty   = false;
     // Génération de portée. Une passe lit l'état AVANT son aller-retour et
@@ -11369,11 +13938,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // requête en révèle 23 à 29 de plus que le top 30 brut ne contenait.
     // Filtrer les trente cartes, lui, n'en laissait que sept.
     const wantedScope = () => {
-      if (!state.globalMode || !state.categoryFilter) return null;
-      const lang = state.languageFilter;
+      if (!lire().actif || !lire().categorie) return null;
+      const lang = lire().lang;
       const code = (lang && !langApiRejected.has(lang)) ? (LANG_API[lang] || null) : null;
-      return { name: state.categoryFilter, lang, code,
-               key: state.categoryFilter + '\u0000' + (code || '') };
+      return { name: lire().categorie, lang, code,
+               key: lire().categorie + '\u0000' + (code || '') };
     };
 
     // Langue voulue pour la descente MONDIALE. Nulle dès qu'une catégorie est
@@ -11386,8 +13955,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // l'approximation au lieu de laisser la barre latérale vide — ce qui
     // arriverait si la descente était réclamée sans pouvoir aboutir.
     const wantedLang = () => {
-      if (!state.globalMode || state.categoryFilter) return null;
-      const lang = state.languageFilter;
+      if (!lire().actif || lire().categorie) return null;
+      const lang = lire().lang;
       if (!lang || langApiRejected.has(lang)) return null;
       const code = LANG_API[lang];
       return code ? { lang, code } : null;
@@ -11446,6 +14015,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       reconcile(pool, h.queried, h.seen, started,
                 (rec) => planchers.get(rec.game) || 0);
       scope        = want.key;
+      /* CE QUE LA PASSE A REÇU, ET CE QU'ELLE A GARDÉ (4.33.0.11). Un filtre
+         de catégorie a rendu « Aucune chaîne en direct » sur une catégorie
+         qui en compte : soit Twitch n'en a rendu aucune, soit la lecture les
+         a toutes écartées — les empileurs de tags de langue, par exemple.
+         `tagsEmpiles` est un cardinal de session et ne le dit pas pour une
+         catégorie ; ce relevé-ci le dit pour la dernière. */
+      dernierePortee = { categorie: want.name, langue: want.lang || null,
+                         rendues: h.rendues, retenues: h.seen.size };
       scopeLangApplied = applique;
       scopeRanking = [...pool.values()].map(plusJuste).sort((a, b) => b.viewers - a.viewers);
       scopeDirty   = false;
@@ -11488,7 +14065,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
 
     const tick = () => {
-      if (!state.globalMode) return;
+      if (!lire().actif) return;
 
       /* LES CHIFFRES DES MENUS PASSENT AVANT LES GARDES DE LA MARCHE, et ce
          n'est pas un détail d'ordre : placés après, ils étaient inatteignables
@@ -11497,8 +14074,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          partagent ni le verrou `running` ni la pause d'après-échec : ce sont
          des requêtes indépendantes, et chacune se tait d'elle-même tant que
          son TTL n'est pas écoulé. */
-      mesurerLangues(state.categoryFilter || null).catch(() => {});
-      mesurerCategories(state.languageFilter || null).catch(() => {});
+      if (mesures) {
+        mesurerLangues(lire().categorie || null).catch(() => {});
+        mesurerCategories(lire().lang || null).catch(() => {});
+      }
 
       if (running) return;
       const now = Date.now();
@@ -11530,7 +14109,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         worldLang = null;
       }
       const needFull = langChange || !ranking.length
-        || now - lastFullWalk >= CFG.GLOBAL_FULL_WALK_MS;
+        || now - lastFullWalk >= CFG.GLOBAL_FULL_WALK_MS
+        || (complete && nPreuve < lire().n);
       if (!needFull) {
         const interval = degraded ? CFG.GLOBAL_FULL_WALK_MS : CFG.GLOBAL_STRUCT_TICK;
         if (now - rankingTs < interval) return;
@@ -11552,7 +14132,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       worldLang = null; allLangPool = []; walkGen += 1;
       scopeLangApplied = false;
       scopeGen += 1;   // invalide une passe encore en vol
-      failStreak = 0; okStreak = 0; degraded = false; complete = false;
+      failStreak = 0; okStreak = 0; degraded = false; complete = false; nPreuve = 0;
     };
 
     return {
@@ -11581,7 +14161,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           // avec son choix. On rend une liste vide, le voile couvre.
           if (want.key !== scope) return [];
           if (scopeDirty) {
-            scopeRanking = scopeRanking.slice().sort((a, b) => b.viewers - a.viewers);
+            scopeRanking = scopeRanking.toSorted((a, b) => b.viewers - a.viewers);
             scopeDirty = false;
           }
           return scopeRanking;
@@ -11593,7 +14173,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // test ne peut pas se bloquer sur une descente irréalisable.
         if ((wantedLang()?.lang || null) !== worldLang) return [];
         if (rankingDirty) {
-          ranking = ranking.slice().sort((a, b) => b.viewers - a.viewers);
+          ranking = ranking.toSorted((a, b) => b.viewers - a.viewers);
           rankingDirty = false;
         }
         return ranking;
@@ -11635,8 +14215,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // chaînes les plus regardées de cette langue parmi tout ce qu'on a vu.
       // Et cela ne coûte AUCUNE requête : les tags de langue voyagent déjà
       // dans chaque réponse de la marche.
-      top(n = options.get('topN')) {
-        const lang = state.globalMode ? state.languageFilter : null;
+      /* `exclues` (4.32.0.4) : des logins que ce classement-ci ne montre pas
+         — les chaînes écartées du Top 15 de l'accueil. Retirées AVANT les
+         places : le classement garde ses dix, et la onzième monte. La barre
+         ne passe rien. */
+      top(n = lire().n, exclues = null) {
+        const lang = lire().actif ? lire().lang : null;
         const liste = this.base();
         // Déjà restreint PAR L'API — portée catégorie filtrée, ou descente
         // mondiale menée en langue : il n'y a plus rien à filtrer, et le
@@ -11646,7 +14230,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
             || (wantedScope() && scopeLangApplied)
             || (!wantedScope() && worldLang === lang))
           ? liste : liste.filter(r => r.tags.includes(lang));
-        return parPlaces(filtree, n);
+        return parPlaces(exclues && exclues.size
+          ? filtree.filter(r => !exclues.has(String(r.login).toLowerCase())) : filtree, n);
       },
 
       // Langues proposables. Calculées sur le pool MONDIAL, jamais sur la
@@ -11924,7 +14509,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // que le bilan de co-stream sache distinguer « jamais classé » de
       // « classé mais sans carte ».
       estAuClassement(login) {
-        return this.top(options.get('topN')).some((r) => r.login === login);
+        return this.top(lire().n).some((r) => r.login === login);
       },
       /* ── « PAS AU TOP 30 » N'EST PAS « PAS DANS LE POOL » ─────────────────
          MON PROPRE INSTRUMENT M'A ÉGARÉ. Le bilan rangeait sous
@@ -11964,7 +14549,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       },
       report() {
         return {
-          enabled:    state.globalMode,
+          enabled:    lire().actif,
           // Le seuil T de la descente a été calculé TOUTES LANGUES CONFONDUES.
           // Sous filtre de langue, l'inégalité qui fonde l'exactitude ne dit
           // plus rien : une chaîne française sous le top 30 de sa catégorie
@@ -11980,11 +14565,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           // tags, lui, reste approché : le seuil T aurait été calculé toutes
           // langues confondues.
           complete:   complete
-            && !(state.globalMode && state.languageFilter
+            && !(lire().actif && lire().lang
                  && !(wantedScope() ? scopeLangApplied
-                                    : worldLang === state.languageFilter)),
+                                    : worldLang === lire().lang)),
           langApplied: !!(wantedScope() ? scopeLangApplied
-                                        : worldLang && worldLang === state.languageFilter),
+                                        : worldLang && worldLang === lire().lang),
+          // Combien de chaînes la preuve couvre (4.32.0.4) ; 0 sans preuve.
+          prouve:     complete ? nPreuve : 0,
           /* CE QUE LA VOIE DU TAG A DONNÉ. Elle n'a jamais pu être exécutée
              contre le vrai Twitch : ces compteurs sont le seul moyen de savoir
              si l'argument de filtre est le bon. Même dispositif que pour les
@@ -12006,9 +14593,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           mesures: { ...bilanMesures, connues: mesuresCatLangue.size,
                      monde: mesuresMonde.size, evincees: mesuresEvincees },
           worldLang,
-          language:   state.globalMode ? state.languageFilter : null,
+          language:   lire().actif ? lire().lang : null,
           scope,
           scopeSize:  scopeRanking.length,
+          portee:     dernierePortee,
           /* La pause après échec, RELATIVE à maintenant. Elle vit ici parce
              que c'est ce module qui la pose ; l'exposer ailleurs aurait
              demandé de sortir `cooldownUntil` de sa portée, et un second
@@ -12041,7 +14629,19 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         };
       }
     };
-  })();
+  };
+
+  const globalChannels = creerClassement(() => ({
+    actif: state.globalMode, lang: state.languageFilter,
+    categorie: state.categoryFilter, n: options.get('topN'),
+  }));
+  /* UN COMPTEUR FRAIS VAUT POUR LES DEUX CLASSEMENTS (4.26.0) : celui de la
+     barre et celui de l'accueil. `setViewers` ne crée jamais d'entrée : il
+     n'écrit que chez celui qui porte déjà la chaîne. */
+  const verserAudience = (login, viewers, autorite = false) => {
+    globalChannels.setViewers(login, viewers, autorite);
+    pageAccueil.classement().setViewers(login, viewers, autorite);
+  };
 
   /* ============================================================
    *  HELPERS
@@ -12152,6 +14752,303 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
   })();
 
+  /* ── DÉPLACER SANS DÉFAIRE (4.33.0.10) ───────────────────────────────────
+     Un nœud déplacé par insertBefore ou appendChild est RETIRÉ puis REPOSÉ,
+     et le navigateur le traite comme neuf : ses animations CSS repartent de
+     zéro — la pastille qui bat sautait à chaque réordonnancement du Top 15,
+     les lueurs de la barre à chaque tri — et une iframe se recharge — la
+     vidéo du héros repartait du noir quand on le reposait. `moveBefore()`
+     déplace sans retirer (Modern Web Guidance, « move-dom-element-without-
+     losing-state ») : mesuré dans Chromium, une animation à 600 ms repart à
+     0 sous insertBefore, et continue sous moveBefore.
+     IL NE DÉPLACE QU'UN NŒUD DÉJÀ DANS LA PAGE, vers un parent qui y est
+     aussi, dans le même document. Un nœud neuf, un parent pas encore posé :
+     insertBefore, comme avant. Les deux planchers le connaissent (Chrome
+     133, Firefox 144) : on ne demande plus au navigateur s'il l'a
+     (4.33.0.14). */
+  const deplacer = (parent, noeud, avant = null) => {
+    if (noeud.isConnected && parent.isConnected && noeud.ownerDocument === parent.ownerDocument) {
+      try { parent.moveBefore(noeud, avant); return; }
+      catch { /* refusé par un cas limite du DOM : le déplacement d'avant */ }
+    }
+    parent.insertBefore(noeud, avant);
+  };
+
+  /* ============================================================
+   *  LA BARRE QUI GLISSE (4.33.0.12)
+   *  -------------------------------------------------------------
+   *  Signalé : « lorsque la sidebar s'actualise, il n'y a pas
+   *  d'animation […] une animation progressive et discrète ». Le
+   *  balayage range la barre d'un coup : une chaîne dépasse sa voisine
+   *  et les deux cartes échangent leur place, une chaîne démarre et tout
+   *  ce qui suit descend d'un cran, une autre s'arrête et tout remonte.
+   *  L'œil voit un saut, et doit relire la liste pour savoir ce qui a
+   *  changé.
+   *
+   *  LA TECHNIQUE DES LISTES QUI BOUGENT BIEN (« FLIP ») : on relève où
+   *  chaque chose EST à l'écran avant le balayage, on le laisse tout
+   *  ranger d'un coup, on mesure où chaque chose a atterri, et on la fait
+   *  partir de son ancienne place vers la neuve. Rien n'est retardé : la
+   *  liste est juste dès la fin du balayage, pour le DOM comme pour qui le
+   *  lit. Seul le TRAJET se voit.
+   *
+   *  CE QUI BOUGE : les cartes affichées ; les sections entières — une
+   *  carte de plus dans la liste suivie pousse « Chaînes live » vers le
+   *  bas, et la section glisse avec — ; les curseurs ▶ de la salle, qui
+   *  suivent leur barre. UN ENFANT NE REFAIT PAS LE TRAJET DE SON PARENT :
+   *  une carte dans une section qui descend ne bouge que de ce qui la
+   *  concerne.
+   *
+   *  CE QUI ARRIVE se pose APRÈS que la place s'est ouverte : un fondu
+   *  depuis zéro, et plusieurs arrivées l'une après l'autre, de haut en
+   *  bas. CE QUI PART n'a pas de sortie : la carte est déjà
+   *  retirée par Twitch, ou masquée par la feuille, et la refaire paraître
+   *  pour l'effacer mentirait sur l'état. Ses voisines referment la place.
+   *
+   *  RIEN QUE LE COMPOSITEUR : `translate` et `opacity`, qu'il anime seul
+   *  (cf. scénario 213). `translate` et non `transform` : la propriété
+   *  individuelle s'AJOUTE au `transform` d'un élément — la gélule du
+   *  curseur porte le sien, translateY(-50%) et son échelle — au lieu de
+   *  le remplacer le temps du trajet.
+   *
+   *  CE QUI NE S'ANIME PAS, et pourquoi :
+   *   — sous le voile : la levée doit montrer une liste posée ;
+   *   — un onglet caché : personne ne regarde ;
+   *   — le balayage qui suit un changement de largeur de la barre (repli,
+   *     dépli, fenêtre) ou de mode (Top Chaînes) : tout a bougé, rien n'a
+   *     de sens à suivre ;
+   *   — un repeuplement : plus de trois arrivées et plus du tiers des
+   *     cartes. Ce n'est pas une actualisation, c'est une autre liste ;
+   *   — LES CHIFFRES. Les compteurs changent à presque chaque relevé, sur
+   *     presque chaque carte : les animer ferait clignoter la barre
+   *     entière toutes les trente secondes, l'inverse de discret. Ils se
+   *     mettent à jour sur place ; le mouvement est réservé à l'ordre.
+   *
+   *  UN BALAYAGE EN PLEIN TRAJET : le relevé est pris à l'écran, trajet
+   *  en vol compris, puis les trajets sont SUSPENDUS avant que le balayage
+   *  ne mesure quoi que ce soit — les liaisons de co-stream et le
+   *  placement des curseurs lisent la mise en page, pas une image en vol.
+   *  À la fin, un trajet dont la destination n'a pas bougé reprend à
+   *  l'instant où il en était ; une destination qui a changé part de là
+   *  où la carte est à l'écran. Le balayage est synchrone : entre la
+   *  suspension et la reprise, aucune image n'est peinte. Ce qui mesure HORS du
+   *  balayage — l'aperçu qui se place, le curseur qu'un ResizeObserver
+   *  replace — passe par `posee`, qui retire le trajet en vol.
+   * ============================================================ */
+  const mouvementBarre = (() => {
+    const GLISSE = 'cubic-bezier(0.2, 0, 0, 1)';   // part franchement, se pose doucement
+    const ENTREE = 'cubic-bezier(0, 0, 0.2, 1)';   // décélère, sans dépasser
+    /* Ce qui est en vol : par élément, son trajet (`glisse`) et son arrivée
+       (`entree`) — deux animations distinctes, sur deux propriétés distinctes,
+       qui ne se remplacent donc pas l'une l'autre. Chacune garde ses images et
+       ses réglages : c'est ce qui permet de la REPRENDRE à l'identique. */
+    const enVol = new Map();
+    let releve = null;
+    /* La largeur de la barre et le mode, au balayage précédent : un repli, un
+       dépli, une fenêtre redimensionnée, une bascule en Top Chaînes ont lieu
+       AVANT le balayage qui les range — c'est donc au précédent qu'on compare. */
+    let largeurVue = null, modeVu = null;
+    const bilan = { releves: 0, glisses: 0, repris: 0, entrees: 0, retenus: {}, dernier: null };
+    /* UN RELEVÉ OUVERT PAR UNE RÉPONSE DE TWITCH SERT À TOUTES CELLES DU MÊME
+       LOT (cf. `lot`) : la seconde doit repartir de l'écran d'AVANT la
+       première, pas de la mise en page que la première a déjà changée. Au-delà
+       de cent millisecondes, un relevé resté ouvert — une erreur entre les
+       deux — ne dit plus l'écran. */
+    const OUVERT_MS = 100;
+    const ouvert = () => !!releve && performance.now() - releve.t < OUVERT_MS;
+    const noterRetenue = (raison) => { bilan.retenus[raison] = (bilan.retenus[raison] || 0) + 1; };
+    const estCarte = (el) => el.classList.contains('side-nav-card');
+    const estSection = (el) => el.classList.contains('side-nav-section');
+
+    /* Ce qui peut bouger : les sections, leurs cartes affichées — sans le
+       <a> interne du mode réduit, qui porte la même classe —, et le calque
+       des curseurs. */
+    const mobiles = (nav) => [
+      ...nav.querySelectorAll('.side-nav-section'),
+      ...[...nav.querySelectorAll('.side-nav-card')]
+        .filter((c) => !c.parentElement?.closest('.side-nav-card') && cardShown(c)),
+      ...nav.querySelectorAll('.tse-noeuds > *'),
+    ];
+    const lire = (els) => {
+      const m = new Map();
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (r.width || r.height) m.set(el, { x: r.left, y: r.top });
+      }
+      return m;
+    };
+    const calme = () => !document.hidden && !loadingOverlay.enCycle();
+
+    const lancer = (el, sorte, images, options, t = null) => {
+      if (!(options.duration > 0)) return;
+      const a = el.animate(images, options);
+      if (t !== null) a.currentTime = t;
+      const v = enVol.get(el) || {};
+      v[sorte] = { a, images, options };
+      enVol.set(el, v);
+      const fin = () => {
+        const w = enVol.get(el);
+        if (!w || w[sorte]?.a !== a) return;
+        delete w[sorte];
+        if (!w.glisse && !w.entree) enVol.delete(el);
+      };
+      a.addEventListener('finish', fin);
+      a.addEventListener('cancel', fin);
+    };
+
+    const avant = () => {
+      const nav = document.querySelector(DOM.sidebarRoot);
+      const largeur = nav ? nav.getBoundingClientRect().width : null;
+      const elargie = largeurVue !== null && largeur !== null && Math.abs(largeur - largeurVue) > 0.5;
+      const bascule = modeVu !== null && modeVu !== state.globalMode;
+      largeurVue = largeur;
+      modeVu = state.globalMode;
+      bilan.releves += 1;
+      // À l'écran, trajets en vol compris : c'est de là qu'on repartira.
+      const vus = nav && calme() ? lire(mobiles(nav)) : null;
+      if (nav && !vus) noterRetenue('voile');
+      /* LES TRAJETS SONT SUSPENDUS, pas oubliés : chacun garde l'instant où il
+         en était. Le balayage mesure ensuite une mise en page sans image en
+         vol ; à la fin, un trajet dont la destination n'a pas bougé reprend
+         à cet instant précis — même courbe, même vitesse. Relancé depuis le
+         point atteint, il repartirait vite : un à-coup à chaque balayage qui
+         tombe en plein trajet. */
+      const suspendus = new Map();
+      for (const [el, v] of enVol) {
+        const s = {};
+        for (const sorte of ['glisse', 'entree']) {
+          if (!v[sorte]) continue;
+          s[sorte] = { images: v[sorte].images, options: v[sorte].options, t: v[sorte].a.currentTime };
+          v[sorte].a.cancel();
+        }
+        suspendus.set(el, s);
+      }
+      enVol.clear();
+      releve = null;
+      if (!vus) return;
+      // Où chaque chose est POSÉE : l'écran, sauf pour ce qui volait — relu, l'envol suspendu.
+      const poses = new Map(vus);
+      for (const [el, p] of lire([...suspendus.keys()].filter((el) => vus.has(el)))) poses.set(el, p);
+      releve = { t: performance.now(), nav, vus, poses, suspendus, elargie, bascule };
+    };
+
+    const apres = () => {
+      const r = releve;
+      releve = null;
+      if (!r) return;
+      const nav = document.querySelector(DOM.sidebarRoot);
+      if (nav !== r.nav || !calme()) return noterRetenue('voile');
+      if (r.bascule) return noterRetenue('mode');
+      if (r.elargie) return noterRetenue('largeur');
+      const ici = lire(mobiles(nav));
+      /* CE QUI ÉTAIT À L'ÉCRAN repart de là où il était ; une carte qui n'y
+         était pas ARRIVE. Une carte que Twitch a posée ou reconstruite entre
+         deux balayages est déjà peinte quand celui-ci commence : elle est
+         dans le relevé, et ne fait que le trajet qui la range. */
+      const deja = [];
+      const arrivees = [];
+      let cartes = 0, nouvellesCartes = 0;
+      for (const el of ici.keys()) {
+        if (estCarte(el)) cartes += 1;
+        if (r.vus.has(el)) deja.push(el);
+        else if (estCarte(el) || estSection(el)) {
+          arrivees.push(el);
+          if (estCarte(el)) nouvellesCartes += 1;
+        }
+      }
+      if (nouvellesCartes > 3 && nouvellesCartes * 3 > cartes) return noterRetenue('repeuplement');
+      const porteur = (el) => {
+        for (let p = el.parentElement; p && p !== nav; p = p.parentElement) if (ici.has(p)) return p;
+        return null;
+      };
+      const ZERO = { x: 0, y: 0 };
+      // De l'écran d'avant à la place d'aujourd'hui ; et de la place d'avant à celle d'aujourd'hui.
+      const vol = (el) => { const p = ici.get(el), v = r.vus.get(el);
+        return v ? { x: v.x - p.x, y: v.y - p.y } : ZERO; };
+      const pas = (el) => { const p = ici.get(el), q = r.poses.get(el);
+        return q ? { x: p.x - q.x, y: p.y - q.y } : ZERO; };
+      let glisses = 0, repris = 0, plusLong = 0;
+      for (const el of deja) {
+        const pa = porteur(el);
+        // UN ENFANT NE REFAIT PAS LE TRAJET DE SON PARENT : le sien, moins celui du porteur.
+        const v = vol(el), vp = pa ? vol(pa) : ZERO;
+        const x = Math.round((v.x - vp.x) * 10) / 10, y = Math.round((v.y - vp.y) * 10) / 10;
+        const s = r.suspendus.get(el);
+        const p = pas(el), pp = pa ? pas(pa) : ZERO;
+        const immobile = Math.abs(p.x - pp.x) < 0.5 && Math.abs(p.y - pp.y) < 0.5;
+        if (s?.glisse && immobile) {
+          lancer(el, 'glisse', s.glisse.images, s.glisse.options, s.glisse.t);
+          repris += 1;
+        } else if (Math.abs(x) >= 0.5 || Math.abs(y) >= 0.5) {
+          lancer(el, 'glisse', [{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }],
+            { duration: CFG.BARRE_GLISSE_MS, easing: GLISSE });
+          glisses += 1;
+          plusLong = Math.max(plusLong, Math.abs(y));
+        }
+        // Une arrivée en cours se poursuit, où que la carte aille.
+        if (s?.entree) lancer(el, 'entree', s.entree.images, s.entree.options, s.entree.t);
+      }
+      /* LA PLACE S'OUVRE D'ABORD, la carte s'y pose ensuite : un fondu, après
+         un temps, de haut en bas et l'une après l'autre. Un fondu seulement —
+         un décalage en plus serait une seconde propriété `translate` sur la
+         même carte, que le trajet d'un balayage suivant remplacerait. Une
+         section qui reparaît fond entière, et ses cartes avec elle : elles
+         ne fondent pas une seconde fois. */
+      const nouveaux = new Set(arrivees);
+      const fondre = arrivees.filter((el) => !nouveaux.has(porteur(el)))
+        .sort((a, b) => ici.get(a).y - ici.get(b).y);
+      fondre.forEach((el, i) => {
+        const opacite = getComputedStyle(el).opacity;
+        lancer(el, 'entree', [{ opacity: 0 }, { opacity: opacite }],
+          { duration: CFG.BARRE_ENTREE_MS, easing: ENTREE, fill: 'backwards',
+            delay: CFG.BARRE_ENTREE_DELAI_MS + Math.min(i, CFG.BARRE_ECHELONS_MAX) * CFG.BARRE_ECHELON_MS });
+      });
+      bilan.glisses += glisses;
+      bilan.repris += repris;
+      bilan.entrees += fondre.length;
+      if (glisses || fondre.length) {
+        bilan.dernier = { glisses, entrees: fondre.length, plusLong: Math.round(plusLong) };
+      }
+    };
+
+    /* CE QUI CHANGE LA BARRE HORS BALAYAGE — la réponse de Twitch qui
+       arrive, et masque une chaîne qui a coupé ou rend celle qui revient —
+       ouvre un relevé avant de toucher à quoi que ce soit, et les trajets
+       partent DANS LA MÊME TÂCHE, une fois appliquées toutes les réponses du
+       lot : celles-ci se résolvent ensemble, et leurs suites passent avant
+       la microtâche qui ferme le relevé. Pas à l'image suivante : un rappel
+       d'image passé avant le nôtre lirait une carte rendue mais pas encore
+       en fondu — jamais peinte, mais lue. Une suite plus tardive ouvre son
+       propre relevé, toujours avant que rien ne soit peint. */
+    const lot = () => {
+      if (ouvert()) return;
+      avant();
+      if (releve) Promise.resolve().then(() => apres());   // une microtâche : après les suites du lot, avant toute image
+    };
+
+    /* OÙ L'ÉLÉMENT EST POSÉ, sans le trajet en vol — le sien et celui de ses
+       ancêtres. Pour ce qui mesure hors du balayage. */
+    const posee = (el) => {
+      const b = el.getBoundingClientRect();
+      let x = 0, y = 0;
+      for (let p = el; p; p = p.parentElement) {
+        if (!enVol.get(p)?.glisse) continue;
+        const m = /^(-?[\d.]+(?:e-?\d+)?)px(?:\s+(-?[\d.]+(?:e-?\d+)?)px)?/.exec(getComputedStyle(p).translate || '');
+        if (m) { x += Number(m[1]); y += Number(m[2] || 0); }
+      }
+      if (!x && !y) return b;
+      const left = b.left - x, top = b.top - y;
+      return { x: left, y: top, left, top, right: left + b.width, bottom: top + b.height,
+               width: b.width, height: b.height };
+    };
+
+    return {
+      avant, apres, lot, posee,
+      // Des comptes, jamais un pseudo ; et ce qui est en vol à cet instant.
+      rapport: () => ({ ...bilan, retenus: { ...bilan.retenus }, enVol: enVol.size }),
+    };
+  })();
+
   /* La FENTE des phrases traduites.
      Les libellés d'interface portaient leur `<strong>` dans la traduction :
      `Co-stream de <strong>${nom}</strong>`. Le balisage a été sorti des cinq
@@ -12171,6 +15068,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (i < morceaux.length - 1) frag.appendChild(fabriquerRemplissage());
     });
     return frag;
+  };
+
+  // « A, B et C », dans la langue de l'interface.
+  const listeNoms = (noms) => {
+    try { return new Intl.ListFormat(S.locale, { type: 'conjunction' }).format(noms); }
+    catch { return noms.join(', '); }
   };
 
   /* Une liste de noms en gras, séparés par « , ». Le séparateur est un nœud
@@ -12807,11 +15710,27 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  une fin, comme il l'était.
    *  Effaçable par tse.reset(), comme le reste.
    * ============================================================ */
-  /* Minuit local d'un instant, et l'écart en jours de calendrier jusqu'à une
-     date. Arrondi, et non tronqué : un jour de changement d'heure dure 23 ou
-     25 heures, et le calendrier, lui, n'en saute aucun. */
-  const minuitLocal = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-  const joursJusqua = (t) => Math.round((minuitLocal(t) - minuitLocal(Date.now())) / 86_400_000);
+  /* ── LES JOURS CIVILS, PAR TEMPORAL (4.33.0.14) ────────────────────────
+     Le jour civil d'un instant, son minuit local, l'écart en jours de
+     calendrier, le minuit de N jours plus tard. Date ne savait que des
+     millisecondes : l'écart se divisait par 86 400 000 et s'ARRONDISSAIT —
+     un jour de changement d'heure dure 23 ou 25 heures —, et l'on avançait
+     d'un jour par setDate. Temporal compte en jours de calendrier, et le
+     minuit d'un jour sans minuit (Santiago, le jour du passage à l'heure
+     d'été, commence à 01:00) est le premier instant de ce jour, comme
+     setHours(0) le donnait. Les résultats sont ceux d'avant ; ils ne
+     tiennent plus à un arrondi.
+
+     L'INSTANT VIENT DE Date.now(), pas de Temporal.Now : c'est l'horloge
+     que le banc fige, et Temporal.Now ne la suit pas. Le fuseau est celui du
+     système — celui de Date, et celui que le banc émule. */
+  const jourCivil = (t) => Temporal.Instant.fromEpochMilliseconds(t)
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDate();
+  const minuitDuJour = (jour) => jour.toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds;
+  const minuitLocal = (t) => minuitDuJour(jourCivil(t));
+  const joursJusqua = (t) => jourCivil(Date.now()).until(jourCivil(t)).days;
+  // Le minuit local du n-ième jour après celui de `t` (aujourd'hui par défaut).
+  const minuitDans = (n, t = Date.now()) => minuitDuJour(jourCivil(t).add({ days: n }));
 
   const subs = {
     // login -> { sub, ts, m?, ex?, src?, ech? } (cf. l'en-tête)
@@ -13306,9 +16225,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       try {
         const formats = FORMES_DATE.map((o) => new Intl.DateTimeFormat(langue, o));
         for (let i = 0; i <= CFG.SUBS_DUE_HORIZON_DAYS; i++) {
-          const d = new Date(jour);
-          d.setDate(d.getDate() + i);
-          for (const f of formats) cles.push([normaliser(f.format(d)), d.getTime()]);
+          const ms = minuitDans(i, jour);
+          for (const f of formats) cles.push([normaliser(f.format(ms)), ms]);
         }
       } catch { /* langue qu'Intl ne connaît pas : aucune date, aucun badge */ }
       candidates = { langue, jour, cles };
@@ -13374,9 +16292,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const u = unite(f[i + 1]?.t || '');
       const v = f.slice(0, i).find((x) => (x.t.match(/\d+/g) || []).length === 1 && unite(x.t) !== u);
       if (!v) return { mois: m, ech: 0, ecrite };
-      const d = new Date(minuitLocal(Date.now()));
-      d.setDate(d.getDate() + parseInt(/\d+/.exec(v.t)[0], 10));
-      return { mois: m, ech: d.getTime(), ecrite };
+      return { mois: m, ech: minuitDans(parseInt(/\d+/.exec(v.t)[0], 10)), ecrite };
     };
 
     /* L'horodatage porte la VERSION DU LECTEUR qui l'a produit, pas seulement
@@ -13791,7 +16707,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       /* ET SI LES CARTES SONT EXACTEMENT CELLES DE L'ONGLET D'AVANT, on les
          veut stables bien plus longtemps avant d'y croire : c'est l'image
          d'une page qui n'a pas encore redessiné, bien plus qu'une coïncidence. */
-      const avant = [...(precedents || [])].sort().join(',');
+      const avant = (precedents || []).toSorted().join(',');
       const refuser = (trouve, stableMs) => !!avant
         && trouve.map(x => x.login).sort().join(',') === avant
         && stableMs < CFG.SUBS_PAGE_SETTLE;
@@ -14552,7 +17468,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            paraître dans la fenêtre de la page, et une fenêtre plus basse que le
            cadre le cachait — le banc, à 720 px, n'en lisait que la première
            page. */
-        cadre.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:100vh;'
+        cadre.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:100dvh;'
           + 'opacity:0;pointer-events:none;border:0;z-index:-1';
         const charge = new Promise((r) => cadre.addEventListener('load', () => r(true), { once: true }));
         cadre.src = location.origin + CHEMIN;
@@ -14897,7 +17813,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // Twitch est une SPA : pas de "navigation" event natif. On intercepte
         // pushState/replaceState et écoute popstate pour détecter les changements
         // de route côté client.
-        const fire = () => onLocationChange();
+        /* L'accueil (4.26.0) suit la même adresse : il se pose en arrivant
+           sur « / » et se retire en la quittant. */
+        const fire = () => { onLocationChange(); pageAccueil.route(); };
         const origPush = history.pushState;
         const origReplace = history.replaceState;
         history.pushState = function (...args) {
@@ -14916,6 +17834,3688 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // Démarre le tracking sur la page courante.
         onLocationChange();
       }
+    };
+  })();
+
+  /* ============================================================
+   *  LE JETON DE LECTURE D'UNE REDIFFUSION — partagé (4.26.0)
+   *  ------------------------------------------------------------
+   *  Sorti de l'agenda, qui l'a mesuré (4.25.0.3, cf. son en-tête
+   *  « L'ACCÈS AUX REDIFFUSIONS »), parce que l'accueil pose la
+   *  même question sur l'archive du direct en cours. Une règle,
+   *  un endroit : si Twitch change la forme du jeton, les deux
+   *  suivent ensemble.
+   * ============================================================ */
+  const PARAMS_JETON = '{ platform: "web", playerBackend: "mediaplayer", playerType: "site" }';
+  const fermeeSelonJeton = (valeur) => {
+    try {
+      const rb = JSON.parse(valeur)?.chansub?.restricted_bitrates;
+      return Array.isArray(rb) ? rb.includes('audio_only') && rb.includes('chunked') : null;
+    } catch { return null; }
+  };
+
+  /* ============================================================
+   *  LA PAGE D'ACCUEIL DE TWITCH (4.26.0)
+   *  ------------------------------------------------------------
+   *  Trois rayons posés au-dessus de ceux de Twitch, et rien
+   *  d'autre :
+   *    — en tête, « votre chaîne n°1 » : celle de vos chaînes
+   *      suivies en direct que vous regardez le plus — le score
+   *      de visites qui trie déjà la barre —, à la place du
+   *      carrousel de Twitch ;
+   *    — « À la une » : les directs du carrousel de Twitch, que
+   *      la bannière masque, en rayon (4.32.0.3 — il remplace
+   *      vos chaînes suivies en direct, que la barre montre déjà) ;
+   *    — le Top 15 de votre langue, tiré du classement exact de
+   *      Top Chaînes, en grands chiffres.
+   *
+   *  RIEN N'EST INVENTÉ ICI. La bannière lit ce que la barre sait
+   *  déjà — le roster, le cache de TseChannels, les visites — et
+   *  ne coûte aucune requête de plus : l'amorce
+   *  (4.26.0.5, cf. VOILE_ACCUEIL) demande au démarrage ce que la
+   *  barre demanderait à son premier balayage, et la barre ne le
+   *  redemande pas. Le Top 15 est une
+   *  seconde instance du moteur de Top Chaînes (creerClassement),
+   *  qui ne tourne que pendant que l'accueil est à l'écran et se
+   *  tait quand la barre sert déjà la même question. « Depuis le
+   *  début » demande l'archive du direct en cours : une fois par
+   *  direct, par lots de quinze, aux seules cartes affichées.
+   *
+   *  INERTE AILLEURS. Tant que l'adresse n'est pas « / » ET que le
+   *  défileur de l'accueil n'est pas dans <main>, ce module ne pose
+   *  rien et n'envoie rien ; il n'observe la page que le temps
+   *  d'attendre ce défileur, et seulement à l'adresse « / ».
+   *
+   *  LA FORME DE LA PAGE EST RELEVÉE, PAS SUPPOSÉE. Un échantillon
+   *  du DOM réel de l'accueil (novembre 2026) a fixé les repères :
+   *  le défileur `main .root-scrollable__content` (data-a-target
+   *  « root-scroller »), le carrousel `[data-a-target=
+   *  "front-page-carousel"]`, les rayons dans `.common-centered-
+   *  column > [data-a-target="front-page-main-content"]`, et des
+   *  cartes `a[data-a-target="preview-card-image-link"]` dont la
+   *  miniature est `previews-ttv/live_user_<login>`. Le repère du
+   *  carrousel peut changer un jour : il est doublé d'une règle
+   *  de forme, et le rapport dit laquelle des deux l'a trouvé.
+   *  Faute de preuve, rien n'est masqué : on pose nos rayons, et
+   *  le carrousel reste.
+   * ============================================================ */
+  /* LES QUALITÉS USUELLES d'un direct, pour l'URL d'un lecteur : la plus
+     proche d'une hauteur en pixels d'écran, en proportion, puis un cran
+     au-dessus, comme dans le pont (cf. choisirQualite, cadres.js). Une
+     préférence que le lecteur suit au démarrage, avant que le pont ne pose
+     la qualité exacte dans l'échelle réelle de la chaîne. La salle
+     (4.24.0.10) et la bannière de l'accueil (4.32.0.1) s'en servent. */
+  const QUALITES_USUELLES = [[160, '160p30'], [360, '360p30'], [480, '480p30'], [720, '720p60'], [1080, '1080p60']];
+  const qualiteUsuelle = (h) => {
+    let i = 0;
+    QUALITES_USUELLES.forEach((q, k) => {
+      if (Math.abs(Math.log(q[0] / h)) <= Math.abs(Math.log(QUALITES_USUELLES[i][0] / h))) i = k;
+    });
+    return QUALITES_USUELLES[Math.min(i + 1, QUALITES_USUELLES.length - 1)][1];
+  };
+
+  const pageAccueil = (() => {
+    const ID = 'tse-accueil';
+    /* LE HÉROS VIT HORS DE LA SECTION (4.26.0.3), en tête du défileur de la
+       page : « en 1440, il y a encore des marges, je ne veux aucune marge ».
+       La section est dans la colonne de Twitch, centrée et bornée à grande
+       largeur ; ses rayons doivent s'y aligner, le héros non. Posé en tête du
+       défileur, il en prend toute la largeur — de la barre latérale au bord
+       de la fenêtre — et vient sous la barre du haut, à la place qu'avait le
+       carrousel ; aucune règle de la colonne ne peut le rogner.
+       SA PLACE EST VÉRIFIÉE À L'ÉCRAN (4.26.0.4). La 4.26.0.3 le posait en
+       tête du défileur sans savoir comment Twitch y range ses enfants — sa
+       feuille ne se lit pas d'ici — et sur la vraie page il n'est pas apparu :
+       « y'a aucun héros ». Un défileur rangé en ligne, par exemple, le
+       réduirait à rien : sa largeur ne vient que de son conteneur (cf.
+       .tse-acc-heros), et une rangée flexible ne donne à un enfant que sa
+       largeur propre. Il essaie donc quatre places, de la plus large à la plus
+       sûre — le défileur, l'enveloppe de Twitch, la place du carrousel, le
+       haut de notre section, où la 4.26.0.2 le montrait —, et ne garde une
+       place qu'après l'y avoir vu : un cadre qui a une surface, toute la
+       largeur du défileur pour les deux premières, rien qui le chevauche, rien
+       de Twitch par-dessus. Une place refusée l'est pour la session, et le
+       rapport dit laquelle a tenu et pourquoi les autres non. */
+    const ID_HEROS = 'tse-accueil-heros';
+    const PLACES_HEROS = ['defileur', 'enveloppe', 'carrousel', 'section'];
+    // Les miniatures de direct de Twitch : la seule forme stable d'une carte de rayon.
+    const SEL_MINIATURE = 'img[src*="/previews-ttv/live_user_"]';
+    const RE_MINIATURE = /\/previews-ttv\/live_user_([a-z0-9_]+)-/i;
+    /* Les repères relevés sur la vraie page : le carrousel — qui porte aussi
+       la publicité « headliner » de Twitch —, et le contenu principal, où
+       vivent les rayons et où les nôtres se posent. */
+    const SEL_CARROUSEL = '[data-a-target="front-page-carousel"], .front-page-carousel';
+    const SEL_CONTENU = '[data-a-target="front-page-main-content"], #front-page-main-content';
+    const RE_LOGIN = /^[a-z0-9_]{1,25}$/;
+
+    let section = null;          // notre <section>, construite une fois
+    let blocHeros = null;        // le héros, hors de la section (cf. ID_HEROS)
+    let placeHeros = 0;          // la première place de PLACES_HEROS encore permise
+    let placeVue = false;        // la place courante a-t-elle été vue à l'écran
+    let observateur = null;      // vivant à l'adresse « / » seulement
+    let verifPrevue = false;
+    let carrousel = null;        // { bloc, voie } : la dernière trouvaille
+    const masques = new Set();   // les blocs que nous masquons
+    const pausees = new Set();   // les vidéos que nous avons arrêtées, pour les rendre
+    const instantanes = [];      // [{ ts, cle, rangs: Map(login → place) }]
+    const debuts = new Map();    // login → { cle, id, fermee, ts }
+    const affiches = new Map();  // login → clé du direct, pour « Depuis le début »
+    let debutEnVol = false;
+    let debutRefuse = false;     // trois refus d'affilée : on se tait pour la session
+    let refusSuite = 0;
+    let debutPause = 0;
+    let z = null;                // les zones de la section, une fois construite
+    let rangsTop = null;         // login → place, quand le Top 15 affiché est exact
+    const ouverts = new Set();   // les rayons dépliés par « Afficher tout » : 'une', 'top'…
+    let mesureur = null;         // ResizeObserver de la section : le nombre de colonnes
+    let herosCourant = null;     // { login, cle } : le héros peint, et le début de son direct
+    let herosVu = false;         // le héros est-il à l'écran (cf. guetteur)
+    let guetteur = null;         // IntersectionObserver du héros
+    let lecteur = null;          // le lecteur du héros, cf. poserLecteur
+    const lecteursRates = new Map(); // login → { cle, ts } : un lecteur qui n'a pas pris
+    let voile = null;            // { depuis, plafond, attente } tant que l'accueil est voilé (cf. VOILE_ACCUEIL)
+    let amorce = null;           // { logins, faite } : ce qu'il faut savoir avant de peindre
+    let arrivee = 0;             // performance.now() de l'arrivée sur « / »
+    let peinturePrevue = false;
+    let masquerVoulu = false;    // la dernière décision sur le carrousel (cf. gererCarrousel)
+    let dernierDefileur = null;  // le défileur où l'on s'est posé, tant qu'il est dans la page
+    let aligneSur = null;        // le contenu de Twitch sur lequel la section s'est alignée
+    let precharges = [];         // les images du héros, demandées avant qu'il ne paraisse
+    let prechargeCle = null;
+    let ici = false;             // sur « / », l'accueil en marche : l'arrivée a eu lieu
+
+    const bilan = {
+      poses: 0, reposes: 0, retraits: 0, peintures: 0, relangues: 0, reveils: 0, ancre: null,
+      // Les rayons repliés que Ctrl+F a dépliés (4.33.0.14, cf. PLI_CACHE).
+      plisTrouves: 0,
+      /* LE TEMPS DE L'ACCUEIL (4.26.0.5), en millisecondes depuis le début de
+         la page : quand le défileur de Twitch est apparu, quand la section s'y
+         est posée, quand le héros a été peint, quand le voile s'est levé,
+         quand le carrousel a été masqué. C'est la mesure, sur la vraie page,
+         de ce que « d'emblée » veut dire. */
+      chrono: { arrivee: null, defileur: null, pose: null, heros: null, voile: null, vue: null, carrousel: null },
+      // Ce que coûte une peinture, mesuré : la plus longue, et le total.
+      peintureMaxMs: 0, peinturesMs: 0, peinturesDonnees: 0,
+      voile: { poses: 0, levees: {}, dureeMs: null },
+      amorce: { demandees: 0, faites: 0 },
+      synchrones: 0,
+      carrousel: { voie: null, signature: null, masquages: 0, pauses: 0, reprises: 0 },
+      heros: { montre: false, sansVisite: false, place: null, rejets: [], attentes: 0, precharges: 0,
+               video: { poses: 0, premieres: 0, filets: 0, modales: 0, retours: 0, delais: 0, retraits: 0,
+                        // La qualité (4.32.0.1) : la hauteur dite au pont, et ce que le lecteur en joue.
+                        hauteur: null, qualite: null, auto: null,
+                        // L'échelle que la chaîne sert au lecteur, et la hauteur décodée (4.32.0.2).
+                        echelle: null, decodee: null },
+               ambiance: { demandes: 0, images: 0, rejets: 0, faussees: 0 } },
+      /* `ecartees` (4.32.0.4) : la liste du réglage, et combien de ses chaînes
+         le classement portait — et a donc retirées. Des comptes. */
+      top: { source: null, instantanes: 0, ecartees: 0, retirees: 0,
+             /* Les co-streams (4.33.0.2) : les places qui en portent un, leurs
+                autres membres, les fenêtres ouvertes, et les membres demandés
+                à TseChannels pour leur audience propre. */
+             cs: { places: 0, membres: 0, ouvertures: 0, demandes: 0 } },
+      /* « À la une » (4.32.0.3) : d'où viennent ses chaînes — l'ordre du
+         carrousel lu sur ses places, ou celui de la page —, combien il en
+         porte, combien se montrent, combien attendent leur réponse. */
+      une: { voie: null, lues: 0, montrees: 0, attente: 0, reserve: false, demandes: 0, relectures: 0, centrages: 0,
+             // Le ruban circulaire (4.33.0.1) : la carte du centre, et les tours faits pour la garder entourée.
+             tete: null, tours: 0,
+             /* Ses trous (4.33.0.13), au dernier passage : combien de places à combler,
+                combien l'ont été, et pourquoi chacune manquait — la chaîne de la
+                bannière, une chaîne hors ligne, une réponse qui n'est pas venue,
+                ou un carrousel pair. Des comptes, jamais un pseudo. */
+             trous: 0, comblees: 0, raisons: { banniere: 0, horsLigne: 0, sansReponse: 0, pair: 0 },
+             // Les annonces du carrousel (4.33.0.14) : combien de fois la carte du centre a été dite.
+             annonces: 0 },
+      debut: { envois: 0, demandes: 0, archives: 0, sansArchive: 0, sansStream: 0,
+               jetons: 0, fermees: 0, illisibles: 0, refus: 0, reseau: 0 },
+      // Vos rendez-vous (4.27.0) : ce qui est montré, et si l'agenda tourne encore.
+      rdv: { lectures: 0, creneaux: 0, habitudes: 0, attente: false, enCours: false },
+      // Pendant votre absence (4.30.0) : ce qui est montré, et ce que les clips ont coûté.
+      // Des rayons qui disent pourquoi (4.31.0) : les chaînes d'où ils partent, et ce qu'ils ont coûté.
+      pourquoi: { lectures: 0, rayons: [], demandes: 0, servis: 0, refus: 0, vides: 0 },
+      absence: { lectures: 0, chaines: 0, montre: false, enCours: false, fermetures: 0, synchros: 0, vignettes: 0,
+                 clips: { demandes: 0, servis: 0, refus: 0, plusVus: 0 } },
+      // Une étiquette par carte (4.28.0) : combien de chaque sorte, et ce que les cartes de Twitch ont coûté.
+      etiquettes: { posees: {}, demandes: 0, coins: { haut: 0, aucun: 0 }, twitch: { cartes: 0, vues: 0, etiquetees: 0, habillees: 0, durees: 0 },
+                    // Les places d'ailleurs (4.33.0.6) : les portées voulues, d'où vient chacune, si elle est résolue, prouvée, combien de chaînes y ont une place.
+                    ailleurs: { portees: [], sources: {}, gardes: 0 } },
+      // Ranger l'accueil de Twitch (4.32.0) : ce qui a été masqué, remplacé, et d'où.
+      ranger: { titres: 0, masquables: 0, masques: 0, clics: 0, vignettes: { rediffusion: 0, avatar: 0, sans: 0 } },
+    };
+
+    const surAccueil = () => location.pathname === '/';
+    const actif = () => surAccueil() && options.get('accueil');
+    const pose = () => !!section && section.isConnected;
+    /* Ce qui n'est pas la page de Twitch : nos deux blocs, la barre, l'aperçu.
+       Le sélecteur est écrit une fois — il était recomposé à chaque appel, et
+       `exclu` passe sur chaque vidéo, chaque miniature et chaque titre lus. */
+    const SEL_EXCLU = `#${ID}, #${ID_HEROS}, ${DOM.sidebarRoot}, .tse-preview`;
+    const exclu = (n) => !!n.closest?.(SEL_EXCLU);
+
+    /* ── LE TOP 15 : LA LANGUE, ET LE MOTEUR QUI LE SERT ─────────────────────
+       « Celle de Twitch » se lit sur <html lang>, que Twitch pose d'après la
+       langue de son interface, et se traduit en NOM DE TAG — la clé du
+       moteur (cf. LANG_API). Une langue sans tag connu se dit « toutes les
+       langues » à l'écran, pour ne pas annoncer un filtre qui n'a pas lieu. */
+    const tagInterface = () => {
+      let l = null;
+      try { l = Intl.getCanonicalLocales((document.documentElement.lang || '').trim())[0] || null; }
+      catch { l = null; }
+      if (!l) return null;
+      const code = l.split('-')[0].toUpperCase();
+      const cible = ({ NB: 'NO', NN: 'NO', FIL: 'TL' })[code] || code;
+      return Object.keys(LANG_API).find((t) => LANG_API[t] === cible) || null;
+    };
+    const langueVoulue = () => (options.get('accueilTopLangue') === 'toutes' ? null : tagInterface());
+    const topActif = () => pose() && actif() && options.get('accueilTop') && !document.hidden;
+    /* LA BARRE SERT DÉJÀ LA MÊME QUESTION : Top Chaînes ouvert, sans
+       catégorie, dans la même langue. Son classement porte au moins dix
+       places (topN vaut 10, 30 ou 50), et on le lit au lieu d'en payer un
+       second. */
+    /* LES CHAÎNES ÉCARTÉES DU TOP 15 (4.32.0.4, cf. OPT_DEFS), en ensemble.
+       Retirées avant les places, elles laissent monter les suivantes : le Top
+       15 en demande donc autant de plus au classement, pour que la dernière
+       place soit PROUVÉE comme les autres (cf. `nPreuve`). La barre ne
+       se partage qu'à cette condition : son Top Chaînes doit en porter assez. */
+    let ecarteesCle = null;
+    let ecarteesJeu = new Set();
+    const ecarteesTop = () => {
+      const l = options.get('accueilTopEcartees');
+      const cle = l.join(',');
+      if (cle !== ecarteesCle) { ecarteesCle = cle; ecarteesJeu = new Set(l); }
+      return ecarteesJeu;
+    };
+    const placesVoulues = () => CFG.ACCUEIL_TOP_N + ecarteesTop().size;
+    const partage = () => !!state.globalMode && !state.categoryFilter
+      && (state.languageFilter || null) === langueVoulue()
+      && options.get('topN') >= placesVoulues();
+    const classement = creerClassement(() => ({
+      actif: topActif() && !partage(),
+      lang: langueVoulue(), categorie: null, n: placesVoulues(),
+    }), false);
+    const sourceTop = () => (partage() ? globalChannels : classement);
+
+    /* ── LES CHAÎNES SUIVIES EN DIRECT ───────────────────────────────────────
+       Le roster dit qui l'on suit, le cache dit qui est en direct : une
+       entrée dont `stream` est posé. Aucune requête — ce sont les chaînes
+       que la barre interroge déjà. L'ordre est celui des visites ; à score
+       égal, l'audience. */
+    const suiviesEnDirect = () => {
+      const out = [];
+      for (const [login] of roster.entries()) {
+        const e = cache.get(login);
+        if (!e || !e.stream) continue;
+        out.push({ login, e, score: visits.scoreFor(login) });
+      }
+      return out.sort((a, b) => (b.score - a.score)
+        || ((b.e.viewers || 0) - (a.e.viewers || 0)) || a.login.localeCompare(b.login));
+    };
+    // Le compteur que la carte de la barre montre : le combiné d'un co-stream, sinon le sien.
+    const audience = (login, e) => getCollabViewers(e.id) ?? combineDuMembre(login) ?? e.viewers;
+
+    /* ── LE CARROUSEL ────────────────────────────────────────────────────────
+       Par repère, puis par forme. LA FORME : le carrousel est le bloc de la
+       page qui porte sa vidéo, et la page est ce qui le sépare des rayons.
+       On prend donc l'ancêtre commun de la vidéo et de la DERNIÈRE carte de
+       l'accueil — forcément dans un rayon, sous le carrousel —, et, parmi
+       ses enfants, celui qui contient la vidéo. Remonter depuis la vidéo
+       « jusqu'à la première carte » ne marchait pas : les vignettes de côté
+       du carrousel l'arrêtaient sur le seul lecteur.
+       LA PREUVE EXIGÉE : au moins six cartes de rayon hors du bloc. Le
+       carrousel en porte cinq — un direct au centre, quatre vignettes de
+       côté —, si bien qu'un accueil dont les rayons ne sont pas encore là ne
+       peut pas passer pour un accueil complet. Les rayons, eux, peuvent
+       vivre dans un seul bloc voisin : c'est le cas sur la vraie page, où
+       tous sont sous la colonne centrale. Sans preuve, on renonce : masquer
+       un bloc qu'on n'a pas prouvé être le carrousel pourrait masquer
+       l'accueil. */
+    const defileur = () => document.querySelector('main .root-scrollable__content');
+    const trouverCarrousel = (racine) => {
+      const parRepere = [...racine.querySelectorAll(SEL_CARROUSEL)].find((n) => !exclu(n));
+      if (parRepere) return { bloc: parRepere, voie: 'repere' };
+      const video = [...racine.querySelectorAll('video')].find((v) => !exclu(v));
+      if (!video) return null;
+      const cartes = [...racine.querySelectorAll(SEL_MINIATURE)].filter((i) => !exclu(i));
+      const derniere = cartes[cartes.length - 1];
+      if (!derniere) return null;
+      let commun = video.parentElement;
+      while (commun && !commun.contains(derniere)) commun = commun.parentElement;
+      if (!commun) return null;
+      const bloc = [...commun.children].find((c) => c.contains(video));
+      if (!bloc) return null;
+      const dehors = cartes.filter((i) => commun.contains(i) && !bloc.contains(i)).length;
+      return dehors >= CFG.ACCUEIL_PREUVE_CARTES ? { bloc, voie: 'forme' } : null;
+    };
+    /* « À LA UNE » (4.32.0.3) : LES CHAÎNES DU CARROUSEL. « Retire "Vos
+       chaînes suivies en direct", elle est de trop avec la barre sur le côté.
+       À la place, ajoute les streamers du carrousel. » Le carrousel que la
+       bannière masque porte cinq directs — un au centre, deux de chaque côté —,
+       et chacun sa miniature, `live_user_<login>-320x180` : c'est elle qui
+       nomme la chaîne, comme sur toutes les cartes de Twitch. Relevé sur la
+       vraie page : chaque direct vit dans un
+       `featured-content-carousel__item-container`, dont une classe dit la
+       place — `--center`, `--right-1`, `--right-2`, `--left-2`, `--left-1`.
+       L'ordre du carrousel est celui-là : le centre, puis ce qui vient à sa
+       droite, puis, en bout de boucle, ce qui est à sa gauche. Sans ces
+       classes, l'ordre de la page, hors de la publicité « headliner ». Aucune
+       requête pour les lire : le DOM de Twitch, et rien d'autre. */
+    const RE_PLACE_CARROUSEL = /featured-content-carousel__item-container--(?:(center)|left-(\d+)|right-(\d+))(?:\s|$)/;
+    const chainesCarrousel = () => {
+      const b = carrousel && carrousel.bloc;
+      if (!b || !b.isConnected) return { logins: [], voie: null };
+      const out = [];
+      const ajouter = (img) => {
+        const m = img && RE_MINIATURE.exec(img.getAttribute('src') || '');
+        const l = m && m[1].toLowerCase();
+        if (l && RE_LOGIN.test(l) && !out.includes(l)) out.push(l);
+      };
+      const places = [];
+      for (const n of b.querySelectorAll('[class*="featured-content-carousel__item-container--"]')) {
+        const m = RE_PLACE_CARROUSEL.exec(n.getAttribute('class') || '');
+        if (m) places.push({ n, rang: m[1] ? 0 : m[3] ? Number(m[3]) : 1000 - Number(m[2]) });
+      }
+      if (places.length) {
+        places.sort((x, y) => x.rang - y.rang);
+        for (const p of places) ajouter(p.n.querySelector(SEL_MINIATURE));
+        return { logins: out.slice(0, CFG.ACCUEIL_UNE_MAX), voie: 'places' };
+      }
+      for (const img of b.querySelectorAll(SEL_MINIATURE)) {
+        if (!img.closest('[data-a-target="frontpage-headliner"]')) ajouter(img);
+      }
+      return { logins: out.slice(0, CFG.ACCUEIL_UNE_MAX), voie: 'ordre' };
+    };
+    const signature = (n) => n.localName
+      + (n.getAttribute('data-a-target') ? `[data-a-target="${n.getAttribute('data-a-target')}"]` : '')
+      + [...n.classList].slice(0, 3).map((c) => '.' + c).join('');
+    const pauser = (v) => {
+      if (v.paused) return;
+      try { v.pause(); pausees.add(v); bilan.carrousel.pauses++; } catch { /* lecteur absent */ }
+    };
+    const masquer = (bloc) => {
+      if (!bloc.classList.contains('tse-acc-masque')) {
+        bloc.classList.add('tse-acc-masque');
+        bilan.carrousel.masquages++;
+        if (bilan.chrono.carrousel === null) bilan.chrono.carrousel = maintenant();
+      }
+      masques.add(bloc);
+      for (const v of bloc.querySelectorAll('video')) pauser(v);
+    };
+    /* Rendre le carrousel, c'est aussi rendre sa vidéo : nous l'avions
+       arrêtée, Twitch ne la relancerait pas de lui-même. Muette comme à
+       l'origine, elle a le droit de repartir seule. */
+    const demasquer = () => {
+      for (const b of masques) b.classList.remove('tse-acc-masque');
+      masques.clear();
+      for (const v of pausees) {
+        if (!v.isConnected) continue;
+        bilan.carrousel.reprises++;
+        try { v.play()?.catch?.(() => {}); } catch { /* rien à rendre */ }
+      }
+      pausees.clear();
+    };
+    /* La décision vaut pour tout carrousel, présent ou à venir : la règle que
+       porte <html> masque celui que Twitch posera après nous (4.26.0.5), la
+       classe celui qu'on ne reconnaît qu'à sa forme, et l'arrêt de sa vidéo
+       se fait dès qu'on le trouve (cf. verifier). */
+    const gererCarrousel = (heros) => {
+      const tete = options.get('accueilTete');
+      const cacher = tete === 'rien' || (tete === 'heros' && !!heros);
+      masquerVoulu = cacher;
+      if (cacher) { if (!html.hasAttribute('data-tse-accueil-carrousel')) html.setAttribute('data-tse-accueil-carrousel', ''); }
+      else if (html.hasAttribute('data-tse-accueil-carrousel')) html.removeAttribute('data-tse-accueil-carrousel');
+      if (!cacher || !carrousel || !carrousel.bloc.isConnected) { if (masques.size) demasquer(); return; }
+      if (!masques.has(carrousel.bloc)) demasquer();
+      masquer(carrousel.bloc);
+    };
+    /* Entre deux peintures : le carrousel que Twitch vient de poser est arrêté
+       et masqué, ceux qu'il a retirés sont lâchés — les garder, c'était
+       garder en mémoire un lecteur et ses images que la page avait jetés. */
+    const appliquerCarrousel = () => {
+      for (const b of masques) if (!b.isConnected) masques.delete(b);
+      for (const v of pausees) if (!v.isConnected) pausees.delete(v);
+      if (masquerVoulu && carrousel && carrousel.bloc.isConnected) masquer(carrousel.bloc);
+      for (const b of masques) masquer(b);
+    };
+
+    /* ── VOILE_ACCUEIL : D'EMBLÉE (4.26.0.5) ─────────────────────────────────
+       « Il y a un décalage avec la homepage native de Twitch pendant quelques
+       secondes, puis la nouvelle. » Trois causes, et chacune a sa réponse :
+
+       1. LE CARROUSEL ARRIVAIT APRÈS NOUS. Twitch pose son défileur, sa
+          colonne, puis son carrousel quand ses données sont là : après notre
+          section. Rien ne le masquait avant la peinture suivante — le réveil
+          de cinq secondes —, et c'était la page native qu'on voyait. Il est
+          masqué désormais par une règle que porte <html>, dès sa première
+          image (cf. gererCarrousel).
+       2. ON SE POSAIT CENT CINQUANTE MILLISECONDES EN RETARD. L'observateur
+          regroupait les mouvements de la page avant de regarder, et l'accueil
+          de Twitch restait seul à l'écran le temps de ce regroupement. Tant
+          que la section n'est pas à sa place définitive, il regarde dans la
+          même image (cf. suiviDePres).
+       3. ON NE PEUT PAS PEINDRE CE QU'ON NE SAIT PAS. Qui est en direct parmi
+          vos chaînes, c'est TseChannels qui le dit, au bout d'un aller-retour.
+          On le demande dès le démarrage (l'amorce), pour les chaînes qui
+          décident du héros et du rayon, et l'on peint dès la réponse, sans
+          attendre le réveil (cf. donnees). Tant qu'on ne sait pas, l'accueil
+          est VOILÉ : ni celui de Twitch, qu'il faudrait remplacer sous vos
+          yeux, ni le nôtre à moitié rempli. Le plus souvent la réponse arrive
+          avant que Twitch n'ait posé sa page, et le voile ne se voit pas.
+          Borné : une seconde et demie une fois l'accueil de Twitch là, six
+          en tout — au-delà, mieux vaut l'accueil de Twitch qu'une page vide. */
+    const html = document.documentElement;
+    const maintenant = () => Math.round(performance.now());
+    /* Seul le héros a besoin de savoir qui est en direct parmi vos chaînes :
+       le rayon des chaînes suivies n'est plus (4.32.0.3), et « À la une »
+       vient du carrousel, qui n'existe pas avant que Twitch ne le pose. */
+    const veutDonnees = () => options.get('accueilTete') === 'heros';
+    /* Ce qu'il faut savoir avant de peindre le héros : les chaînes visitées —
+       il est l'une d'elles quand l'une est en direct — et les chaînes suivies
+       dans la limite de ce que la barre sonde elle-même (cf. pollRoster),
+       pour le cas où aucune chaîne visitée n'est en direct : il prend alors
+       la plus regardée des suivies en direct (4.32.0.1). */
+    const candidats = () => {
+      if (!veutDonnees()) return [];
+      const out = [];
+      let budget = CFG.AHEAD_MAX_POLL;
+      for (const [login] of roster.entries()) {
+        if (budget-- > 0 || visits.scoreFor(login) > 0) out.push(login);
+      }
+      return out;
+    };
+    const decidable = () => !!amorce && (amorce.faite || amorce.logins.every((l) => cache.has(l)));
+    /* L'AMORCE ne double pas la barre : les mêmes chaînes, la même file
+       (cf. fetchChannel), et pollRoster ne redemande pas ce qui est en vol.
+       Elle part plus tôt, c'est tout — au démarrage de la page plutôt qu'au
+       premier balayage —, et elle sait quand elle a fini, réponse ou échec. */
+    const amorcer = () => {
+      const logins = veutDonnees() ? candidats() : [];
+      const a = { logins, faite: false };
+      amorce = a;
+      const manquants = logins.filter((l) => !cache.has(l));
+      if (!manquants.length) { a.faite = true; return; }
+      bilan.amorce.demandees += manquants.length;
+      Promise.all(manquants.map((l) => fetchChannel(l))).then(erreurs.garde('accueil', () => {
+        a.faite = true;
+        bilan.amorce.faites++;
+        if (amorce === a) donnees();
+      }));
+    };
+    const poserVoile = () => {
+      if (voile) return;
+      html.setAttribute('data-tse-accueil-voile', '');
+      voile = { depuis: performance.now(), attente: null,
+                plafond: setTimeout(erreurs.garde('accueil', () => leverVoile('plafond')), CFG.ACCUEIL_VOILE_MAX_MS) };
+      bilan.voile.poses++;
+    };
+    const leverVoile = (raison) => {
+      if (!voile) return;
+      clearTimeout(voile.plafond);
+      clearTimeout(voile.attente);
+      bilan.voile.dureeMs = Math.round(performance.now() - voile.depuis);
+      bilan.voile.levees[raison] = (bilan.voile.levees[raison] || 0) + 1;
+      voile = null;
+      html.removeAttribute('data-tse-accueil-voile');
+      if (bilan.chrono.voile === null) bilan.chrono.voile = maintenant();
+      // Sa place n'a pas pu être vue sous le voile : elle l'est maintenant.
+      if (pose()) verifierPlaceHeros();
+    };
+    // L'accueil de Twitch est là : le voile ne l'attend plus longtemps.
+    const voileBorne = () => {
+      if (voile && !voile.attente) {
+        voile.attente = setTimeout(erreurs.garde('accueil', () => leverVoile('attente')), CFG.ACCUEIL_VOILE_MS);
+      }
+    };
+    const choisir = () => {
+      const tete = options.get('accueilTete');
+      const premier = tete === 'heros' ? suiviesEnDirect()[0] || null : null;
+      return { tete, heros: premier };
+    };
+    const urlsHeros = (login) => {
+      const minute = Math.floor(Date.now() / CFG.ACCUEIL_IMAGE_MS);
+      const base = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}`;
+      return { grande: `${base}-1280x720.jpg?_=${minute}`, petite: `${base}-320x180.jpg?_=${minute}` };
+    };
+    /* Le héros se sait avant que Twitch n'ait posé sa page : ses images
+       partent tout de suite, et sont là quand il paraît. */
+    const prechargerHeros = () => {
+      const { heros } = choisir();
+      if (!heros) return;
+      const u = urlsHeros(heros.login);
+      if (prechargeCle === u.grande) return;
+      prechargeCle = u.grande;
+      const avatar = imageSure(heros.e.avatar);
+      // Tenues ici jusqu'à ce qu'il paraisse : une image qu'on lâche peut se perdre en route.
+      precharges = [u.grande, u.petite, avatar].filter(Boolean).map((src) => {
+        const i = document.createElement('img');
+        i.decoding = 'async';
+        i.src = src;
+        return i;
+      });
+      bilan.heros.precharges++;
+    };
+    /* Un lot de TseChannels vient d'être servi (cf. flushQueue), ou l'amorce
+       a fini : ce qu'on ne savait pas, on le sait peut-être. Sous le voile, on
+       peint et l'on lève dans la même tâche ; sinon, une peinture dans la
+       tâche suivante, une seule pour les lots qui arrivent ensemble. */
+    const donnees = () => {
+      if (!actif()) return;
+      if (voile && decidable()) {
+        if (pose()) peindre(); else prechargerHeros();
+        leverVoile('donnees');
+        return;
+      }
+      if (!pose()) { if (decidable()) prechargerHeros(); return; }
+      if (peinturePrevue) return;
+      peinturePrevue = true;
+      setTimeout(erreurs.garde('accueil', () => {
+        peinturePrevue = false;
+        if (pose()) { bilan.peinturesDonnees++; peindre(); }
+      }), 0);
+    };
+    /* L'arrivée sur « / » : l'amorce part, et le voile se pose s'il y a
+       quelque chose à attendre. `voiler` est faux quand c'est un réglage qui
+       rallume l'accueil : la page est déjà sous vos yeux, on ne l'éteint pas. */
+    const arriver = (voiler) => {
+      arrivee = performance.now();
+      bilan.chrono = { arrivee: maintenant(), defileur: null, pose: null, heros: null, voile: null, vue: null, carrousel: null };
+      aligneSur = null;
+      dernierDefileur = null;
+      amorcer();
+      if (voiler && amorce.logins.length && !decidable()) poserVoile();
+      else leverVoile(amorce.logins.length ? 'donnees' : 'rien');
+    };
+    /* SUIVRE DE PRÈS, ET SEULEMENT LE TEMPS QU'IL FAUT. Ce qui manque se
+       repose dans la même image, toujours : la section pas encore posée, ou
+       emportée par React, le héros emporté seul. Et pendant les dix secondes
+       qui suivent l'arrivée, tant que la section n'est pas devant les rayons
+       de Twitch, alignée sur leurs titres, et le carrousel arrêté s'il doit
+       l'être, chaque mouvement de la page est regardé de même — c'est ce qui
+       la rend juste dès sa première image. Le reste du temps, l'observateur
+       regroupe, comme avant. Le défileur se reconnaît dans ce que la page
+       vient d'ajouter : un querySelector sur tout le document à chaque
+       mouvement coûterait ce que coûtait celui que la barre a dû espacer. */
+    const SEL_DEFILEUR = '.root-scrollable__content';
+    const suiviDePres = (muts) => {
+      if (!pose()) {
+        return (dernierDefileur && dernierDefileur.isConnected)
+          || muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1
+            && (n.matches(SEL_DEFILEUR) || !!n.querySelector(SEL_DEFILEUR))));
+      }
+      if (blocHeros && !blocHeros.hidden && !blocHeros.isConnected) return true;
+      if (performance.now() - arrivee > CFG.ACCUEIL_SYNCHRONE_MS) return false;
+      return !(bilan.ancre === 'contenu' && aligneSur && aligneSur.isConnected
+               && (!masquerVoulu || (carrousel && masques.has(carrousel.bloc))));
+    };
+
+    /* ── L'ANCRAGE ───────────────────────────────────────────────────────────
+       Juste avant le contenu principal, dans la colonne centrale : notre
+       section en prend la largeur, et se lit comme le premier des rayons —
+       sous le carrousel s'il est montré, à sa place s'il est masqué. À
+       défaut de ce repère, juste après le carrousel ; à défaut des deux, en
+       tête du conteneur des rayons — on descend les enveloppes à enfant
+       unique. Rien ne bouge si tout est déjà en place : un déplacement
+       inutile serait une mutation, donc une vérification de plus, donc une
+       boucle. */
+    const conteneurDe = (racine) => {
+      let c = racine;
+      for (let i = 0; i < 6; i++) {
+        const enfants = [...c.children].filter((x) => x.id !== ID && x.id !== ID_HEROS);
+        if (enfants.length !== 1) break;
+        c = enfants[0];
+      }
+      return c;
+    };
+    /* LES QUATRE PLACES DU HÉROS (cf. PLACES_HEROS) : où le poser, et devant
+       quoi. Le premier élément du parent qui n'est pas lui — le héros est en
+       tête —, sauf à la place du carrousel, juste avant ce dernier. Une place
+       que la page n'offre pas encore — pas d'enveloppe, pas de carrousel
+       trouvé — rend null : on prend la suivante pour cette fois, sans la
+       refuser pour autant. */
+    const premierAutre = (p) => [...p.children].find((x) => x !== blocHeros) || null;
+    const cibleHeros = (racine, place) => {
+      if (place === 'defileur') return { parent: racine, avant: premierAutre(racine) };
+      if (place === 'enveloppe') {
+        const env = racine.querySelector(':scope > .root-scrollable__wrapper')
+          || [...racine.children].find((x) => x !== blocHeros && x.id !== ID);
+        return env ? { parent: env, avant: premierAutre(env) } : null;
+      }
+      if (place === 'carrousel') {
+        const b = carrousel && carrousel.bloc;
+        return b && b.isConnected && b.parentElement && racine.contains(b)
+          ? { parent: b.parentElement, avant: b } : null;
+      }
+      return { parent: section, avant: premierAutre(section) };
+    };
+    /* Rien ne bouge si le héros est déjà à sa place — un déplacement inutile
+       serait une mutation, donc un réveil de plus. Le reposer, c'est devoir le
+       revoir : la place est revérifiée à la peinture suivante. */
+    const poserHeros = (racine) => {
+      for (let i = placeHeros; i < PLACES_HEROS.length; i++) {
+        const place = PLACES_HEROS[i];
+        const c = cibleHeros(racine, place);
+        if (!c) continue;
+        if (blocHeros.dataset.tsePlace !== place) blocHeros.dataset.tsePlace = place;
+        if (blocHeros.parentElement !== c.parent || blocHeros.nextElementSibling !== c.avant) {
+          deplacer(c.parent, blocHeros, c.avant);   // sa vidéo ne se recharge pas
+          placeVue = false;
+        }
+        bilan.heros.place = place;
+        return;
+      }
+    };
+    /* CE QUI EMPÊCHE DE VOIR LE HÉROS À SA PLACE, ou null s'il s'y voit.
+       « attente » n'est pas un refus : la page n'est pas dessinée, ou le héros
+       est hors de la vue — on regardera à la peinture suivante.
+         vide      — pas de surface : une rangée flexible l'a réduit à rien ;
+         etroit    — moins large que le défileur, aux deux places qui doivent
+                     en prendre toute la largeur ;
+         recouvert — l'élément qui le suit dans le flux commence avant qu'il
+                     ne finisse : une grille, une rangée, une marge négative ;
+         couvert   — en deux points de sa partie visible, c'est un élément de
+                     la page de Twitch qui répond, pas lui. Notre aperçu au
+                     survol ne compte pas, ni ce qui vit hors de <main>. */
+    const defautHeros = (racine, place) => {
+      const rr = racine.getBoundingClientRect();
+      if (rr.width < 1) return 'attente';
+      const r = blocHeros.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return 'vide';
+      if ((place === 'defileur' || place === 'enveloppe') && r.width < racine.clientWidth - 1) return 'etroit';
+      for (let s = blocHeros.nextElementSibling; s; s = s.nextElementSibling) {
+        const pos = getComputedStyle(s).position;
+        if (pos === 'absolute' || pos === 'fixed') continue;
+        const q = s.getBoundingClientRect();
+        if (q.width < 1 || q.height < 1) continue;
+        if (q.top < r.bottom - 1 && q.left < r.right - 1 && q.right > r.left + 1) return 'recouvert';
+        break;
+      }
+      // La partie visible : dans la fenêtre, et dans le défileur s'il rogne ce qui en sort.
+      const rogne = getComputedStyle(racine).overflowY !== 'visible';
+      const haut = Math.max(r.top, rogne ? rr.top : 0, 0), bas = Math.min(r.bottom, rogne ? rr.bottom : Infinity, window.innerHeight);
+      const gauche = Math.max(r.left, rogne ? rr.left : 0, 0), droite = Math.min(r.right, rogne ? rr.right : Infinity, window.innerWidth);
+      if (bas - haut < 1 || droite - gauche < 1) return 'attente';
+      const principal = racine.closest('main');
+      for (const fx of [0.25, 0.75]) {
+        const n = document.elementFromPoint(gauche + (droite - gauche) * fx, (haut + bas) / 2);
+        if (n && !blocHeros.contains(n) && !n.closest('.tse-preview') && principal && principal.contains(n)) return 'couvert';
+      }
+      return null;
+    };
+    /* Après la peinture, tant que la place n'a pas été vue. Un refus fait
+       passer à la place suivante, aussitôt revérifiée : le tout tient dans la
+       même image, sans éclair. La dernière place est celle que la 4.26.0.2
+       montrait ; elle est gardée quoi qu'il arrive, mais un défaut y est noté. */
+    const verifierPlaceHeros = () => {
+      if (placeVue || !blocHeros || blocHeros.hidden || !blocHeros.isConnected) return;
+      // Sous le voile, rien ne se voit : ce n'est pas un défaut de la place (cf. leverVoile).
+      if (voile) { bilan.heros.attentes++; return; }
+      const racine = defileur();
+      if (!racine) return;
+      for (let n = 0; n < PLACES_HEROS.length; n++) {
+        const place = blocHeros.dataset.tsePlace;
+        const i = PLACES_HEROS.indexOf(place);
+        const raison = defautHeros(racine, place);
+        if (raison === 'attente') { bilan.heros.attentes++; return; }
+        if (raison && bilan.heros.rejets.length < 8) {
+          const p = blocHeros.parentElement, st = p ? getComputedStyle(p) : null;
+          bilan.heros.rejets.push({
+            place, raison,
+            largeur: Math.round(blocHeros.getBoundingClientRect().width), plein: racine.clientWidth,
+            parent: st ? `${st.display} ${st.flexDirection}` : null,
+          });
+        }
+        if (!raison || i < 0 || i >= PLACES_HEROS.length - 1) {
+          placeVue = true;
+          if (bilan.chrono.vue === null) bilan.chrono.vue = maintenant();
+          return;
+        }
+        placeHeros = Math.max(placeHeros, i + 1);
+        poserHeros(racine);
+      }
+    };
+    const placer = () => {
+      const racine = dernierDefileur && dernierDefileur.isConnected ? dernierDefileur : defileur();
+      if (!racine) return false;
+      if (racine !== dernierDefileur) {
+        dernierDefileur = racine;
+        if (bilan.chrono.defileur === null) bilan.chrono.defileur = maintenant();
+        voileBorne();
+      }
+      if (!carrousel || !carrousel.bloc.isConnected || !racine.contains(carrousel.bloc)) {
+        carrousel = trouverCarrousel(racine);
+        bilan.carrousel.voie = carrousel ? carrousel.voie : 'introuvable';
+        bilan.carrousel.signature = carrousel ? signature(carrousel.bloc) : null;
+      }
+      if (!section) construire();
+      const etait = section.isConnected;
+      const contenu = [...racine.querySelectorAll(SEL_CONTENU)].find((n) => !exclu(n) && n.parentElement);
+      bilan.ancre = contenu ? 'contenu' : carrousel ? 'carrousel' : 'conteneur';
+      if (contenu) {
+        if (contenu.previousElementSibling !== section) deplacer(contenu.parentNode, section, contenu);
+      } else if (carrousel) {
+        if (carrousel.bloc.nextElementSibling !== section) {
+          deplacer(carrousel.bloc.parentNode, section, carrousel.bloc.nextSibling);
+        }
+      } else {
+        const c = conteneurDe(racine);
+        if (c.firstElementChild !== section) deplacer(c, section, c.firstChild);
+      }
+      poserHeros(racine);
+      if (!etait) {
+        if (bilan.poses) bilan.reposes++; else bilan.poses++;
+        if (bilan.chrono.pose === null) bilan.chrono.pose = maintenant();
+      }
+      return true;
+    };
+
+    /* ── LA CONSTRUCTION ─────────────────────────────────────────────────────
+       Tout par createElement : aucune donnée venue de Twitch ne traverse un
+       analyseur. Les seuls balisages statiques sont nos pictogrammes. */
+    const elt = (tag, classe, texte) => {
+      const x = document.createElement(tag);
+      if (classe) x.className = classe;
+      if (texte !== undefined) x.textContent = texte;
+      return x;
+    };
+    const PICTO_DEBUT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg>';
+    const PICTO_LECTURE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>';
+    const PICTO_CHEVRON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13.4 4.6 8 6 6.6l4 4 4-4L15.4 8z"/></svg>';
+    const texteSi = (x, t) => { if (x.textContent !== t) x.textContent = t; };
+    const attrSi = (x, a, v) => {
+      if (v === null || v === undefined) { if (x.hasAttribute(a)) x.removeAttribute(a); return; }
+      if (x.getAttribute(a) !== v) x.setAttribute(a, v);
+    };
+    // Une image qui change d'adresse garde l'ancienne jusqu'à ce que la nouvelle soit là.
+    const poserImage = (img, url) => {
+      if (!url || img.dataset.tseVoulu === url) return;
+      img.dataset.tseVoulu = url;
+      if (!img.getAttribute('src')) { img.setAttribute('src', url); return; }
+      const pre = document.createElement('img');
+      pre.onload = () => { if (img.dataset.tseVoulu === url) img.setAttribute('src', url); };
+      pre.src = url;
+    };
+    const imageSure = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
+
+    /* UN RAYON, À LA MANIÈRE DE TWITCH (4.26.0.2). « Le 7 est croppé » : la
+       première écriture posait ses cartes sur une ligne qui défilait de
+       côté, et la dernière visible tombait à moitié sous le bord. Les rayons
+       de Twitch, eux, tiennent dans la largeur : une rangée de cartes
+       entières, un filet dessous, et au milieu du filet « Afficher tout »,
+       qui déroule le reste en rangées sous la première — c'est leur
+       `show-more`, relevé sur la vraie page. Les nôtres font de même : le
+       pied filet-bouton-filet sous chacun ; sans rien de plus à montrer, il
+       n'est qu'un filet. Pas de filet au-dessus du premier (4.26.0.3) : sous
+       le héros, il le coupait de la liste — « retire-le ». */
+    /* ══ LE RUBAN (4.32.0.4) ══════════════════════════════════════════════════
+       « Que "À la une" soit en ruban 3D » — la piste B de la maquette. Les
+       cartes défilent en une ligne, aimantées au centre (scroll-snap) ; celle
+       du centre est droite et pleine, celles des côtés pivotent, reculent et
+       s'assombrissent, et le sol reflète la couleur de chaque chaîne. Le
+       mouvement suit le défilement lui-même (animation-timeline: view), sans
+       script : cf. la feuille. Le script ne fait que trois choses :
+         - les deux flèches, qui mènent d'une carte à la suivante — une molette
+           verticale ne fait pas défiler un ruban ;
+         - un clic sur une carte de côté l'amène au centre, au lieu d'ouvrir sa
+           chaîne : c'est le geste d'un ruban. Celle du centre s'ouvre ; un clic
+           du milieu, ou avec Ctrl, Maj ou Cmd, ouvre toujours ;
+         - le tour (4.33.0.1, ci-dessous).
+       Les positions sont celles de la mise en page (offsetLeft, la boîte de la
+       carte), pas celles qu'on voit : une carte qui pivote n'a pas bougé.
+
+       CIRCULAIRE, ET TOUJOURS ENTOURÉ (4.33.0.1). « De temps en temps, le
+       ruban semble décalé — quand j'arrive sur la page » : sa dernière carte
+       au centre, toutes les autres à gauche, relevé sur une capture. La
+       cause, reproduite au banc : le carrousel de Twitch tourne de lui-même
+       peu après l'arrivée ; ses places changent, l'ordre de nos cartes aussi,
+       et le navigateur, qui garde aimantée la carte qu'il tenait, l'a suivie
+       jusqu'au bout de la ligne. Le ruban ne s'en remet plus à l'aimant :
+         - LA CARTE DE TÊTE est nommée — la première du carrousel à la
+           première peinture, puis celle qu'on amène au centre — et c'est elle
+           qu'on centre, à chaque peinture ;
+         - LE RUBAN TOURNE, comme le carrousel dont il vient : la carte de
+           tête est au milieu de la ligne, ses voisines des deux côtés, dans
+           l'ordre du carrousel, qui boucle (left-2, left-1, center, right-1,
+           right-2 : ses places mêmes). Un carrousel qui tourne garde son
+           cycle : rien ne bouge chez nous ;
+         - LE TOUR NE SE VOIT PAS : les cartes passent d'un bout à l'autre de la
+           ligne, et le défilement est compensé d'autant dans la même tâche —
+           la carte la plus proche du centre reste où elle était, au pixel. Il
+           se fait AVANT d'aller vers une carte — sa voisine du bout est déjà
+           là quand elle arrive — et, après un défilement à la main, à son
+           terme. Une carte qui change de bout entre en fondu ;
+         - les flèches ne s'éteignent plus : il n'y a pas de bout. */
+    const cartesRuban = (liste) => [...liste.children].filter((c) => !c.hidden);
+    const auCentre = (liste) => {
+      const milieu = liste.scrollLeft + liste.clientWidth / 2;
+      let meilleure = null, ecart = Infinity;
+      for (const c of cartesRuban(liste)) {
+        const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - milieu);
+        if (d < ecart) { ecart = d; meilleure = c; }
+      }
+      return meilleure;
+    };
+    const centrer = (liste, carte) => {
+      liste.scrollTo({ left: carte.offsetLeft + carte.offsetWidth / 2 - liste.clientWidth / 2, behavior: 'smooth' });
+    };
+    /* L'état du ruban : sa carte de tête (une clé) ; s'il défile — du
+       premier `scroll` à `scrollend` ; et, quand c'est nous qui le menons,
+       vers quelle carte et depuis quand (`vers`, `versT`). Où on l'a laissé
+       (`pos`), et quand on l'a vu partir sans qu'il l'ait dit (`partiT`). Un tour, avant
+       d'aller, défile lui aussi, à l'instant : sa fin ne doit pas passer pour
+       celle d'un défilement à la main, qui changerait la tête. */
+    const etatsRuban = new WeakMap();
+    const etatRuban = (liste) => {
+      let e = etatsRuban.get(liste);
+      if (!e) etatsRuban.set(liste, (e = { tete: null, defile: false, vers: null, versT: 0, pos: null, partiT: -Infinity }));
+      return e;
+    };
+    const menePar = (e) => e.vers !== null && performance.now() - e.versT < CFG.ACCUEIL_RUBAN_MENE_MS;
+    const carteDeTete = (liste, k = etatRuban(liste).tete) =>
+      k === null ? null : cartesRuban(liste).find((c) => c.dataset.tseCle === k) || null;
+    // À l'écran, au sous-pixel : du milieu du ruban au milieu d'une carte.
+    const ecartAuMilieu = (liste, carte) => {
+      const r = carte.getBoundingClientRect(), l = liste.getBoundingClientRect();
+      return r.left + r.width / 2 - (l.left + liste.clientLeft + liste.clientWidth / 2);
+    };
+    // La place de la carte de tête : le milieu ; à nombre pair, la carte de plus va à droite, du côté de « Suivant ».
+    const milieuRuban = (n) => Math.floor((n - 1) / 2);
+    const entrerEnFondu = (carte) => {
+      carte.classList.remove('tse-acc-carte--arrivee');
+      void carte.offsetWidth;
+      carte.classList.add('tse-acc-carte--arrivee');
+    };
+    /* LE TOUR : `carte` au milieu de la ligne, sans que rien ne bouge à
+       l'écran (cf. RUBAN). À deux cartes, pas de tour : l'une est à côté de
+       l'autre des deux côtés à la fois. */
+    const tourner = (liste, carte) => {
+      const cartes = cartesRuban(liste);
+      const n = cartes.length;
+      const decalage = cartes.indexOf(carte) - milieuRuban(n);
+      if (n < 3 || !decalage || !liste.clientWidth) return;
+      const repere = auCentre(liste);
+      const avant = ecartAuMilieu(liste, repere);
+      const bougees = decalage > 0 ? cartes.slice(0, decalage) : cartes.slice(n + decalage);
+      const tete = decalage > 0 ? null : liste.firstChild;
+      for (const c of bougees) deplacer(liste, c, tete);
+      liste.scrollLeft += ecartAuMilieu(liste, repere) - avant;
+      for (const c of bougees) entrerEnFondu(c);
+      bilan.une.tours++;
+    };
+    // Aller vers une carte : elle devient la tête, le ruban tourne, puis défile jusqu'à elle.
+    /* L'AIMANT SUSPENDU LE TEMPS DU CHEMIN : un défilement « obligatoire »
+       recolle toute position posée à la main à la carte la plus proche. Un
+       second clic en plein chemin — la compensation pose le ruban entre deux
+       cartes — sautait ainsi jusqu'à une demi-carte (137 pixels relevés au
+       banc, sous charge). Le chemin mène de toute façon à une carte : l'aimant
+       revient à son terme (cf. finDefilement). */
+    const allerA = (liste, carte) => {
+      const e = etatRuban(liste);
+      const change = e.tete !== carte.dataset.tseCle;
+      e.tete = e.vers = carte.dataset.tseCle;
+      e.versT = performance.now();
+      bilan.une.tete = e.tete;
+      // Une flèche ou un clic : la carte voulue est connue tout de suite, et se dit.
+      if (change) annoncer(liste, carte);
+      liste.classList.add('tse-acc-ruban--mene');
+      tourner(liste, carte);
+      centrer(liste, carte);
+    };
+    const mener = (liste, sens) => {
+      const cartes = cartesRuban(liste);
+      const n = cartes.length;
+      if (n < 2 || 'tseAttente' in liste.dataset) return;
+      const i = cartes.indexOf(carteDeTete(liste) || auCentre(liste));
+      allerA(liste, cartes[(((i + sens) % n) + n) % n]);
+    };
+    /* LA TÊTE AU CENTRE, après une peinture ou un changement de taille, à
+       l'instant. PENDANT UN DÉFILEMENT, on ne le contrarie pas : si la
+       peinture a déplacé ce qu'on voyait (`repere` : la carte du centre
+       avant elle, et son écart), on le remet où il était ; et si c'est nous
+       qui menions le ruban, on reprend le chemin vers sa carte. Un
+       défilement à la main n'est jamais ramené : sa fin dira la tête.
+       UN DÉFILEMENT COMMENCE AVANT DE LE DIRE (4.33.0.17) : la position change,
+       et `scroll` n'arrive qu'à l'image suivante. Une peinture tombée entre
+       les deux croyait le ruban immobile, le ramenait à sa tête, et le geste
+       était annulé. La position lue avant de peindre (`repere.pos`) n'est plus
+       celle où on l'avait laissé (`pos`) : il est parti. Un quart de seconde
+       sans `scroll`, et on n'y croit plus. */
+    const poserTete = (liste, repere = null, cle = undefined) => {
+      const tete = carteDeTete(liste, cle);
+      if (!tete || !liste.clientWidth) return;
+      const e = etatRuban(liste);
+      if (repere && e.pos !== null && Math.abs(repere.pos - e.pos) >= 0.5) { e.partiT = performance.now(); e.pos = repere.pos; }
+      const parti = !!repere?.carte.isConnected && (performance.now() - e.partiT < 250 || menePar(e));
+      if (e.defile || parti) {
+        if (!repere || !repere.carte.isConnected) return;
+        const d = ecartAuMilieu(liste, repere.carte) - repere.ecart;
+        if (Math.abs(d) < 0.5) return;
+        liste.scrollLeft += d;
+        e.pos = liste.scrollLeft;
+        if (menePar(e)) centrer(liste, tete);
+        return;
+      }
+      const d = ecartAuMilieu(liste, tete);
+      if (Math.abs(d) >= 0.5) liste.scrollLeft += d;
+      e.pos = liste.scrollLeft;
+    };
+    /* Un défilement fini. Mené par nous, il n'est fini qu'à sa carte : la
+       fin du tour qui le précède ne compte pas. À la main, il a pu changer
+       la tête : la carte du centre la devient. Puis le ruban tourne, pour la
+       garder entourée. */
+    const finDefilement = (liste) => {
+      const e = etatRuban(liste);
+      e.defile = false;
+      if ('tseAttente' in liste.dataset) return;
+      const c = auCentre(liste);
+      if (!c) return;
+      if (menePar(e) && c.dataset.tseCle !== e.vers) return;
+      e.vers = null;
+      liste.classList.remove('tse-acc-ruban--mene');
+      if (c.dataset.tseCle !== e.tete) {
+        e.tete = c.dataset.tseCle;
+        bilan.une.tete = e.tete;
+        annoncer(liste, c);
+      }
+      tourner(liste, c);
+      e.pos = liste.scrollLeft;
+    };
+    /* « 2 sur 5 : Nyxaria » — la diapositive au centre, et sa chaîne. Dite
+       quand on la MÈNE (allerA : une flèche, un clic, la carte voulue est
+       connue sur-le-champ) ou quand un défilement à la main s'arrête sur une
+       autre (finDefilement). Jamais deux fois : la tête posée par allerA est
+       celle que la fin du chemin retrouve. */
+    const annoncer = (liste, c) => {
+      const zone = liste.parentElement?.querySelector(':scope > .tse-acc-annonce');
+      const ordre = etatRuban(liste).ordre || [];
+      const i = ordre.indexOf(c.dataset.tseCle);
+      if (!zone || i < 0) return;
+      const nom = c.querySelector('.tse-acc-nom')?.textContent || c.dataset.tseCle;
+      zone.textContent = S.uiAccAnnonce(i + 1, ordre.length, nom);
+      bilan.une.annonces++;
+    };
+    const majFleches = (liste) => {
+      const cadre = liste.parentElement;
+      if (!cadre) return;
+      const off = 'tseAttente' in liste.dataset || cartesRuban(liste).length < 2;
+      for (const b of cadre.querySelectorAll(':scope > .tse-acc-ruban-fleche')) {
+        if (b.disabled !== off) b.disabled = off;
+      }
+    };
+    const centrerAuClic = (liste, ev) => {
+      if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      const carte = ev.target.closest?.('.tse-acc-carte');
+      if (!carte || carte.parentElement !== liste || carte === auCentre(liste)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      bilan.une.centrages++;
+      allerA(liste, carte);
+    };
+
+    const fabriquerRayon = (cle, classe, titre, liste) => {
+      const r = elt('div', 'tse-acc-rayon ' + classe);
+      r.dataset.tseRayon = cle;
+      const pied = elt('div', 'tse-acc-pied');
+      const plus = elt('button', 'tse-acc-plus');
+      plus.type = 'button';
+      plus.hidden = true;
+      plus.append(elt('span', null, S.uiAccAfficherTout), noeudStatique(PICTO_CHEVRON));
+      plus.addEventListener('click', () => {
+        if (ouverts.has(cle)) ouverts.delete(cle); else ouverts.add(cle);
+        plier(r);
+      });
+      // Une carte repliée trouvée par Ctrl+F : le rayon se déplie tout entier.
+      r.addEventListener('beforematch', erreurs.garde('accueil', () => {
+        if (ouverts.has(cle)) return;
+        ouverts.add(cle);
+        bilan.plisTrouves++;
+        plier(r);
+      }));
+      pied.append(elt('hr', 'tse-acc-filet'), plus, elt('hr', 'tse-acc-filet'));
+      r.append(titre, liste, pied);
+      r.hidden = true;
+      return r;
+    };
+    /* LA PREMIÈRE RANGÉE, ET LE RESTE SUR DEMANDE. Le nombre de colonnes est
+       celui que la feuille a calculé — `auto-fill`, une largeur minimale par
+       carte — et se relit sur la grille elle-même : la mise en page reste
+       au CSS, le script ne fait que compter. Rendu par une liste vide ou
+       cachée, il ne vaut rien : on ne replie alors rien. */
+    const colonnes = (liste) => {
+      if (!liste.clientWidth) return 0;
+      const pistes = getComputedStyle(liste).gridTemplateColumns.trim().split(/\s+/)
+        .filter((t) => /^[\d.]+px$/.test(t)).length;
+      return pistes || 0;
+    };
+    /* LE PLI QUE Ctrl+F TRAVERSE (4.33.0.14). Une carte repliée porte
+       hidden="until-found" : la recherche de la page la trouve, le navigateur
+       envoie « beforematch » et la montre — et le rayon se déplie avec elle
+       (cf. fabriquerRayon), « Afficher moins » au bouton. Les deux planchers
+       le connaissent (Chrome 102, Firefox 148). */
+    const PLI_CACHE = 'until-found';
+    const plier = (r) => {
+      const liste = r.querySelector('.tse-acc-liste');
+      const plus = r.querySelector('.tse-acc-plus');
+      const ouvert = ouverts.has(r.dataset.tseRayon);
+      const items = liste.children;
+      const cols = colonnes(liste);
+      const replie = !ouvert && cols > 0;
+      for (let i = 0; i < items.length; i++) {
+        const voulu = replie && i >= cols ? PLI_CACHE : null;
+        if (items[i].getAttribute('hidden') !== voulu) {
+          if (voulu === null) items[i].removeAttribute('hidden'); else items[i].setAttribute('hidden', voulu);
+        }
+      }
+      // Des places vides (cf. peindreUne) ne se déplient pas : il n'y a rien dessous.
+      const reste = cols > 0 && items.length > cols && !('tseAttente' in liste.dataset);
+      plus.hidden = !reste;
+      if (!reste) return;
+      texteSi(plus.firstChild, ouvert ? S.uiAccAfficherMoins : S.uiAccAfficherTout);
+      attrSi(plus, 'aria-expanded', String(ouvert));
+    };
+
+    const construire = () => {
+      if (guetteur) { guetteur.disconnect(); guetteur = null; }
+      if (mesureur) { mesureur.disconnect(); mesureur = null; }
+      herosVu = false;
+      section = elt('section');
+      section.id = ID;
+      section.dataset.tseLangue = LANG;
+      section.setAttribute('aria-label', S.uiAccSection);
+      blocHeros = elt('div');
+      blocHeros.id = ID_HEROS;
+      blocHeros.dataset.tseLangue = LANG;
+      blocHeros.setAttribute('aria-label', S.uiAccHeros);
+      blocHeros.setAttribute('role', 'region');
+      const heros = elt('div', 'tse-acc-heros');
+      heros.hidden = true;
+      blocHeros.append(heros);
+      // « À la une » (4.32.0.3), à la place qu'avait « Vos chaînes suivies en direct ».
+      const hUne = elt('h2', 'tse-acc-titre');
+      const tUne = elt('span', null, S.uiAccUne);
+      tUne.id = 'tse-acc-une-titre';
+      hUne.append(tUne);
+      // En ruban (4.32.0.4, cf. RUBAN) : la liste défile, deux flèches la mènent.
+      const lUne = elt('div', 'tse-acc-liste tse-acc-ruban');
+      const cadreUne = elt('div', 'tse-acc-ruban-cadre');
+      const flecheUne = (sens) => {
+        const b = elt('button', 'tse-acc-ruban-fleche tse-acc-ruban-fleche--' + (sens < 0 ? 'prec' : 'suiv'));
+        b.type = 'button';
+        b.dataset.tseSens = String(sens);
+        const nom = sens < 0 ? S.uiAccPrecedent : S.uiAccSuivant;
+        b.title = nom;
+        b.setAttribute('aria-label', nom);
+        b.append(noeudStatique(PICTO_CHEVRON));
+        b.addEventListener('click', erreurs.garde('accueil', () => mener(lUne, sens)));
+        return b;
+      };
+      /* UN CARROUSEL, ET IL LE DIT (4.33.0.14) : une région nommée par son
+         titre, de rôle décrit « carrousel » ; ses cartes, des diapositives
+         « N sur M » (cf. peindreUne). Quand la carte du centre change — une
+         flèche, un clic, un défilement —, une annonce polie dit laquelle :
+         ce que l'œil voit glisser, l'oreille l'entend. Pas d'annonce à la
+         peinture : rien n'a bougé sous la main de personne. */
+      cadreUne.setAttribute('role', 'region');
+      cadreUne.setAttribute('aria-roledescription', S.uiAccCarrousel);
+      cadreUne.setAttribute('aria-labelledby', tUne.id);
+      const annonceUne = elt('p', 'tse-acc-annonce');
+      annonceUne.setAttribute('role', 'status');
+      cadreUne.append(flecheUne(-1), lUne, flecheUne(1), annonceUne);
+      lUne.addEventListener('scroll', () => { etatRuban(lUne).defile = true; }, { passive: true });
+      lUne.addEventListener('scrollend', erreurs.garde('accueil', () => finDefilement(lUne)));
+      lUne.addEventListener('click', erreurs.garde('accueil', (ev) => centrerAuClic(lUne, ev)), true);
+      lUne.addEventListener('animationend', (ev) => {
+        if (ev.animationName === 'tse-acc-ruban-arrivee') ev.target.classList.remove('tse-acc-carte--arrivee');
+      });
+      const une = fabriquerRayon('une', 'tse-acc-rayon--une', hUne, cadreUne);
+      const hTop = elt('h2', 'tse-acc-titre');
+      const tTop = elt('span', null, S.uiAccTop);
+      const lang = elt('span', 'tse-acc-langue');
+      hTop.append(tTop, lang);
+      const lTop = elt('ol', 'tse-acc-liste tse-acc-liste--top');
+      const top = fabriquerRayon('top', 'tse-acc-rayon--top', hTop, lTop);
+      const note = elt('p', 'tse-acc-note');
+      note.hidden = true;
+      lTop.after(note);
+      // Des rayons qui disent pourquoi (4.31.0), juste après le Top 15 (cf. POURQUOI).
+      const pq = Array.from({ length: CFG.POURQUOI_RAYONS }, (_, i) => {
+        const h = elt('h2', 'tse-acc-titre');
+        h.append(elt('span'), elt('span', 'tse-acc-sous-titre'));
+        const l = elt('div', 'tse-acc-liste');
+        return { r: fabriquerRayon('pourquoi-' + i, 'tse-acc-rayon--pourquoi', h, l), h, l };
+      });
+      // Vos rendez-vous (4.27.0), puis les chaînes sans planning, à part (cf. RENDEZ_VOUS).
+      const hRdv = elt('h2', 'tse-acc-titre');
+      hRdv.append(elt('span', null, S.uiAccRdv));
+      const lRdv = elt('div', 'tse-acc-liste tse-acc-liste--rdv');
+      const rdv = fabriquerRayon('rdv', 'tse-acc-rayon--rdv', hRdv, lRdv);
+      const hHab = elt('h2', 'tse-acc-titre');
+      hHab.append(elt('span', null, S.uiAccHabitudes), elt('span', 'tse-acc-sous-titre', S.uiAccHabitudesNote));
+      const lHab = elt('div', 'tse-acc-liste tse-acc-liste--rdv');
+      const hab = fabriquerRayon('habitudes', 'tse-acc-rayon--habitudes', hHab, lHab);
+      /* Pendant votre absence (4.30.0) : en dernier, pour ne rien pousser de ce
+         qu'on regarde. Un rayon comme les autres depuis la 4.33.0.3 — son titre,
+         ses cartes, son « Afficher tout » —, la croix au bout du titre. */
+      const hAbs = elt('h2', 'tse-acc-titre');
+      hAbs.append(elt('span', 'tse-acc-absence-titre', S.uiAbsTitre), elt('span', 'tse-acc-sous-titre tse-acc-absence-sous'));
+      const tAbs = elt('div', 'tse-acc-absence-tete');
+      const xAbs = elt('button', 'tse-acc-absence-fermer', '×');
+      xAbs.type = 'button';
+      xAbs.setAttribute('aria-label', S.uiRappelFermer);
+      xAbs.title = S.uiRappelFermer;
+      xAbs.addEventListener('click', erreurs.garde('accueil', () => {
+        presence.fermer();
+        bilan.absence.fermetures++;
+        peindre();
+      }));
+      tAbs.append(hAbs, xAbs);
+      const lAbs = elt('div', 'tse-acc-liste tse-acc-absence-liste');
+      const abs = fabriquerRayon('absence', 'tse-acc-rayon--absence tse-acc-absence', tAbs, lAbs);
+      section.append(une, top, ...pq.map((x) => x.r), rdv, hab, abs);
+      z = { heros, une, lUne, top, tTop, lang, lTop, note, pq, rdv, lRdv, hab, lHab, abs, lAbs, langCle: undefined };
+      /* LE LECTEUR NE JOUE QU'À L'ÉCRAN. Le héros descendu hors de la vue,
+         sa vidéo s'arrête ; elle reprend quand il revient. */
+      guetteur = new IntersectionObserver(erreurs.garde('accueil', (entrees) => {
+        const vu = entrees[entrees.length - 1].isIntersecting;
+        if (vu === herosVu) return;
+        herosVu = vu;
+        majLecteur();
+      }));
+      guetteur.observe(heros);
+      // Une fenêtre qui change de largeur change le nombre de colonnes.
+      {
+        let large = 0;
+        mesureur = new ResizeObserver(erreurs.garde('accueil', (entrees) => {
+          const l = Math.round(entrees[entrees.length - 1].contentRect.width);
+          if (l === large) return;
+          large = l;
+          plier(z.une);
+          poserTete(z.lUne);
+          plier(z.top);
+          plier(z.rdv);
+          plier(z.hab);
+          plier(z.abs);
+        }));
+        mesureur.observe(section);
+      }
+    };
+
+    // Une carte affichée, et le début de son direct : ce que « Depuis le début » demandera.
+    const noterAffiche = (login, debut) => { if (debut) affiches.set(login, String(debut)); };
+    /* LE BOUTON « DEPUIS LE DÉBUT », SEULEMENT QUAND ON PEUT VOIR CE QU'IL
+       OUVRE (4.26.0.2). Il portait un cadenas quand la chaîne réserve ses
+       rediffusions aux abonnés : « inutile, car pas abonné » — un bouton qui
+       mène à un refus n'est pas un bouton. Il paraît donc quand l'archive
+       est ouverte à tous, d'après son jeton de lecture (cf. lireAcces), ou
+       quand on vous sait abonné à la chaîne. Un jeton illisible ne dit pas
+       qu'elle est ouverte : sans abonnement connu, pas de bouton. */
+    /* `reserver` : sur une carte, la place du bouton est gardée tant que le
+       réglage est en marche (cf. la feuille, `data-tse-reserve`) — invisible,
+       sans adresse, donc ni cliquable ni atteignable au clavier. */
+    const majDebut = (a, login, nom, reserver = false) => {
+      const d = options.get('accueilDebut') ? debuts.get(login) : null;
+      const cle = affiches.get(login);
+      const ok = !!d && d.id !== null && d.cle === cle && (d.fermee === false || subs.isSub(login));
+      const garde = !ok && reserver && options.get('accueilDebut');
+      a.hidden = !ok && !garde;
+      if (garde) { if (!('tseReserve' in a.dataset)) a.dataset.tseReserve = ''; }
+      else if ('tseReserve' in a.dataset) delete a.dataset.tseReserve;
+      if (!ok) { attrSi(a, 'href', null); attrSi(a, 'title', null); }
+      else {
+        /* `t=1s`, et non `t=0s` (4.32.0.2) : signalé, « il n'amène pas depuis
+           le début ». La seule lecture qui l'explique — Twitch n'est pas
+           joignable du banc — : un temps nul vaut « pas de temps », et la
+           rediffusion reprend où vous en étiez. Une seconde, explicite. */
+        attrSi(a, 'href', `/videos/${d.id}?t=1s`);
+        attrSi(a, 'title', S.uiAccDebutTitre(nom));
+      }
+      if ((ok || garde) && !a.firstChild) a.append(noeudStatique(PICTO_DEBUT), elt('span', null, S.uiAccDebut));
+    };
+
+    /* ══ UNE ÉTIQUETTE PAR CARTE (4.28.0) ═════════════════════════════════════
+       Un fait, un seul, et dans un ordre fixe — du plus rare au plus courant :
+         1. « De retour après 41 jours » — Twitch dit, pendant ce direct, que
+            le précédent a fini il y a au moins une semaine (cf. agenda.retour) ;
+         2. « Subathon • JOUR 9 » — lu dans le titre, comme la barre le lit ;
+         3. « Vient de commencer » — moins de dix minutes, la règle de la
+            barre « frais » : ni une reprise, ni un direct plus vieux ;
+         4. « Va sur Elden Ring » — vu de nos yeux entre deux
+            relevés, ou daté par les chapitres que l'aperçu a déjà lus ;
+         5. « ↗ +38 % en 10 min » — deux relevés du même direct (cf.
+            tendanceDe) ;
+         6. « N°3 mondial » — la place au Top 15 de tout Twitch (4.33.0.6,
+            cf. AILLEURS), quand celui de l'accueil est celui d'une langue ;
+         7. « N°3 en français » — la place au Top 15 exact de l'accueil ; pas
+            sur le Top 15 lui-même, qui l'écrit déjà en grand ;
+         8. « N°2 en anglais » — la place au Top 15 d'une AUTRE langue, celle
+            que la chaîne porte en tag (4.33.0.6, cf. AILLEURS) ;
+         9. « Co-stream à 3 » — la session que Guest Star décrit.
+       Ce qu'on ne sait pas ne s'écrit pas : une carte sans fait reste nue. */
+    const rangDit = (n) => {
+      const lang = langueVoulue();
+      if (!lang) return S.uiAccRang(n);
+      const code = String(LANG_API[lang] || '').toLowerCase();
+      const propre = String(S.locale || '').split('-')[0].toLowerCase();
+      if (code && code === propre) return S.uiEtiqRangLangue(n, null);
+      // L'anglais sert aussi les langues que l'extension ne parle pas : il nomme la leur.
+      if (propre === 'en' && code) {
+        let nom = null;
+        try { nom = new Intl.DisplayNames(['en'], { type: 'language' }).of(code); } catch { nom = null; }
+        if (nom && nom.toLowerCase() !== code) return S.uiEtiqRangLangue(n, nom);
+      }
+      return S.uiAccRang(n);
+    };
+    /* ══ LES PLACES D'AILLEURS (4.33.0.6) ══════════════════════════════════
+       « Est-il possible de mettre des pastilles des Top mondiaux et des tops
+       des autres langues ? » Le Top 15 de l'accueil est celui d'UNE langue —
+       la vôtre, d'ordinaire —, et une chaîne d'une autre langue, ou la
+       première de tout Twitch, n'y avait aucune place à dire. Deux sortes de
+       classements s'y ajoutent, du même moteur que le Top 15 (cf.
+       creerClassement), et aux mêmes preuves :
+         — LE MONDE, toutes langues, quand le Top 15 est celui d'une langue
+           (sinon le Top 15 EST le monde, et sa place se dit déjà) ;
+         — LES AUTRES LANGUES DES CARTES DE L'ACCUEIL, celles que leurs
+           chaînes portent en tag (cf. langStore), pour les cartes dont le
+           direct est connu — celles qu'on a vues à l'écran, d'ordinaire : les
+           ETIQ_LANGUES_MAX plus nombreuses.
+       CHACUN COÛTE CE QUE COÛTE LE TOP 15 : une passe légère toutes les 30 s
+       (la liste des catégories et le sommet des dix premières, ~11
+       opérations), et une marche au plus toutes les 2 min 30 — un TseTagTop
+       dans une langue, la descente des catégories (~64 opérations) pour le
+       monde. Le rapport compte les opérations de chacun (`operations`).
+       Aucun ne part quand la barre sert déjà la même question
+       (Top Chaînes ouvert, sans catégorie, dans la même langue), quand
+       l'accueil n'est pas à l'écran, ou quand les étiquettes ou le Top 15
+       sont coupés.
+       UNE PLACE NE S'ÉCRIT QUE PROUVÉE, comme au Top 15 : un classement
+       résolu, complet selon son rapport, et dont la preuve couvre ses dix
+       places. Une langue que Twitch ne filtre pas lui-même retombe sur les
+       tags lus : approchée, elle ne dit rien. Les places
+       d'une session de co-stream sont une, comme au Top 15 ; les chaînes
+       écartées du Top 15 n'y changent rien — elles sont VOTRE liste, pas un
+       fait du classement de Twitch. */
+    const MONDE = '*';
+    const ailleurs = new Map();        // portée ('*' ou un tag de langue) -> { cle, voulu, classement }
+    let rangsAilleurs = new Map();     // portée -> Map(login -> place), places prouvées seulement
+    const vusEtiquettes = new Map();   // login -> instant où sa carte a été peinte, son direct connu
+    /* LE TOP 15 COUPÉ, AUCUNE PLACE NE SE DIT, ni d'ici ni d'ailleurs : ses
+       classements sont ceux du Top 15, et le couper, c'est n'en plus payer
+       aucun (cf. 217). */
+    const ailleursActif = () => topActif() && options.get('accueilEtiquettes');
+    const partageAilleurs = (cle) => !!state.globalMode && !state.categoryFilter
+      && (state.languageFilter || null) === (cle === MONDE ? null : cle);
+    const instanceAilleurs = (cle) => {
+      let a = ailleurs.get(cle);
+      if (!a) {
+        a = { cle, voulu: false, classement: null };
+        // Un complément de l'étiquette, que rien n'attend : de fond (cf. post).
+        a.classement = creerClassement(() => ({
+          actif: a.voulu && ailleursActif() && !partageAilleurs(cle),
+          lang: cle === MONDE ? null : cle, categorie: null, n: CFG.ACCUEIL_TOP_N,
+        }), false, true);
+        ailleurs.set(cle, a);
+      }
+      return a;
+    };
+    // Les langues des cartes vues, sauf celle du Top 15 : les plus nombreuses d'abord, à égalité le nom.
+    const languesAilleurs = () => {
+      const propre = langueVoulue();
+      const depuis = Date.now() - 2 * CFG.LIVE_TTL;
+      const compte = new Map();
+      for (const [login, ts] of vusEtiquettes) {
+        if (ts < depuis) continue;
+        for (const l of langStore.getLangs(login) || []) if (l !== propre) compte.set(l, (compte.get(l) || 0) + 1);
+      }
+      return [...compte].sort((x, y) => (y[1] - x[1]) || (x[0] < y[0] ? -1 : 1))
+        .slice(0, CFG.ETIQ_LANGUES_MAX).map(([l]) => l);
+    };
+    /* Une place par session, comme au Top 15 (cf. enPlaces) : tous ses membres
+       la portent. La tête que le Top 15 élit ne sert qu'à son affichage. */
+    const placesProuvees = (src) => {
+      const r = src.report();
+      if (!src.resolu() || !r.complete || r.prouve < CFG.ACCUEIL_TOP_N) return null;
+      const places = new Map();
+      const out = new Map();
+      for (const rec of src.top(CFG.ACCUEIL_TOP_N)) {
+        const k = sessionDuMembre(rec.login) || ('s:' + rec.login);
+        if (!places.has(k)) places.set(k, places.size + 1);
+        const n = places.get(k);
+        if (n <= CFG.ACCUEIL_TOP_N && !out.has(rec.login)) out.set(rec.login, n);
+      }
+      return out;
+    };
+    const majAilleurs = () => {
+      const voulues = ailleursActif() ? [...(langueVoulue() ? [MONDE] : []), ...languesAilleurs()] : [];
+      for (const a of ailleurs.values()) a.voulu = voulues.includes(a.cle);
+      // Une portée voulue repasse en dernier : l'ordre de la table est celui du dernier service.
+      for (const cle of voulues) {
+        const a = instanceAilleurs(cle);
+        a.voulu = true;
+        ailleurs.delete(cle);
+        ailleurs.set(cle, a);
+      }
+      // Au-delà du plafond, les classements qui ne servent plus s'oublient, les moins récemment servis d'abord.
+      for (const [cle, a] of ailleurs) {
+        if (ailleurs.size <= CFG.ETIQ_CLASSEMENTS_MAX) break;
+        if (!a.voulu) ailleurs.delete(cle);
+      }
+      const rangs = new Map();
+      const sources = {};
+      for (const a of ailleurs.values()) {
+        if (!a.voulu) continue;
+        const partage = partageAilleurs(a.cle);
+        if (!partage) a.classement.tick();
+        const src = partage ? globalChannels : a.classement;
+        const places = placesProuvees(src);
+        // Résolu sans être prouvé : un classement qui a parlé, et dont aucune place ne s'écrit.
+        sources[a.cle] = { source: partage ? 'barre' : 'accueil', resolu: src.resolu(), prouve: !!places, chaines: places ? places.size : 0 };
+        if (places) rangs.set(a.cle, places);
+      }
+      rangsAilleurs = rangs;
+      bilan.etiquettes.ailleurs = { portees: voulues, sources, gardes: ailleurs.size };
+      while (vusEtiquettes.size > CFG.ETIQ_HISTO_MAX) vusEtiquettes.delete(vusEtiquettes.keys().next().value);
+    };
+    /* LA LANGUE DITE DANS LA LANGUE DE L'INTERFACE : « en anglais », « auf
+       Englisch ». Son nom vient du navigateur (Intl.DisplayNames) d'après le
+       code du tag ; faute de nom, le tag lui-même, tel que Twitch l'écrit. */
+    const nomsLangues = new Map();     // 'locale|tag' -> nom : la langue de l'interface peut changer en cours de route
+    const nomLangue = (tag) => {
+      const cle = `${S.locale}|${tag}`;
+      if (nomsLangues.has(cle)) return nomsLangues.get(cle);
+      const code = String(LANG_API[tag] || '').toLowerCase();
+      let nom = null;
+      try { nom = code ? new Intl.DisplayNames([S.locale], { type: 'language' }).of(code) : null; } catch { nom = null; }
+      const dit = nom && nom.toLowerCase() !== code ? nom : tag;
+      nomsLangues.set(cle, dit);
+      return dit;
+    };
+    const etiquetteDe = (login, { rang = true } = {}) => {
+      if (!options.get('accueilEtiquettes')) return null;
+      const e = cache.get(login);
+      if (!e || !e.stream || Date.now() - (e.ts || 0) > 2 * CFG.LIVE_TTL) return null;
+      // Une carte dont on connaît le direct compte pour sa langue (cf. languesAilleurs).
+      vusEtiquettes.delete(login);
+      vusEtiquettes.set(login, Date.now());
+      const r = agenda.retour(login, e.stream);
+      if (r) return { type: 'retour', texte: S.uiEtiqRetour(r.jours) };
+      if (e.subathon) return { type: 'subathon', texte: S.uiBadgeSubathon(e.subathon.jour) };
+      const age = Date.now() - Date.parse(debutReel(login, e.stream.createdAt));
+      if (Number.isFinite(age) && age >= 0 && age < CFG.FRESH_MAX_MIN * 60_000 && !repriseFraiche(login)) {
+        return { type: 'commence', texte: S.uiEtiqCommence };
+      }
+      const jeu = basculementFrais(login)?.libelle || preview.basculeConnue(login);
+      if (jeu) return { type: 'bascule', texte: S.uiEtiqBascule(jeu) };
+      const t = tendanceDe(login, e);
+      if (t) return { type: 'tendance', texte: S.uiEtiqTendance(t.pct, Math.max(1, t.min)) };
+      const monde = langueVoulue() ? rangsAilleurs.get(MONDE)?.get(login) : undefined;
+      if (monde) return { type: 'monde', texte: S.uiEtiqRangMonde(monde) };
+      const n = rang && rangsTop ? rangsTop.get(login) : undefined;
+      if (n) return { type: 'rang', texte: rangDit(n) };
+      let autre = null;
+      for (const l of langStore.getLangs(login) || []) {
+        if (l === langueVoulue()) continue;
+        const p = rangsAilleurs.get(l)?.get(login);
+        if (p && (!autre || p < autre.p)) autre = { p, l };
+      }
+      if (autre) return { type: 'langue', texte: S.uiEtiqRangAutre(autre.p, nomLangue(autre.l)) };
+      const k = camaradesDe(login).length;
+      if (k > 0) return { type: 'costream', texte: S.uiEtiqCostream(k + 1) };
+      return null;
+    };
+    /* LE COIN D'UNE CARTE DE TWITCH. Une autre extension peut y avoir posé son
+       badge — c'est le cas de la capture de la vraie page. On regarde les
+       textes posés sur la vignette, pas les classes de Twitch, qui changent :
+       un texte dans le coin du bas, on monte ; dans les deux, on se tait. */
+    const coinOccupe = (lien, zone) => {
+      for (const x of lien.querySelectorAll('*')) {
+        if (x.children.length || x.localName === 'img' || !x.textContent.trim()) continue;
+        const r = x.getBoundingClientRect();
+        if (r.width && r.height && r.left < zone.r && r.right > zone.l && r.top < zone.b && r.bottom > zone.t) return true;
+      }
+      return false;
+    };
+    /* NOTRE DURÉE TIENT LE HAUT À DROITE (4.32.0.4, cf. HABILLER) : un
+       pseudo-élément, que `coinOccupe` ne voit pas — il ne lit que des nœuds.
+       Une étiquette chassée du bas se pose alors sous elle (cf. la feuille,
+       `data-tse-etiq-coin="haut"` sur une carte qui porte sa durée). */
+    const dureeMontree = (lien) => lien.hasAttribute('data-tse-duree') && !!options.get('duree');
+    const coinLibre = (lien) => {
+      const r = lien.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      const l = r.left + r.width * 0.45;
+      if (!coinOccupe(lien, { l, r: r.right, t: r.top + r.height * 0.65, b: r.bottom })) return null;
+      return coinOccupe(lien, { l, r: r.right, t: r.top, b: r.top + r.height * 0.35 }) ? 'aucun' : 'haut';
+    };
+    const etiquetees = new Set();   // les cartes de Twitch qui portent la nôtre
+    const coinsPour = new WeakMap();  // carte → ce pour quoi son coin a été calculé
+    // La phase de la pulsation (4.33.0.8, cf. la feuille) : donnée à la carte quand son étiquette paraît.
+    let tempsSuivant = 0;
+    const poserEtiquette = (n, et, twitch = false) => {
+      if (!et) {
+        if (n.hasAttribute('data-tse-etiquette')) {
+          n.removeAttribute('data-tse-etiquette');
+          n.removeAttribute('data-tse-etiq');
+          n.removeAttribute('data-tse-etiq-coin');
+          n.removeAttribute('data-tse-etiq-temps');
+        }
+        coinsPour.delete(n);
+        etiquetees.delete(n);
+        return;
+      }
+      if (!n.hasAttribute('data-tse-etiq-temps')) {
+        n.setAttribute('data-tse-etiq-temps', String(tempsSuivant));
+        tempsSuivant = (tempsSuivant + 1) % CFG.ETIQ_PULSATION_TEMPS;
+      }
+      /* LE COIN SE RECALCULE quand le texte change, et quand notre durée
+         paraît ou s'en va (4.32.0.4) : elle prend le haut, et la sienne — celle
+         d'une autre extension, en bas à droite — s'efface devant elle. */
+      const pour = et.texte + (twitch && dureeMontree(n) ? '|d' : '');
+      if (n.getAttribute('data-tse-etiquette') !== et.texte || (twitch && coinsPour.get(n) !== pour)) {
+        if (n.getAttribute('data-tse-etiquette') !== et.texte) {
+          n.setAttribute('data-tse-etiquette', et.texte);
+          bilan.etiquettes.posees[et.type] = (bilan.etiquettes.posees[et.type] || 0) + 1;
+        }
+        if (twitch) {
+          coinsPour.set(n, pour);
+          const coin = coinLibre(n);
+          if (coin !== n.getAttribute('data-tse-etiq-coin') && coin) bilan.etiquettes.coins[coin]++;
+          attrSi(n, 'data-tse-etiq-coin', coin);
+        }
+      }
+      attrSi(n, 'data-tse-etiq', et.type);
+      if (twitch) etiquetees.add(n);
+    };
+    /* CE QU'UNE CARTE COÛTE. Une chaîne que la barre suit est déjà lue toutes
+       les trente secondes. Les autres — celles du Top 15 et des rayons de
+       Twitch — entrent dans le lot commun de TseChannels tant que leur carte
+       est à l'écran, et seulement elles. */
+    /* UNE CHAÎNE QUE TWITCH OMET — renommée, bannie — ne laisse rien dans le
+       cache : sans mémoire de la demande, elle repartirait à chaque réveil.
+       Une demande vaut donc une demi-minute, comme une réponse. */
+    const demandesFaites = new Map();   // login -> instant de la demande
+    // `pour` : le compte du rapport où la demande s'inscrit — les étiquettes, ou « À la une ».
+    const demander = (login, pour = bilan.etiquettes) => {
+      if (getFreshChannel(login) || queue.has(login) || enVolLogins.has(login)) return false;
+      const now = Date.now();
+      if (now - (demandesFaites.get(login) || 0) < CFG.LIVE_TTL) return false;
+      demandesFaites.delete(login);
+      demandesFaites.set(login, now);
+      while (demandesFaites.size > CFG.ETIQ_HISTO_MAX) demandesFaites.delete(demandesFaites.keys().next().value);
+      pour.demandes++;
+      fetchChannel(login);
+      return true;
+    };
+
+    // ── Les cartes de Twitch : celles d'un direct, à l'écran ──────────────
+    const SEL_LIEN_CARTE = 'a[data-a-target="preview-card-image-link"]';
+    let guetteurCartes = null;
+    let cartesSuivies = new WeakSet();   // déjà confiées au guetteur
+    const cartesVues = new Set();        // à l'écran, ou presque
+    const loginDuLien = (lien) => {
+      const img = lien.querySelector(SEL_MINIATURE);
+      const m = img && RE_MINIATURE.exec(img.getAttribute('src') || '');
+      const l = m && m[1].toLowerCase();
+      return l && RE_LOGIN.test(l) ? l : null;
+    };
+    /* ── HABILLER LES CARTES DE TWITCH (4.32.0.4) ─────────────────────────
+       « Une cohérence dans les visuels : on voit qu'il a écrit spectateurs,
+       et la durée est différente de celle de l'extension. Mets tout au même
+       CSS. » Sous « Ranger l'accueil de Twitch », une carte de direct de
+       Twitch prend les marques des nôtres : son « Live » restylé, son
+       compteur réduit au nombre — le nôtre, `formatViewers`, lu dans
+       TseChannels comme sur nos cartes —, et la durée du direct en haut à
+       droite, `formatUptime`, comme les nôtres. Des attributs, et des
+       pseudo-éléments qui les lisent (cf. la feuille) : aucun nœud n'entre.
+       Sans réponse de TseChannels pour la chaîne, son compteur reste celui
+       de Twitch, à notre style, et rien ne s'écrit en haut à droite.
+
+       LA DURÉE QU'ON VOYAIT N'ÉTAIT PAS CELLE DE TWITCH : relevé sur la page
+       enregistrée, le « 38:55 » vit dans un `seventv-stream-card-uptime-badge`
+       — celui de l'extension 7TV, posé dans la carte. Il s'efface quand la
+       nôtre se montre : deux durées du même direct, ce serait une de trop. */
+    const habillees = new Set();
+    const SEL_STAT = '.tw-media-card-stat';
+    const habiller = (lien, login) => {
+      const e = login ? cache.get(login) : null;
+      const direct = e && e.stream ? e : null;
+      const debut = direct?.stream?.createdAt ? debutReel(login, direct.stream.createdAt) : null;
+      attrSi(lien, 'data-tse-duree', debut ? formatUptime(debut) || null : null);
+      const n = direct ? audience(login, direct) : null;
+      const stat = lien.querySelector(SEL_STAT);
+      if (stat) attrSi(stat, 'data-tse-spect', Number.isFinite(n) ? formatViewers(n) : null);
+      if (login) habillees.add(lien); else habillees.delete(lien);
+    };
+    const deshabiller = (lien) => {
+      lien.removeAttribute('data-tse-duree');
+      lien.querySelector(SEL_STAT)?.removeAttribute('data-tse-spect');
+      habillees.delete(lien);
+    };
+    const etiquetterTwitch = () => {
+      const voulu = options.get('accueilEtiquettes') && pose();
+      const habille = options.get('accueilRanger') && pose();
+      if ((voulu || habille) && !guetteurCartes) {
+        guetteurCartes = new IntersectionObserver(erreurs.garde('accueil', (entrees) => {
+          for (const en of entrees) {
+            if (en.isIntersecting) cartesVues.add(en.target); else cartesVues.delete(en.target);
+          }
+          etiquetterTwitch();
+        }), { rootMargin: '200px 0px' });
+      }
+      const liens = voulu || habille ? [...document.querySelectorAll('main ' + SEL_LIEN_CARTE)].filter((l) => !exclu(l)) : [];
+      const presents = new Set(liens);
+      for (const l of [...etiquetees]) if (!voulu || !presents.has(l)) poserEtiquette(l, null);
+      for (const l of [...habillees]) if (!habille || !presents.has(l)) deshabiller(l);
+      for (const l of [...cartesVues]) if (!presents.has(l)) cartesVues.delete(l);
+      let vues = 0, demandees = 0;
+      for (const lien of liens) {
+        if (guetteurCartes && !cartesSuivies.has(lien)) { cartesSuivies.add(lien); guetteurCartes.observe(lien); }
+        const login = loginDuLien(lien);
+        if (!login) { poserEtiquette(lien, null); deshabiller(lien); continue; }
+        if (!guetteurCartes || cartesVues.has(lien)) {
+          vues++;
+          if (demandees < CFG.ETIQ_TWITCH_MAX && demander(login)) demandees++;
+        }
+        // Habillée d'abord : l'étiquette lit notre durée pour choisir son coin.
+        if (habille) habiller(lien, login);
+        if (voulu) poserEtiquette(lien, etiquetteDe(login), true);
+      }
+      bilan.etiquettes.twitch = { cartes: liens.length, vues, etiquetees: etiquetees.size, habillees: habillees.size,
+                                  durees: [...habillees].filter((l) => l.hasAttribute('data-tse-duree')).length };
+    };
+    /* ── RANGER L'ACCUEIL DE TWITCH (4.32.0) ────────────────────────────────
+       CSS SEULEMENT. Aucun nœud de Twitch n'est retiré, ni ajouté : des
+       attributs sur les siens, et des règles qui les lisent (cf. le CSS).
+
+       UN RAYON PAR CATÉGORIE SE MASQUE D'UN CLIC. Un rayon de Twitch, c'est
+       un titre <h2> et, à côté, son contenu, qui le nomme (`aria-labelledby`).
+       Celui d'une catégorie porte dans son titre un lien vers
+       /directory/category/<nom> : c'est lui, et lui seul, qui se masque — un
+       rayon sans catégorie n'a pas de nom stable sous lequel le retenir.
+       « Masquer » s'écrit juste à droite du titre (son ::after) ; masqué, le
+       contenu s'en va et le titre reste, une ligne, avec « Réafficher ». La
+       catégorie est retenue sur l'appareil : son rayon, demain, reste masqué.
+
+       LES RAYONS COMPACTS : huit cartes par rangée à partir de 1600 pixels de
+       large — la grille de Twitch remplacée par la nôtre, en CSS.
+
+       LES VIGNETTES « ? ». Un direct dont Twitch n'a pas encore d'image montre
+       la sienne, 404_preview. Derrière elle — rendue transparente —, la
+       vignette de la dernière rediffusion de la chaîne, quand l'agenda la
+       connaît ; sinon l'avatar que la carte porte déjà. Rien de demandé. */
+    const CLE_MASQUES = 'tse:rayonsMasques';
+    const RE_CATEGORIE = /^\/directory\/category\/([a-z0-9-]{1,80})\/?$/;
+    const RE_URL_SURE = /^https:\/\/[^\s"'()\\]+$/;
+    let masquesMemo = null;
+    const lireMasques = () => {
+      if (masquesMemo) return masquesMemo;
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(CLE_MASQUES) || '[]'); } catch { x = null; }
+      masquesMemo = new Set((Array.isArray(x) ? x : []).filter((v) => typeof v === 'string' && /^[a-z0-9-]{1,80}$/.test(v))
+        .slice(0, CFG.RANGER_MASQUES_MAX));
+      return masquesMemo;
+    };
+    const ecrireMasques = (m) => {
+      masquesMemo = new Set([...m].slice(-CFG.RANGER_MASQUES_MAX));
+      try { localStorage.setItem(CLE_MASQUES, JSON.stringify([...masquesMemo])); } catch { /* stockage refusé : pour cette page seulement */ }
+    };
+    const titresMarques = new Set();
+    const vignettesMarquees = new Set();
+    const categorieDu = (h2) => {
+      for (const a of h2.querySelectorAll('a[href]')) {
+        const m = RE_CATEGORIE.exec(a.getAttribute('href') || '');
+        if (m) return m[1];
+      }
+      return null;
+    };
+    const etagereDu = (h2) => h2.closest('.find-me') || h2.parentElement?.parentElement?.parentElement || null;
+    const oterRanger = () => {
+      for (const h2 of titresMarques) {
+        h2.removeAttribute('data-tse-masquable');
+        h2.removeAttribute('data-tse-masquer');
+        etagereDu(h2)?.removeAttribute('data-tse-masque');
+      }
+      titresMarques.clear();
+      for (const a of vignettesMarquees) { a.removeAttribute('data-tse-vignette'); a.style.removeProperty('--tse-vignette'); }
+      vignettesMarquees.clear();
+      if (document.documentElement.hasAttribute('data-tse-ranger')) document.documentElement.removeAttribute('data-tse-ranger');
+    };
+    const rangerTwitch = () => {
+      if (!options.get('accueilRanger') || !pose()) { oterRanger(); return; }
+      const html = document.documentElement;
+      if (!html.hasAttribute('data-tse-ranger')) html.setAttribute('data-tse-ranger', '');
+      const masques = lireMasques();
+      const titres = [...document.querySelectorAll('main h2')].filter((h) => !exclu(h));
+      const vus = new Set();
+      let masquables = 0, cachees = 0;
+      for (const h2 of titres) {
+        const cat = categorieDu(h2);
+        if (!cat) continue;
+        vus.add(h2);
+        masquables++;
+        const masque = masques.has(cat);
+        if (masque) cachees++;
+        attrSi(h2, 'data-tse-masquable', cat);
+        attrSi(h2, 'data-tse-masquer', masque ? S.uiRangerReafficher : S.uiRangerMasquer);
+        const et = etagereDu(h2);
+        if (et) { if (masque) attrSi(et, 'data-tse-masque', ''); else et.removeAttribute('data-tse-masque'); }
+        titresMarques.add(h2);
+      }
+      for (const h2 of [...titresMarques]) {
+        if (vus.has(h2)) continue;
+        h2.removeAttribute('data-tse-masquable');
+        h2.removeAttribute('data-tse-masquer');
+        titresMarques.delete(h2);
+      }
+      // Les vignettes « ? » : derrière, la dernière rediffusion, sinon l'avatar de la carte.
+      const v = { rediffusion: 0, avatar: 0, sans: 0 };
+      const liens = [...document.querySelectorAll('main ' + SEL_LIEN_CARTE)].filter((l) => !exclu(l));
+      const encore = new Set();
+      for (const lien of liens) {
+        const img = lien.querySelector('img');
+        if (!img || !/\/ttv-static\/404_preview/.test(img.getAttribute('src') || '')) continue;
+        const art = lien.closest('article') || lien.parentElement;
+        const nom = art && art.querySelector('a[data-a-target="preview-card-channel-link"][href]');
+        const m = nom && /^\/([a-z0-9_]{1,25})\/?$/i.exec(nom.getAttribute('href') || '');
+        const login = m && m[1].toLowerCase();
+        const redif = login ? agenda.derniereVignette(login) : null;
+        const av = art && art.querySelector('img[src*="/jtv_user_pictures/"]');
+        const avatar = av && av !== img ? av.getAttribute('src') : null;
+        const url = [redif, avatar].find((u) => typeof u === 'string' && RE_URL_SURE.test(u)) || null;
+        if (!url) { v.sans++; continue; }
+        const sorte = url === redif ? 'rediffusion' : 'avatar';
+        v[sorte]++;
+        attrSi(lien, 'data-tse-vignette', sorte);
+        const val = `url("${url}")`;
+        if (lien.style.getPropertyValue('--tse-vignette') !== val) lien.style.setProperty('--tse-vignette', val);
+        vignettesMarquees.add(lien);
+        encore.add(lien);
+      }
+      for (const a of [...vignettesMarquees]) {
+        if (encore.has(a)) continue;
+        a.removeAttribute('data-tse-vignette');
+        a.style.removeProperty('--tse-vignette');
+        vignettesMarquees.delete(a);
+      }
+      Object.assign(bilan.ranger, { titres: titres.length, masquables, masques: cachees, vignettes: v });
+    };
+    /* LE CLIC SUR « MASQUER ». Le ::after n'est pas un nœud : un clic sur lui
+       touche son titre. On le reconnaît à sa place — à droite du titre, dans
+       sa hauteur —, et ce clic-là seulement : un clic sur le titre lui-même,
+       ou sur son lien, reste à Twitch. */
+    const clicRanger = (ev) => {
+      const h2 = ev.target instanceof Element ? ev.target.closest('h2[data-tse-masquable]') : null;
+      if (!h2 || !document.documentElement.hasAttribute('data-tse-ranger')) return;
+      const r = h2.getBoundingClientRect();
+      if (!(ev.clientX > r.right && ev.clientY >= r.top && ev.clientY <= r.bottom)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const cat = h2.getAttribute('data-tse-masquable');
+      const m = new Set(lireMasques());
+      if (m.has(cat)) m.delete(cat); else m.add(cat);
+      ecrireMasques(m);
+      bilan.ranger.clics++;
+      rangerTwitch();
+    };
+    document.addEventListener('click', erreurs.garde('accueil', clicRanger), true);
+    // Masqué ou réaffiché dans un autre onglet : celui-ci suit.
+    window.addEventListener('storage', erreurs.garde('accueil', (ev) => {
+      if (ev.key !== CLE_MASQUES && ev.key !== null) return;
+      masquesMemo = null;
+      if (pose() && !document.hidden) rangerTwitch();
+    }));
+    const oterEtiquettes = () => {
+      for (const l of [...etiquetees]) poserEtiquette(l, null);
+      for (const l of [...habillees]) deshabiller(l);
+      if (guetteurCartes) { guetteurCartes.disconnect(); guetteurCartes = null; }
+      cartesSuivies = new WeakSet();
+      cartesVues.clear();
+    };
+
+    /* ── LE CO-STREAM D'UNE PLACE (4.33.0.2) ──────────────────────────────────
+       « Dans le Top 10, on peut voir des costreams, faudrait prendre le même
+       système que le natif, à savoir "le nom d'un streamer" suivi d'un + et
+       le nombre dans le costream. En passant la souris sur la flèche à côté,
+       on a une fenêtre qui apparaît avec les détails. » Relevé sur la carte
+       de Twitch, capture et HTML à l'appui : « Nom + 2 ⌄ » ; au survol, une
+       fenêtre — la chaîne de la carte d'abord, puis « En live avec : » et
+       les autres —, chaque ligne avec l'avatar, le nom, un point rouge et
+       les spectateurs DE CETTE CHAÎNE-LÀ, et un lien qui l'ouvre dans un
+       nouvel onglet ; pour les lecteurs d'écran, « X est en live avec Y et
+       Z ». La ligne « avec Y, Z » qu'elle remplace s'en va.
+
+       LES MEMBRES : la session telle que Guest Star la nomme (`camaradesDe`),
+       complétée par les chaînes que le classement a rangées dans la place.
+       Un invité qui ne diffuse pas sur sa propre chaîne est nommé, sans
+       point ni nombre. LES NOMBRES : l'audience PROPRE de chacun, lue dans
+       TseChannels — le combiné, sur la vignette, est celui qui classe. Sans
+       réponse fraîche, pas de nombre : rien de deviné. Les membres entrent
+       dans le lot commun tant que leur place est peinte (cf. `demander`).
+
+       UNE FENÊTRE DE LA COUCHE SUPÉRIEURE (`popover`). La place est un
+       conteneur de requêtes (`container-type`) : elle piège un `position:
+       fixed`, et le pli du rayon l'aurait rognée. La couche supérieure n'a
+       pas d'ancêtre qui la contienne ; la fenêtre suit pourtant son bouton
+       dans le DOM, et la tabulation y entre juste après lui. Les deux
+       planchers connaissent `popover` (Chrome 114, Firefox 125) : le repli
+       sans fenêtre — le bouton seul, la phrase en infobulle — est parti
+       (4.33.0.14). */
+    const etatsCs = new WeakMap();   // bouton → { tete: { login, nom, avatar }, autres: [{ login, nom }] }
+    let csOuvert = null;             // { bouton, fen, epingle }
+    let csMinuteur = 0;
+    let csNumero = 0;
+    let csRendu = null;              // le bouton auquel Échap vient de rendre le focus : il ne rouvre pas
+    /* Le nom d'un membre : celui que TseChannels lui lit sur sa propre chaîne,
+       sinon celui que la session ou le classement lui donne, sinon son login. */
+    const nomCs = (m) => cache.get(m.login)?.name || m.nom || m.login;
+    const phraseCs = (cs) => S.uiAccCsPhrase(nomCs(cs.tete), listeNoms(cs.autres.map(nomCs)));
+    // Les autres membres d'une place : la session d'abord, dans son ordre, puis ce que le classement y a mis.
+    const autresDeLaPlace = (p) => {
+      const tete = p.tete.login;
+      const vus = new Set([tete]);
+      const autres = [];
+      for (const m of [...camaradesDe(tete), ...p.membres]) {
+        const l = m?.login && String(m.login).toLowerCase();
+        if (!l || vus.has(l) || !RE_LOGIN.test(l)) continue;
+        vus.add(l);
+        autres.push({ login: l, nom: m.name || null });
+      }
+      return autres;
+    };
+    /* Une ligne de la fenêtre, telle qu'on la lit maintenant. Le nombre
+       garde la tolérance des étiquettes — deux cycles : une réponse qui
+       vient de passer son terme ne fait pas clignoter la ligne le temps que
+       la suivante arrive. */
+    const ficheCs = (m, avatar) => {
+      const e = cache.get(m.login);
+      const frais = !!e && Date.now() - (e.ts || 0) <= 2 * CFG.LIVE_TTL;
+      const n = frais && e.stream && Number.isFinite(e.viewers) ? e.viewers : null;
+      return { login: m.login, nom: nomCs(m), avatar: imageSure(avatar) || imageSure(e?.avatar), n };
+    };
+    const fabriquerLigneCs = (login) => {
+      const a = elt('a', 'tse-acc-cs-membre');
+      a.dataset.tseCle = login;
+      a.setAttribute('href', '/' + login);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      const av = elt('span', 'tse-acc-cs-avatar');
+      const img = elt('img');
+      img.alt = '';
+      img.decoding = 'async';
+      img.hidden = true;
+      av.append(img);
+      const vues = elt('span', 'tse-acc-cs-vues');
+      vues.hidden = true;
+      a.append(av, elt('span', 'tse-acc-cs-nom'), vues);
+      return a;
+    };
+    const majLigneCs = (a, x) => {
+      const [av, nom, vues] = a.children;
+      const img = av.firstChild;
+      img.hidden = !x.avatar;
+      if (x.avatar) attrSi(img, 'src', x.avatar);
+      texteSi(nom, x.nom);
+      vues.hidden = x.n === null;
+      texteSi(vues, x.n === null ? '' : formatViewers(x.n));
+      attrSi(vues, 'title', x.n === null ? null : S.uiAccSpect(x.n, formatViewers(x.n)));
+    };
+    /* LA FENÊTRE SE MET À JOUR LIGNE À LIGNE, tenue par login (cf. `rangee`) :
+       réécrite d'un bloc à chaque nombre neuf, elle emportait la ligne qui
+       avait le focus — au clavier, on en était chassé. La chaîne de la carte,
+       puis « En live avec : », puis les autres par audience décroissante ;
+       ceux dont on ne la connaît pas, après, dans l'ordre de la session. */
+    const remplirCs = (fen, cs) => {
+      const autres = cs.autres.map((m, i) => ({ x: ficheCs(m), i }))
+        .sort((a, b) => ((b.x.n ?? -1) - (a.x.n ?? -1)) || (a.i - b.i)).map((o) => o.x);
+      rangee(fen, [ficheCs(cs.tete, cs.tete.avatar), null, ...autres], (x) => (x ? x.login : ':titre'),
+             (x) => {
+               if (x) return fabriquerLigneCs(x.login);
+               const t = elt('p', 'tse-acc-cs-titre');
+               t.dataset.tseCle = ':titre';
+               return t;
+             },
+             (n, x) => { if (x) majLigneCs(n, x); else texteSi(n, S.uiAccCsAvec); });
+    };
+    /* SOUS LE BOUTON, aligné sur son bord gauche, et gardé dans la fenêtre du
+       navigateur ; au-dessus s'il n'y a pas la place dessous. Un bouton
+       sorti de l'écran — la page a défilé — ferme sa fenêtre. */
+    const placerCs = () => {
+      if (!csOuvert) return;
+      const { bouton: b, fen } = csOuvert;
+      const r = b.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (!r.width || r.bottom < 0 || r.top > vh) { fermerCs(); return; }
+      const vw = document.documentElement.clientWidth;
+      const w = fen.offsetWidth;
+      const h = fen.offsetHeight;
+      const left = Math.max(8, Math.min(r.left, vw - w - 8));
+      let top = r.bottom + 6;
+      if (top + h > vh - 8 && r.top - 6 - h >= 8) top = r.top - 6 - h;
+      fen.style.left = Math.round(left) + 'px';
+      fen.style.top = Math.round(top) + 'px';
+      attrSi(fen, 'data-tse-cote', top < r.top ? 'haut' : 'bas');
+    };
+    let csCadre = 0;
+    const replacerCs = () => {
+      if (csCadre) return;
+      csCadre = requestAnimationFrame(() => { csCadre = 0; placerCs(); });
+    };
+    const dansCs = (n) => !!csOuvert && n instanceof Node && (csOuvert.bouton.contains(n) || csOuvert.fen.contains(n));
+    const surPointeurCs = (ev) => { if (!dansCs(ev.target)) fermerCs(); };
+    const surToucheCs = (ev) => {
+      if (ev.key !== 'Escape' || !csOuvert) return;
+      const { bouton } = csOuvert;
+      const dedans = dansCs(document.activeElement);
+      fermerCs();
+      // Le focus rendu passe par `focus`, synchrone : le drapeau ne lui survit pas.
+      if (dedans && document.activeElement !== bouton) { csRendu = bouton; bouton.focus(); csRendu = null; }
+    };
+    const ecouterCs = (oui) => {
+      const f = oui ? 'addEventListener' : 'removeEventListener';
+      document[f]('pointerdown', surPointeurCs, true);
+      document[f]('keydown', surToucheCs, true);
+      document[f]('scroll', replacerCs, true);
+      window[f]('resize', replacerCs);
+    };
+    const fermerCs = () => {
+      clearTimeout(csMinuteur);
+      if (!csOuvert) return;
+      const { bouton, fen } = csOuvert;
+      csOuvert = null;
+      ecouterCs(false);
+      bouton.setAttribute('aria-expanded', 'false');
+      if (fen.matches(':popover-open')) fen.hidePopover();
+    };
+    const ouvrirCs = (bouton, epingle) => {
+      clearTimeout(csMinuteur);
+      if (csOuvert && csOuvert.bouton !== bouton) fermerCs();
+      const fen = bouton.nextElementSibling;
+      const cs = etatsCs.get(bouton);
+      if (!fen || !cs || !bouton.isConnected) return;
+      if (!csOuvert) {
+        remplirCs(fen, cs);
+        if (!fen.matches(':popover-open')) fen.showPopover();
+        csOuvert = { bouton, fen, epingle: false };
+        bouton.setAttribute('aria-expanded', 'true');
+        ecouterCs(true);
+        placerCs();
+        bilan.top.cs.ouvertures++;
+      }
+      if (epingle && csOuvert) csOuvert.epingle = true;
+    };
+    const plusTardCs = (fn, ms) => { clearTimeout(csMinuteur); csMinuteur = setTimeout(erreurs.garde('accueil', fn), ms); };
+    // Le pointeur quitte le bouton ou la fenêtre : on ferme, sauf s'il revient à temps ou qu'un clic l'a épinglée.
+    const quitterCs = (ev) => {
+      if (ev.pointerType === 'touch' || !csOuvert || csOuvert.epingle) { if (!csOuvert) clearTimeout(csMinuteur); return; }
+      plusTardCs(() => { if (csOuvert && !csOuvert.epingle) fermerCs(); }, CFG.ACCUEIL_CS_FERME_MS);
+    };
+    const fabriquerCs = () => {
+      const b = elt('button', 'tse-acc-cs');
+      b.type = 'button';
+      b.append(elt('span', null), noeudStatique(PICTO_CHEVRON));
+      b.setAttribute('aria-expanded', 'false');
+      const fen = elt('div', 'tse-acc-cs-fen');
+      fen.id = 'tse-acc-cs-' + (++csNumero);
+      fen.setAttribute('popover', 'manual');
+      b.setAttribute('aria-controls', fen.id);
+      const garde = (fn) => erreurs.garde('accueil', fn);
+      b.addEventListener('pointerenter', garde((ev) => {
+        if (ev.pointerType === 'touch') return;
+        if (csOuvert && csOuvert.bouton === b) { clearTimeout(csMinuteur); return; }
+        plusTardCs(() => ouvrirCs(b, false), CFG.ACCUEIL_CS_OUVRE_MS);
+      }));
+      b.addEventListener('pointerleave', garde(quitterCs));
+      // Un clic épingle la fenêtre que le survol a ouverte ; un second la ferme.
+      b.addEventListener('click', garde(() => {
+        if (csOuvert && csOuvert.bouton === b && csOuvert.epingle) fermerCs();
+        else ouvrirCs(b, true);
+      }));
+      // Au clavier, le bouton atteint ouvre sa fenêtre ; la souris, elle, a son survol.
+      b.addEventListener('focus', garde(() => {
+        if (csRendu === b) { csRendu = null; return; }
+        if (b.matches(':focus-visible')) ouvrirCs(b, false);
+      }));
+      fen.addEventListener('pointerenter', garde(() => { if (csOuvert && csOuvert.fen === fen) clearTimeout(csMinuteur); }));
+      fen.addEventListener('pointerleave', garde(quitterCs));
+      // Le focus parti ailleurs que dans le bouton ou sa fenêtre la ferme.
+      const sortie = garde((ev) => {
+        if (csOuvert && csOuvert.bouton === b && ev.relatedTarget && !dansCs(ev.relatedTarget)) fermerCs();
+      });
+      b.addEventListener('focusout', sortie);
+      fen.addEventListener('focusout', sortie);
+      return [b, fen];
+    };
+    /* Le bouton d'une carte : posé, mis à jour, retiré. Juste après le nom,
+       comme sur la carte de Twitch ; l'évolution du Top 15 vient après lui. */
+    const majCs = (ligne, cs) => {
+      const b = ligne.querySelector(':scope > .tse-acc-cs');
+      if (!cs || !cs.autres.length) {
+        if (!b) return;
+        if (csOuvert && csOuvert.bouton === b) fermerCs();
+        if (b.nextElementSibling?.classList.contains('tse-acc-cs-fen')) b.nextElementSibling.remove();
+        b.remove();
+        return;
+      }
+      let bouton = b;
+      if (!bouton) {
+        const noeuds = fabriquerCs();
+        bouton = noeuds[0];
+        ligne.firstChild.after(...noeuds);
+      }
+      etatsCs.set(bouton, cs);
+      texteSi(bouton.firstChild, `+ ${cs.autres.length}`);
+      const phrase = phraseCs(cs);
+      attrSi(bouton, 'aria-label', phrase);
+      if (csOuvert && csOuvert.bouton === bouton) remplirCs(csOuvert.fen, cs);
+    };
+    /* APRÈS CHAQUE PEINTURE DU TOP 15. Une place qui change de rang est
+       déplacée dans la liste, et un `popover` déplacé se referme : s'il était
+       ouvert, il se rouvre à sa place. Un bouton parti emporte la sienne. */
+    const suivreCs = () => {
+      if (!csOuvert) return;
+      const { bouton, fen } = csOuvert;
+      if (!bouton.isConnected || !fen.isConnected) { fermerCs(); return; }
+      if (!fen.matches(':popover-open')) fen.showPopover();
+      placerCs();
+    };
+
+    /* Une carte : la vignette (cible de l'aperçu), puis l'avatar et les textes.
+       Le nom partage sa ligne avec l'évolution du Top 15 : « juste à droite du
+       pseudo », comme demandé — sur une chaîne suivie, elle reste vide.
+
+       LE RELIEF AU SURVOL (4.32.0.3), celui des cartes de Twitch : « le
+       contour gauche et bas est coloré, l'image se décale en haut à droite ».
+       Relevé sur la vraie page : la vignette de Twitch vit dans un
+       `tw-hover-accent-effect`, avec quatre pièces à côté d'elle — deux coins
+       (ScCornerTop, ScCornerBottom) et deux bords (ScEdgeLeft, ScEdgeBottom) —
+       et sa couleur change d'une chaîne à l'autre : sur quarante-huit cartes,
+       dix partagent la même, celles qui n'ont pas choisi la leur. Ici, une
+       seule pièce dessine les quatre : le relief entier, un polygone que la
+       feuille déplie au survol, pendant que la vignette monte (cf. la
+       feuille, `.tse-acc-relief`). La couleur est celle de la chaîne —
+       `primaryColorHex`, que TseChannels rapporte —, le violet de Twitch à
+       défaut. */
+    /* Une <article> partout, sauf dans le ruban d'« À la une », où la carte
+       est une DIAPOSITIVE — rôle « group » — et qu'une <article> ne peut pas
+       porter (ARIA in HTML). */
+    /* LE NOM D'UNE VIGNETTE EST CE QU'ON Y LIT (4.33.0.17). Elle ne disait que
+       la chaîne : « en direct », sa durée et ses spectateurs, écrits dessus,
+       n'existaient pas pour un lecteur d'écran. Son nom est désormais celui de
+       la chaîne, puis son propre contenu — par renvoi, donc rien à réécrire
+       quand la durée avance. Un numéro : une chaîne est dans plusieurs rayons. */
+    let vignettesNommees = 0;
+    const nommerVignette = (vig, nom) => {
+      const n = ++vignettesNommees;
+      nom.id = `tse-acc-nom-${n}`;
+      vig.id = `tse-acc-vignette-${n}`;
+      vig.setAttribute('aria-labelledby', `${nom.id} ${vig.id}`);
+    };
+    const fabriquerCarte = (login, balise = 'article') => {
+      const carte = elt(balise, 'tse-acc-carte');
+      carte.dataset.tseCle = login;
+      const relief = elt('div', 'tse-acc-relief');
+      const accent = elt('span', 'tse-acc-accent');
+      accent.setAttribute('aria-hidden', 'true');
+      const vig = elt('a', 'tse-acc-vignette');
+      vig.setAttribute('href', '/' + login);
+      vig.dataset.tseSurvol = login;
+      const img = elt('img', 'tse-acc-img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      const direct = elt('span', 'tse-acc-direct', S.uiAccDirect);
+      const duree = elt('span', 'tse-acc-duree');
+      const spect = elt('span', 'tse-acc-spect');
+      vig.append(img, direct, duree, spect);
+      const infos = elt('div', 'tse-acc-infos');
+      const av = elt('img', 'tse-acc-avatar');
+      av.alt = '';
+      av.loading = 'lazy';
+      const textes = elt('div', 'tse-acc-textes');
+      const ligne = elt('div', 'tse-acc-nom-ligne');
+      const nom = elt('a', 'tse-acc-nom');
+      nom.setAttribute('href', '/' + login);
+      const evol = elt('span', 'tse-acc-evol');
+      evol.hidden = true;
+      ligne.append(nom, evol);
+      nommerVignette(vig, nom);
+      const titre = elt('p', 'tse-acc-titre-carte');
+      const jeu = elt('p', 'tse-acc-jeu');
+      const debut = elt('a', 'tse-acc-debut');
+      debut.hidden = true;
+      textes.append(ligne, titre, jeu, debut);
+      infos.append(av, textes);
+      relief.append(accent, vig);
+      carte.append(relief, infos);
+      return carte;
+    };
+    /* `d` : { login, nom, avatar, titre, jeu, spect, debutLive, cs, couleur }
+       — tout ce qui a été lu, rien de deviné. Un champ absent laisse sa ligne
+       vide ; une couleur inconnue laisse celle de Twitch. `cs` : le
+       co-stream d'une place du Top 15 (cf. CO-STREAM). */
+    const majCarte = (carte, d) => {
+      const [relief, infos] = carte.children;
+      const vig = relief.lastChild;
+      const couleur = couleurChaine(String(d.couleur || '').replace(/^#/, ''));
+      attrSi(relief, 'data-tse-couleur', couleur ? 'chaine' : 'defaut');
+      const accent = couleur || CFG.ACCUEIL_RELIEF_DEFAUT;
+      if (relief.style.getPropertyValue('--tse-accent') !== accent) relief.style.setProperty('--tse-accent', accent);
+      const [img, , duree, spect] = vig.children;
+      poserImage(img, buildThumbUrl(d.login));
+      texteSi(duree, d.debutLive ? formatUptime(d.debutLive) : '');
+      duree.hidden = !d.debutLive;
+      texteSi(spect, Number.isFinite(d.spect) ? formatViewers(d.spect) : '');
+      attrSi(spect, 'title', Number.isFinite(d.spect) ? S.uiAccSpect(d.spect, formatViewers(d.spect)) : null);
+      spect.hidden = !Number.isFinite(d.spect);
+      const [av, textes] = infos.children;
+      const url = imageSure(d.avatar);
+      av.hidden = !url;
+      if (url) attrSi(av, 'src', url);
+      const [ligne, titre, jeu, debut] = textes.children;
+      texteSi(ligne.firstChild, d.nom);
+      majCs(ligne, d.cs || null);
+      texteSi(titre, d.titre || '');
+      attrSi(titre, 'title', d.titre || null);
+      titre.hidden = !d.titre;
+      texteSi(jeu, d.jeu || '');
+      jeu.hidden = !d.jeu;
+      majDebut(debut, d.login, d.nom, true);
+      // Sur le Top 15, la place s'écrit déjà en grand à côté : pas deux fois.
+      poserEtiquette(vig, etiquetteDe(d.login, { rang: !d.top }));
+    };
+    // Une rangée tenue par clé : les cartes restent, se mettent à jour, se réordonnent.
+    const rangee = (liste, items, cle, fabriquer, maj) => {
+      const restants = new Map([...liste.children].map((n) => [n.dataset.tseCle, n]));
+      let prec = null;
+      for (const it of items) {
+        const k = cle(it);
+        let n = restants.get(k);
+        if (n) restants.delete(k); else n = fabriquer(it);
+        maj(n, it);
+        const attendu = prec ? prec.nextSibling : liste.firstChild;
+        if (n !== attendu) deplacer(liste, n, attendu);
+        prec = n;
+      }
+      for (const n of restants.values()) n.remove();
+    };
+    const donneesSuivie = ({ login, e }) => ({
+      login, nom: e.name || login, avatar: e.avatar, titre: e.stream?.title || '', couleur: e.couleur,
+      jeu: e.gameLabel || e.game || '', spect: audience(login, e),
+      debutLive: e.stream?.createdAt ? debutReel(login, e.stream.createdAt) : null,
+    });
+
+    /* ── LE HÉROS ────────────────────────────────────────────────────────────
+       La première de vos chaînes suivies en direct : celle que vous regardez
+       le plus ; sans aucune visite comptée parmi elles, la plus regardée en
+       spectateurs (4.32.0.1 — jusque-là, le carrousel de Twitch revenait, et
+       la bannière manquait, signalé). Le carrousel ne revient que si aucune
+       chaîne suivie n'est en direct.
+
+       LE PANNEAU DE LA MAQUETTE (4.26.0.1), sur toute la largeur (4.26.0.2).
+       Il tenait son format — 18:5 —, et sa hauteur plafonnée lui imposait
+       donc une largeur : à 2560 px, des marges de part et d'autre, signalées.
+       Il prend maintenant toute la largeur de la colonne, et sa hauteur suit
+       cette largeur (cf. la feuille) : à 1920 comme à 2560, le haut de la
+       page est à lui.
+
+       L'IMAGE D'ABORD, LA VIDÉO ENSUITE — le comportement de l'aperçu au
+       survol, demandé tel quel. L'image du direct est là tout de suite ; le
+       lecteur se pose par-dessus, invisible, et se dévoile à sa première
+       image (cf. poserLecteur). Il porte le nom de l'aperçu, et en a donc
+       l'anti-pub et le pont.
+
+       L'AMBIANCE. Le texte se pose à gauche, sur la même scène floutée, « comme
+       une continuité du live ». C'est le lecteur lui-même qui en donne les
+       couleurs, chaque seconde (cf. cadres.js), et le fond les reprend en
+       miroir de l'image : au bord de la vidéo, la même couleur des deux
+       côtés. En attendant ses couleurs — ou sans vidéo —, l'image du direct,
+       floutée de même.
+
+       Ce qu'il dit, il le sait : la catégorie, l'audience et la durée du cache
+       de la barre, l'ancienneté d'abonnement que l'aperçu affiche déjà, la
+       place au Top 15 quand le classement exact de l'accueil la donne. Le
+       choix de la tête, posé en haut à droite en 4.26.0.1, est retiré à la
+       demande : il se fait dans « Réglages ». */
+    const fabriquerHeros = (login) => {
+      const cadre = elt('div', 'tse-acc-heros-cadre');
+      const fond = elt('div', 'tse-acc-heros-fond');
+      fond.setAttribute('aria-hidden', 'true');
+      const reflet = elt('div', 'tse-acc-heros-reflet');
+      for (let i = 0; i < 2; i++) {
+        const im = elt('img');
+        im.alt = '';
+        im.decoding = 'async';
+        reflet.append(im);
+      }
+      fond.append(reflet, elt('canvas', 'tse-acc-heros-ambiance'), elt('canvas', 'tse-acc-heros-ambiance'));
+      const media = elt('div', 'tse-acc-heros-media');
+      const img = elt('img', 'tse-acc-heros-img');
+      img.alt = '';
+      img.decoding = 'async';
+      const lien = elt('a', 'tse-acc-heros-lien');
+      lien.setAttribute('href', '/' + login);
+      media.append(img, lien);
+      const voile = elt('div', 'tse-acc-heros-voile');
+      voile.setAttribute('aria-hidden', 'true');
+      const infos = elt('div', 'tse-acc-heros-infos');
+      const l1 = elt('p', 'tse-acc-heros-l1');
+      l1.append(elt('span', 'tse-acc-direct', S.uiAccDirect), elt('span', 'tse-acc-surtitre', S.uiAccHeros));
+      const tete = elt('div', 'tse-acc-heros-tete');
+      const av = elt('img', 'tse-acc-avatar');
+      av.alt = '';
+      const nom = elt('a', 'tse-acc-heros-nom');
+      nom.setAttribute('href', '/' + login);
+      const abo = elt('span', 'tse-acc-heros-abo');
+      abo.hidden = true;
+      tete.append(av, nom, abo);
+      const titre = elt('p', 'tse-acc-heros-titre');
+      const meta = elt('p', 'tse-acc-heros-meta');
+      meta.append(elt('span', 'tse-acc-heros-jeu'), elt('span', 'tse-acc-heros-spect'),
+                  elt('span', 'tse-acc-heros-duree'), elt('span', 'tse-acc-heros-rang'));
+      const actions = elt('div', 'tse-acc-actions');
+      const regarder = elt('a', 'tse-acc-bouton tse-acc-bouton--principal');
+      regarder.setAttribute('href', '/' + login);
+      regarder.append(noeudStatique(PICTO_LECTURE), elt('span', null, S.uiAccRegarder));
+      const debut = elt('a', 'tse-acc-bouton tse-acc-debut');
+      debut.hidden = true;
+      actions.append(regarder, debut);
+      infos.append(l1, tete, titre, meta, actions);
+      // L'image dans la scène, que son masque fond dans la page ; le texte hors d'elle (4.26.0.6).
+      const scene = elt('div', 'tse-acc-heros-scene');
+      scene.append(fond, media, voile);
+      cadre.append(scene, infos);
+      return cadre;
+    };
+
+    /* ── LA VIDÉO DU HÉROS ───────────────────────────────────────────────────
+       Le lecteur de l'aperçu au survol, à l'identique (cf. injectIframe) : le
+       même nom, donc le même anti-pub et le même pont ; la même adresse,
+       muette et sans contrôles ; le dévoilement à la première image ; les
+       mêmes filets — dévoiler un instant après le `load` si le signal ne
+       vient pas, rendre la main à l'image si une interstitielle ne se lève
+       pas. Deux différences, voulues : le document a plus longtemps pour
+       arriver, puisque l'image tient l'écran pendant ce temps ; et un lecteur
+       qui n'a pas pris ne se repose pas à chaque peinture.
+
+       IL NE JOUE QUE S'IL SE VOIT. Onglet caché, héros sorti de la vue, autre
+       page, réglage coupé : le lecteur est retiré, et son flux avec. */
+    const urlLecteur = (login, h) => 'https://player.twitch.tv/?' + new URLSearchParams({
+      channel: login, parent: 'twitch.tv', player: 'popout', quality: qualiteHeros(h),
+      muted: 'true', controls: 'false', autoplay: 'true',
+    });
+    // La qualité usuelle d'une hauteur, jamais sous le plancher ; le plancher sans hauteur.
+    const qualiteHeros = (h) => {
+      const q = h ? qualiteUsuelle(h) : null;
+      return q && parseInt(q, 10) >= CFG.ACCUEIL_VIDEO_PLANCHER ? q : CFG.ACCUEIL_VIDEO_QUALITE;
+    };
+    /* LA HAUTEUR QUE LA VIDÉO REMPLIT, en pixels d'ÉCRAN (4.32.0.1) : celle du
+       cadre — un 16:9 que la largeur peut rogner — fois la densité de
+       l'écran. C'est elle que la qualité vise, comme pour une tuile de la
+       salle. Null tant que le cadre n'a pas de taille. */
+    const hauteurVideoHeros = (media) => {
+      const r = media.getBoundingClientRect();
+      const h = Math.min(r.height, r.width * 9 / 16);
+      return h > 0 ? Math.round(h * (window.devicePixelRatio || 1)) : null;
+    };
+    const ORIGINE_LECTEUR = 'https://player.twitch.tv';
+    const oterLecteur = () => {
+      const l = lecteur;
+      if (!l) return;
+      lecteur = null;
+      for (const k of Object.keys(l.t)) clearTimeout(l.t[k]);
+      window.removeEventListener('message', l.ecoute);
+      if (l.taille) l.taille.disconnect();
+      // about:blank avant le retrait : le flux et ses tampons partent tout de suite.
+      try { l.iframe.src = 'about:blank'; } catch { /* frame partie */ }
+      l.iframe.remove();
+      bilan.heros.video.retraits++;
+      eteindreAmbiance();
+    };
+    const poserLecteur = (media, login, cle) => {
+      const iframe = elt('iframe', 'tse-acc-heros-video');
+      // Le nom d'abord, l'adresse ensuite : le pont et l'anti-pub le lisent dès document_start.
+      iframe.name = TSE_PREVIEW_FRAME_NAME;
+      iframe.src = urlLecteur(login, hauteurVideoHeros(media));
+      iframe.setAttribute('allow', 'autoplay; encrypted-media');
+      // Une image qui bouge, rien à atteindre : le lien est dessous, et le bouton « Regarder ».
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.tabIndex = -1;
+      const l = { login, cle, iframe, devoile: false, modale: false, t: {}, ecoute: null,
+                  charge: false, hauteurEnvoyee: null, taille: null };
+      const annuler = (k) => { if (l.t[k]) { clearTimeout(l.t[k]); delete l.t[k]; } };
+      /* La hauteur que la vidéo remplit, dite au pont du lecteur, qui y pose la
+         qualité (cf. cadres.js, LA QUALITÉ DE LA BANNIÈRE) : à son chargement,
+         puis à chaque changement de taille du cadre — une seule fois par
+         hauteur. */
+      const direHauteur = () => {
+        if (lecteur !== l || !l.charge) return;
+        const h = hauteurVideoHeros(media);
+        if (!h || h === l.hauteurEnvoyee) return;
+        try {
+          iframe.contentWindow.postMessage({ tse: TSE_HEROS_QUALITE_MSG, hauteur: h, plancher: CFG.ACCUEIL_VIDEO_PLANCHER },
+                                           ORIGINE_LECTEUR);
+          l.hauteurEnvoyee = h;
+          bilan.heros.video.hauteur = h;
+        } catch { /* frame partie */ }
+      };
+      const devoiler = (comment) => {
+        if (l.devoile || lecteur !== l) return;
+        annuler('filet'); annuler('delai'); annuler('modale');
+        l.devoile = true;
+        iframe.dataset.tseLoaded = 'true';
+        bilan.heros.video[comment]++;
+        // L'ambiance se demande une fois l'image là : avant, il n'y a rien à relever.
+        try {
+          iframe.contentWindow.postMessage({ tse: TSE_AMBIANCE_MSG }, ORIGINE_LECTEUR);
+          bilan.heros.ambiance.demandes++;
+        } catch { /* frame partie */ }
+      };
+      const renoncer = (raison) => {
+        if (lecteur !== l) return;
+        lecteursRates.set(login, { cle, ts: Date.now() });
+        bilan.heros.video[raison]++;
+        oterLecteur();
+      };
+      l.ecoute = (e) => {
+        // La source ancre le message à CE lecteur, l'origine à un lecteur de Twitch.
+        if (e.source !== iframe.contentWindow || e.origin !== ORIGINE_LECTEUR) return;
+        const quoi = e.data?.tse;
+        if (quoi === TSE_PREVIEW_FIRST_FRAME_MSG) devoiler('premieres');
+        else if (quoi === TSE_AMBIANCE_PX_MSG) peindreAmbiance(e.data);
+        else if (quoi === TSE_HEROS_QUALITE_MSG) {
+          // Ce que le lecteur joue : son nom de qualité, et s'il est resté en automatique.
+          const nom = typeof e.data.nom === 'string' ? e.data.nom.slice(0, 24) : null;
+          bilan.heros.video.qualite = nom;
+          bilan.heros.video.auto = typeof e.data.auto === 'boolean' ? e.data.auto : null;
+          // L'échelle servie et la hauteur décodée (4.32.0.2), vérifiées avant d'être gardées.
+          const ech = typeof e.data.echelle === 'string' && /^[0-9/]{0,64}$/.test(e.data.echelle) ? e.data.echelle : null;
+          const dec = Number.isInteger(e.data.decodee) && e.data.decodee > 0 && e.data.decodee <= 4320 ? e.data.decodee : null;
+          bilan.heros.video.echelle = ech;
+          bilan.heros.video.decodee = dec;
+        }
+        else if (quoi === TSE_PREVIEW_GATE_MSG && !l.modale) {
+          // Une interstitielle : plus de dévoilement à l'aveugle, et l'image si elle reste.
+          l.modale = true;
+          bilan.heros.video.modales++;
+          annuler('filet');
+          if (!l.devoile) l.t.modale = setTimeout(() => renoncer('retours'), CFG.PREVIEW_GATE_TIMEOUT_MS);
+        }
+      };
+      window.addEventListener('message', l.ecoute);
+      iframe.addEventListener('load', () => {
+        annuler('delai');
+        if (lecteur !== l) return;
+        l.charge = true;
+        direHauteur();
+        if (l.devoile || l.modale) return;
+        l.t.filet = setTimeout(() => devoiler('filets'), CFG.PREVIEW_REVEAL_FALLBACK_MS);
+      }, { once: true });
+      l.t.delai = setTimeout(() => renoncer('delais'), CFG.ACCUEIL_VIDEO_DELAI_MS);
+      lecteur = l;
+      media.insertBefore(iframe, media.lastChild);
+      l.taille = new ResizeObserver(erreurs.garde('accueil', direHauteur));
+      l.taille.observe(media);
+      bilan.heros.video.poses++;
+    };
+    const lecteurVoulu = () => !!herosCourant && pose() && options.get('accueilVideo')
+      && !document.hidden && herosVu;
+    const majLecteur = () => {
+      if (!lecteurVoulu()) { oterLecteur(); return; }
+      const { login, cle } = herosCourant;
+      if (lecteur && lecteur.login === login && lecteur.cle === cle && lecteur.iframe.isConnected) return;
+      oterLecteur();
+      const rate = lecteursRates.get(login);
+      if (rate && rate.cle === cle && Date.now() - rate.ts < CFG.ACCUEIL_VIDEO_REPRISE_MS) return;
+      const media = z.heros.querySelector('.tse-acc-heros-media');
+      if (media) poserLecteur(media, login, cle);
+    };
+
+    /* L'AMBIANCE : les couleurs du direct, relevées par le lecteur. Un relevé
+       est une image de w × h pixels ; on la pose deux fois côte à côte, la
+       première en miroir, sur une toile que la feuille étire sous tout le
+       panneau et floute. La moitié droite tombe sous la vidéo — c'est elle
+       qui transparaît par son bord fondu —, la gauche s'étend vers le texte :
+       au bord de la vidéo, la même colonne de pixels des deux côtés. Deux
+       toiles, la plus récente fondue sur l'autre : la couleur change sans
+       saut. Ce qui arrive est vérifié avant d'être lu — dimensions bornées,
+       longueur exacte —, et seul le lecteur de ce héros peut l'envoyer. */
+    const peindreAmbiance = (d) => {
+      // Une lecture falsifiée, que le lecteur a reconnue (cf. cadres.js) : rien à peindre, l'image floutée reste.
+      if (d?.faussee === true) { bilan.heros.ambiance.faussees++; return; }
+      const w = d?.w, h = d?.h, px = d?.px;
+      if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 64 || h > 64
+          || !px || px.length !== w * h * 4) { bilan.heros.ambiance.rejets++; return; }
+      const toiles = z.heros.querySelectorAll('.tse-acc-heros-ambiance');
+      if (toiles.length !== 2) return;
+      const dessus = toiles[0].classList.contains('tse-acc-heros-ambiance--dessus') ? toiles[0] : toiles[1];
+      const cible = dessus === toiles[0] ? toiles[1] : toiles[0];
+      const image = new ImageData(2 * w, h);
+      const out = image.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const s = (y * w + x) * 4;
+          const droite = (y * 2 * w + w + x) * 4;
+          const miroir = (y * 2 * w + (w - 1 - x)) * 4;
+          for (let k = 0; k < 3; k++) { out[droite + k] = px[s + k]; out[miroir + k] = px[s + k]; }
+          out[droite + 3] = 255;
+          out[miroir + 3] = 255;
+        }
+      }
+      if (cible.width !== 2 * w) cible.width = 2 * w;
+      if (cible.height !== h) cible.height = h;
+      const ctx = cible.getContext('2d');
+      if (!ctx) return;
+      ctx.putImageData(image, 0, 0);
+      cible.classList.add('tse-acc-heros-ambiance--vue', 'tse-acc-heros-ambiance--dessus');
+      dessus.classList.remove('tse-acc-heros-ambiance--dessus');
+      cible.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CFG.ACCUEIL_AMBIANCE_FONDU_MS, easing: 'ease-out' });
+      bilan.heros.ambiance.images++;
+    };
+    // Sans lecteur, le fond revient à l'image du direct.
+    const eteindreAmbiance = () => {
+      if (!z) return;
+      for (const t of z.heros.querySelectorAll('.tse-acc-heros-ambiance')) {
+        t.classList.remove('tse-acc-heros-ambiance--vue', 'tse-acc-heros-ambiance--dessus');
+      }
+    };
+
+    const peindreHeros = (h) => {
+      const zh = z.heros;
+      zh.hidden = !h;
+      blocHeros.hidden = !h;
+      herosCourant = h ? { login: h.login, cle: String(h.e.stream?.createdAt || h.e.stream?.id || '') } : null;
+      if (!h) { zh.replaceChildren(); delete zh.dataset.tseCle; majLecteur(); return; }
+      const d = donneesSuivie(h);
+      if (zh.dataset.tseCle !== h.login) {
+        zh.dataset.tseCle = h.login;
+        zh.replaceChildren(fabriquerHeros(h.login));
+      }
+      const [scene, infos] = zh.firstChild.children;
+      const [fond, media] = scene.children;
+      const u = urlsHeros(h.login);
+      poserImage(media.firstChild, u.grande);
+      // Le fond est flouté de trente pixels : une petite image suffit, la même pour ses deux moitiés.
+      for (const im of fond.firstChild.children) poserImage(im, u.petite);
+      attrSi(media.lastChild, 'aria-label', d.nom);
+      const [, enTete, titre, meta, actions] = infos.children;
+      const [av, nom, abo] = enTete.children;
+      const avatar = imageSure(d.avatar);
+      av.hidden = !avatar;
+      if (avatar) attrSi(av, 'src', avatar);
+      texteSi(nom, d.nom);
+      /* L'ancienneté que l'aperçu affiche, et seulement connue : un « Abonné »
+         sans durée n'apprendrait rien de plus que l'or de la barre. */
+      const mois = subs.isSub(h.login) ? subs.monthsFor(h.login) : 0;
+      abo.hidden = !(mois > 0);
+      texteSi(abo, mois > 0 ? S.uiBadgeSubMonths(mois) : '');
+      texteSi(titre, d.titre);
+      titre.hidden = !d.titre;
+      attrSi(titre, 'title', d.titre || null);
+      const [jeu, spect, duree, rang] = meta.children;
+      texteSi(jeu, d.jeu);
+      jeu.hidden = !d.jeu;
+      texteSi(spect, Number.isFinite(d.spect) ? S.uiAccSpect(d.spect, formatViewers(d.spect)) : '');
+      spect.hidden = !Number.isFinite(d.spect);
+      texteSi(duree, d.debutLive ? S.uiAccDepuis(formatUptime(d.debutLive)) : '');
+      duree.hidden = !d.debutLive;
+      const place = rangsTop && rangsTop.get(h.login);
+      texteSi(rang, place ? S.uiAccRang(place) : '');
+      rang.hidden = !place;
+      majDebut(actions.lastChild, h.login, d.nom);
+      majLecteur();
+    };
+
+    /* « À LA UNE » (4.32.0.3), cf. chainesCarrousel. Il ne se montre que
+       lorsque le carrousel est masqué — par la bannière, ou parce que la tête
+       de l'accueil est « rien » : le carrousel affiché, ce serait deux fois
+       les mêmes directs. Sans la chaîne de la bannière, qui est juste
+       au-dessus. Ce qu'une carte dit vient de TseChannels, comme pour le Top
+       15 : une chaîne que la barre ne suit pas entre dans le lot commun le
+       temps qu'elle est à la une. Une chaîne dont la réponse n'est pas encore
+       là attend ; une chaîne que Twitch dit hors ligne ne se montre pas. */
+    /* EN ATTENDANT, SA PLACE (cf. le Top 15, 4.26.0.5). Le carrousel arrive
+       après notre première image — c'était lui qu'on voyait « quelques
+       secondes » avant le héros —, et ses chaînes, une réponse plus tard.
+       Le rayon paraissait alors au-dessus du Top 15, qui descendait d'une
+       rangée sous vos yeux : le banc l'a pris, « rien ne bouge en
+       arrivant ». Tant qu'on attend le carrousel ou ses réponses, une rangée
+       de cartes vides tient sa place, à la taille exacte des vraies — huit
+       secondes au plus depuis l'arrivée (cf. ACCUEIL_UNE_ATTENTE_MS). */
+    const UNE_ATTENTE = 5;
+    const fabriquerCarteAttente = (n) => {
+      // Pas « tse-acc-carte » : une place vide n'est pas une carte, et rien ne doit la compter pour une.
+      const carte = elt('div', 'tse-acc-carte-attente');
+      carte.dataset.tseCle = 'attente:' + n;
+      carte.setAttribute('aria-hidden', 'true');
+      const infos = elt('div', 'tse-acc-infos');
+      const textes = elt('div', 'tse-acc-textes');
+      const os = (classe) => { const p = elt('p', classe); p.append(elt('span', 'tse-acc-os')); return p; };
+      textes.append(os('tse-acc-ligne-os'), os('tse-acc-titre-carte'), os('tse-acc-jeu'));
+      if (options.get('accueilDebut')) {
+        const d = elt('span', 'tse-acc-debut');
+        d.dataset.tseReserve = '';
+        textes.append(d);
+      }
+      infos.append(elt('span', 'tse-acc-avatar'), textes);
+      carte.append(elt('div', 'tse-acc-vignette'), infos);
+      return carte;
+    };
+    let uneLue = '';             // les chaînes du carrousel à la dernière lecture (cf. suivreUne)
+    /* JAMAIS DE TROU, TOUJOURS SYMÉTRIQUE (4.33.0.13). Signalé, capture à
+       l'appui : « de temps en temps, "À la une" manque un live […] il faut à
+       tout prix un live s'il en manque un et que ce n'est pas symétrique ».
+       Une carte du centre, une à sa gauche, deux à sa droite. Une chaîne du
+       carrousel sautait — celle de la bannière, déjà juste au-dessus ; une
+       chaîne que Twitch dit hors ligne ; une réponse qui ne vient pas — ou le
+       carrousel n'en portait que quatre, et le ruban, centré sur sa tête,
+       penchait d'un côté.
+       UNE PLACE PAR CHAÎNE DU CARROUSEL, ET UN NOMBRE IMPAIR : la place d'une
+       chaîne qui ne peut pas se montrer est COMBLÉE, à l'endroit même du trou,
+       par un autre direct ; un carrousel pair reçoit une place de plus, au
+       bout. Le direct qui comble vient de ce que l'accueil sait déjà, rien de
+       deviné : le classement du Top, puis vos chaînes suivies en direct ; une
+       chaîne déjà à l'écran — au carrousel, à la bannière — n'est pas reprise.
+       Il doit être EN DIRECT d'après TseChannels : une chaîne du classement
+       dont la réponse manque est demandée, et servira au passage suivant.
+       IL GARDE SA PLACE tant qu'il est en direct : une carte qui en remplace
+       une autre à chaque peinture, ce serait le ruban qui clignote. SA place,
+       et non la première venue : chaque direct qui comble est attaché à la
+       chaîne qu'il remplace — ou à la place qui rend le compte impair —, et
+       un trou qui s'ouvre plus tôt dans la boucle ne le déplace pas.
+       Une réponse attendue n'est pas un trou tant que l'arrivée est récente
+       (cf. ACCUEIL_UNE_ATTENTE_MS) : sa chaîne viendra prendre sa place. */
+    // À la peinture d'avant : la place — la chaîne du carrousel qu'il remplace, '' pour celle du compte impair — → le direct qui la comblait.
+    let combleurs = new Map();
+    const peindreUne = (heros) => {
+      const voulu = !!options.get('accueilUne') && masquerVoulu;
+      const { logins, voie } = voulu ? chainesCarrousel() : { logins: [], voie: null };
+      uneLue = logins.join(',');
+      const items = [];
+      const trous = [];          // { ou : sa position dans `items`, cle : la chaîne du carrousel qui manque }
+      let attente = 0;
+      const patient = performance.now() - arrivee < CFG.ACCUEIL_UNE_ATTENTE_MS;
+      const raisons = { banniere: 0, horsLigne: 0, sansReponse: 0, pair: 0 };
+      for (const login of logins) {
+        const trou = (raison) => { trous.push({ ou: items.length, cle: login }); raisons[raison]++; };
+        if (heros && login === heros.login) { trou('banniere'); continue; }
+        demander(login, bilan.une);
+        const e = cache.get(login);
+        if (!e) { attente++; if (!patient) trou('sansReponse'); continue; }
+        if (e.stream) items.push({ login, e }); else trou('horsLigne');
+      }
+      // Un carrousel pair : une place de plus, au bout de la boucle.
+      if (logins.length % 2) raisons.pair = 0;
+      else if (logins.length) { trous.push({ ou: items.length, cle: '' }); raisons.pair = 1; }
+      bilan.une.raisons = raisons;
+      bilan.une.trous = trous.length;
+      bilan.une.comblees = 0;
+      if (trous.length && items.length) {
+        const deja = new Set([...logins, ...(heros ? [heros.login] : [])]);
+        const enDirect = (login) => { const e = cache.get(login); return e && e.stream ? e : null; };
+        const choisis = trous.map(() => null);
+        // D'abord, chaque place garde le direct qui la comblait.
+        trous.forEach((t, i) => {
+          const login = combleurs.get(t.cle);
+          const e = login && !deja.has(login) && enDirect(login);
+          if (e) { choisis[i] = { login, e }; deja.add(login); }
+        });
+        // Puis les places restées vides, dans l'ordre de la boucle : le Top, puis les suivies.
+        let k = choisis.indexOf(null);
+        if (k >= 0) {
+          const candidats = [...sourceTop().top(CFG.ACCUEIL_TOP_N, ecarteesTop()).map((r) => String(r.login).toLowerCase()),
+                             ...suiviesEnDirect().map((x) => x.login)];
+          for (const login of candidats) {
+            if (k < 0) break;
+            if (deja.has(login) || !RE_LOGIN.test(login)) continue;
+            deja.add(login);
+            const e = cache.get(login);
+            if (!e) { demander(login, bilan.une); continue; }
+            if (!e.stream) continue;
+            choisis[k] = { login, e };
+            k = choisis.indexOf(null, k + 1);
+          }
+        }
+        // Chacun à l'endroit même de son trou.
+        let poses = 0;
+        trous.forEach((t, i) => { if (choisis[i]) items.splice(t.ou + poses++, 0, choisis[i]); });
+        combleurs = new Map(trous.flatMap((t, i) => (choisis[i] ? [[t.cle, choisis[i].login]] : [])));
+        bilan.une.comblees = poses;
+      } else if (!trous.length) combleurs = new Map();
+      for (const x of items) noterAffiche(x.login, x.e.stream?.createdAt);
+      /* On attend : le carrousel n'est pas encore là, ou ses chaînes n'ont pas
+         répondu — et l'arrivée est récente. Un carrousel lu dont aucune chaîne
+         n'est en direct n'a rien à attendre. */
+      const reserve = voulu && !items.length && (!logins.length || attente > 0)
+        && performance.now() - arrivee < CFG.ACCUEIL_UNE_ATTENTE_MS;
+      const ruban = etatRuban(z.lUne);
+      if (reserve !== ('tseAttente' in z.lUne.dataset)) {
+        z.lUne.replaceChildren();
+        if (reserve) { z.lUne.dataset.tseAttente = ''; z.lUne.setAttribute('aria-busy', 'true'); }
+        else { delete z.lUne.dataset.tseAttente; z.lUne.removeAttribute('aria-busy'); }
+      }
+      // Ce qu'on voit avant de peindre : la carte du centre et son écart (cf. poserTete).
+      const c0 = z.lUne.clientWidth ? auCentre(z.lUne) : null;
+      const repere = c0 && { carte: c0, ecart: ecartAuMilieu(z.lUne, c0), pos: z.lUne.scrollLeft };
+      if (reserve) {
+        if (!z.lUne.children.length) for (let i = 1; i <= UNE_ATTENTE; i++) z.lUne.append(fabriquerCarteAttente(i));
+      } else {
+        /* LA CARTE DE TÊTE (cf. RUBAN) : la première du carrousel à la
+           première peinture ; ensuite, celle qu'on a menée au centre. Partie,
+           elle cède sa place à la carte restante la plus proche du centre.
+           Un carrousel lu vide — React le redessine — ne l'oublie pas : les
+           mêmes cartes, revenues, la retrouvent. */
+        const cles = items.map((it) => it.login);
+        if (cles.length && !cles.includes(ruban.tete)) {
+          const proche = ruban.tete !== null && cartesRuban(z.lUne)
+            .filter((c) => cles.includes(c.dataset.tseCle))
+            .sort((x, y) => Math.abs(ecartAuMilieu(z.lUne, x)) - Math.abs(ecartAuMilieu(z.lUne, y)))[0];
+          ruban.tete = proche ? proche.dataset.tseCle : cles[0] ?? null;
+        }
+        // L'ordre du carrousel, qui boucle, tourné pour que la tête soit au milieu.
+        const t = cles.indexOf(ruban.tete);
+        const d = t < 0 || items.length < 3 ? 0 : t - milieuRuban(items.length);
+        const tournes = d ? [...items.slice(d), ...items.slice(0, d)] : items;
+        rangee(z.lUne, tournes, (it) => it.login, (it) => fabriquerCarte(it.login, 'div'),
+               (n, it) => majCarte(n, donneesSuivie(it)));
+        /* LES DIAPOSITIVES SE NUMÉROTENT DANS L'ORDRE DU CARROUSEL, pas dans
+           celui du ruban : il tourne pour garder la tête au milieu, et la
+           troisième chaîne de Twitch resterait « 3 sur 5 » où qu'elle soit. */
+        ruban.ordre = cles;
+        for (const c of z.lUne.children) {
+          const i = cles.indexOf(c.dataset.tseCle);
+          if (i < 0) continue;
+          attrSi(c, 'role', 'group');
+          attrSi(c, 'aria-roledescription', S.uiAccDiapo);
+          attrSi(c, 'aria-label', S.uiAccDiapoN(i + 1, cles.length));
+        }
+      }
+      bilan.une.tete = ruban.tete;
+      z.une.hidden = !items.length && !reserve;
+      plier(z.une);
+      // Les places vides, entourées elles aussi : celle du milieu au centre.
+      poserTete(z.lUne, repere, reserve ? 'attente:' + (milieuRuban(UNE_ATTENTE) + 1) : undefined);
+      majFleches(z.lUne);
+      Object.assign(bilan.une, { voie, lues: logins.length, montrees: items.length, attente, reserve });
+    };
+
+    /* ── LE TOP 15 ───────────────────────────────────────────────────────────
+       Une place par co-stream, comme dans Top Chaînes : la carte d'un de ses
+       membres, et les autres derrière « + N » (cf. CO-STREAM).
+
+       QUELLE CARTE (4.33.0.3). « Mets celui qui a le plus de viewers sur le
+       top ; là, dans la capture, c'est le contraire » : la carte montrait un
+       membre à 858 spectateurs, et la fenêtre, dessous, un autre à 20,8 k.
+       Le classement range les membres d'une session au même nombre — le
+       combiné —, et la place prenait le premier qu'il rendait. Elle prend
+       maintenant celui qui a le plus de spectateurs À LUI, lus dans
+       TseChannels (cf. `audiencePropre`) ; sans aucune audience connue,
+       l'ordre du classement. Une autre ne lui prend la carte qu'en le
+       dépassant de CFG.ACCUEIL_CS_TETE_ECART, mémoire tenue par session. */
+    const tetesDesSessions = new Map();   // clé de session -> login de sa carte
+    const audiencePropre = (login) => {
+      const e = cache.get(login);
+      return e && e.stream && Date.now() - (e.ts || 0) <= 2 * CFG.LIVE_TTL && Number.isFinite(e.viewers) ? e.viewers : null;
+    };
+    const enPlaces = (recs) => {
+      const places = [];
+      const index = new Map();
+      for (const r of recs) {
+        const k = sessionDuMembre(r.login) || ('s:' + r.login);
+        let p = index.get(k);
+        if (!p) { p = { cle: k, tete: r, membres: [] }; index.set(k, p); places.push(p); }
+        else p.membres.push(r);
+      }
+      const gardees = places.slice(0, CFG.ACCUEIL_TOP_N);
+      for (const p of gardees) {
+        if (!p.membres.length) continue;
+        const tous = [p.tete, ...p.membres];
+        let meilleur = null;
+        for (const r of tous) {
+          const v = audiencePropre(r.login);
+          if (v !== null && (!meilleur || v > meilleur.v)) meilleur = { r, v };
+        }
+        const avant = tous.find((r) => r.login === tetesDesSessions.get(p.cle));
+        const vAvant = avant ? audiencePropre(avant.login) : null;
+        const tete = !meilleur ? (avant || p.tete)
+          : avant && avant !== meilleur.r && vAvant !== null && meilleur.v <= vAvant * (1 + CFG.ACCUEIL_CS_TETE_ECART) ? avant
+          : meilleur.r;
+        tetesDesSessions.delete(p.cle);
+        tetesDesSessions.set(p.cle, tete.login);
+        if (tete !== p.tete) { p.membres = tous.filter((r) => r !== tete); p.tete = tete; }
+      }
+      while (tetesDesSessions.size > 4 * CFG.ACCUEIL_TOP_N) tetesDesSessions.delete(tetesDesSessions.keys().next().value);
+      return gardees;
+    };
+    /* L'ÉVOLUTION NE COMPARE QUE DES CLASSEMENTS EXACTS, DE LA MÊME LANGUE.
+       Un instantané par minute, gardé trente minutes ; la référence est le
+       plus ancien. En deçà de deux minutes, aucune flèche : du bruit. Une
+       chaîne absente de la référence n'a pas « gagné douze places » — on ne
+       savait pas où elle était — : elle est « nouvelle » dans le Top 15. */
+    const noterInstantane = (places, cle) => {
+      const now = Date.now();
+      while (instantanes.length && now - instantanes[0].ts > CFG.ACCUEIL_EVOLUTION_MS) instantanes.shift();
+      const dernier = instantanes[instantanes.length - 1];
+      if (dernier && dernier.cle === cle && now - dernier.ts < CFG.ACCUEIL_INSTANTANE_MS) return;
+      const rangs = new Map();
+      places.forEach((p, i) => { for (const r of [p.tete, ...p.membres]) rangs.set(r.login, i + 1); });
+      instantanes.push({ ts: now, cle, rangs });
+      bilan.top.instantanes++;
+    };
+    const reference = (cle) => {
+      const ref = instantanes.find((x) => x.cle === cle);
+      return ref && Date.now() - ref.ts >= CFG.ACCUEIL_EVOLUTION_MIN_MS ? ref : null;
+    };
+    const evolution = (p, rang, ref) => {
+      if (!ref) return null;
+      const min = Math.max(1, Math.round((Date.now() - ref.ts) / 60_000));
+      const avant = Math.min(...[p.tete, ...p.membres].map((r) => ref.rangs.get(r.login) ?? Infinity));
+      if (!Number.isFinite(avant)) return { classe: 'nouveau', texte: S.uiAccNouveau, titre: S.uiAccEntree(min) };
+      if (avant === rang) return { classe: 'stable', texte: '=', titre: S.uiAccStable(min) };
+      const n = Math.abs(avant - rang);
+      return avant > rang
+        ? { classe: 'hausse', texte: `▲ ${n}`, titre: S.uiAccHausse(n, min) }
+        : { classe: 'baisse', texte: `▼ ${n}`, titre: S.uiAccBaisse(n, min) };
+    };
+    /* Une place : le chiffre en creux, puis la carte, dont la ligne du nom
+       porte l'évolution (cf. fabriquerCarte). */
+    const fabriquerPlace = (login) => {
+      const li = elt('li', 'tse-acc-place');
+      li.dataset.tseCle = login;
+      const rang = elt('span', 'tse-acc-rang');
+      rang.setAttribute('aria-hidden', 'true');
+      li.append(rang, fabriquerCarte(login));
+      return li;
+    };
+    /* Une place en attente : le chiffre, la vignette, l'avatar, deux lignes —
+       et la place du bouton « Depuis le début » si le réglage est en marche,
+       comme sur les vraies (cf. majDebut). Autant que de colonnes au plus :
+       le pliage n'en montre que la première rangée (cf. `plier`). */
+    const PLACES_ATTENTE = CFG.ACCUEIL_TOP_COLONNES;
+    const fabriquerAttente = (n) => {
+      const li = elt('li', 'tse-acc-place tse-acc-place--attente');
+      li.dataset.tseCle = 'attente:' + n;
+      li.setAttribute('aria-hidden', 'true');
+      const rang = elt('span', 'tse-acc-rang', String(n));
+      const carte = elt('div', 'tse-acc-carte');
+      const infos = elt('div', 'tse-acc-infos');
+      const textes = elt('div', 'tse-acc-textes');
+      const ligne = elt('p', 'tse-acc-ligne-os');
+      ligne.append(elt('span', 'tse-acc-os'));
+      const jeu = elt('p', 'tse-acc-jeu');
+      jeu.append(elt('span', 'tse-acc-os'));
+      textes.append(ligne, jeu);
+      if (options.get('accueilDebut')) {
+        const d = elt('span', 'tse-acc-debut');
+        d.dataset.tseReserve = '';
+        textes.append(d);
+      }
+      infos.append(elt('span', 'tse-acc-avatar'), textes);
+      carte.append(elt('div', 'tse-acc-vignette'), infos);
+      li.append(rang, carte);
+      return li;
+    };
+    const majPlace = (li, { p, rang, ref }) => {
+      const r = p.tete;
+      const [chiffre, carte] = li.children;
+      /* LE DÉBUT DU DIRECT, UN SEUL PAR CHAÎNE. Une chaîne suivie peut être
+         aussi au Top 15 : la barre et le classement la décrivent chacun, et
+         deux clés pour un même direct feraient redemander son archive à
+         chaque peinture. Le cache de la barre prime : c'est TseChannels, la
+         voix la plus autorisée sur une chaîne. */
+      const debutLive = cache.get(r.login)?.stream?.createdAt || r.createdAt || null;
+      noterAffiche(r.login, debutLive);
+      texteSi(chiffre, String(rang));
+      // Deux chiffres se resserrent : « 10 » tient la place d'un seul.
+      chiffre.classList.toggle('tse-acc-rang--double', rang >= 10);
+      /* LE CO-STREAM (cf. CO-STREAM) : ses membres, et l'audience propre de
+         chacun, demandée à TseChannels — celle de la tête aussi : sa
+         vignette porte le combiné, sa ligne dans la fenêtre le sien. */
+      const autres = autresDeLaPlace(p);
+      if (autres.length) {
+        bilan.top.cs.places++;
+        bilan.top.cs.membres += autres.length;
+        for (const l of [r.login, ...autres.map((m) => m.login)]) demander(l, bilan.top.cs);
+      }
+      /* LE SPECTATEUR DU CLASSEMENT EST CELUI DU CLASSEMENT. Il a servi à
+         trier ; en montrer un autre ferait voir un dixième au-dessus d'un
+         neuvième — un quinzième au-dessus d'un quatorzième. */
+      majCarte(carte, {
+        login: r.login, nom: r.name || r.login, avatar: r.avatar,
+        titre: cache.get(r.login)?.stream?.title || '', jeu: r.gameLabel || r.game || '',
+        spect: Number.isFinite(r.viewers) ? r.viewers : null,
+        debutLive: debutLive ? debutReel(r.login, debutLive) : null,
+        cs: autres.length ? { tete: { login: r.login, nom: r.name || null, avatar: r.avatar }, autres } : null,
+        couleur: cache.get(r.login)?.couleur,
+        top: true,
+      });
+      attrSi(li, 'aria-label', S.uiAccPlace(rang, r.name || r.login));
+      const evol = carte.querySelector('.tse-acc-evol');
+      const e = evolution(p, rang, ref);
+      evol.hidden = !e;
+      if (!e) return;
+      evol.className = 'tse-acc-evol tse-acc-evol--' + e.classe;
+      texteSi(evol, e.texte);
+      attrSi(evol, 'title', e.titre);
+    };
+    const peindreTop = () => {
+      const voulu = options.get('accueilTop');
+      z.top.hidden = !voulu;
+      if (!voulu) { bilan.top.source = null; rangsTop = null; fermerCs(); return; }
+      const src = sourceTop();
+      bilan.top.source = src === globalChannels ? 'barre' : 'accueil';
+      const lang = langueVoulue();
+      const cleLang = lang || '*';
+      if (z.langCle !== cleLang) {
+        z.langCle = cleLang;
+        z.lang.replaceChildren(lang ? langIcon(lang) : noeudStatique(GLOBE_MARKUP),
+                               elt('span', null, lang || S.uiFilterAllLanguages));
+      }
+      const exclues = ecarteesTop();
+      // Un login finit dans une adresse : on n'accepte que sa forme.
+      const places = enPlaces(src.top(CFG.ACCUEIL_TOP_N, exclues)).filter((p) => RE_LOGIN.test(p.tete.login));
+      bilan.top.ecartees = exclues.size;
+      bilan.top.retirees = exclues.size ? src.base().filter((r) => exclues.has(String(r.login).toLowerCase())).length : 0;
+      const resolu = src.resolu();
+      /* COMPLET, ET JUSQU'À LA DIXIÈME PLACE (4.32.0.4) : une chaîne écartée
+         fait monter la onzième, que la dernière marche n'a peut-être pas
+         prouvée — elle l'avait été pour dix. Jusqu'à la marche suivante, que
+         le classement lance aussitôt (cf. `nPreuve`), le Top 15 se dit
+         partiel et ne compte pas d'évolution. */
+      const rapportTop = src.report();
+      const complet = resolu && rapportTop.complete && rapportTop.prouve >= placesVoulues();
+      /* L'ÉVOLUTION COMPARE CE QUI SE COMPARE : des places comptées sans les
+         mêmes chaînes écartées ne se comparent pas — en écarter une ferait
+         « gagner une place » à toutes celles d'en dessous. La liste fait
+         partie de la clé des instantanés. */
+      const cleEvol = `${cleLang}|${[...exclues].sort().join(',')}`;
+      if (complet && places.length) noterInstantane(places, cleEvol);
+      const ref = complet ? reference(cleEvol) : null;
+      rangsTop = complet && places.length ? new Map() : null;
+      if (rangsTop) places.forEach((p, i) => { for (const r of [p.tete, ...p.membres]) rangsTop.set(r.login, i + 1); });
+      /* EN ATTENDANT LE CLASSEMENT, SES PLACES (4.26.0.5). Le Top 15 se calcule
+         en plusieurs requêtes : plusieurs secondes. Une ligne « Classement en
+         cours… » tenait sa place, et le rayon grandissait de toute une
+         rangée à l'arrivée des places — tout ce qui suit descendait. Les cinq
+         premières places, vides, à leur taille exacte, la tiennent désormais. */
+      const attente = !places.length && !resolu;
+      if (attente !== ('tseAttente' in z.lTop.dataset)) {
+        z.lTop.replaceChildren();
+        if (attente) {
+          z.lTop.dataset.tseAttente = '';
+          z.lTop.setAttribute('aria-busy', 'true');
+          for (let i = 1; i <= PLACES_ATTENTE; i++) z.lTop.append(fabriquerAttente(i));
+        } else {
+          delete z.lTop.dataset.tseAttente;
+          z.lTop.removeAttribute('aria-busy');
+        }
+      }
+      if (!attente) {
+        // Ses étiquettes lisent TseChannels : une chaîne que la barre ne suit pas y est demandée.
+        if (options.get('accueilEtiquettes')) for (const p of places) demander(p.tete.login);
+        // Les co-streams se comptent à chaque peinture : ce qui est montré maintenant.
+        bilan.top.cs.places = 0;
+        bilan.top.cs.membres = 0;
+        rangee(z.lTop, places.map((p, i) => ({ p, rang: i + 1, ref })),
+               (x) => x.p.tete.login, (x) => fabriquerPlace(x.p.tete.login), majPlace);
+      }
+      suivreCs();
+      const note = attente ? '' : !places.length ? S.uiAccVide : (resolu && !complet ? S.uiGlobalPartial : '');
+      texteSi(z.note, note);
+      z.note.hidden = !note;
+      attrSi(z.lTop, 'aria-label', attente ? S.uiAccAttente : null);
+      plier(z.top);
+    };
+
+    /* ── « DEPUIS LE DÉBUT » ─────────────────────────────────────────────────
+       `user.stream.archiveVideo` : l'archive que Twitch enregistre DÈS LE
+       DÉBUT du direct. Quatre rapports de terrain l'ont établi (cf.
+       fetchChapitres) : quand ce champ est nul, la chaîne n'enregistre pas
+       ce direct, et aucune autre porte n'y mène. On le redemande pourtant au
+       bout de dix minutes, le temps qu'une archive toute neuve paraisse.
+       La clé d'une réponse est le DÉBUT DU DIRECT : un autre direct, une
+       autre archive. */
+    const chercherDebuts = async (lot) => {
+      bilan.debut.envois++;
+      bilan.debut.demandes += lot.length;
+      const q = 'query TseAccueilDebut {' + lot.map(([l], i) =>
+        ` a${i}: user(login: ${JSON.stringify(l)}) { stream { id archiveVideo { id } } }`).join('') + ' }';
+      const res = await post([{ operationName: 'TseAccueilDebut', query: q }], { fond: true });
+      /* DEUX ÉCHECS QU'IL FAUT SÉPARER (cf. fetchChapitres). Une réponse
+         arrivée SANS données, avec des erreurs, dit quelque chose de la
+         FORME : trois d'affilée, et l'on se tait pour la session. Une coupure
+         de transport ne dit rien : une pause, et l'on redemandera. Une
+         réponse qui porte des données sert, même si une erreur l'accompagne :
+         c'est l'alias fautif qui reste vide, pas les quatorze autres. */
+      const r0 = Array.isArray(res) ? res[0] : null;
+      if (!r0 || !r0.data) {
+        if (r0 && Array.isArray(r0.errors) && r0.errors.length) {
+          bilan.debut.refus++;
+          if (++refusSuite >= 3) debutRefuse = true;
+          else debutPause = Date.now() + CFG.ACCUEIL_DEBUT_PAUSE;
+        } else {
+          bilan.debut.reseau++;
+          debutPause = Date.now() + CFG.GQL_ERROR_COOLDOWN;
+        }
+        return;
+      }
+      refusSuite = 0;
+      const now = Date.now();
+      const ids = [];
+      lot.forEach(([login, cle], i) => {
+        const s = r0.data[`a${i}`]?.stream;
+        const id = s?.archiveVideo?.id;
+        if (!s) bilan.debut.sansStream++;
+        else if (!/^\d+$/.test(String(id ?? ''))) bilan.debut.sansArchive++;
+        const bon = !!s && /^\d+$/.test(String(id ?? ''));
+        debuts.set(login, { cle, id: bon ? String(id) : null, fermee: null, ts: now });
+        if (bon) { bilan.debut.archives++; ids.push([login, String(id)]); }
+      });
+      if (ids.length) await lireAcces(ids);
+    };
+    // Le jeton de lecture de chaque archive (cf. fermeeSelonJeton). Sans jeton lisible, on ne dit rien.
+    const lireAcces = async (ids) => {
+      const q = 'query TseAccueilAcces {' + ids.map(([, id], i) =>
+        ` a${i}: videoPlaybackAccessToken(id: ${JSON.stringify(id)}, params: ${PARAMS_JETON}) { value }`).join('') + ' }';
+      const res = await post([{ operationName: 'TseAccueilAcces', query: q }], { fond: true });
+      const r0 = Array.isArray(res) ? res[0] : null;
+      if (!r0 || !r0.data) { bilan.debut.reseau++; return; }
+      bilan.debut.jetons++;
+      ids.forEach(([login, id], i) => {
+        const v = r0.data[`a${i}`]?.value;
+        const d = debuts.get(login);
+        if (!d || d.id !== id) return;
+        d.fermee = typeof v === 'string' ? fermeeSelonJeton(v) : null;
+        if (d.fermee === null) bilan.debut.illisibles++;
+        else if (d.fermee) bilan.debut.fermees++;
+      });
+    };
+    const demanderDebuts = () => {
+      if (!options.get('accueilDebut') || debutEnVol || debutRefuse || document.hidden) return;
+      if (Date.now() < debutPause) return;
+      const now = Date.now();
+      /* LA MÉMOIRE SE VIDE DE CE QUI N'EST PLUS À L'ÉCRAN. Une réponse par
+         direct affiché, gardée pour ne pas la redemander à chaque peinture —
+         mais le Top 15 change toute la journée, et rien n'en sortait : une
+         entrée de plus par chaîne passée, pour la vie de la page. Ce qui n'est
+         plus affiché depuis une demi-heure part. */
+      for (const [login, d] of debuts) {
+        if (!affiches.has(login) && now - d.ts > CFG.ACCUEIL_DEBUT_OUBLI_MS) debuts.delete(login);
+      }
+      const lot = [];
+      for (const [login, cle] of affiches) {
+        if (!RE_LOGIN.test(login) || !cle) continue;
+        const d = debuts.get(login);
+        if (d && d.cle === cle && (d.id !== null || now - d.ts < CFG.ACCUEIL_DEBUT_TTL)) continue;
+        lot.push([login, cle]);
+        if (lot.length >= CFG.ACCUEIL_DEBUT_LOT) break;
+      }
+      if (!lot.length) return;
+      debutEnVol = true;
+      chercherDebuts(lot)
+        .catch((e) => erreurs.noter('accueil', 'depuis le début : ' + ((e && e.message) || e)))
+        .finally(() => { debutEnVol = false; if (pose()) peindre(); });
+    };
+
+    /* ── LA PEINTURE ─────────────────────────────────────────────────────────
+       Au réveil de cinq secondes, à l'arrivée sur l'accueil et à chaque
+       réglage. Elle ne fait que mettre à jour ce qui a changé : une carte
+       survolée reste la même carte, et son aperçu reste ouvert. */
+    /* ── VOS RENDEZ-VOUS (4.27.0) ─────────────────────────────────────────────
+       RENDEZ_VOUS. Ce que l'agenda sait des créneaux d'aujourd'hui et de
+       demain (cf. agenda.rendezVous), une carte par créneau, dans l'ordre des
+       heures ; puis, dans un rayon à part, l'heure où les derniers directs
+       d'une chaîne sans planning ont commencé — dite au passé.
+       L'AGENDA PART D'ICI. Rien ne partait tant que le panneau ne l'ouvrait
+       pas ; l'accueil le demande maintenant, au même rythme que le panneau
+       (une requête à la fois, une seconde entre deux), et sa mémoire gardée
+       sert d'abord : un retour sur l'accueil ne redemande que ce qui a passé
+       sa fraîcheur.
+       RIEN NE BOUGE EN ARRIVANT, ici non plus (cf. 4.26.0.5). La mémoire se
+       relit en quelques dizaines de millisecondes, après la première
+       peinture : le nombre de cartes de la dernière visite est retenu, et
+       autant de places vides tiennent la hauteur du rayon le temps de cette
+       lecture. */
+    const CLE_RDV_INDICE = 'tse:accueil:rdv';
+    let rdvIndice = null;
+    const lireIndiceRdv = () => {
+      if (rdvIndice) return rdvIndice;
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(CLE_RDV_INDICE) || 'null'); } catch { /* illisible */ }
+      const n = (v) => (Number.isInteger(v) && v >= 0 ? Math.min(v, CFG.ACCUEIL_RDV_MAX) : 0);
+      rdvIndice = { c: n(x && x.c), h: n(x && x.h) };
+      return rdvIndice;
+    };
+    const noterIndiceRdv = (c, h) => {
+      const i = lireIndiceRdv();
+      if (i.c === c && i.h === h) return;
+      rdvIndice = { c, h };
+      try { localStorage.setItem(CLE_RDV_INDICE, JSON.stringify(rdvIndice)); } catch { /* stockage refusé */ }
+    };
+    const PICTO_CLOCHE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5v2.6L2 11v1h12v-1l-1.5-2.4V6A4.5 4.5 0 0 0 8 1.5zM6.2 13a1.8 1.8 0 0 0 3.6 0z"/></svg>';
+    const heureDe = (t) => new Date(t).toLocaleTimeString(S.locale, { hour: '2-digit', minute: '2-digit' });
+    const heureDuJour = (m) => heureDe(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime());
+    const fabriquerRdv = (it) => {
+      const carte = elt('article', 'tse-acc-rdv');
+      carte.dataset.tseCle = it.cle;
+      const av = elt('img', 'tse-acc-avatar');
+      av.alt = '';
+      av.loading = 'lazy';
+      const lienAv = elt('a', 'tse-acc-rdv-av');
+      lienAv.append(av);
+      const textes = elt('div', 'tse-acc-textes');
+      const nom = elt('a', 'tse-acc-nom');
+      const quand = elt('p', 'tse-acc-rdv-quand');
+      const reste = elt('p', 'tse-acc-rdv-reste');
+      const titre = elt('p', 'tse-acc-titre-carte');
+      const jeu = elt('p', 'tse-acc-jeu');
+      const rappel = elt('button', 'tse-acc-rappel');
+      rappel.type = 'button';
+      rappel.append(noeudStatique(PICTO_CLOCHE), elt('span'));
+      rappel.addEventListener('click', erreurs.garde('accueil', () => {
+        const d = carte.tseRdv;
+        if (!d) return;
+        rappels.basculer({ login: d.login, nom: d.nom, avatar: d.avatar, id: d.id, debut: d.debut, fin: d.fin });
+        majRappel(rappel, d);
+      }));
+      textes.append(nom, quand, reste, titre, jeu, rappel);
+      carte.append(lienAv, textes);
+      return carte;
+    };
+    const majRappel = (b, d) => {
+      const pris = rappels.a(d.login, d.id);
+      attrSi(b, 'aria-pressed', String(pris));
+      texteSi(b.lastChild, pris ? S.uiAccPrevenu : S.uiAccPrevenir);
+      attrSi(b, 'title', S.uiAccPrevenirTitre(d.nom));
+    };
+    const majRdv = (carte, d, maintenant, demain) => {
+      carte.tseRdv = d;
+      const [lienAv, textes] = carte.children;
+      attrSi(lienAv, 'href', '/' + d.login);
+      attrSi(lienAv, 'aria-label', d.nom);
+      const av = lienAv.firstChild;
+      const url = imageSure(d.avatar);
+      av.hidden = !url;
+      if (url) attrSi(av, 'src', url);
+      const [nom, quand, reste, titre, jeu, rappel] = textes.children;
+      texteSi(nom, d.nom);
+      attrSi(nom, 'href', '/' + d.login);
+      texteSi(quand, `${d.debut < demain ? S.uiAccAujourdhui : S.uiAccDemain} · ${heureDe(d.debut)}`);
+      // À la minute supérieure : « dans 1 min » jusqu'à l'heure, jamais « dans 0 min ».
+      texteSi(reste, d.debut > maintenant
+        ? S.uiAccDans(formatDuree(Math.ceil((d.debut - maintenant) / 60_000) * 60_000)) : S.uiAccAttendu);
+      reste.classList.toggle('tse-acc-rdv-reste--attendu', d.debut <= maintenant);
+      texteSi(titre, d.titre || '');
+      attrSi(titre, 'title', d.titre || null);
+      titre.hidden = !d.titre;
+      texteSi(jeu, d.libelle || '');
+      jeu.hidden = !d.libelle;
+      majRappel(rappel, d);
+    };
+    const fabriquerHabitude = (it) => {
+      const carte = elt('article', 'tse-acc-rdv tse-acc-rdv--habitude');
+      carte.dataset.tseCle = it.cle;
+      const av = elt('img', 'tse-acc-avatar');
+      av.alt = '';
+      av.loading = 'lazy';
+      const lienAv = elt('a', 'tse-acc-rdv-av');
+      lienAv.append(av);
+      const textes = elt('div', 'tse-acc-textes');
+      textes.append(elt('a', 'tse-acc-nom'), elt('p', 'tse-acc-rdv-habitude'));
+      carte.append(lienAv, textes);
+      return carte;
+    };
+    const majHabitude = (carte, d) => {
+      const [lienAv, textes] = carte.children;
+      attrSi(lienAv, 'href', '/' + d.login);
+      attrSi(lienAv, 'aria-label', d.nom);
+      const av = lienAv.firstChild;
+      const url = imageSure(d.avatar);
+      av.hidden = !url;
+      if (url) attrSi(av, 'src', url);
+      const [nom, phrase] = textes.children;
+      texteSi(nom, d.nom);
+      attrSi(nom, 'href', '/' + d.login);
+      texteSi(phrase, S.uiAccHabitude(d.k, d.n, heureDuJour(d.vers)));
+    };
+    // Une place vide à la taille d'une carte : l'avatar, quatre lignes, le bouton.
+    const fabriquerRdvAttente = (i) => {
+      const carte = elt('article', 'tse-acc-rdv tse-acc-rdv--attente');
+      carte.dataset.tseCle = 'attente:' + i;
+      carte.setAttribute('aria-hidden', 'true');
+      const lienAv = elt('span', 'tse-acc-rdv-av');
+      lienAv.append(elt('span', 'tse-acc-avatar'));
+      const textes = elt('div', 'tse-acc-textes');
+      for (let k = 0; k < 4; k++) {
+        const p = elt('p', 'tse-acc-ligne-os');
+        p.append(elt('span', 'tse-acc-os'));
+        textes.append(p);
+      }
+      carte.append(lienAv, textes);
+      return carte;
+    };
+    let rdvRelecture = null;
+    const relireRdvBientot = () => {
+      if (rdvRelecture) return;
+      rdvRelecture = setTimeout(erreurs.garde('accueil', () => {
+        rdvRelecture = null;
+        if (pose() && !document.hidden) peindreRdv();
+      }), CFG.ACCUEIL_RDV_RELECTURE_MS);
+    };
+    const peindreRdv = () => {
+      if (!options.get('accueilRdv')) {
+        z.rdv.hidden = true;
+        z.hab.hidden = true;
+        return;
+      }
+      // Aujourd'hui, demain, et la fin de la fenêtre : des minuits locaux.
+      const debut = minuitDans(0);
+      const demain = minuitDans(1);
+      const fin = minuitDans(CFG.ACCUEIL_RDV_JOURS);
+      let r;
+      try { r = agenda.rendezVous({ debut, fin }); } catch (e) {
+        erreurs.noter('accueil', 'rendez-vous : ' + ((e && e.message) || e));
+        z.rdv.hidden = true;
+        z.hab.hidden = true;
+        return;
+      }
+      bilan.rdv.lectures++;
+      const maintenant = Date.now();
+      const creneaux = r.creneaux.slice(0, CFG.ACCUEIL_RDV_MAX).map((c) => ({ ...c, cle: `${c.login}|${c.id}` }));
+      const habitudes = r.habitudes.map((h) => ({ ...h, cle: h.login }));
+      /* Avant que la mémoire ne soit relue, autant de places vides que la
+         dernière fois : la hauteur est tenue, puis les vraies cartes. Et
+         jusqu'à ce que la collecte FINISSE, pour un rayon encore vide : la
+         mémoire relue ne sait rien des chaînes que la barre n'a pas encore
+         montrées — la liste des suivies se charge à son rythme —, et le rayon
+         disparaissait le temps qu'elles arrivent, pour revenir une seconde
+         plus tard (vu au banc complet, sous charge). */
+      const indice = lireIndiceRdv();
+      const avantMemoire = !r.restauree;
+      const remplir = (rayon, liste, items, nAttente, fabriquer, maj) => {
+        const attente = (avantMemoire || !!r.enCours) && !items.length && nAttente > 0;
+        if (attente !== ('tseAttente' in liste.dataset)) {
+          liste.replaceChildren();
+          if (attente) liste.dataset.tseAttente = ''; else delete liste.dataset.tseAttente;
+        }
+        if (attente) {
+          if (!liste.children.length) for (let i = 1; i <= nAttente; i++) liste.append(fabriquerRdvAttente(i));
+        } else {
+          rangee(liste, items, (x) => x.cle, fabriquer, maj);
+        }
+        rayon.hidden = !attente && !items.length;
+        plier(rayon);
+      };
+      remplir(z.rdv, z.lRdv, creneaux, indice.c, fabriquerRdv, (n, d) => majRdv(n, d, maintenant, demain));
+      remplir(z.hab, z.lHab, habitudes, indice.h, fabriquerHabitude, majHabitude);
+      // Retenu une fois la collecte finie : en cours, un rayon vide n'est pas un rayon sans cartes.
+      if (!avantMemoire && !r.enCours) noterIndiceRdv(creneaux.length, habitudes.length);
+      bilan.rdv.creneaux = creneaux.length;
+      bilan.rdv.habitudes = habitudes.length;
+      bilan.rdv.attente = avantMemoire;
+      bilan.rdv.enCours = !!r.enCours;
+      // La collecte tourne : on relit au rythme de ses réponses, pas du réveil de cinq secondes.
+      if (r.enCours || avantMemoire) relireRdvBientot();
+    };
+
+    /* ══ PENDANT VOTRE ABSENCE (4.30.0) ═════════════════════════════════════
+       Vingt-quatre heures au moins sans un onglet de Twitch à l'écran (cf.
+       LA PRÉSENCE) : au retour, un bandeau dit ce que vos chaînes suivies —
+       celles que vous regardez — ont diffusé entre-temps, d'après l'agenda.
+       Une ligne par chaîne, cinq au plus : ses directs et leur durée, le plus
+       vu de ses clips de la période, et « Revoir le dernier » quand la
+       rediffusion est ouverte. Au-delà de sept jours, les sept derniers : la
+       portée de l'agenda, et le bandeau le dit. Fermé, il l'est dans tous les
+       onglets ; sinon il s'efface douze heures après le retour.
+
+       LES CLIPS : une demande par chaîne et par absence, la semaine passée,
+       rangée par vues. Le plus vu ne se nomme que si la page a tout, ou si
+       elle est rangée par vues décroissantes et contient des clips de
+       l'absence — l'ordre se constate sur la réponse, il ne se suppose pas. */
+    const clipsAbsence = new Map();   // login -> { cle, top, vignette } ; `cle` : l'absence qu'ils couvrent
+    let clipsAbsRefuse = false;
+    const clipsAbsEnVol = new Set();
+    /* `cle` : l'absence elle-même ({ debut, fin } gardés), et non la fenêtre
+       lue — bornée aux sept derniers jours, celle-ci glisse avec l'heure, et
+       chaque peinture redemandait les clips. */
+    /* LA VIGNETTE À LA TAILLE D'UNE CARTE (4.33.0.3). L'agenda lit celle des
+       archives en 160 × 90 : la taille du panneau, qui les montre en 80 × 45.
+       Sur une carte de trois cents pixels, elle est floue. La grande — celle
+       de la dernière archive de l'absence — part dans le MÊME envoi que les
+       clips, opération à part : aucune requête de plus, et son refus ne
+       touche pas aux clips. Sans elle, la petite. */
+    const Q_VIGNETTE_ABS = 'query TseAbsenceVignette($id: ID!) { video(id: $id) { id previewThumbnailURL(width: 640, height: 360) } }';
+    let vignetteAbsRefusee = false;
+    const demanderClipsAbsence = async (login, debut, fin, cle, video) => {
+      if (clipsAbsRefuse || clipsAbsEnVol.has(login) || clipsAbsence.get(login)?.cle === cle) return;
+      clipsAbsEnVol.add(login);
+      bilan.absence.clips.demandes++;
+      try {
+        const q = 'query TseAbsenceClips($login: String!, $n: Int!) {' +
+          '  user(login: $login) { clips(first: $n, criteria: { period: LAST_WEEK }) {' +
+          '    edges { node { id createdAt title viewCount } } } }' +
+          '}';
+        const ops = [{ operationName: 'TseAbsenceClips', variables: { login, n: CFG.ABSENCE_CLIPS }, query: q }];
+        const avecVignette = !!video && !vignetteAbsRefusee;
+        if (avecVignette) ops.push({ operationName: 'TseAbsenceVignette', variables: { id: video }, query: Q_VIGNETTE_ABS });
+        const res = await post(ops);
+        let vignette = null;
+        if (avecVignette && Array.isArray(res)) {
+          const v = res[1]?.data?.video;
+          if (v && String(v.id) === String(video)) vignette = imageSure(v.previewThumbnailURL);
+          /* Une réponse sans données dit quelque chose de la forme : on ne la
+             redemande plus. Un drapeau qui ne fait que monter : l'ordre des
+             réponses n'y change rien. */
+          // eslint-disable-next-line require-atomic-updates
+          else if (res[1] && !res[1].data && Array.isArray(res[1].errors)) vignetteAbsRefusee = true;
+          if (vignette) bilan.absence.vignettes++;
+        }
+        const r0 = Array.isArray(res) ? res[0] : null;
+        if (!r0) return;
+        const aretes = r0.data?.user?.clips?.edges;
+        if (!Array.isArray(aretes)) {
+          bilan.absence.clips.refus++;
+          // eslint-disable-next-line require-atomic-updates
+          clipsAbsRefuse = true;
+          return;
+        }
+        bilan.absence.clips.servis++;
+        const noeuds = aretes.map((a) => a?.node).filter((x) => x && Number.isFinite(Date.parse(x.createdAt)));
+        const vues = (x) => (Number.isInteger(x.viewCount) && x.viewCount >= 0 ? x.viewCount : null);
+        const parVues = noeuds.every((x, i) => i === 0 || (vues(noeuds[i - 1]) ?? -1) >= (vues(x) ?? -1));
+        const pendant = noeuds.filter((x) => { const t = Date.parse(x.createdAt); return t >= debut && t < fin; });
+        const pleine = aretes.length >= CFG.ABSENCE_CLIPS;
+        let top = null;
+        if (pendant.length && (!pleine || parVues)) {
+          for (const x of pendant) {
+            const v = vues(x);
+            const t = typeof x.title === 'string' ? x.title.trim().slice(0, 140) : '';
+            if (v !== null && t && (!top || v > top.vues)) top = { titre: t, vues: v };
+          }
+        }
+        if (top) bilan.absence.clips.plusVus++;
+        clipsAbsence.set(login, { cle, top, vignette });
+        while (clipsAbsence.size > 50) clipsAbsence.delete(clipsAbsence.keys().next().value);
+        if (pose() && !document.hidden) peindreAbsence();
+      } finally {
+        clipsAbsEnVol.delete(login);
+      }
+    };
+    /* ── DES RAYONS QUI DISENT POURQUOI (4.31.0) ─────────────────────────────
+       « Parce que vous regardez souvent Korbek » — et en sous-titre ce qui le
+       prouve : « 14 visites en 30 jours · Just Chatting, en français ».
+
+       LA CHAÎNE D'OÙ PART UN RAYON : celle que vous avez le plus visitée en
+       trente jours, trois visites au moins. Les visites sont les vôtres,
+       comptées sur cet appareil (cf. TRACKING DES VISITES) : les vingt
+       dernières seulement sont gardées — vingt dans les trente jours, et le
+       compte se dit « au moins vingt ».
+       SA CATÉGORIE HABITUELLE : celle de la plupart de ses directs archivés
+       des trente jours (cf. `agenda.habituelle`). Une chaîne que l'agenda ne
+       lit pas — que vous ne suivez pas —, ou dont les directs se partagent
+       entre deux catégories à égalité, ne fait pas de rayon : rien n'y
+       désigne une habitude.
+       CE QUI S'Y MONTRE : les directs de cette catégorie dans la langue de
+       Twitch, par spectateurs, sans vos chaînes suivies ni elle-même. Une
+       demande par rayon — un TseCategoryTop —, gardée dix minutes. Deux
+       rayons au plus, de deux catégories différentes. La réponse doit nommer
+       la catégorie demandée (la règle de Top Chaînes, 4.24.0.40). */
+    const POURQUOI_Q = (code) => 'query TseCategoryTop($name: String!, $n: Int!) {' +
+      '  game(name: $name) { id name' +
+      '    streams(first: $n, options: { sort: VIEWER_COUNT' + (code ? `, broadcasterLanguages: [${code}]` : '') + ' }) {' +
+      '      edges { node { id createdAt viewersCount title' +
+      '        broadcaster { id login displayName profileImageURL(width: 70) primaryColorHex }' +
+      '        game { id name displayName } } }' +
+      '    } }' +
+      '}';
+    const court = (v, max = 80) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const pourquoiLus = new Map();     // `${jeu}|${code}` -> { ts, chaines }
+    const pourquoiEnVol = new Set();
+    const graines = () => {
+      const depuis = Date.now() - CFG.POURQUOI_JOURS * 86_400_000;
+      const out = [];
+      for (const [login, liste] of visits.map) {
+        if (!RE_LOGIN.test(login)) continue;
+        const n = liste.filter((t) => t >= depuis).length;
+        if (n < CFG.POURQUOI_MIN_VISITES) continue;
+        // La liste est pleine et tient toute dans les trente jours : il y en a peut-être eu d'autres.
+        out.push({ login, n, auMoins: liste.length >= CFG.VISIT_ROLLING_N && n === liste.length, score: visits.scoreFor(login) });
+      }
+      return out.sort((a, b) => (b.n - a.n) || (b.score - a.score) || (a.login < b.login ? -1 : 1));
+    };
+    const demanderPourquoi = async (jeu, code) => {
+      const cle = `${jeu}|${code || ''}`;
+      const lu = pourquoiLus.get(cle);
+      if (pourquoiEnVol.has(cle) || (lu && Date.now() - lu.ts < CFG.POURQUOI_TTL)) return;
+      pourquoiEnVol.add(cle);
+      bilan.pourquoi.demandes++;
+      try {
+        const res = await post([{ operationName: 'TseCategoryTop', variables: { name: jeu, n: CFG.POURQUOI_N }, query: POURQUOI_Q(code) }]);
+        const r0 = Array.isArray(res) ? res[0] : null;
+        const g = r0?.data?.game;
+        const aretes = g?.streams?.edges;
+        if (!g || g.name !== jeu || !Array.isArray(aretes)) {
+          bilan.pourquoi.refus++;
+          pourquoiLus.set(cle, { ts: Date.now(), chaines: [] });
+          return;
+        }
+        bilan.pourquoi.servis++;
+        const chaines = aretes.map((a) => a?.node).filter((x) => x && RE_LOGIN.test(x.broadcaster?.login || ''))
+          .map((x) => ({ login: x.broadcaster.login, nom: court(x.broadcaster.displayName) || x.broadcaster.login,
+                         avatar: x.broadcaster.profileImageURL || null, titre: court(x.title, 140),
+                         couleur: couleurChaine(x.broadcaster.primaryColorHex),
+                         jeu: court(x.game?.displayName) || court(x.game?.name) || '',
+                         spect: Number.isFinite(x.viewersCount) ? x.viewersCount : null,
+                         debutLive: Number.isFinite(Date.parse(x.createdAt)) ? x.createdAt : null }))
+          // L'ordre se constate : par spectateurs, quel que soit celui de la réponse.
+          .sort((a, b) => (b.spect ?? -1) - (a.spect ?? -1) || (a.login < b.login ? -1 : 1));
+        pourquoiLus.set(cle, { ts: Date.now(), chaines });
+        while (pourquoiLus.size > 8) pourquoiLus.delete(pourquoiLus.keys().next().value);
+        if (pose() && !document.hidden) peindre();
+      } finally {
+        pourquoiEnVol.delete(cle);
+      }
+    };
+    const peindrePourquoi = () => {
+      const rayons = [];
+      if (options.get('accueilPourquoi')) {
+        const lang = tagInterface();
+        const code = lang ? LANG_API[lang] || null : null;
+        // La langue dite comme celle du Top 15 (cf. rangDit) : la sienne, ou nommée en anglais, ou tue.
+        const propre = String(S.locale || '').split('-')[0].toLowerCase();
+        let langue = null;
+        if (code && code.toLowerCase() === propre) langue = '';
+        else if (code && propre === 'en') {
+          try { langue = new Intl.DisplayNames(['en'], { type: 'language' }).of(code.toLowerCase()); } catch { langue = null; }
+          if (langue && langue.toLowerCase() === code.toLowerCase()) langue = null;
+        }
+        const depuis = Date.now() - CFG.POURQUOI_JOURS * 86_400_000;
+        const vues = new Set();
+        for (const g of graines()) {
+          if (rayons.length >= CFG.POURQUOI_RAYONS) break;
+          const h = agenda.habituelle(g.login, depuis);
+          if (!h || vues.has(h.jeu)) continue;
+          vues.add(h.jeu);
+          demanderPourquoi(h.jeu, code).catch((e) => erreurs.noter('accueil', 'pourquoi : ' + ((e && e.message) || e)));
+          const lu = pourquoiLus.get(`${h.jeu}|${code || ''}`);
+          rayons.push({ g, h, langue, chaines: lu ? lu.chaines : null });
+        }
+      }
+      bilan.pourquoi.lectures++;
+      const suivies = new Set(roster.entries().map(([l]) => l));
+      const montres = [];
+      z.pq.forEach((slot, i) => {
+        const x = rayons[i];
+        const chaines = x && x.chaines
+          // Hors de vos suivis — elle-même comprise : l'agenda ne lit que des chaînes suivies.
+          ? x.chaines.filter((c) => !suivies.has(c.login)).slice(0, CFG.POURQUOI_CARTES) : [];
+        if (!x || !chaines.length) {
+          slot.r.hidden = true;
+          if (x && x.chaines) bilan.pourquoi.vides++;
+          return;
+        }
+        const f = cache.get(x.g.login);
+        const nomGraine = (f && f.name) || x.h.nom || x.g.login;
+        const [t, sous] = slot.h.children;
+        texteSi(t, S.uiAccPourquoi(nomGraine));
+        texteSi(sous, `${S.uiAccPourquoiVisites(x.g.n, x.g.auMoins)} · ${S.uiAccPourquoiOu(x.h.libelle, x.langue)}`);
+        slot.r.dataset.tseGraine = x.g.login;
+        rangee(slot.l, chaines, (c) => c.login, (c) => fabriquerCarte(c.login), (n, c) => majCarte(n, c));
+        slot.r.hidden = false;
+        plier(slot.r);
+        montres.push({ graine: x.g.login, visites: x.g.n, auMoins: x.g.auMoins, jeu: x.h.jeu, directs: x.h.n, cartes: chaines.length });
+      });
+      bilan.pourquoi.rayons = montres;
+    };
+    /* UNE CARTE PAR CHAÎNE (4.33.0.3). « Je suis pas très fan de la partie
+       "Pendant votre absence" ; propose une UX/UI qui correspond bien au reste
+       de la page » — deux maquettes, la voie des cartes choisie. Les nôtres,
+       celles du Top 15, mais d'une archive :
+       — la vignette est celle de la dernière archive de l'absence, que
+         l'agenda a déjà lue ; sans elle, l'avatar flouté. Elle ouvre la
+         rediffusion quand on peut la voir (cf. `ouverte`), la chaîne sinon ;
+         pas d'aperçu au survol : rien n'y est en direct ;
+       — en haut à gauche, le nombre de directs, à la place de « Live » ; en
+         haut à droite, leur durée ; en bas à gauche, la fin du dernier,
+         « il y a 6 h » (`Intl.RelativeTimeFormat`, dans la langue de
+         l'interface) — tue si la chaîne est en direct maintenant ;
+       — dessous, l'avatar et le nom ; le titre du dernier direct — « A diffusé,
+         sans rediffusion » quand il n'y a pas d'archive — ; le clip le plus vu ;
+         et « Revoir le dernier », au style de « Depuis le début ». */
+    const ilYa = (t) => {
+      const ms = Date.now() - t;
+      if (!Number.isFinite(ms) || ms < 0) return null;
+      const [n, unite] = ms < 3_600_000 ? [Math.max(1, Math.floor(ms / 60_000)), 'minute']
+        : ms < 86_400_000 ? [Math.floor(ms / 3_600_000), 'hour'] : [Math.floor(ms / 86_400_000), 'day'];
+      try { return new Intl.RelativeTimeFormat(S.locale, { style: 'short', numeric: 'always' }).format(-n, unite); }
+      catch { return null; }
+    };
+    const fabriquerAbsence = (it) => {
+      const carte = elt('article', 'tse-acc-carte tse-acc-absence-carte');
+      carte.dataset.tseCle = it.login;
+      const relief = elt('div', 'tse-acc-relief');
+      const accent = elt('span', 'tse-acc-accent');
+      accent.setAttribute('aria-hidden', 'true');
+      const vig = elt('a', 'tse-acc-vignette');
+      const img = elt('img', 'tse-acc-img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      vig.append(img, elt('span', 'tse-acc-direct tse-acc-direct--archive'), elt('span', 'tse-acc-duree'), elt('span', 'tse-acc-spect'));
+      relief.append(accent, vig);
+      const infos = elt('div', 'tse-acc-infos');
+      const av = elt('img', 'tse-acc-avatar');
+      av.alt = '';
+      av.loading = 'lazy';
+      const textes = elt('div', 'tse-acc-textes');
+      const ligne = elt('div', 'tse-acc-nom-ligne');
+      const nom = elt('a', 'tse-acc-nom');
+      nom.setAttribute('href', '/' + it.login);
+      ligne.append(nom);
+      nommerVignette(vig, nom);
+      const revoir = elt('a', 'tse-acc-debut tse-acc-absence-revoir');
+      revoir.append(noeudStatique(PICTO_LECTURE), elt('span', null, S.uiAbsRevoir));
+      textes.append(ligne, elt('p', 'tse-acc-titre-carte'), elt('p', 'tse-acc-jeu tse-acc-absence-clip'), revoir);
+      infos.append(av, textes);
+      carte.append(relief, infos);
+      return carte;
+    };
+    const majAbsence = (carte, it) => {
+      const [relief, infos] = carte.children;
+      const couleur = couleurChaine(String(cache.get(it.login)?.couleur || '').replace(/^#/, ''));
+      attrSi(relief, 'data-tse-couleur', couleur ? 'chaine' : 'defaut');
+      const accent = couleur || CFG.ACCUEIL_RELIEF_DEFAUT;
+      if (relief.style.getPropertyValue('--tse-accent') !== accent) relief.style.setProperty('--tse-accent', accent);
+      const vig = relief.lastChild;
+      const [img, nb, duree, quand] = vig.children;
+      const d = it.dernier;
+      const ouverte = !!d && (d.fermee === false || subs.isSub(it.login));
+      attrSi(vig, 'href', ouverte ? `/videos/${d.id}` : '/' + it.login);
+      const lu = clipsAbsence.get(it.login);
+      const archive = (lu && lu.cle === it.cle && lu.vignette) || imageSure(d?.vignette);
+      const avatar = imageSure(it.avatar);
+      vig.classList.toggle('tse-acc-vignette--avatar', !archive && !!avatar);
+      if (archive || avatar) poserImage(img, archive || avatar);
+      img.hidden = !(archive || avatar);
+      texteSi(nb, it.n === null ? '' : S.uiAbsNDirects(it.n));
+      nb.hidden = it.n === null;
+      texteSi(duree, it.n === null ? '' : formatDuree(it.dureeMs));
+      duree.hidden = it.n === null;
+      // En direct maintenant, « il y a 2 min » mentirait : la fin dite est celle d'un direct qui continue.
+      const dit = Number.isFinite(it.fin) && !getFreshChannel(it.login)?.stream ? ilYa(it.fin) : null;
+      texteSi(quand, dit || '');
+      quand.hidden = !dit;
+      const [av, textes] = infos.children;
+      av.hidden = !avatar;
+      if (avatar) attrSi(av, 'src', avatar);
+      const [ligne, titre, clip, revoir] = textes.children;
+      texteSi(ligne.firstChild, it.nom);
+      const t = it.n === null ? S.uiAbsSansRedif : (d?.titre || '');
+      texteSi(titre, t);
+      attrSi(titre, 'title', t || null);
+      titre.hidden = !t;
+      const top = lu && lu.cle === it.cle ? lu.top : null;
+      // Seule sur sa ligne, la phrase prend sa majuscule (« Clip le plus vu : … »).
+      const phrase = top ? S.uiAbsPlusVu(top.titre, formatViewers(top.vues), top.vues) : '';
+      texteSi(clip, phrase.charAt(0).toLocaleUpperCase(LANG) + phrase.slice(1));
+      attrSi(clip, 'title', top ? top.titre : null);
+      clip.hidden = !top;
+      revoir.hidden = !ouverte;
+      attrSi(revoir, 'href', ouverte ? `/videos/${d.id}` : null);
+    };
+    const peindreAbsence = () => {
+      const a = options.get('accueilAbsence') ? presence.absence() : null;
+      if (!a || a.ferme) { z.abs.hidden = true; bilan.absence.montre = false; return; }
+      let r;
+      try { r = agenda.absence({ debut: a.debut, fin: a.fin }); } catch (e) {
+        erreurs.noter('accueil', 'absence : ' + ((e && e.message) || e));
+        z.abs.hidden = true;
+        return;
+      }
+      bilan.absence.lectures++;
+      const cle = `${a.debut}|${a.fin}`;
+      const items = r.chaines.map((x) => ({ ...x, cle }));
+      for (const x of items) {
+        demanderClipsAbsence(x.login, r.debut, r.fin, cle, x.dernier?.id || null)
+          .catch((e) => erreurs.noter('accueil', 'clips : ' + ((e && e.message) || e)));
+      }
+      const jours = Math.max(1, Math.floor((a.fin - a.debut) / 86_400_000));
+      texteSi(z.abs.querySelector('.tse-acc-absence-sous'), S.uiAbsSous(jours, r.borne));
+      rangee(z.lAbs, items, (x) => x.login, fabriquerAbsence, majAbsence);
+      z.abs.hidden = !items.length;
+      plier(z.abs);
+      bilan.absence.chaines = items.length;
+      bilan.absence.montre = !!items.length;
+      bilan.absence.enCours = !!r.enCours;
+      if (r.enCours) relireRdvBientot();
+    };
+
+    const peindre = () => {
+      if (!pose() || document.hidden) return;
+      const t = performance.now();
+      try { peindreTout(); } finally {
+        const ms = performance.now() - t;
+        bilan.peinturesMs = Math.round((bilan.peinturesMs + ms) * 10) / 10;
+        if (ms > bilan.peintureMaxMs) bilan.peintureMaxMs = Math.round(ms * 10) / 10;
+      }
+    };
+    const peindreTout = () => {
+      /* LA LANGUE PEUT ARRIVER APRÈS LA SECTION. Twitch ne dit pas toujours la
+         sienne au premier instant (cf. refreshLanguage) ; une section écrite
+         avant gardait ses titres en anglais quand le héros, reconstruit,
+         parlait déjà français — signalé, capture à l'appui. Elle se réécrit
+         donc entière quand la langue change : c'est rare, et c'est la seule
+         façon de n'oublier aucun libellé. */
+      if (section.dataset.tseLangue !== LANG) {
+        const ancienne = section, ancienBloc = blocHeros;
+        construire();
+        ancienBloc.remove();          // d'abord : à la dernière place, il est dans l'ancienne section
+        ancienne.replaceWith(section);
+        const racine = defileur();
+        if (racine) poserHeros(racine);
+        bilan.relangues++;
+      }
+      bilan.peintures++;
+      const { heros } = choisir();
+      bilan.heros.montre = !!heros;
+      // La bannière tient sa chaîne du repli : aucune des suivies en direct n'a de visite (4.32.0.1).
+      bilan.heros.sansVisite = !!heros && !(heros.score > 0);
+      affiches.clear();
+      if (heros) noterAffiche(heros.login, heros.e.stream?.createdAt);
+      peindreTop();                 // avant le héros : il y lit sa place
+      peindreHeros(heros);
+      if (heros && bilan.chrono.heros === null) bilan.chrono.heros = maintenant();
+      if (heros) { precharges = []; prechargeCle = null; }
+      gererCarrousel(heros);
+      peindreUne(heros);           // après le carrousel : il ne se montre que si celui-ci est masqué
+      peindrePourquoi();
+      peindreRdv();
+      peindreAbsence();
+      /* RANGER AVANT LES ÉTIQUETTES (4.32.0.4) : c'est `data-tse-ranger`, sur
+         <html>, qui efface le badge de 7TV devant notre durée ; posé après,
+         une étiquette calculait son coin avec le badge encore là, et restait
+         en haut — le banc l'a pris, au moment où l'on allume le réglage. */
+      rangerTwitch();
+      etiquetterTwitch();
+      section.hidden = !heros && z.une.hidden && z.top.hidden && z.pq.every((x) => x.r.hidden)
+        && z.rdv.hidden && z.hab.hidden && z.abs.hidden;
+      if (!section.hidden) aligner();
+      verifierPlaceHeros();
+      demanderDebuts();
+    };
+
+    /* ALIGNÉS SUR LES RAYONS DE TWITCH, au pixel. Les marges de la colonne
+       centrale ne sont pas dans un nom de classe — elles sont générées — : on
+       mesure où commence le premier titre de rayon de Twitch, et l'on y cale
+       les nôtres. Sans titre à mesurer, la feuille garde ses trente pixels. */
+    const aligner = () => {
+      /* Le conteneur d'abord, ses titres ensuite : « SEL h2 » avec un SEL fait
+         de deux repères séparés par une virgule se lirait « l'un, ou l'autre
+         suivi d'un h2 », et rendrait le conteneur lui-même. */
+      const contenu = document.querySelector(SEL_CONTENU);
+      const titre = contenu && [...contenu.querySelectorAll('h2, h3')]
+        .find((h) => !exclu(h) && h.getClientRects().length);
+      if (!titre) return;
+      const ecart = Math.round(titre.getBoundingClientRect().left - section.getBoundingClientRect().left);
+      const voulu = ecart >= 0 && ecart <= 80 ? `${ecart}px` : '';
+      if (section.style.paddingInline !== voulu) section.style.paddingInline = voulu;
+      aligneSur = contenu;
+    };
+    const retirer = () => {
+      herosCourant = null;
+      oterLecteur();
+      demasquer();
+      masquerVoulu = false;
+      if (html.hasAttribute('data-tse-accueil-carrousel')) html.removeAttribute('data-tse-accueil-carrousel');
+      leverVoile('depart');
+      fermerCs();
+      if (pose()) { section.remove(); bilan.retraits++; }
+      if (blocHeros) blocHeros.remove();
+      if (observateur) { observateur.disconnect(); observateur = null; }
+      verifPrevue = false;
+      ici = false;
+      precharges = [];
+      prechargeCle = null;
+      clearTimeout(rdvRelecture);
+      rdvRelecture = null;
+      oterEtiquettes();
+      oterRanger();
+      uneLue = '';
+    };
+    /* Entre deux peintures. Le carrousel que Twitch vient de poser est arrêté
+       (cf. appliquerCarrousel), et la section se cale sur les titres de Twitch
+       dès qu'ils paraissent — une fois par contenu : c'est une mesure, donc
+       une mise en page forcée, qu'on ne refait pas à chaque mouvement. */
+    /* LE CARROUSEL ARRIVE APRÈS NOUS (cf. VOILE_ACCUEIL), et « À la une » en
+       dépend : ses chaînes lues changent, et l'on peint dans la tâche
+       suivante, sans attendre le réveil — c'est le rayon du haut, tout ce qui
+       suit en dépend. Rien à peindre sous le voile : il se lèvera sur une
+       peinture. */
+    const suivreUne = () => {
+      if (!options.get('accueilUne') || !masquerVoulu) return;
+      const lu = chainesCarrousel().logins.join(',');
+      if (lu === uneLue) return;
+      uneLue = lu;
+      if (voile) return;
+      // Une seule peinture : celle-ci n'a plus lieu d'être si une autre est passée entre-temps.
+      const n = bilan.peintures;
+      setTimeout(erreurs.garde('accueil', () => {
+        if (!pose() || bilan.peintures !== n) return;
+        bilan.une.relectures++;
+        peindre();
+      }), 0);
+    };
+    const verifier = () => {
+      if (!actif()) { retirer(); return; }
+      const etait = pose();
+      if (!placer()) return;
+      if (!etait) { peindre(); return; }
+      appliquerCarrousel();
+      suivreUne();
+      if (!section.hidden && !(aligneSur && aligneSur.isConnected)) aligner();
+    };
+    const planifier = () => {
+      if (verifPrevue) return;
+      verifPrevue = true;
+      setTimeout(erreurs.garde('accueil', () => { verifPrevue = false; verifier(); }), 150);
+    };
+    /* L'OBSERVATEUR N'EXISTE QU'À L'ADRESSE « / ». Il attend le défileur,
+       repose la section si React l'a emportée, remasque un carrousel
+       redessiné. Les mutations de notre propre section ne le réveillent pas,
+       ni celles du héros, qui vit hors d'elle (4.26.0.3) : sa vidéo posée et
+       retirée, sa carte repeinte, ne sont pas la page de Twitch qui bouge.
+       Juste après l'arrivée, il regarde dans la même image (cf. suiviDePres) :
+       un MutationObserver rend la main avant que la page ne soit peinte. */
+    const observer = () => {
+      if (observateur) return;
+      observateur = new MutationObserver(erreurs.garde('accueil', (muts) => {
+        if (section && muts.every((m) => section.contains(m.target) || blocHeros.contains(m.target))) return;
+        bilan.reveils++;
+        if (suiviDePres(muts)) { bilan.synchrones++; verifier(); return; }
+        planifier();
+      }));
+      observateur.observe(document.body, { childList: true, subtree: true });
+    };
+
+    return {
+      init() {
+        /* Une vidéo du carrousel masqué que Twitch relance est arrêtée
+           aussitôt. `play` ne remonte pas : on l'écoute en capture. */
+        document.addEventListener('play', (e) => {
+          const v = e.target;
+          if (!masques.size || !v || (v.localName !== 'video' && v.localName !== 'audio')) return;
+          for (const b of masques) if (b.contains(v)) { pauser(v); return; }
+        }, true);
+        /* Un onglet caché arrête la vidéo du héros ; revenu, elle reprend. ET
+           L'ACCUEIL SE PEINT À CET INSTANT (4.26.0.5) : ouvert en arrière-plan,
+           il a été posé mais pas peint — un onglet caché ne peint pas —, et
+           c'est l'accueil de Twitch qu'on voyait en y venant, jusqu'au réveil
+           suivant. `visibilitychange` passe avant la première image. */
+        document.addEventListener('visibilitychange', erreurs.garde('accueil', () => {
+          if (!pose()) return;
+          if (!document.hidden && actif()) peindre();
+          majLecteur();
+        }));
+        // Un rappel posé, retiré ou vu dans un autre onglet : les boutons de l'accueil suivent.
+        rappels.surChangement(erreurs.garde('accueil', () => { if (pose() && !document.hidden) peindreRdv(); }));
+        /* Le bandeau de l'absence fermé ailleurs : il se ferme ici aussi, sans
+           attendre le réveil suivant (cf. PRÉSENCE). Le rapport compte ces
+           relectures (`synchros`) : c'est la seule trace de ce chemin-là. */
+        presence.surChangement(erreurs.garde('accueil', () => { bilan.absence.synchros++; peindre(); }));
+        options.surChangement(() => {
+          if (!actif()) { retirer(); return; }
+          if (!ici) { ici = true; arriver(false); }
+          observer();
+          verifier();
+          if (pose()) peindre();
+        });
+        this.route();
+      },
+      /* Au tout début de la page (document_start), avant même le DOM : si l'on
+         arrive sur l'accueil et qu'il y aura de quoi attendre, le voile se
+         pose avant que Twitch ne peigne quoi que ce soit. Le roster n'est pas
+         encore lu : sa seule présence suffit ici, l'arrivée (cf. arriver)
+         lèvera le voile s'il n'y avait rien à attendre. */
+      tot() {
+        if (!surAccueil() || !options.get('accueil') || !veutDonnees()) return;
+        let r = null;
+        try { r = localStorage.getItem(CFG.ROSTER_STORAGE_KEY); } catch { r = null; }
+        if (r && r.length > 2) poserVoile();
+      },
+      // Appelé à chaque changement d'adresse (cf. visitTracker).
+      route() {
+        if (!actif()) { retirer(); return; }
+        if (!ici) { ici = true; arriver(true); }
+        observer();
+        verifier();
+      },
+      tick() {
+        if (!actif()) { if (pose() || observateur || voile) retirer(); return; }
+        verifier();
+        if (topActif() && !partage()) classement.tick();
+        majAilleurs();
+        peindre();
+        // Filet : une réponse dont on n'aurait pas été prévenu ne laisse pas le voile en place.
+        if (voile && decidable()) leverVoile('reveil');
+      },
+      // Un lot de TseChannels a été servi (cf. flushQueue).
+      donnees: erreurs.garde('accueil', () => donnees()),
+      /* L'aperçu au survol s'étend aux cartes de l'accueil : les nôtres, et
+         celles de Twitch, reconnues à leur miniature de direct. Rend la
+         carte, ou null — ailleurs que sur l'accueil, toujours null. */
+      carteSurvolee(node) {
+        if (!actif() || !options.get('accueilApercu')) return null;
+        const notre = node.closest('[data-tse-survol]');
+        if (notre) return notre;
+        const lien = node.closest('a[href]');
+        if (!lien || !lien.closest('main') || exclu(lien)) return null;
+        const img = lien.querySelector(SEL_MINIATURE);
+        const m = img && RE_MINIATURE.exec(img.getAttribute('src') || '');
+        if (!m || !RE_LOGIN.test(m[1].toLowerCase())) return null;
+        lien.dataset.tseSurvol = m[1].toLowerCase();
+        return lien;
+      },
+      bilan: () => ({
+        ...bilan,
+        actif: actif(), pose: pose(), observe: !!observateur,
+        carrousel: { ...bilan.carrousel, masque: masques.size > 0, masques: masques.size },
+        heros: { ...bilan.heros, vue: placeVue, rejets: bilan.heros.rejets.map((r) => ({ ...r })),
+                 enPrechargement: precharges.length,
+                 video: { ...bilan.heros.video, joue: !!lecteur, devoilee: !!lecteur?.devoile },
+                 ambiance: { ...bilan.heros.ambiance } },
+        rayons: { ouverts: [...ouverts] },
+        une: { ...bilan.une, active: !!options.get('accueilUne') },
+        /* Le relief au survol (4.32.0.3) : combien de nos cartes portent la
+           couleur de leur chaîne, et combien celle de Twitch, faute de la
+           connaître — ce que le rapport du vrai Twitch dira de primaryColorHex. */
+        relief: pose() ? {
+          chaine: section.querySelectorAll('.tse-acc-relief[data-tse-couleur="chaine"]').length,
+          defaut: section.querySelectorAll('.tse-acc-relief[data-tse-couleur="defaut"]').length,
+        } : null,
+        top: { ...bilan.top, langue: options.get('accueilTop') ? (langueVoulue() || 'toutes') : null,
+               classement: classement.report(),
+               // Une fenêtre de co-stream ouverte, et si un clic l'a épinglée (4.33.0.2).
+               cs: { ...bilan.top.cs, ouverte: !!csOuvert, epinglee: !!csOuvert?.epingle } },
+        debut: { ...bilan.debut, connus: debuts.size, refuse: debutRefuse },
+        chrono: { ...bilan.chrono },
+        voile: { ...bilan.voile, levees: { ...bilan.voile.levees }, actif: !!voile },
+        amorce: { ...bilan.amorce, chaines: amorce ? amorce.logins.length : 0, decidable: decidable() },
+        // Vos rendez-vous et leurs rappels (4.27.0) : des comptes, aucune chaîne.
+        rdv: { ...bilan.rdv, indice: { ...lireIndiceRdv() } },
+        absence: { ...bilan.absence, clips: { ...bilan.absence.clips }, gardee: !!presence.absence() },
+        pourquoi: { ...bilan.pourquoi, rayons: bilan.pourquoi.rayons.map((x) => ({ ...x })) },
+        ranger: { ...bilan.ranger, vignettes: { ...bilan.ranger.vignettes }, retenus: [...lireMasques()] },
+        etiquettes: { ...bilan.etiquettes, posees: { ...bilan.etiquettes.posees }, coins: { ...bilan.etiquettes.coins },
+                      twitch: { ...bilan.etiquettes.twitch }, active: !!options.get('accueilEtiquettes'),
+                      /* Les places d'ailleurs (4.33.0.6) : les marches et les opérations de chaque classement gardé —
+                         le sien, pas celui de la barre. Ce que coûtent les places d'ailleurs, lu sur le vrai Twitch. */
+                      ailleurs: (() => {
+                        const r = [...ailleurs].map(([k, a]) => [k, a.classement.report()]);
+                        return { ...bilan.etiquettes.ailleurs,
+                                 marches: Object.fromEntries(r.map(([k, x]) => [k, x.walks])),
+                                 operations: Object.fromEntries(r.map(([k, x]) => [k, x.ops])) };
+                      })() },
+        rappels: rappels.rapport(),
+      }),
+      // Surface de vérification : le classement propre à l'accueil.
+      classement: () => classement,
     };
   })();
 
@@ -15112,18 +21712,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        une préférence, que le lecteur suit au démarrage, avant que l'ordre
        n'arrive. Depuis la 4.24.0.19, l'une et l'autre UN CRAN AU-DESSUS de
        la plus proche (cf. choisirQualite). */
-    const QUALITES_USUELLES = [[160, '160p30'], [360, '360p30'], [480, '480p30'], [720, '720p60'], [1080, '1080p60']];
     const hauteurCible = () => {
       const d = courante && courante.disposition;
       return d && d.h ? Math.round(d.h * (window.devicePixelRatio || 1)) : null;
-    };
-    // Proche en proportion, puis un cran au-dessus, comme dans le pont (cf. choisirQualite).
-    const qualiteUsuelle = (h) => {
-      let i = 0;
-      QUALITES_USUELLES.forEach((q, k) => {
-        if (Math.abs(Math.log(q[0] / h)) <= Math.abs(Math.log(QUALITES_USUELLES[i][0] / h))) i = k;
-      });
-      return QUALITES_USUELLES[Math.min(i + 1, QUALITES_USUELLES.length - 1)][1];
     };
     const tenirQualite = (t) => {
       const h = hauteurCible();
@@ -15596,7 +22187,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const fini = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
     const mediane = (l) => {
       if (!l.length) return null;
-      const s = [...l].sort((a, b) => a - b);
+      const s = l.toSorted((a, b) => a - b);
       const m = Math.floor(s.length / 2);
       return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     };
@@ -16118,8 +22709,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
     const correler = (ea, eb) => {
       if (ea.length < 3 || eb.length < 3) return null;
-      const A = [...ea].sort((p, q) => p[0] - q[0]);
-      const Bv = [...eb].sort((p, q) => p[0] - q[0]);
+      const A = ea.toSorted((p, q) => p[0] - q[0]);
+      const Bv = eb.toSorted((p, q) => p[0] - q[0]);
       const pas = CFG.SALLE_ECOUTE_PAS_MS;
       const fin = Math.min(A[A.length - 1][0], Bv[Bv.length - 1][0]);
       const debut = Math.max(A[0][0], Bv[0][0], fin - CFG.SALLE_ECOUTE_FENETRE_MS);
@@ -16666,7 +23257,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // de plus de 80 ms — dans l'ordre croissant. `cle` : la valeur d'un objet
     // (cf. mesurerSon, qui garde le poids de chaque pic).
     const grouper = (vals, cle = (x) => x) => {
-      const v = [...vals].sort((x, y) => cle(x) - cle(y));
+      const v = vals.toSorted((x, y) => cle(x) - cle(y));
       const groupes = v.length ? [[v[0]]] : [];
       for (const x of v.slice(1)) {
         const g = groupes[groupes.length - 1];
@@ -17678,7 +24269,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const secondes = (x) => `${(Math.round(Math.abs(x) * 100) / 100).toFixed(2)} s`;
     /* Un verdict, en clair : « quebec en retard de 3.87 s · voix −4470 (6) · −3870 (9) · 15 calculs nets » ;
        un salon déséquilibré le dit (4.24.0.35) : « (+1510 ms, un salon déséquilibré) ». */
-    const texteMesure = (v, nom) => (v.refus ? `en attente : ${v.refus}`
+    const texteMesure = (v) => (v.refus ? `en attente : ${v.refus}`
       : `${Math.abs(v.ms) < CALAGE.SEUIL_S * 1000 ? 'avec la référence' : `${v.ms > 0 ? 'en avance' : 'en retard'} de ${secondes(v.ms / 1000)}`}`
         + ` (${signeMs(v.ms)} ms${v.desequilibre ? ', un salon déséquilibré' : ''}) · voix ${v.voix.map((g) => `${signeMs(g.ms)} (${g.n1})`).join(' · ')} · ${v.n} calculs nets`);
     const journaliser = (c, k, texte) => {
@@ -17828,7 +24419,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const ancre = L > 0 ? bas : L < 0 ? haut : null;
       const ou = `${secondes(L)} ${L > 0 ? 'derrière' : 'devant'} sa place`;
       const bougent = plan.filter((p) => Math.abs(r3(p.dl - L)) >= CALAGE.SEUIL_S);
-      for (const p of [...plan].sort((u, v) => (v === ancre) - (u === ancre))) {
+      for (const p of plan.toSorted((u, v) => (v === ancre) - (u === ancre))) {
         const n = p.t.chaine;
         // Positif : vers le direct, une avance ; négatif : loin de lui, un recul.
         const m = r3(p.dl - L);
@@ -18049,7 +24640,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                            { cause: 'tampon', s: -d });
         }
       }
-      const mesure = Object.entries(verdicts).map(([n, v]) => `${n} ${texteMesure(v, n).split(' · voix')[0]}`).join(' ; ');
+      const mesure = Object.entries(verdicts).map(([n, v]) => `${n} ${texteMesure(v).split(' · voix')[0]}`).join(' ; ');
       if (!gestes.length) {
         /* Rien à corriger : calées, les paires jugées à moins de 0,15 s de
            la référence — pas une tuile que rien n'a pu rejoindre. */
@@ -18057,7 +24648,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           if (Math.abs(avances[n] ?? Infinity) >= CALAGE.SEUIL_S || k.etats[n] === 'calée') continue;
           k.etats[n] = 'calée';
           premiere(k, n, 'calee', maintenant);
-          journaliser(c, k, `calée : ${n} ${texteMesure(verdicts[n], n).split(' · voix')[0]}`
+          journaliser(c, k, `calée : ${n} ${texteMesure(verdicts[n]).split(' · voix')[0]}`
             + (tenues[n] ? ' — sa voix la plus haute pas revue, une autre à moins de 0,4 s : elle tient' : ''));
         }
         // La salle est calée quand chaque tuile l'est — mesurée à zéro depuis le dernier changement de sa relation.
@@ -18117,7 +24708,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         origine: k.origine,
         reference: ref,
         corrections: Object.values(k.coups).reduce((s, l) => s + l.length, 0),
-        mesures: Object.fromEntries(Object.entries(k.vus).map(([n, v]) => [n, texteMesure(v, n)])),
+        mesures: Object.fromEntries(Object.entries(k.vus).map(([n, v]) => [n, texteMesure(v)])),
         tuiles: Object.fromEntries(c.tuiles.filter((t) => t.chaine !== ref).map((t) => [t.chaine, k.etats[t.chaine] || 'libre'])),
         deplacements: Object.entries(k.deplacements).map(([n, s]) => `${n} ${s >= 0 ? 'recul' : 'avance'} ${Math.abs(s)} s`).join(' · ') || null,
         // Les places reprises (4.24.0.27), par tuile.
@@ -18378,6 +24969,951 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
   })();
 
+  /* ── LE ZAPPING (4.33.0) ─────────────────────────────────────────────────
+     « Concernant le niveau 3, seul le zapping m'intéresse. Pour y accéder,
+     un bouton juste à droite de la loupe de la zone de recherche. Prends la
+     maquette déjà faite comme une bonne base. » — l'idée 13, d'après la
+     capture de sa maquette : vos chaînes suivies en direct, l'une après
+     l'autre, en plein écran, comme on change de chaîne à la télévision.
+
+     CE QU'IL MONTRE : le direct en plein cadre, un lecteur intégré de Twitch
+     (celui de la salle, et le même pont : cf. cadres.js) ; en haut à gauche,
+     « Zapping · vos suivis en direct » et le rang, « 2 / 7 » ; en haut à
+     droite, les touches, qui sont aussi des boutons ; à droite, la colonne
+     des chaînes, la courante encadrée, la suivante « préchargée » ; en bas,
+     la chaîne — son visage, son nom, la pastille de son subathon, son titre,
+     « Live », sa catégorie, ses spectateurs, sa durée — et « Son de … ».
+
+     L'ORDRE, CELUI DE LA BARRE : les chaînes suivies en direct telles que la
+     barre les range, quel que soit son tri — c'est la liste que vous avez
+     sous les yeux. Celles qu'elle ne montre pas (repliée, pas encore rendue)
+     suivent, par spectateurs. La barre en Top Chaînes ne montre pas vos
+     suivis : on prend alors le seul ordre des spectateurs. On part de la
+     chaîne de la page, si c'en est une ; sinon de la première. Au bout de la
+     liste, on revient au début, comme une télécommande.
+
+     LES VOISINES SONT DÉJÀ LÀ (4.33.0.1 ; la suivante seule en 4.33.0) :
+     deux lecteurs, muets et invisibles, chargent la chaîne d'avant et celle
+     d'après — celle du sens où l'on va d'abord —, et l'une ou l'autre
+     devient le courant d'un coup. L'ancien courant, à chaque pas, est une
+     voisine du nouveau : il reste, muet et invisible, au lieu d'être jeté
+     puis rechargé. Une chaîne qu'on n'attendait pas (un clic dans la
+     colonne) se charge sous l'image d'avant, qui reste jusqu'à ce que la
+     nouvelle joue : jamais d'écran noir entre les deux. Trois lecteurs au
+     plus, donc, quatre le temps d'un fondu ; les préchargés se mettent en
+     pause quand l'onglet passe en arrière-plan.
+
+     EN PLEIN ÉCRAN, ET L'INTERFACE S'EFFACE (4.33.0.1) : cf. LE PLEIN ÉCRAN
+     et L'INTERFACE AU REPOS, plus bas.
+
+     LE SON : tout lecteur intégré démarre muet (la lecture automatique
+     l'exige) ; le pont rend le son au courant par le bouton même du lecteur,
+     et le relance si Twitch le remet en muet — cinq fois au plus, comme la
+     salle. Les autres restent muets. « Son de … », en bas à droite, le coupe
+     et le rend.
+
+     LE CLAVIER RESTE À LA PAGE : un capot transparent couvre les lecteurs.
+     Un clic dans un lecteur lui donnerait le focus, et les flèches
+     n'arriveraient plus jusqu'ici. ↑ ↓ changent, Entrée ouvre la chaîne,
+     S l'ajoute à la salle (ou l'en retire), O ouvre la salle dès deux
+     chaînes, Échap ferme. Tab tourne dans l'écran, sans en sortir. Aucune
+     touche ne passe à Twitch — ni enfoncée, ni relâchée —, et celles qui
+     font défiler ne font pas défiler la page dessous.
+
+     LA PAGE DESSOUS : sa vidéo est mise en pause à l'ouverture et relancée à
+     la fermeture, comme pour la salle. Une salle ouverte se ferme : deux
+     écrans de lecteurs se disputeraient le son ; ses streams passent dans
+     la sélection, et O la rouvre avec ceux qu'on y ajoute.
+
+     LE BOUTON, À DROITE DE LA LOUPE, relevé sur la vraie barre (fournie par
+     l'utilisateur, 4.33.0) : la loupe du champ est
+     « button.tw-combo-input__button-icon », dans
+     [data-a-target="nav-search-box"] ; le conteneur de la recherche a pour
+     voisin, dans la même rangée, le bouton de la recherche repliée (les
+     fenêtres étroites). Le bouton se pose au bout de cette rangée, et la
+     MESURE dit s'il est bien collé à droite de la loupe visible : centres
+     alignés, à moins de 32 pixels. Sinon, il se pose dans la ligne même du
+     champ, juste après la loupe — là où elle est, à coup sûr. Le rapport
+     dit la voie. Sans zone de recherche, pas de bouton. */
+  const zapping = (() => {
+    const NAV = '[data-a-target="top-nav-container"]';
+    const RECHERCHE = '[data-a-target="nav-search-box"]';
+    const LOUPE = '.tw-combo-input__button-icon';
+    // Un écran et ses deux flèches : changer de chaîne.
+    const PICTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v10h16V6H4Z"/>'
+      + '<path d="M8 20h8v2H8zM9.5 7.5l2.5 3H7zM14.5 14.5 12 11.5h5z"/></svg>';
+    const HAUT_PARLEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h3.6L12 19V5L6.6 9.5H3Z"/>'
+      + '<path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const MUET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h3.6L12 19V5L6.6 9.5H3Z"/>'
+      + '<path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const bilan = {
+      voie: null, poses: 0, reposes: 0, ouvertures: 0, vides: 0, changements: 0,
+      precharges: 0, prechargesServies: 0, chaines: 0, salles: 0, sallesFermees: 0,
+      sons: 0, muets: 0, avis: 0, fermetures: {},
+      /* 4.33.0.1 : les anciens courants gardés comme voisins préchargés (au
+         lieu d'être jetés puis rechargés) ; le plein écran — obtenu, refusé ;
+         les fois où l'interface s'est effacée. */
+      recycles: 0, pleinsEcrans: 0, pleinEcranRefus: 0, repos: 0,
+    };
+    let porteur = null, bouton = null, obsNav = null, navVue = null, redimT = null;
+    let z = null;
+
+    const visible = (el) => {
+      if (!el || !el.isConnected) return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? r : null;
+    };
+    const imageSure = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
+    const salleOk = () => !!options.get('salle');
+
+    /* ── LE BOUTON ────────────────────────────────────────────────────────── */
+    // La loupe du champ : par sa classe ; à défaut, par la forme — le premier
+    // bouton qui suit le champ visible.
+    const loupeDuChamp = (boite) => {
+      const parClasse = boite.querySelector(LOUPE);
+      if (parClasse) return parClasse;
+      const champ = [...boite.querySelectorAll('input[type="search"]')].find((i) => visible(i));
+      if (!champ) return null;
+      return [...boite.querySelectorAll('button')].find((b) => !(porteur && porteur.contains(b))
+        && (champ.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)) || null;
+    };
+    // La loupe qu'on voit : celle du champ, ou celle de la recherche repliée.
+    const loupeVisible = (boite, rangee) => {
+      const l = loupeDuChamp(boite);
+      if (visible(l)) return l;
+      if (!rangee) return null;
+      for (const x of rangee.children) {
+        if (x === porteur || x.contains(boite)) continue;
+        const b = [...x.querySelectorAll('button')].find((y) => visible(y));
+        if (b) return b;
+      }
+      return null;
+    };
+    // Collé à droite d'elle : centres alignés à 6 pixels près, et pas plus de 32 pixels entre les deux.
+    const colle = (loupe) => {
+      const a = visible(loupe), b = visible(bouton);
+      if (!a || !b) return false;
+      const dy = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2);
+      const dx = b.left - a.right;
+      return dy <= 6 && dx >= -1 && dx <= 32;
+    };
+    // Dans la ligne du champ, la case qui porte la loupe : son plus haut ancêtre qui ne contient qu'elle.
+    const caseDe = (loupe, boite) => {
+      let e = loupe;
+      while (e.parentElement && e.parentElement !== boite && e.parentElement.childElementCount === 1) e = e.parentElement;
+      return e;
+    };
+    const libeller = () => {
+      if (!bouton) return;
+      if (bouton.getAttribute('aria-label') !== S.uiZapBouton) {
+        bouton.setAttribute('aria-label', S.uiZapBouton);
+        bouton.title = S.uiZapBouton;
+      }
+    };
+    const creerBouton = () => {
+      porteur = document.createElement('div');
+      porteur.className = 'tse-zap-porteur';
+      bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'tse-zap-bouton';
+      bouton.setAttribute('aria-haspopup', 'dialog');
+      bouton.appendChild(noeudStatique(PICTO));
+      bouton.addEventListener('click', erreurs.garde('zapping', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ouvrir('bouton');
+      }));
+      porteur.appendChild(bouton);
+    };
+    const retirerBouton = () => {
+      if (obsNav) { obsNav.disconnect(); obsNav = null; navVue = null; }
+      if (porteur && porteur.isConnected) porteur.remove();
+    };
+    /* `remesurer` : la mise en page a pu changer (une fenêtre redimensionnée
+       passe de la recherche entière à la repliée) — on repose et l'on mesure
+       à nouveau, même si le bouton est encore là. */
+    const placer = (remesurer = false) => {
+      if (!options.get('zapping')) { retirerBouton(); bilan.voie = 'coupe'; return; }
+      const nav = document.querySelector(NAV);
+      if (!nav) return;
+      const boite = nav.querySelector(RECHERCHE);
+      if (!boite) { bilan.voie = 'sans-recherche'; return; }
+      if (!porteur) creerBouton();
+      libeller();
+      const etait = porteur.isConnected && nav.contains(porteur);
+      if (etait && !remesurer) return;
+      const conteneur = boite.closest('.top-nav__search-container') || boite;
+      const rangee = conteneur.parentElement && nav.contains(conteneur.parentElement) ? conteneur.parentElement : null;
+      let voie = 'rangee';
+      if (rangee) {
+        if (rangee.lastElementChild !== porteur) rangee.appendChild(porteur);
+      } else voie = 'champ';
+      if (!rangee || !colle(loupeVisible(boite, rangee))) {
+        const loupe = loupeDuChamp(boite);
+        if (loupe) {
+          const c = caseDe(loupe, boite);
+          if (c.nextElementSibling !== porteur) c.after(porteur);
+          voie = 'champ';
+        }
+        if (!colle(loupeVisible(boite, rangee))) voie += '-non-verifiee';
+      }
+      if (!etait) { if (bilan.poses) bilan.reposes++; else bilan.poses++; }
+      bilan.voie = voie;
+      if (navVue !== nav) {
+        if (obsNav) obsNav.disconnect();
+        navVue = nav;
+        // React peut reconstruire la barre : le bouton parti, il revient dans la même image.
+        obsNav = new MutationObserver(erreurs.garde('zapping', () => {
+          if (porteur && !porteur.isConnected) placer();
+        }));
+        obsNav.observe(nav, { childList: true, subtree: true });
+      }
+    };
+    const init = () => {
+      placer();
+      // La barre peut arriver après nous, ou être remplacée entière : un coup d'œil toutes les deux secondes,
+      // pour la vie de la page.
+      setInterval(erreurs.garde('zapping', () => {
+        if (!porteur || !porteur.isConnected || !navVue || !navVue.isConnected) placer();
+        else libeller();
+      }), CFG.ZAP_GARDE_MS);
+      window.addEventListener('resize', () => {
+        clearTimeout(redimT);
+        redimT = setTimeout(erreurs.garde('zapping', () => placer(true)), CFG.ZAP_REDIM_MS);
+      });
+      options.surChangement(() => {
+        placer(true);
+        if (z && !options.get('zapping')) fermer('reglage');
+        else if (z) peindre();
+      });
+    };
+
+    /* ── LES CHAÎNES ──────────────────────────────────────────────────────── */
+    const chaines = () => {
+      const vivantes = new Map();
+      for (const [login] of roster.entries()) {
+        const e = cache.get(login);
+        if (e && e.stream) vivantes.set(login, e);
+      }
+      const ordre = [];
+      const section = !state.globalMode ? followedSection() : null;
+      if (section) {
+        for (const c of entreesDe(section).cartes) {
+          const l = getCardLogin(c);
+          if (l && vivantes.has(l) && !ordre.includes(l)) ordre.push(l);
+        }
+      }
+      const reste = [...vivantes.keys()].filter((l) => !ordre.includes(l))
+        .sort((a, b) => ((vivantes.get(b).viewers || 0) - (vivantes.get(a).viewers || 0)) || a.localeCompare(b));
+      return [...ordre, ...reste].map((login) => ({ login, e: vivantes.get(login), horsLigne: false }));
+    };
+    const pageChaine = () => {
+      const m = /^\/([a-z0-9_]{1,25})\/?$/i.exec(location.pathname);
+      return m ? m[1].toLowerCase() : null;
+    };
+
+    /* ── LES LECTEURS ─────────────────────────────────────────────────────── */
+    const creerLecteur = (login, attente) => {
+      const f = document.createElement('iframe');
+      // Le nom AVANT l'adresse : c'est lui qui éveille le pont (cf. cadres.js).
+      f.name = TSE_ZAP_FRAME_NAME;
+      f.title = login;
+      f.className = 'tse-zap__lecteur' + (attente ? ' tse-zap__lecteur--attente' : '');
+      f.dataset.tseLogin = login;
+      f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+      f.src = `https://player.twitch.tv/?${new URLSearchParams({
+        channel: login, parent: location.hostname, muted: 'true', autoplay: 'true' })}`;
+      const l = { login, f, pret: false, etat: null, qualite: false, sonEssais: 0, sonT: 0, pretT: null };
+      z.scene.appendChild(f);
+      return l;
+    };
+    const envoyer = (l, ordre, plus = null) => {
+      try { l.f.contentWindow.postMessage({ tse: TSE_SALLE_ORDRE_MSG, ordre, ...(plus || {}) }, 'https://player.twitch.tv'); }
+      catch { /* lecteur retiré */ }
+    };
+    const jeter = (l) => {
+      if (!l) return;
+      clearTimeout(l.pretT);
+      l.f.remove();
+    };
+    // Tous les lecteurs de l'écran : le courant, les préchargés, ceux qui partent.
+    const lecteurs = (c) => [c.courant, ...c.attentes, ...c.sortants].filter(Boolean);
+    /* LES DEUX VOISINES (4.33.0.1) : « précharge la chaîne avant et la chaîne
+       après ». Celle du sens où l'on va d'abord ; à deux chaînes, la même des
+       deux côtés, une seule fois. */
+    const voisines = (c) => {
+      const n = c.liste.length;
+      if (n < 2 || !c.courant) return [];
+      const a = c.liste[(((c.i + c.sens) % n) + n) % n].login;
+      const b = c.liste[(((c.i - c.sens) % n) + n) % n].login;
+      return [...new Set([a, b])].filter((x) => x !== c.courant.login);
+    };
+    /* L'ANCIEN COURANT, une fois le nouveau paru, ne part pas s'il est une
+       voisine du nouveau — c'est le cas de chaque pas : on le garde, muet et
+       invisible, comme préchargé. Revenir en arrière ne recharge plus rien. */
+    const garderOuJeter = (c, l) => {
+      if (z !== c || l === c.courant || c.attentes.includes(l)) return;
+      // Le nouveau courant pas encore paru (on est revenu, puis reparti, très vite) : c'est son fondu qui décidera.
+      if (!c.courant || !c.courant.f.classList.contains('tse-zap__lecteur--pret')) return;
+      const k = c.sortants.indexOf(l);
+      if (k >= 0) c.sortants.splice(k, 1);
+      if (voisines(c).includes(l.login) && !c.attentes.some((a) => a.login === l.login)) {
+        l.f.classList.remove('tse-zap__lecteur--sortant', 'tse-zap__lecteur--courant', 'tse-zap__lecteur--pret');
+        l.f.classList.add('tse-zap__lecteur--attente');
+        c.attentes.push(l);
+        bilan.recycles++;
+        peindre();
+      } else jeter(l);
+    };
+    // Le courant paraît (en fondu) ; ceux qu'il remplace partent une fois le fondu passé — ou restent, voisins.
+    const montrer = (l) => {
+      const c = z;
+      if (!c || l !== c.courant) return;
+      l.f.classList.add('tse-zap__lecteur--pret');
+      const sortants = [...c.sortants];
+      // Une marge après le fondu : l'image d'avant ne part pas avant que la nouvelle soit entière.
+      if (sortants.length) setTimeout(erreurs.garde('zapping', () => sortants.forEach((x) => garderOuJeter(c, x))), CFG.ZAP_FONDU_MS + 80);
+    };
+    const tenirSon = (l) => {
+      const c = z;
+      const et = l.etat;
+      if (!c || !et || !et.video) return;
+      if (c.muet) {
+        if (et.muet === false) { envoyer(l, 'muet'); bilan.muets++; }
+        return;
+      }
+      if (et.muet !== true || l.sonEssais >= CFG.ZAP_SON_ESSAIS || Date.now() - l.sonT < CFG.ZAP_SON_ECART_MS) return;
+      l.sonEssais++;
+      l.sonT = Date.now();
+      envoyer(l, 'son');
+      bilan.sons++;
+    };
+    const surMessage = (e) => {
+      const c = z;
+      if (!c || !e.data || e.data.tse !== TSE_SALLE_ETAT_MSG || e.origin !== 'https://player.twitch.tv') return;
+      // `source` ancre le message à UN de nos lecteurs : la seule vérification qui compte.
+      const l = lecteurs(c).find((x) => x.f.contentWindow === e.source);
+      if (!l) return;
+      const et = e.data.etat && typeof e.data.etat === 'object' ? e.data.etat : {};
+      l.etat = { video: !!et.video, lecture: !!et.lecture, muet: typeof et.muet === 'boolean' ? et.muet : null };
+      if (!l.qualite) {
+        l.qualite = true;
+        envoyer(l, 'qualite', { hauteur: Math.round(window.innerHeight * (window.devicePixelRatio || 1)) });
+      }
+      if (l === c.courant) {
+        if (l.etat.lecture && !l.pret) { l.pret = true; montrer(l); }
+        tenirSon(l);
+      } else {
+        if (l.etat.lecture) l.pret = true;
+        // Un lecteur qui n'est pas le courant se tait, quoi qu'il arrive.
+        if (l.etat.muet === false) { envoyer(l, 'muet'); bilan.muets++; }
+      }
+    };
+    /* LE PRÉCHARGEMENT : les voisines qui manquent se chargent, chacune après
+       son délai — un temps d'abord, le courant prend la bande passante, et
+       des flèches tenues ne chargent pas tout. Un préchargé qui n'est plus
+       voisin part ; un délai déjà compté pour une voisine qui l'est encore
+       continue : la relecture des chaînes, toutes les deux secondes, ne le
+       remet pas à zéro. Un ancien courant encore à l'écran tient sa place : il
+       sera gardé (cf. garderOuJeter). */
+    const precharger = () => {
+      const c = z;
+      const cibles = voisines(c);
+      for (const a of [...c.attentes]) {
+        if (!cibles.includes(a.login)) { c.attentes.splice(c.attentes.indexOf(a), 1); jeter(a); }
+      }
+      for (const [login, t] of c.prechargeT) {
+        if (!cibles.includes(login)) { clearTimeout(t); c.prechargeT.delete(login); }
+      }
+      cibles.forEach((login, rang) => {
+        if (c.prechargeT.has(login) || c.attentes.some((a) => a.login === login) || c.sortants.some((x) => x.login === login)) return;
+        c.prechargeT.set(login, setTimeout(erreurs.garde('zapping', () => {
+          c.prechargeT.delete(login);
+          if (z !== c || !voisines(c).includes(login) || lecteurs(c).some((x) => x.login === login)) return;
+          c.attentes.push(creerLecteur(login, true));
+          bilan.precharges++;
+          peindre();
+        }), rang ? CFG.ZAP_PRECHARGE_AUTRE_MS : CFG.ZAP_PRECHARGE_MS));
+      });
+    };
+    const aller = (i, sens, comment) => {
+      const c = z;
+      const n = c.liste.length;
+      if (!n) return;
+      const j = ((i % n) + n) % n;
+      const login = c.liste[j].login;
+      c.i = j;
+      c.sens = sens;
+      if (c.courant && c.courant.login === login) { peindre(); return; }
+      // Le lecteur de la chaîne, s'il est déjà là : préchargé, ou un ancien courant qui n'est pas encore parti.
+      let l = c.attentes.find((a) => a.login === login) || c.sortants.find((x) => x.login === login) || null;
+      if (l) {
+        if (c.attentes.includes(l)) { c.attentes.splice(c.attentes.indexOf(l), 1); bilan.prechargesServies++; }
+        else c.sortants.splice(c.sortants.indexOf(l), 1);
+        l.f.classList.remove('tse-zap__lecteur--attente', 'tse-zap__lecteur--sortant');
+      } else {
+        l = creerLecteur(login, false);
+      }
+      const ancien = c.courant;
+      c.courant = l;
+      if (ancien) {
+        envoyer(ancien, 'muet');
+        ancien.f.classList.remove('tse-zap__lecteur--courant');
+        ancien.f.classList.add('tse-zap__lecteur--sortant');
+        c.sortants.push(ancien);
+      }
+      l.f.classList.add('tse-zap__lecteur--courant');
+      l.sonEssais = 0;
+      if (l.pret) montrer(l);
+      else {
+        clearTimeout(l.pretT);
+        // Un lecteur qui ne dit rien (pas de pont, un avertissement de contenu) paraît quand même.
+        l.pretT = setTimeout(erreurs.garde('zapping', () => { if (!l.pret) { l.pret = true; montrer(l); } }), CFG.ZAP_PRET_MAX_MS);
+      }
+      if (l.etat) tenirSon(l);
+      if (comment !== 'ouverture') bilan.changements++;
+      precharger();
+      peindre();
+    };
+    const changer = (pas) => { if (z && z.liste.length) aller(z.i + pas, pas < 0 ? -1 : 1, 'fleche'); };
+
+    /* ── CE QU'ON FAIT DE LA CHAÎNE ───────────────────────────────────────── */
+    const avis = (texte) => {
+      const c = z;
+      if (!c) return;
+      clearTimeout(c.avisT);
+      c.avis.textContent = texte;
+      c.avis.hidden = false;
+      bilan.avis++;
+      c.avisT = setTimeout(erreurs.garde('zapping', () => { if (z === c) c.avis.hidden = true; }), CFG.ZAP_AVIS_MS);
+    };
+    const ouvrirChaine = () => {
+      const c = z;
+      if (!c || !c.courant) return;
+      const login = c.courant.login;
+      bilan.chaines++;
+      // Déjà sur sa page : on ferme, et la page reprend.
+      if (pageChaine() === login) { fermer('chaine'); return; }
+      fermer('chaine', { navigue: true });
+      location.assign('/' + encodeURIComponent(login));
+    };
+    const basculerSalle = () => {
+      const c = z;
+      if (!c || !c.courant || !salleOk()) return;
+      const login = c.courant.login;
+      const k = c.selection.indexOf(login);
+      if (k >= 0) c.selection.splice(k, 1);
+      else if (c.selection.length >= CFG.SALLE_MAX) { avis(S.uiZapSallePleine(CFG.SALLE_MAX)); return; }
+      else c.selection.push(login);
+      peindre();
+    };
+    const ouvrirSalle = () => {
+      const c = z;
+      if (!c || !salleOk()) return;
+      if (c.selection.length < 2) { avis(S.uiZapSalleDeux); return; }
+      const membres = [...c.selection];
+      bilan.salles++;
+      fermer('salle', { navigue: true });
+      salle.ouvrirDepuisBarre(membres);
+    };
+    const basculerSon = () => {
+      const c = z;
+      if (!c) return;
+      c.muet = !c.muet;
+      if (c.courant) {
+        c.courant.sonEssais = 0;
+        envoyer(c.courant, c.muet ? 'muet' : 'son');
+        if (c.muet) bilan.muets++; else bilan.sons++;
+      }
+      peindre();
+    };
+
+    /* ── L'ÉCRAN ──────────────────────────────────────────────────────────── */
+    const elt = (tag, classe, texte) => {
+      const x = document.createElement(tag);
+      if (classe) x.className = classe;
+      if (texte !== undefined) x.textContent = texte;
+      return x;
+    };
+    const texteSi = (x, t) => { if (x.textContent !== t) x.textContent = t; };
+    // Rien n'est réécrit à l'identique : la peinture revient toutes les deux secondes.
+    const attrSi = (x, a, v) => { if (x.getAttribute(a) !== v) x.setAttribute(a, v); };
+    const touche = (libelle, action, classe = '') => {
+      const b = elt('button', 'tse-zap__touche ' + classe);
+      b.type = 'button';
+      b.addEventListener('click', erreurs.garde('zapping', action));
+      const k = elt('kbd', 'tse-zap__kbd', libelle);
+      b.appendChild(k);
+      return b;
+    };
+    /* UN <dialog> MODAL AUTOUR DE L'ÉCRAN (4.33.0.14). L'écran se disait
+       modal (`role="dialog"`, `aria-modal`) et ramenait le focus à la main ;
+       le navigateur le fait mieux : la page dessous inerte pour de bon — au
+       clavier comme pour un lecteur d'écran —, la couche supérieure, sans
+       course au z-index avec Twitch (Modern Web Guidance, « dialog »). Le
+       <dialog> ENVELOPPE l'écran au lieu de l'être : un <dialog> ne peut pas
+       passer en plein écran (« Dialog elements are invalid », mesuré dans
+       Chromium), son enfant si — c'est donc l'écran, comme avant, qui y va. */
+    const construire = () => {
+      const dialogue = elt('dialog', 'tse-zap-dialogue');
+      dialogue.setAttribute('aria-labelledby', 'tse-zap-titre');
+      const boite = elt('div', '');
+      boite.id = 'tse-zap';
+      boite.tabIndex = -1;
+      const scene = elt('div', 'tse-zap__scene');
+      const capot = elt('div', 'tse-zap__capot');
+      const trait = elt('div', 'tse-zap__trait');
+      const compteur = elt('div', 'tse-zap__compteur');
+      const titre = elt('span', 'tse-zap__titre');
+      titre.id = 'tse-zap-titre';
+      const rang = elt('b', 'tse-zap__rang');
+      compteur.append(titre, rang);
+      const aide = elt('div', 'tse-zap__aide');
+      const precedente = touche('↑', () => changer(-1), 'tse-zap__touche--fleche');
+      const suivante = touche('↓', () => changer(1), 'tse-zap__touche--fleche');
+      const changerTexte = elt('span', 'tse-zap__libelle');
+      const gChanger = elt('span', 'tse-zap__groupe');
+      gChanger.append(precedente, suivante, changerTexte);
+      const entree = touche('', ouvrirChaine);
+      const entreeTexte = elt('span', 'tse-zap__libelle');
+      entree.appendChild(entreeTexte);
+      const s = touche('S', basculerSalle);
+      const sTexte = elt('span', 'tse-zap__libelle');
+      s.appendChild(sTexte);
+      const o = touche('O', ouvrirSalle);
+      const oTexte = elt('span', 'tse-zap__libelle');
+      o.appendChild(oTexte);
+      const echap = touche('', () => fermer('bouton'));
+      const echapTexte = elt('span', 'tse-zap__libelle');
+      echap.appendChild(echapTexte);
+      aide.append(gChanger, entree, s, o, echap);
+      const liste = elt('ol', 'tse-zap__liste');
+      const infos = elt('div', 'tse-zap__infos');
+      infos.setAttribute('aria-live', 'polite');
+      const visage = elt('span', 'tse-zap__visage');
+      const visageImg = elt('img', '');
+      visageImg.alt = '';
+      visageImg.decoding = 'async';
+      // Une image qui ne vient pas laisse l'initiale, pas une icône cassée.
+      visageImg.addEventListener('error', () => { visageImg.hidden = true; });
+      visage.append(document.createTextNode(''), visageImg);
+      const textes = elt('div', 'tse-zap__textes');
+      const ligneNom = elt('div', 'tse-zap__ligne-nom');
+      const nom = elt('span', 'tse-zap__nom');
+      const jour = elt('span', 'tse-subathon-jour');
+      ligneNom.append(nom, jour);
+      const titreDirect = elt('div', 'tse-zap__titre-direct');
+      const meta = elt('div', 'tse-zap__meta');
+      const direct = elt('span', 'tse-zap__direct');
+      const metaTexte = elt('span', 'tse-zap__meta-texte');
+      meta.append(direct, metaTexte);
+      textes.append(ligneNom, titreDirect, meta);
+      infos.append(visage, textes);
+      const son = elt('button', 'tse-zap__son');
+      son.type = 'button';
+      son.addEventListener('click', erreurs.garde('zapping', basculerSon));
+      const sonIcone = elt('span', 'tse-zap__son-icone');
+      const sonTexte = elt('span', 'tse-zap__son-texte');
+      son.append(sonIcone, sonTexte);
+      const vide = elt('p', 'tse-zap__vide');
+      vide.hidden = true;
+      const avisEl = elt('div', 'tse-zap__avis');
+      avisEl.setAttribute('role', 'status');
+      avisEl.hidden = true;
+      boite.append(scene, capot, trait, compteur, aide, liste, infos, son, vide, avisEl);
+      // La molette ne fait pas défiler la page dessous : seule la colonne défile, et jusqu'à son bout seulement.
+      boite.addEventListener('wheel', (e) => { if (!e.target.closest || !e.target.closest('.tse-zap__liste')) e.preventDefault(); }, { passive: false });
+      dialogue.append(boite);
+      /* Une demande de fermeture du navigateur (Échap la donne déjà au clavier,
+         cf. surTouche) ferme l'écran par le même chemin que la touche. */
+      dialogue.addEventListener('cancel', (e) => { e.preventDefault(); fermer('echap'); });
+      return { dialogue, boite, scene, titre, rang, aide, changerTexte, entree, entreeTexte, s, sTexte, o, oTexte, echap, echapTexte,
+               precedente, suivante, liste, infos, visage, visageImg, nom, jour, titreDirect, direct, metaTexte,
+               son, sonIcone, sonTexte, vide, avis: avisEl };
+    };
+
+    // Une carte de la colonne : sa vignette, son nom, « catégorie · spectateurs », ses marques.
+    const carte = (x) => {
+      const li = elt('li', 'tse-zap__item');
+      const b = elt('button', 'tse-zap__chaine');
+      b.type = 'button';
+      b.dataset.tseLogin = x.login;
+      b.addEventListener('click', erreurs.garde('zapping', () => {
+        if (!z) return;
+        const j = z.liste.findIndex((y) => y.login === x.login);
+        if (j >= 0) aller(j, j < z.i ? -1 : 1, 'clic');
+      }));
+      const img = elt('img', 'tse-zap__vignette');
+      img.alt = '';
+      img.decoding = 'async';
+      const t = elt('span', 'tse-zap__chaine-textes');
+      const n = elt('span', 'tse-zap__chaine-nom');
+      const m = elt('span', 'tse-zap__chaine-meta');
+      const marques = elt('span', 'tse-zap__marques');
+      t.append(n, m, marques);
+      b.append(img, t);
+      li.appendChild(b);
+      return li;
+    };
+    const metaCourte = (x) => {
+      const e = x.e || {};
+      if (x.horsLigne) return S.uiZapHorsLigne;
+      const p = [];
+      if (e.gameLabel) p.push(e.gameLabel);
+      if (Number.isFinite(e.viewers)) p.push(formatViewers(e.viewers));
+      return p.join(' · ');
+    };
+    const marque = (classe, texte) => elt('span', 'tse-zap__marque ' + classe, texte);
+
+    const peindre = () => {
+      const c = z;
+      if (!c) return;
+      const r = c.refs;
+      const n = c.liste.length;
+      texteSi(r.titre, S.uiZapTitre);
+      attrSi(c.boite, 'aria-label', S.uiZapTitre);
+      texteSi(r.rang, n ? `${c.i + 1} / ${n}` : '0 / 0');
+      texteSi(r.changerTexte, S.uiZapChanger);
+      attrSi(r.precedente, 'aria-label', S.uiZapPrecedente);
+      attrSi(r.suivante, 'aria-label', S.uiZapSuivante);
+      texteSi(r.entree.querySelector('kbd'), S.uiZapEntree);
+      texteSi(r.entreeTexte, S.uiZapOuvrir);
+      const dans = !!(c.courant && c.selection.includes(c.courant.login));
+      texteSi(r.sTexte, dans ? S.uiZapSalleRetirer : S.uiZapSalleAjouter);
+      texteSi(r.oTexte, S.uiZapSalleOuvrir(c.selection.length));
+      texteSi(r.echap.querySelector('kbd'), S.uiZapEchap);
+      texteSi(r.echapTexte, S.uiZapQuitter);
+      r.s.hidden = !salleOk() || !n;
+      r.o.hidden = !salleOk() || c.selection.length < 2;
+      r.entree.hidden = !n;
+      r.precedente.disabled = n < 2;
+      r.suivante.disabled = n < 2;
+      r.vide.hidden = n > 0;
+      texteSi(r.vide, S.uiZapVide);
+      attrSi(r.liste, 'aria-label', S.uiZapListe);
+      /* La colonne : refaite quand les chaînes changent, retouchée sinon.
+         Refaite, elle garde le focus de la carte qui l'avait, et la courante
+         revient en vue (4.33.0.1 : il restait sur une carte retirée, et la
+         colonne ne suivait plus la courante). */
+      const cle = c.liste.map((x) => x.login).join(' ');
+      if (c.cleListe !== cle) {
+        c.cleListe = cle;
+        const focus = document.activeElement?.closest?.('.tse-zap__chaine')?.dataset.tseLogin ?? null;
+        r.liste.replaceChildren(...c.liste.map(carte));
+        c.vueCourante = null;
+        if (focus) r.liste.querySelector(`.tse-zap__chaine[data-tse-login="${focus}"]`)?.focus({ preventScroll: true });
+      }
+      const items = r.liste.children;
+      c.liste.forEach((x, k) => {
+        const li = items[k];
+        const b = li.firstChild;
+        const [img, t] = b.children;
+        const [nomEl, metaEl, marquesEl] = t.children;
+        texteSi(nomEl, x.e?.name || x.login);
+        texteSi(metaEl, metaCourte(x));
+        const u = x.horsLigne ? '' : buildThumbUrl(x.login);
+        if (img.getAttribute('src') !== u) { if (u) img.src = u; else img.removeAttribute('src'); }
+        const courante = k === c.i;
+        b.classList.toggle('tse-zap__chaine--courante', courante);
+        if (courante) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        const pre = c.attentes.some((a) => a.login === x.login);
+        const enSalle = salleOk() && c.selection.includes(x.login);
+        const cleM = `${pre ? 'p' : ''}${enSalle ? 's' : ''}|${S.uiZapPrechargee}|${S.uiZapDansSalle}`;
+        if (marquesEl.dataset.cle !== cleM) {
+          marquesEl.dataset.cle = cleM;
+          marquesEl.replaceChildren(...[pre && marque('tse-zap__marque--prechargee', S.uiZapPrechargee),
+                                         enSalle && marque('tse-zap__marque--salle', S.uiZapDansSalle)].filter(Boolean));
+        }
+      });
+      /* LA COURANTE EN VUE, par la colonne seule : `scrollIntoView` peut
+         faire défiler tous les ancêtres — l'écran, qui ne défile pas, et la
+         page dessous. Les marges : la lueur de la carte en haut, le fondu
+         du bas. */
+      if (c.vueCourante !== c.i && items[c.i]) {
+        c.vueCourante = c.i;
+        const li = items[c.i], L = r.liste;
+        if (li.offsetTop - 10 < L.scrollTop) L.scrollTop = li.offsetTop - 10;
+        else if (li.offsetTop + li.offsetHeight + 28 > L.scrollTop + L.clientHeight) L.scrollTop = li.offsetTop + li.offsetHeight + 28 - L.clientHeight;
+      }
+      // La chaîne courante, en bas.
+      const x = n ? c.liste[c.i] : null;
+      r.infos.hidden = !x;
+      r.son.hidden = !x;
+      if (!x) return;
+      const e = x.e || {};
+      const nomAffiche = e.name || x.login;
+      texteSi(r.nom, nomAffiche);
+      const initiale = [...nomAffiche][0]?.toLocaleUpperCase(S.locale) || '';
+      if (r.visage.firstChild.nodeValue !== initiale) r.visage.firstChild.nodeValue = initiale;
+      const av = imageSure(e.avatar);
+      if (av) { if (r.visageImg.getAttribute('src') !== av) { r.visageImg.hidden = false; r.visageImg.src = av; } }
+      else { r.visageImg.removeAttribute('src'); r.visageImg.hidden = true; }
+      // La pastille du subathon de la barre, avec ses huit copies ; sans numéro de jour, pas de pastille (rien d'inventé).
+      const jourN = Number.isInteger(e.subathon?.jour) ? e.subathon.jour : null;
+      r.jour.hidden = jourN === null;
+      if (jourN !== null) poserLibelle(r.jour, S.uiSubathonShort(jourN));
+      texteSi(r.titreDirect, e.stream?.title || '');
+      r.titreDirect.hidden = !e.stream?.title;
+      texteSi(r.direct, x.horsLigne ? S.uiZapHorsLigne : S.uiAccDirect);
+      r.direct.classList.toggle('tse-zap__direct--hors', !!x.horsLigne);
+      const p = [];
+      if (!x.horsLigne) {
+        if (e.gameLabel) p.push(e.gameLabel);
+        if (Number.isFinite(e.viewers)) p.push(S.uiAccSpect(e.viewers, formatViewers(e.viewers)));
+        const d = e.stream?.createdAt ? formatUptime(e.stream.createdAt) : null;
+        if (d) p.push(S.uiAccDepuis(d));
+        if (e.subathon) p.push(S.uiZapSubathon(jourN));
+      }
+      texteSi(r.metaTexte, p.join(' · '));
+      // « Son de … » : le son va à la chaîne courante, sauf si on l'a coupé.
+      const icone = c.muet ? MUET : HAUT_PARLEUR;
+      if (r.sonIcone.dataset.icone !== (c.muet ? 'm' : 's')) {
+        r.sonIcone.dataset.icone = c.muet ? 'm' : 's';
+        r.sonIcone.replaceChildren(noeudStatique(icone));
+      }
+      texteSi(r.sonTexte, c.muet ? S.uiZapMuet : S.uiSalleChatSon(nomAffiche));
+      attrSi(r.son, 'title', S.uiZapSonTitre);
+      attrSi(r.son, 'aria-pressed', c.muet ? 'true' : 'false');
+    };
+
+    /* LA LISTE SE TIENT À JOUR pendant qu'on zappe : une chaîne qui passe en
+       direct entre à sa place ; une qui s'arrête sort — sauf la courante, qui
+       reste où elle était, « hors ligne » : on ne vous déplace pas. */
+    const relire = () => {
+      const c = z;
+      if (!c) return;
+      const neuve = chaines();
+      const cur = c.courant ? c.courant.login : null;
+      if (cur && !neuve.some((x) => x.login === cur)) {
+        neuve.splice(Math.min(c.i, neuve.length), 0, { login: cur, e: cache.get(cur) || c.liste[c.i]?.e || null, horsLigne: true });
+      }
+      c.liste = neuve;
+      const j = cur ? neuve.findIndex((x) => x.login === cur) : -1;
+      if (j >= 0) c.i = j;
+      else if (!cur && neuve.length) { aller(0, 1, 'ouverture'); return; }
+      precharger();
+      peindre();
+    };
+
+    /* ── LE CLAVIER ───────────────────────────────────────────────────────── */
+    const focalisables = () => [...z.boite.querySelectorAll('button')].filter((b) => !b.disabled && !b.hidden && visible(b));
+    const surTouche = (e) => {
+      const c = z;
+      if (!c || e.isComposing) return;
+      // Rien ne passe à Twitch tant que l'écran est ouvert ; les raccourcis du navigateur, si.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      e.stopPropagation();
+      // Une touche montre l'interface, comme la souris : on voit la chaîne où l'on arrive, et le bouton où l'on est.
+      eveiller(c);
+      const surBouton = e.target instanceof Element && !!e.target.closest('button') && c.boite.contains(e.target);
+      const k = e.key;
+      let fait = true;
+      if (k === 'ArrowDown') changer(1);
+      else if (k === 'ArrowUp') changer(-1);
+      else if (k === 'Escape') fermer('echap');
+      else if (k === 'Enter' && !surBouton) ouvrirChaine();
+      else if ((k === 's' || k === 'S') && salleOk()) basculerSalle();
+      else if ((k === 'o' || k === 'O') && salleOk()) ouvrirSalle();
+      else if (k === 'Tab') {
+        const f = focalisables();
+        if (!f.length) { e.preventDefault(); return; }
+        const i = f.indexOf(document.activeElement);
+        const j = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1);
+        f[j].focus();
+      }
+      /* LES TOUCHES QUI FONT DÉFILER (4.33.0.1) : sans geste à elles ici, elles
+         faisaient défiler la page de Twitch sous l'écran — on la retrouvait
+         ailleurs en fermant. L'espace, sur un bouton, l'actionne. */
+      else if ((k === ' ' && !surBouton) || ['PageUp', 'PageDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(k)) { /* rien */ }
+      else fait = false;
+      if (fait) e.preventDefault();
+    };
+    // Le relâchement et la frappe d'une touche ne passent pas à Twitch non plus.
+    const surToucheAutre = (e) => {
+      if (z && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation();
+    };
+    // La fenêtre change de taille (le plein écran, aussi) : chaque lecteur reçoit la hauteur qu'il doit viser.
+    const surTaille = () => {
+      const c = z;
+      if (!c) return;
+      clearTimeout(c.tailleT);
+      c.tailleT = setTimeout(erreurs.garde('zapping', () => {
+        if (z !== c) return;
+        const h = Math.round(window.innerHeight * (window.devicePixelRatio || 1));
+        for (const l of lecteurs(c)) if (l.qualite) envoyer(l, 'qualite', { hauteur: h });
+      }), CFG.ZAP_REDIM_MS);
+    };
+    // L'onglet caché : les préchargés se mettent en pause ; le courant, lui, garde le son qu'on écoute.
+    const surVisibilite = () => {
+      const c = z;
+      if (!c) return;
+      for (const a of c.attentes) envoyer(a, document.hidden ? 'pause' : 'lecture');
+    };
+    const surNavigation = () => fermer('navigation');
+
+    /* ── L'INTERFACE AU REPOS (4.33.0.1) ─────────────────────────────────────
+       « Au bout de quelques secondes sans bouger la souris, fais disparaître
+       l'UI ; elle réapparaît quand la souris rebouge. » Tout ce qui se pose
+       sur le direct s'efface en fondu — le compteur, les touches, la
+       colonne, la chaîne, le son, les dégradés du capot —, et le pointeur
+       avec : il ne reste que l'image. Une touche la ramène aussi (cf.
+       surTouche). Elle reste tant que le pointeur est posé sur elle, et
+       quand il n'y a rien à zapper — son message est tout l'écran.
+       UN SEUL MINUTEUR, PAS UN PAR MOUVEMENT : la souris donne des dizaines
+       d'événements par seconde ; chacun note son heure, et le minuteur, à son
+       terme, compte ce qui reste. Un « mousemove » sans déplacement — le
+       navigateur en émet quand ce qui est sous le pointeur change, une
+       chaîne qui paraît par exemple — ne compte pas. */
+    const veiller = (c, ms) => { c.reposT = setTimeout(erreurs.garde('zapping', () => veille(c)), ms); };
+    const veille = (c) => {
+      c.reposT = null;
+      if (z !== c) return;
+      const reste = c.bouge + CFG.ZAP_REPOS_MS - performance.now();
+      if (reste > 0) { veiller(c, reste); return; }
+      if (!c.liste.length || c.boite.querySelector('.tse-zap__compteur:hover, .tse-zap__aide:hover, .tse-zap__liste:hover, .tse-zap__infos:hover, .tse-zap__son:hover')) {
+        c.bouge = performance.now();
+        veiller(c, CFG.ZAP_REPOS_MS);
+        return;
+      }
+      if (!c.boite.classList.contains('tse-zap--repos')) { c.boite.classList.add('tse-zap--repos'); bilan.repos++; }
+    };
+    const eveiller = (c) => {
+      c.bouge = performance.now();
+      c.boite.classList.remove('tse-zap--repos');
+      if (!c.reposT) veiller(c, CFG.ZAP_REPOS_MS);
+    };
+    const surSouris = (e) => {
+      const c = z;
+      if (!c) return;
+      if (e.type === 'mousemove') {
+        if (e.screenX === c.souris.x && e.screenY === c.souris.y) return;
+        c.souris.x = e.screenX;
+        c.souris.y = e.screenY;
+      }
+      eveiller(c);
+    };
+
+    /* ── LE PLEIN ÉCRAN (4.33.0.1) ───────────────────────────────────────────
+       « Mets le zapping en plein écran. Si on quitte ou qu'on ouvre la salle,
+       on passe en fenêtré normal. » L'écran lui-même devient plein écran, à
+       l'ouverture : le clic sur le bouton en donne le droit au navigateur. Ce
+       droit manque (une ouverture par l'API, sans geste) : l'écran reste
+       dans la fenêtre, comme avant, et le rapport le compte. En sortant —
+       Échap, Entrée vers la chaîne, O vers la salle —, l'écran retiré rend la
+       fenêtre, avant tout le reste : la salle s'ouvre en fenêtré normal.
+       ÉCHAP EN PLEIN ÉCRAN est au navigateur : il en sort, et la page ne voit
+       pas la touche. Sortir du plein écran sans nous — Échap, ou le bandeau
+       du navigateur —, c'est donc quitter le zapping, comme Échap le fait
+       en fenêtré : une seule touche, pas deux. */
+    const pleinEcran = (c) => {
+      const f = c.boite.requestFullscreen;
+      if (typeof f !== 'function') { bilan.pleinEcranRefus++; return; }
+      let p;
+      try { p = f.call(c.boite, { navigationUI: 'hide' }); } catch { bilan.pleinEcranRefus++; return; }
+      Promise.resolve(p).then(() => { if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
+    };
+    const surPleinEcran = () => {
+      const c = z;
+      if (!c) return;
+      if (document.fullscreenElement === c.boite) c.pleinEcran = true;
+      else if (c.pleinEcran) fermer('plein-ecran');
+    };
+
+    /* ── OUVRIR, FERMER ───────────────────────────────────────────────────── */
+    const ouvrir = (origine = 'api') => {
+      if (z) return { deja: true };
+      if (!options.get('zapping')) return { erreur: 'zapping coupé / zapping disabled' };
+      // Une salle ouverte se ferme ; ses streams passent dans la sélection.
+      const avant = salle.membres();
+      if (avant) { salle.fermer('zapping'); bilan.sallesFermees++; }
+      const pausees = [...document.querySelectorAll('video')].filter((v) => !v.paused);
+      for (const v of pausees) { try { v.pause(); } catch { /* ignore */ } }
+      const refs = construire();
+      z = {
+        origine, boite: refs.boite, scene: refs.scene, refs, avis: refs.avis, avisT: null,
+        liste: chaines(), i: 0, sens: 1, courant: null, attentes: [], sortants: [], prechargeT: new Map(),
+        selection: avant ? avant.slice(0, CFG.SALLE_MAX) : [], muet: false, pausees, cleListe: null, vueCourante: null,
+        retour: document.activeElement && typeof document.activeElement.focus === 'function' ? document.activeElement : null, minuteur: null,
+        pleinEcran: false, bouge: 0, reposT: null, souris: { x: null, y: null }, tailleT: null,
+      };
+      document.body.appendChild(refs.dialogue);
+      refs.dialogue.showModal();
+      // Le geste qui ouvre donne le droit au plein écran : on le demande avant tout ce qui pourrait le faire perdre.
+      pleinEcran(z);
+      // Sur la fenêtre, en capture : le tout premier relais d'une touche, avant le document et tout ce qu'il porte.
+      window.addEventListener('keydown', surTouche, true);
+      window.addEventListener('keyup', surToucheAutre, true);
+      window.addEventListener('keypress', surToucheAutre, true);
+      document.addEventListener('visibilitychange', surVisibilite);
+      document.addEventListener('fullscreenchange', surPleinEcran);
+      window.addEventListener('message', surMessage);
+      window.addEventListener('popstate', surNavigation);
+      window.addEventListener('resize', surTaille);
+      for (const t of ['mousemove', 'mousedown', 'wheel']) refs.boite.addEventListener(t, surSouris, { passive: true });
+      z.minuteur = setInterval(erreurs.garde('zapping', relire), CFG.ZAP_RELEVE_MS);
+      eveiller(z);
+      bilan.ouvertures++;
+      const depart = z.liste.findIndex((x) => x.login === pageChaine());
+      if (z.liste.length) aller(depart >= 0 ? depart : 0, 1, 'ouverture');
+      else { bilan.vides++; peindre(); }
+      refs.boite.focus({ preventScroll: true });
+      return { ouvert: true, chaines: z.liste.length };
+    };
+    const fermer = (raison = 'api', { navigue = false } = {}) => {
+      const c = z;
+      if (!c) return { ferme: false };
+      z = null;
+      clearInterval(c.minuteur);
+      for (const t of c.prechargeT.values()) clearTimeout(t);
+      clearTimeout(c.avisT);
+      clearTimeout(c.reposT);
+      for (const l of lecteurs(c)) clearTimeout(l.pretT);
+      window.removeEventListener('keydown', surTouche, true);
+      window.removeEventListener('keyup', surToucheAutre, true);
+      window.removeEventListener('keypress', surToucheAutre, true);
+      document.removeEventListener('visibilitychange', surVisibilite);
+      document.removeEventListener('fullscreenchange', surPleinEcran);
+      window.removeEventListener('message', surMessage);
+      window.removeEventListener('popstate', surNavigation);
+      window.removeEventListener('resize', surTaille);
+      clearTimeout(c.tailleT);
+      /* LA FENÊTRE REVIENT ICI (cf. LE PLEIN ÉCRAN) : l'écran retiré, le
+         navigateur sort du plein écran — son élément a quitté la page —, avant
+         que la salle ne s'ouvre ou que la page ne reprenne. Un appel de plus à
+         `exitFullscreen` ne changeait rien : un mutant l'a montré. */
+      if (c.refs.dialogue.open) c.refs.dialogue.close();
+      c.refs.dialogue.remove();
+      bilan.fermetures[raison] = (bilan.fermetures[raison] || 0) + 1;
+      if (!navigue) {
+        // La page reprend là où le zapping l'avait arrêtée — si elle est encore là.
+        for (const v of c.pausees) {
+          if (v.isConnected && v.paused) { try { v.play().catch(() => {}); } catch { /* ignore */ } }
+        }
+        const retour = c.retour && c.retour.isConnected ? c.retour : bouton && bouton.isConnected ? bouton : null;
+        if (retour) retour.focus({ preventScroll: true });
+      }
+      return { ferme: true };
+    };
+
+    const rapport = () => ({
+      ...bilan, fermetures: { ...bilan.fermetures },
+      ouvert: !!z,
+      ouvertPar: z ? z.origine : null,
+      courant: z && z.courant ? z.courant.login : null,
+      prechargees: z ? z.attentes.map((a) => a.login) : null,
+      pleinEcran: !!(z && document.fullscreenElement === z.boite),
+      // `repos` est le compte des effacements ; ceci, l'état de l'instant.
+      auRepos: !!(z && z.boite.classList.contains('tse-zap--repos')),
+      liste: z ? z.liste.map((x) => x.login) : null,
+      rang: z && z.liste.length ? z.i + 1 : null,
+      selection: z ? [...z.selection] : null,
+      muet: z ? z.muet : null,
+      lecteurs: z ? z.scene.querySelectorAll('iframe').length : 0,
+    });
+
+    return { init, placer, ouvrir, fermer: (raison = 'api') => fermer(raison), rapport };
+  })();
+
   /* ── LE CURSEUR SUR LA BARRE (4.24.0.7, phase 1 du multistream) ─────────
      L'IDÉE DE DÉPART DE LA SALLE, prise au mot : « une sorte d'emoji au
      milieu de la barrière colorée de co-stream qui, lorsqu'on clique dessus,
@@ -18436,11 +25972,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const carteVers = new Map();
     let proche = null;            // la clé du co-stream que le pointeur survole
 
-    const cleDe = (membres) => [...membres].sort().join(' ');
-    const listeNoms = (noms) => {
-      try { return new Intl.ListFormat(S.locale, { type: 'conjunction' }).format(noms); }
-      catch { return noms.join(', '); }
-    };
+    const cleDe = (membres) => membres.toSorted().join(' ');
     // Un texte qui ne change pas ne se réécrit pas : réécrit, il remplacerait
     // son nœud texte, et l'observateur de la barre verrait un enfant changer.
     const ecrire = (el, texte) => { if (el.textContent !== texte) el.textContent = texte; };
@@ -18897,7 +26429,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const origineDe = (el) => {
         const couche = el.parentElement;
         if (!couche || !couche.isConnected) return null;
-        if (!origines.has(couche)) origines.set(couche, couche.getBoundingClientRect());
+        if (!origines.has(couche)) origines.set(couche, mouvementBarre.posee(couche));
         return origines.get(couche);
       };
       for (const [cle, { barre }] of voulues) {
@@ -18906,8 +26438,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (!st || !barre.every((c) => c.isConnected)) continue;
         const origine = origineDe(st.n);
         if (!origine) continue;
-        const haut = barre[0].getBoundingClientRect();
-        const bas = barre[barre.length - 1].getBoundingClientRect();
+        // Où les cartes sont POSÉES : un trajet en vol finit là (cf. mouvementBarre).
+        const haut = mouvementBarre.posee(barre[0]);
+        const bas = mouvementBarre.posee(barre[barre.length - 1]);
         // La couleur de la barre telle qu'elle est PEINTE : celle du groupe,
         // son ton approfondi en clair, ou le rouge d'un direct qui vient de
         // démarrer, qui l'emporte.
@@ -19215,11 +26748,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}`;
       };
       const median = (arr) => {
-        const a = arr.slice().sort((x, y) => x - y);
+        const a = arr.toSorted((x, y) => x - y);
         return a[Math.floor(a.length / 2)];
       };
       const pct = (arr, q) => {
-        const a = arr.slice().sort((x, y) => x - y);
+        const a = arr.toSorted((x, y) => x - y);
         return a[Math.min(a.length - 1, Math.floor(a.length * q))];
       };
       const lags = samples.map(s => s.lag);
@@ -19473,8 +27006,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        avec sa dernière archive, ou au bout de la durée d'une liste. Fermée
        seulement si l'audio ET la source le sont : une chaîne qui ne
        réserverait que la meilleure qualité resterait regardable. Sans jeton
-       lisible, on ne dit rien. */
-    const PARAMS_JETON = '{ platform: "web", playerBackend: "mediaplayer", playerType: "site" }';
+       lisible, on ne dit rien.
+       PARAMS_JETON et fermeeSelonJeton vivent plus haut depuis la 4.26.0 :
+       l'accueil pose la même question sur l'archive du direct en cours. */
     /* L'identifiant est CITÉ, jamais collé (4.25.0.9) : une chaîne JSON est une
        chaîne GraphQL valide, et pour des chiffres le texte envoyé est le même
        qu'avant. Ce qui en sort n'est jamais qu'une valeur — même si un
@@ -19482,12 +27016,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        EXACTE). */
     const qAcces = (ids) => 'query TseAgendaAcces {' + ids.map((id, i) =>
       ` a${i}: videoPlaybackAccessToken(id: ${JSON.stringify(String(id))}, params: ${PARAMS_JETON}) { value }`).join('') + ' }';
-    const fermeeSelonJeton = (valeur) => {
-      try {
-        const rb = JSON.parse(valeur)?.chansub?.restricted_bitrates;
-        return Array.isArray(rb) ? rb.includes('audio_only') && rb.includes('chunked') : null;
-      } catch { return null; }
-    };
 
     /* ── CE QUI REVIENT, RAMENÉ À DES NOMBRES ET DES MOTS ──────────────────
        Rien de ce que Twitch rend ne traverse tel quel : des dates en
@@ -19559,6 +27087,20 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     let version = 0;
     // La semaine regardée — son début, et la chaîne choisie : ce que la seconde passe couvre.
     let voulu = { debut: null, chaine: null };
+    /* CE QUE L'ACCUEIL DEMANDE (4.27.0, cf. RENDEZ_VOUS) : les rediffusions
+       des sept derniers jours, d'où se lit l'heure habituelle d'une chaîne
+       sans planning. À côté de la semaine du panneau, jamais à sa place : le
+       panneau peut regarder une autre semaine au même moment, et la seconde
+       passe couvre alors les deux. La demande se périme si l'accueil ne la
+       renouvelle pas — il la renouvelle tant qu'il est à l'écran. */
+    let vouluAccueil = { debut: null, ts: 0 };
+    const demandesPasse2 = () => {
+      const d = voulu.debut !== null ? [voulu] : [];
+      if (vouluAccueil.debut !== null && Date.now() - vouluAccueil.ts <= CFG.ACCUEIL_RDV_DEMANDE_MS) {
+        d.push({ debut: vouluAccueil.debut, chaine: null });
+      }
+      return d;
+    };
     /* LES ISSUES SONT EXCLUSIVES, par opération : servie, refusée par le
        serveur, refusée par le schéma, perdue en route. Leur somme vaut `lots`
        — la règle des compteurs de chapitres, et pour la même raison.
@@ -19735,11 +27277,15 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        cacher d'autres. On redemande alors plus long, une fois ; au-delà, la
        liste est ce qu'elle est. */
     const aCouvrir = (liste) => {
-      const { debut, chaine } = voulu;
-      if (debut === null) return [];
+      const demandes = demandesPasse2();
+      if (!demandes.length) return [];
       const out = [];
       for (const login of liste) {
-        if (chaine && login !== chaine) continue;
+        /* Le plus tôt des débuts qui la concernent : celui de la semaine du
+           panneau, celui de l'accueil, ou les deux (cf. `vouluAccueil`). */
+        let debut = Infinity;
+        for (const x of demandes) if (!x.chaine || x.chaine === login) debut = Math.min(debut, x.debut);
+        if (debut === Infinity) continue;
         const f = chaines.get(login);
         if (!f || f.absente || !actifDepuis(login, f, debut) || !peutRetenter('2:' + login)) continue;
         const d = diffusions.get(login);
@@ -19851,7 +27397,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           finDernier: ms(x.lastBroadcast?.startedAt),
           idDernier: chiffres(x.lastBroadcast?.id),
           titre: texte(x.broadcastSettings?.title),
-          derniere: (x.videos?.edges || []).map((e) => video(e?.node)).find(Boolean) || null,
+          derniere: enListe(x.videos?.edges).map((e) => video(e?.node)).find(Boolean) || null,
           /* Le planning voyage dans SA propre opération : on garde le précédent
              tant que la nouvelle n'a pas répondu, plutôt que de le perdre sur un
              incident qui ne le concernait pas. */
@@ -19867,7 +27413,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (douteux(l) || !u.has(l)) { noterEchec('p:' + l); continue; }
         echecs.delete('p:' + l);
         const sch = u.get(l).channel?.schedule;
-        const liste = (sch?.segmentList?.edges || []).map((e) => creneau(e?.node)).filter(Boolean);
+        const liste = enListe(sch?.segmentList?.edges).map((e) => creneau(e?.node)).filter(Boolean);
         // `nextSegment` figure aussi dans la liste quand elle est servie.
         const suivant = creneau(sch?.nextSegment);
         if (suivant && !liste.some((c) => c.id === suivant.id || c.debut === suivant.debut)) liste.push(suivant);
@@ -20526,6 +28072,116 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       };
     };
 
+    /* ── LES RENDEZ-VOUS DE L'ACCUEIL (4.27.0) ──────────────────────────────
+       « Vos rendez-vous sport » de Canal+, « Me le rappeler » de Netflix : ce
+       que vos chaînes suivies ont programmé aujourd'hui et demain, dans
+       l'ordre des heures. `debut` et `fin` sont les deux minuits que l'accueil
+       a calculés dans le fuseau du navigateur ; ici, des nombres.
+
+       ET CE QU'ELLES FONT SANS LE DIRE. Peu de chaînes remplissent leur
+       planning. Pour une chaîne que vous regardez et qui n'a rien programmé :
+       l'heure où ses derniers directs ont COMMENCÉ, dite au passé — un
+       constat, « 5 de ses 6 derniers directs ont commencé vers 20:00 », et
+       jamais une promesse (choix de l'auteur, la prévision écartée). Il faut
+       qu'au moins quatre de ses six derniers débuts tombent dans la même
+       demi-heure ; sinon, rien. Les débuts sont ceux des rediffusions, à la
+       seconde : celui d'un direct est celui de son enregistrement. */
+    /* LES DIRECTS, PAS LES ARCHIVES. Une reprise après coupure peut ouvrir un
+       second enregistrement : deux archives à moins d'un quart d'heure l'une
+       de l'autre sont un seul direct, qui a commencé à la première. */
+    const directsDe = (videos) => {
+      const out = [];
+      for (const v of videos.toSorted((a, b) => a.debut - b.debut)) {
+        const prec = out[out.length - 1];
+        if (prec && v.debut - prec.fin < MEME_DIRECT_MS) { prec.fin = Math.max(prec.fin, finVideo(v)); continue; }
+        out.push({ debut: v.debut, fin: finVideo(v) });
+      }
+      return out.reverse();
+    };
+    const habitude = (directs) => {
+      const derniers = directs.slice(0, CFG.ACCUEIL_HABITUDE_N);
+      if (derniers.length < CFG.ACCUEIL_HABITUDE_MIN) return null;
+      const minutes = derniers.map((x) => { const d = new Date(x.debut); return d.getHours() * 60 + d.getMinutes(); });
+      // La demi-heure la plus peuplée, minuit compris : 23:50 et 00:10 sont voisins.
+      let meilleur = null;
+      for (const m0 of minutes) {
+        const ecarts = minutes.map((m) => (m - m0 + 1440) % 1440).filter((e) => e < CFG.ACCUEIL_HABITUDE_FENETRE_MIN);
+        if (!meilleur || ecarts.length > meilleur.ecarts.length) meilleur = { m0, ecarts };
+      }
+      if (meilleur.ecarts.length < CFG.ACCUEIL_HABITUDE_MIN) return null;
+      // Leur médiane, au quart d'heure : « vers 20:00 », pas « vers 19:58 ».
+      const e = meilleur.ecarts.toSorted((a, b) => a - b);
+      const mediane = e.length % 2 ? e[(e.length - 1) / 2] : (e[e.length / 2 - 1] + e[e.length / 2]) / 2;
+      const vers = (Math.round((meilleur.m0 + mediane) / 15) * 15) % 1440;
+      return { k: meilleur.ecarts.length, n: derniers.length, vers };
+    };
+    const rendezVous = (arg) => {
+      const debut = Number(arg?.debut);
+      const fin = Number(arg?.fin);
+      if (!Number.isFinite(debut) || !Number.isFinite(fin) || fin <= debut || fin - debut > 3 * 86_400_000) {
+        throw new Error('rendez-vous invalides');
+      }
+      const maintenant = Date.now();
+      vouluAccueil = { debut: debut - CFG.ACCUEIL_RDV_RECUL_MS, ts: maintenant };
+      restaurer();
+      const c = cibles();
+      purger(c.liste);
+      lancer();
+      const creneaux = [];
+      const habitudes = [];
+      for (const login of c.liste) {
+        const f = chaines.get(login);
+        // Muette depuis trois mois : un planning que personne ne tient (cf. `semaine`).
+        if (!f || f.inconnue || indisponible(f) || muette(login, f, maintenant)) continue;
+        const direct = directDe(login, f);
+        let prevu = false;
+        for (const s of (f.planning && f.planning.creneaux) || []) {
+          if (s.annule || s.debut < debut || s.debut >= fin || finCreneau(s) <= maintenant) continue;
+          if (direct && s.debut <= maintenant) continue;   // c'est le direct en cours
+          /* DEUX HEURES DE RETARD, ET LE CRÉNEAU S'EFFACE (4.33.0.12). Demandé :
+             « si le streamer n'a toujours pas commencé son live après 2h sur son
+             planning, retire-le ». Il restait jusqu'à la fin du créneau, « pas
+             encore en direct » : une soirée entière pour un créneau de six heures
+             que la chaîne n'a pas tenu. Passé deux heures, ce n'est plus un
+             retard, c'est un rendez-vous manqué. Une chaîne en direct n'est pas
+             concernée : son créneau commencé est écarté juste au-dessus. */
+          if (maintenant - s.debut >= CFG.ACCUEIL_RDV_RETARD_MAX_MS) continue;
+          prevu = true;
+          creneaux.push({ login, nom: f.nom || login, avatar: f.avatar || null, id: s.id, titre: s.titre,
+                          debut: s.debut, fin: s.fin, jeu: s.jeu, libelle: s.libelle });
+        }
+        // Une chaîne programmée, en direct, ou jamais regardée n'a pas d'habitude à dire.
+        if (prevu || direct) continue;
+        const score = visits.scoreFor(login);
+        if (!(score > 0)) continue;
+        const d = diffusions.get(login);
+        const h = d && d.videos.length ? habitude(directsDe(d.videos)) : null;
+        if (h) habitudes.push({ login, nom: f.nom || login, avatar: f.avatar || null, ...h, score });
+      }
+      creneaux.sort((a, b) => (a.debut - b.debut) || (a.login < b.login ? -1 : 1));
+      /* LES CINQ QUE VOUS REGARDEZ LE PLUS, puis DANS L'ORDRE DE LEUR HEURE À
+         VENIR (4.32.0.4, « que "Sans planning" soit dans l'ordre du plus
+         proche dans le futur ») : le rayon dit ce qui vient d'abord, comme
+         « Vos rendez-vous » au-dessus de lui. L'heure d'une habitude est une
+         heure du jour ; sa prochaine fois est aujourd'hui si elle n'est pas
+         passée, demain sinon — minuit compris : à 23:00, 00:00 vient avant
+         20:00. La minute en cours compte encore comme à venir : « vers 20:00 »
+         est l'heure qu'il est, à 20:00:40. Les cinq restent celles que vous
+         regardez le plus : l'ordre change, pas le choix. À égalité d'heure,
+         l'ordre des visites. */
+      habitudes.sort((a, b) => (b.score - a.score) || (a.login < b.login ? -1 : 1));
+      const ici = new Date(maintenant);
+      const minuteDuJour = ici.getHours() * 60 + ici.getMinutes();
+      const dans = (vers) => (vers - minuteDuJour + 1440) % 1440;
+      const retenues = habitudes.slice(0, CFG.ACCUEIL_HABITUDES_MAX)
+        .sort((a, b) => dans(a.vers) - dans(b.vers));
+      return {
+        version, maintenant, creneaux,
+        habitudes: retenues.map(({ score, ...h }) => h),
+        enCours: !!travail || !restauree, restauree, attente: attendue(false), progression: progression(c.liste),
+      };
+    };
+
     const actualiser = () => {
       fraisApres = Date.now();
       echecs.clear();
@@ -20565,7 +28221,376 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       };
     };
 
-    return { semaine, horsLigne, actualiser, effacer, bilan: bilanPublic };
+    /* DE RETOUR APRÈS N JOURS (4.28.0, cf. ETIQUETTES). Ce que Twitch dit du
+       dernier direct (`lastBroadcast`) sur une fiche lue PENDANT celui-ci : si
+       ce n'est pas lui — un autre identifiant —, c'est le précédent, et sa
+       fin est celle du précédent. Une fiche lue avant le direct, ou un
+       dernier direct qui est celui en cours, ne disent rien : rien ne paraît.
+       Jamais un calcul sur des archives, qui s'effacent et mentiraient par
+       omission. */
+    const retour = (login, flux) => {
+      const f = chaines.get(login);
+      if (!f || f.inconnue || !f.direct || !flux || f.direct.id === null || String(flux.id) !== f.direct.id) return null;
+      if (f.idDernier === null || f.idDernier === f.direct.id || f.finDernier === null) return null;
+      const ecart = f.direct.debut - f.finDernier;
+      if (!(ecart >= CFG.ETIQ_RETOUR_JOURS * 86_400_000)) return null;
+      return { jours: Math.floor(ecart / 86_400_000) };
+    };
+    /* PENDANT VOTRE ABSENCE (4.30.0, cf. ABSENCE). Les directs des chaînes
+       suivies que vous regardez, commencés pendant l'absence — au plus les
+       sept derniers jours, la portée de la seconde passe. Un direct se
+       compte comme ailleurs (cf. `directsDe`) : deux archives séparées d'une
+       coupure en font un. Une chaîne dont Twitch dit qu'elle a fini un
+       direct pendant l'absence, sans archive lue, « a diffusé » — sans
+       compte ni durée, qu'on ne connaît pas. */
+    const absence = (arg) => {
+      const maintenant = Date.now();
+      const fin = Number(arg?.fin);
+      const debut = Math.max(Number(arg?.debut), maintenant - CFG.ACCUEIL_RDV_RECUL_MS);
+      if (!Number.isFinite(debut) || !Number.isFinite(fin) || fin <= debut) throw new Error('absence invalide');
+      const fraiche = vouluAccueil.debut !== null && maintenant - vouluAccueil.ts <= CFG.ACCUEIL_RDV_DEMANDE_MS;
+      vouluAccueil = { debut: fraiche ? Math.min(vouluAccueil.debut, debut) : debut, ts: maintenant };
+      restaurer();
+      const c = cibles();
+      purger(c.liste);
+      lancer();
+      const vus = [];
+      for (const login of c.liste) {
+        const score = visits.scoreFor(login);
+        if (!(score > 0)) continue;
+        const f = chaines.get(login);
+        if (!f || f.inconnue || indisponible(f)) continue;
+        /* LES ARCHIVES RELUES DEPUIS LE RETOUR, et pas avant : la mémoire de
+           l'agenda date de la dernière visite — d'avant l'absence —, et n'en
+           sait rien. Lue avant d'être relue, elle faisait dire « sans
+           rediffusion » à une chaîne qui en avait trois. La chaîne attend. */
+        const d = diffusions.get(login);
+        if (!d || !(d.ts >= fin)) continue;
+        const pendant = directsDe(d.videos).filter((x) => x.debut >= debut && x.debut < fin);
+        let e = null;
+        if (pendant.length) {
+          const der = d.videos.filter((v) => v.debut >= debut && v.debut < fin).sort((a, b) => b.debut - a.debut)[0];
+          /* Fermée ou non, d'après le jeton de CETTE archive ; inconnu tant
+             qu'il n'est pas lu (null) — et « Revoir » attend de le savoir. */
+          const ac = acces.get(login);
+          const fermee = der && ac && ac.video === der.id && typeof ac.fermee === 'boolean' ? ac.fermee : null;
+          /* La carte (4.33.0.3) : la vignette de la dernière archive, son
+             titre, et la fin du dernier direct — « il y a 6 h ». */
+          e = { n: pendant.length, dureeMs: pendant.reduce((t, x) => t + Math.max(0, x.fin - x.debut), 0),
+                fin: pendant[0].fin,
+                dernier: der ? { id: der.id, titre: der.titre, fermee, vignette: der.vignette || null } : null };
+        } else if (f.finDernier !== null && f.finDernier >= debut && f.finDernier < fin) {
+          e = { n: null, dureeMs: null, fin: f.finDernier, dernier: null };
+        }
+        if (e) vus.push({ login, nom: f.nom || login, avatar: f.avatar || null, score, ...e });
+      }
+      vus.sort((a, b) => (b.score - a.score) || (a.login < b.login ? -1 : 1));
+      return { debut, fin, borne: debut > Number(arg?.debut), restauree,
+               enCours: !!travail || !restauree,
+               chaines: vus.slice(0, CFG.ABSENCE_MAX).map(({ score, ...x }) => x) };
+    };
+    /* LA CATÉGORIE HABITUELLE (4.31.0, cf. POURQUOI). Celle de la plupart
+       des directs archivés de la chaîne depuis `depuis` — un direct compté
+       une fois, comme ailleurs (deux archives séparées d'une coupure en font
+       un), à la catégorie où il a commencé —, si elle en tient au moins
+       POURQUOI_MIN_DIRECTS et plus que toute autre. Une égalité ne désigne
+       personne : rien. Sans archive lue, rien non plus. La lecture relance
+       la collecte, comme les autres vues de l'accueil. */
+    const habituelle = (login, depuis) => {
+      restaurer();
+      lancer();
+      const d = diffusions.get(login);
+      if (!d) return null;
+      const directs = [];
+      for (const v of [...d.videos].filter((x) => x.debut >= depuis).sort((a, b) => a.debut - b.debut)) {
+        const prec = directs[directs.length - 1];
+        if (prec && v.debut - prec.fin < MEME_DIRECT_MS) { prec.fin = Math.max(prec.fin, finVideo(v)); continue; }
+        directs.push({ fin: finVideo(v), jeu: v.jeu, libelle: v.libelle });
+      }
+      const compte = new Map();
+      for (const x of directs) {
+        if (!x.jeu) continue;
+        const c = compte.get(x.jeu) || { jeu: x.jeu, libelle: x.libelle || x.jeu, n: 0 };
+        c.n++;
+        compte.set(x.jeu, c);
+      }
+      const rangs = [...compte.values()].sort((a, b) => b.n - a.n);
+      const r = rangs[0];
+      if (!r || r.n < CFG.POURQUOI_MIN_DIRECTS || (rangs[1] && rangs[1].n === r.n)) return null;
+      const f = chaines.get(login);
+      return { ...r, directs: directs.length, nom: (f && !f.inconnue && f.nom) || null };
+    };
+    // La vignette de la dernière rediffusion lue (4.32.0, cf. RANGER) : rien de lu, rien de dit.
+    const derniereVignette = (login) => {
+      const d = diffusions.get(login);
+      const v = d && d.videos.length ? d.videos.reduce((a, b) => (b.debut > a.debut ? b : a)) : null;
+      return (v && v.vignette) || null;
+    };
+    return { semaine, horsLigne, rendezVous, retour, absence, habituelle, derniereVignette, actualiser, effacer, bilan: bilanPublic };
+  })();
+
+  /* ============================================================
+   *  LES RAPPELS DES RENDEZ-VOUS (4.27.0)
+   *  -------------------------------------------------------------
+   *  « Me prévenir », sur un créneau de l'accueil : quand la chaîne
+   *  passe en direct — dès une demi-heure avant son créneau, jusqu'à
+   *  une heure après sa fin —, une alerte se pose dans les onglets
+   *  Twitch ouverts. Pas une notification du système : elle
+   *  demanderait une permission, et l'extension n'en a aucune.
+   *
+   *  LA MÉMOIRE EST CELLE DE twitch.tv (localStorage), partagée par
+   *  tous ses onglets, et c'est ce qui les accorde. Le premier onglet
+   *  qui voit la chaîne en direct le note ; les autres l'apprennent
+   *  par l'événement `storage` et posent la même alerte ; la fermer
+   *  dans l'un la ferme dans tous. Un rappel échu s'oublie.
+   *
+   *  CE QU'ON Y GARDE : le login, le créneau, le nom et l'avatar
+   *  qu'affichera l'alerte — rien d'autre, et rien ne sort du
+   *  navigateur. Ce qu'on en relit est vérifié comme le reste des
+   *  mémoires (cf. LA FORME EXACTE) : une page de twitch.tv peut y
+   *  écrire, et ce qui n'a pas la forme attendue n'est pas lu.
+   * ============================================================ */
+  /* ============================================================
+   *  LA PRÉSENCE (4.30.0) — et l'absence qu'elle mesure
+   *  -------------------------------------------------------------
+   *  Le dernier instant où un onglet de twitch.tv était à l'écran,
+   *  écrit au plus une fois par minute, dans le stockage que les
+   *  onglets partagent. Au chargement, AVANT de l'écrire de nouveau :
+   *  plus de vingt-quatre heures depuis, et c'est une absence. Elle
+   *  se garde — { debut, fin, ferme } — douze heures, ou jusqu'à ce
+   *  qu'on ferme son bandeau, dans un onglet ou dans tous. Sans
+   *  présence connue — une installation neuve —, pas d'absence : on
+   *  ne sait pas depuis quand.
+   * ============================================================ */
+  const presence = (() => {
+    const CLE = 'tse:presence';
+    const CLE_ABS = 'tse:absence';
+    let derniere = 0;
+    const lireNombre = (cle) => {
+      let v = null;
+      try { v = Number(localStorage.getItem(cle)); } catch { v = null; }
+      return Number.isFinite(v) && v > 0 ? v : null;
+    };
+    const lireAbsence = () => {
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(CLE_ABS) || 'null'); } catch { x = null; }
+      if (!x || typeof x !== 'object' || !Number.isFinite(x.debut) || !Number.isFinite(x.fin) || x.fin <= x.debut) return null;
+      if (Date.now() - x.fin > CFG.ABSENCE_GARDE_MS) return null;
+      return { debut: x.debut, fin: x.fin, ferme: x.ferme === true };
+    };
+    const ecrireAbsence = (a) => {
+      try { localStorage.setItem(CLE_ABS, JSON.stringify(a)); } catch { /* stockage refusé : pas de bandeau gardé */ }
+    };
+    const noter = () => {
+      const now = Date.now();
+      if (now - derniere < CFG.ABSENCE_PRESENCE_MS) return;
+      derniere = now;
+      try { localStorage.setItem(CLE, String(now)); } catch { /* stockage refusé */ }
+    };
+    const init = () => {
+      const avant = lireNombre(CLE);
+      const now = Date.now();
+      // Relue avant toute écriture : un autre onglet a pu déjà la poser.
+      const deja = lireAbsence();
+      if (avant !== null && now - avant >= CFG.ABSENCE_MIN_MS && !(deja && deja.debut === avant)) {
+        ecrireAbsence({ debut: avant, fin: now, ferme: false });
+      }
+      if (!document.hidden) noter();
+    };
+    const fermer = () => {
+      const a = lireAbsence();
+      if (a && !a.ferme) ecrireAbsence({ ...a, ferme: true });
+    };
+    // Fermé dans un autre onglet — ou posé par lui : on suit sur-le-champ (cf. l'accueil).
+    const abonnes = new Set();
+    window.addEventListener('storage', erreurs.garde('presence', (ev) => {
+      if (ev.key !== CLE_ABS && ev.key !== null) return;
+      for (const f of abonnes) f();
+    }));
+    return { init, tick: () => { if (!document.hidden) noter(); }, absence: lireAbsence, fermer,
+             surChangement: (f) => { abonnes.add(f); } };
+  })();
+
+  const rappels = (() => {
+    const CLE = 'tse:rappels';
+    const RE_LOGIN_RAPPEL = /^[a-z0-9_]{1,25}$/;
+    const bilan = { poses: 0, retires: 0, evinces: 0, alertes: 0, fermes: 0, echus: 0, demandes: 0, echecs: 0, synchros: 0 };
+    let memo = null;
+    const lire = () => {
+      if (memo) return memo;
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { /* illisible : rien */ }
+      const m = new Map();
+      if (x && typeof x === 'object' && !Array.isArray(x)) {
+        for (const [k, r] of Object.entries(x)) {
+          if (!r || typeof r !== 'object' || !RE_LOGIN_RAPPEL.test(r.login) || typeof r.id !== 'string'
+              || r.id.length > 64 || k !== r.login + '|' + r.id || !Number.isFinite(r.debut)
+              || !(r.fin === null || Number.isFinite(r.fin))) continue;
+          m.set(k, { login: r.login, id: r.id, debut: r.debut, fin: r.fin,
+                     nom: typeof r.nom === 'string' && r.nom ? r.nom.slice(0, 60) : r.login,
+                     avatar: typeof r.avatar === 'string' && /^https:\/\//.test(r.avatar) ? r.avatar : null,
+                     alerte: Number.isFinite(r.alerte) ? r.alerte : null, ferme: r.ferme === true });
+        }
+      }
+      memo = m;
+      return m;
+    };
+    const ecrire = (m) => {
+      memo = m;
+      try {
+        if (!m.size) localStorage.removeItem(CLE);
+        else localStorage.setItem(CLE, JSON.stringify(Object.fromEntries(m)));
+      } catch { bilan.echecs++; }
+      for (const f of abonnes) f();
+    };
+    const abonnes = new Set();
+    // Un créneau sans fin déclarée dure une heure, comme dans l'agenda.
+    const echeance = (r) => (r.fin || r.debut + 3_600_000) + CFG.RAPPEL_APRES_MS;
+    const a = (login, id) => lire().has(login + '|' + id);
+    /* ÉCRIRE, C'EST D'ABORD RELIRE. Un autre onglet a pu écrire depuis la
+       dernière lecture : partir de ce qu'on croyait savoir, c'était effacer
+       son alerte ou sa fermeture, et la faire revenir. */
+    const relire = () => { memo = null; return new Map(lire()); };
+    const basculer = (r) => {
+      if (!r || !RE_LOGIN_RAPPEL.test(r.login) || !Number.isFinite(r.debut)) return;
+      const m = relire();
+      const k = r.login + '|' + String(r.id);
+      if (m.has(k)) { m.delete(k); bilan.retires++; }
+      else {
+        // Plein : le plus proche de son échéance laisse sa place.
+        while (m.size >= CFG.RAPPELS_MAX) {
+          const plusTot = [...m.entries()].sort((x, y) => echeance(x[1]) - echeance(y[1]))[0][0];
+          m.delete(plusTot);
+          bilan.evinces++;
+        }
+        m.set(k, { login: r.login, id: String(r.id).slice(0, 64), debut: r.debut, fin: Number.isFinite(r.fin) ? r.fin : null,
+                   nom: r.nom || r.login, avatar: r.avatar || null, alerte: null, ferme: false });
+        bilan.poses++;
+      }
+      ecrire(m);
+      afficher();
+    };
+    const fermer = (k) => {
+      const m = relire();
+      const r = m.get(k);
+      if (!r || r.ferme) return;
+      m.set(k, { ...r, ferme: true });
+      bilan.fermes++;
+      ecrire(m);
+      afficher();
+    };
+    /* LE RÉVEIL, dans chaque onglet visible (cf. REFRESH_TICK). La chaîne
+       est « en direct pour ce rendez-vous » si son direct a commencé au plus
+       tôt une demi-heure avant le créneau, ou si le créneau a commencé : une
+       chaîne déjà en direct à l'heure dite y est. La barre la suit d'ordinaire
+       (c'est une chaîne suivie) ; sinon, on la demande dans le lot commun. */
+    const tick = () => {
+      const m = relire();
+      if (!m.size) { afficher(); return; }
+      const now = Date.now();
+      let change = false;
+      for (const [k, r] of m) {
+        if (now > echeance(r)) { m.delete(k); bilan.echus++; change = true; continue; }
+        if (r.alerte !== null) {
+          if (!r.ferme && now - r.alerte > CFG.RAPPEL_ALERTE_MS) { m.set(k, { ...r, ferme: true }); change = true; }
+          continue;
+        }
+        if (now < r.debut - CFG.RAPPEL_AVANCE_MS) continue;
+        const e = cache.get(r.login);
+        const frais = !!e && now - (e.ts || 0) <= 2 * CFG.LIVE_TTL;
+        const s = frais ? e.stream : null;
+        const depuis = s ? Date.parse(s.createdAt) : NaN;
+        if (s && (now >= r.debut || (Number.isFinite(depuis) && depuis >= r.debut - CFG.RAPPEL_AVANCE_MS))) {
+          m.set(k, { ...r, alerte: now });
+          bilan.alertes++;
+          change = true;
+        } else if ((!e || now - (e.ts || 0) > CFG.LIVE_TTL) && !enVolLogins.has(r.login) && !queue.has(r.login)) {
+          bilan.demandes++;
+          fetchChannel(r.login);
+        }
+      }
+      if (change) ecrire(m);
+      afficher();
+    };
+
+    /* L'ALERTE : en bas à gauche, sur la barre — ni sur le lecteur, ni sur
+       le chat. « Regarder » mène au direct et la ferme partout ; la croix la
+       ferme partout. */
+    let boite = null;
+    const fabriquer = (k, r) => {
+      const n = document.createElement('div');
+      n.className = 'tse-rappel';
+      n.dataset.tseCle = k;
+      const av = document.createElement('img');
+      av.className = 'tse-rappel-avatar';
+      av.alt = '';
+      if (r.avatar) av.src = r.avatar; else av.hidden = true;
+      const textes = document.createElement('div');
+      textes.className = 'tse-rappel-textes';
+      const l1 = document.createElement('p');
+      l1.appendChild(phraseAvecFente(S.uiRappelEnDirect(FENTE), () => {
+        const b = document.createElement('strong');
+        b.textContent = r.nom;
+        return b;
+      }));
+      const l2 = document.createElement('p');
+      l2.className = 'tse-rappel-creneau';
+      l2.textContent = S.uiRappelCreneau(new Date(r.debut).toLocaleTimeString(S.locale, { hour: '2-digit', minute: '2-digit' }));
+      textes.append(l1, l2);
+      const voir = document.createElement('a');
+      voir.className = 'tse-rappel-voir';
+      voir.href = '/' + r.login;
+      voir.textContent = S.uiAccRegarder;
+      voir.addEventListener('click', () => fermer(k));
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'tse-rappel-fermer';
+      x.setAttribute('aria-label', S.uiRappelFermer);
+      x.title = S.uiRappelFermer;
+      x.textContent = '×';
+      x.addEventListener('click', () => fermer(k));
+      n.append(av, textes, voir, x);
+      return n;
+    };
+    const afficher = () => {
+      const actives = [...lire().entries()].filter(([, r]) => r.alerte !== null && !r.ferme);
+      if (!actives.length) { if (boite) { boite.remove(); boite = null; } return; }
+      if (!document.body) return;
+      if (!boite || !boite.isConnected) {
+        boite = document.createElement('div');
+        boite.id = 'tse-rappels';
+        boite.setAttribute('role', 'status');
+        boite.setAttribute('aria-live', 'polite');
+        document.body.appendChild(boite);
+      }
+      const restants = new Map([...boite.children].map((n) => [n.dataset.tseCle, n]));
+      for (const [k, r] of actives) {
+        if (restants.has(k)) { restants.delete(k); continue; }
+        boite.appendChild(fabriquer(k, r));
+      }
+      for (const n of restants.values()) n.remove();
+    };
+    // Revenu sur un onglet : il voit tout de suite ce que les autres ont vu.
+    document.addEventListener('visibilitychange', erreurs.garde('rappels', () => { if (!document.hidden) tick(); }));
+    /* Un autre onglet a écrit : on relit, et l'alerte suit — sur-le-champ,
+       sans attendre le réveil suivant (cinq secondes). Le rapport compte ces
+       relectures (`synchros`) : c'est la seule trace de ce chemin-là. */
+    window.addEventListener('storage', erreurs.garde('rappels', (ev) => {
+      if (ev.key !== CLE && ev.key !== null) return;
+      memo = null;
+      bilan.synchros++;
+      afficher();
+      for (const f of abonnes) f();
+    }));
+    const surChangement = (f) => { abonnes.add(f); };
+    const rapport = () => {
+      const m = lire();
+      const v = [...m.values()];
+      return { ...bilan, actifs: v.filter((r) => r.alerte === null).length,
+               montrees: v.filter((r) => r.alerte !== null && !r.ferme).length,
+               fermees: v.filter((r) => r.ferme).length };
+    };
+    return { a, basculer, tick, afficher, surChangement, rapport };
   })();
 
   /* ============================================================
@@ -20691,12 +28716,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            implémentations du même quantile finissent par diverger d'un indice. */
         const quantile = (arr, q) => {
           if (!arr.length) return null;
-          const a = arr.slice().sort((x, y) => x - y);
+          const a = arr.toSorted((x, y) => x - y);
           return a[Math.min(a.length - 1, Math.floor(a.length * q))];
         };
         return {
           colonnes: ['login', 'lag', 'gain', 'ts'],
-          lignes: echantillons.slice().reverse(),
+          lignes: echantillons.toReversed(),
           resume: { mesures: echantillons.length,
                     medianeLag: quantile(lags, 0.5), p90Lag: quantile(lags, 0.9),
                     gains: gains.length, medianeGain: quantile(gains, 0.5) },
@@ -20811,7 +28836,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const lags = mesures.map(m => m.lag).filter(Number.isFinite);
       const quantile = (arr, q) => {
         if (!arr.length) return null;
-        const a = arr.slice().sort((x, y) => x - y);
+        const a = arr.toSorted((x, y) => x - y);
         return a[Math.min(a.length - 1, Math.floor(a.length * q))];
       };
       const maintenant = Date.now();
@@ -20864,6 +28889,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              et ceux masqués à cet instant. Des comptes, jamais un pseudo. */
           doublons: { natifs: bilanDoublons.natifs, fabriques: bilanDoublons.fabriques,
                       masques: cartes.filter(c => c.dataset.tseDoublon === 'true').length },
+          /* LA BARRE QUI GLISSE (4.33.0.12) : depuis le démarrage, les balayages
+             relevés, les trajets et les arrivées animés, ceux qu'on n'a pas
+             animés et pourquoi ; le dernier balayage ; ce qui est en vol. */
+          mouvement: mouvementBarre.rapport(),
           /* LA FORME DE LA LISTE SUIVIE (4.24.0.38, cf. entreesDe) : ses
              cartes, celles dont l'entrée est une enveloppe, la profondeur de
              l'enveloppe, et le nombre de parents de ces entrées — 1 pour une
@@ -21255,6 +29284,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            `noeuds` (4.24.0.7) : les nœuds posés sur les barres à cet instant,
            et les clics qu'ils ont reçus. */
         salle: { ...salle.rapport(), noeuds: noeudsSalle.bilan() },
+        // Le zapping (4.33.0) : où est son bouton, ce qu'on y a fait.
+        zapping: zapping.rapport(),
         /* ── LA RANGÉE DES STORIES (4.23.0) ───────────────────────────────
            Seul son bloc externe a été relevé : la puce lit la rangée sans en
            supposer la forme, et ce bloc dit ce qu'elle y a trouvé.
@@ -21322,7 +29353,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                       decors: 0, intrus: 0, logos: 0,
                       ecartNomPx: null, ecartHauteurPx: null, squelette: {} };
           const gauche = (c, e) => e.getBoundingClientRect().left - c.getBoundingClientRect().left;
-          const mediane = (v) => { const s = v.slice().sort((a, b) => a - b);
+          const mediane = (v) => { const s = v.toSorted((a, b) => a - b);
                                    return s.length ? s[Math.floor(s.length / 2)] : null; };
           for (const c of liste) {
             const av = avatarOf(c), nom = cardNameEl(c), cat = cardCategoryEl(c);
@@ -21633,6 +29664,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            que Twitch accepte. Ses requêtes n'ont jamais pu être exécutées
            contre le vrai Twitch ; ces lignes sont la mesure qu'on en aura. */
         agenda: agenda.bilan(),
+        /* L'ACCUEIL (4.26.0) : où il s'est posé, comment le carrousel a été
+           trouvé — par repère, par forme, ou pas —, qui sert le Top 15, et
+           ce que « Depuis le début » a demandé. Rien de tout cela n'a pu être
+           vu sur le vrai Twitch ; ces lignes en seront la mesure. */
+        accueil: pageAccueil.bilan(),
         journaux: {
           verrous: loadingOverlay.verrous(),
           cycles:  loadingOverlay.journal(),
@@ -21727,6 +29763,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   /* Le rapport, lisible à la main comme le reste. Le panneau en fait un
      fichier ; la console en rend l'objet. */
   tseApi.panneau.rapport = () => panneau.rapport();
+  // La page d'accueil (4.26.0) — cf. son module.
+  tseApi.accueil = Object.freeze({
+    rapport: () => pageAccueil.bilan(),
+    top: (n = CFG.ACCUEIL_TOP_N) => pageAccueil.classement().top(n),
+    // Une marche complète du classement de l'accueil, et sa promesse.
+    marche: () => pageAccueil.classement().warm(),
+  });
   // La salle multistream (4.24.0.6) — cf. son module.
   tseApi.salle = Object.freeze({
     ouvrir: (...chaines) => salle.ouvrir(...chaines),
@@ -21744,6 +29787,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     avance: (...a) => salle.avance(...a),
     // Le calage par le son (4.24.0.21) : auto(), auto(false).
     auto: (x) => salle.auto(x),
+  });
+  // Le zapping (4.33.0) — cf. son module.
+  tseApi.zapping = Object.freeze({
+    ouvrir: () => zapping.ouvrir('console'),
+    fermer: () => zapping.fermer('console'),
+    rapport: () => zapping.rapport(),
   });
 
   /* ============================================================
@@ -22615,7 +30664,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // Filtres actifs : seules les cartes de la section followed sont concernées.
     // Détection INDÉPENDANTE DE LA LANGUE : les cartes suivies portent
     // data-test-selector="followed-channel" (recommandées : un autre marqueur).
-    const inFollowed = !!card.querySelector(DOM.followedCardSelector);
+    // Et la carte SPONSORISÉE d'une chaîne suivie, son propre marqueur
+    // (4.33.0.11, cf. DOM.promotedFollowedSelector) : sans lui, elle passait
+    // au travers de tous les filtres.
+    const inFollowed = !!card.querySelector(DOM.followedCardSelector)
+      || !!card.querySelector(DOM.promotedFollowedSelector);
     if (!inFollowed) {
       card.style.display = '';
       return;
@@ -22740,6 +30793,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     marque.className = 'tse-lang-mark';
     marque.dataset.langue = langue;
     marque.title = langue;
+    // Seul ici, le drapeau EST l'information : la marque la dit (4.33.0.17).
+    marque.setAttribute('role', 'img');
+    marque.setAttribute('aria-label', langue);
     marque.appendChild(noeudStatique(svg));
     /* ENTRE LE PSEUDO ET LA PASTILLE DE SUBATHON quand elle est là, à la fin
        du <p> sinon. C'est l'ordre demandé, et il se lit de gauche à droite :
@@ -22980,10 +31036,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   const poserLibelle = (puce, libelle) => {
     let texte = puce.querySelector(':scope > .tse-subathon-libelle');
     if (!texte) {
-      puce.textContent = '';
       texte = document.createElement('span');
       texte.className = 'tse-subathon-libelle';
-      puce.appendChild(texte);
+      puce.replaceChildren(texte);
     }
     setText(texte, libelle);
     let teintes = puce.querySelector(':scope > .tse-subathon-teintes');
@@ -23489,7 +31544,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // createElement plutôt que new Image() : strictement équivalent, et
       // cohérent avec le reste du fichier.
       const img = document.createElement('img');
-      try { img.fetchPriority = 'low'; } catch { /* attribut non géré */ }
+      img.fetchPriority = 'low';
       const finish = () => { inFlight--; pump(); };
       img.addEventListener('load', finish, { once: true });
       img.addEventListener('error', finish, { once: true });
@@ -23739,11 +31794,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const bruts = [];
       for (const arete of aretes) {
         const n = arete?.node;
-        const jeu = n?.details?.game?.name;
+        const jeu = enNom(n?.details?.game?.name);
         if (!jeu || !Number.isFinite(n.positionMilliseconds)) continue;
         bruts.push({
           jeu,
-          libelle: n.details.game.displayName?.trim() || jeu,
+          libelle: enTexte(n.details.game.displayName) || jeu,
           debut: base + n.positionMilliseconds,
         });
       }
@@ -23863,10 +31918,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const points = [];
       for (const a of aretes) {
         const n = a?.node;
-        const jeu = n?.game?.name;
+        const jeu = enNom(n?.game?.name);
         const t = Date.parse(n?.createdAt);
         if (!jeu || !Number.isFinite(t) || t < debutStream) continue;
-        points.push({ jeu, libelle: n.game.displayName?.trim() || jeu, debut: t });
+        points.push({ jeu, libelle: enTexte(n.game.displayName) || jeu, debut: t });
       }
       if (!points.length) return null;
       points.sort((x, y) => x.debut - y.debut);
@@ -25206,7 +33261,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // Twitch a retiré la carte) : getBoundingClientRect() renverrait un rect
       // à zéro → le popup sauterait dans le coin (8,8). On ferme plutôt.
       if (!card || !card.isConnected) { close(); return; }
-      const cardRect = card.getBoundingClientRect();
+      const cardRect = mouvementBarre.posee(card);  // la place d'arrivée, si la carte glisse
       const margin = 8;
       const popupWidth = el.offsetWidth;
       const popupHeight = el.offsetHeight;
@@ -25817,7 +33872,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       let repliees = [];
       if (f.categories.length > MAX_LIGNES) {
         const gardees = new Set(f.categories.filter(c => c.encours).map(c => c.jeu));
-        for (const c of f.categories.slice().sort((a, b) => b.dureeMs - a.dureeMs)) {
+        for (const c of f.categories.toSorted((a, b) => b.dureeMs - a.dureeMs)) {
           if (gardees.size >= MAX_LIGNES) break;
           gardees.add(c.jeu);
         }
@@ -26374,6 +34429,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
       const iframe = document.createElement('iframe');
       iframe.className = 'tse-preview__iframe';
+      /* UNE IMAGE QUI BOUGE, RIEN À ATTEINDRE (4.33.0.10), comme la vidéo du
+         héros : elle ne prend pas les clics (cf. la feuille), le texte de
+         l'aperçu dit la chaîne. Une iframe sans titre se lisait « cadre » sans
+         nom ; masquée aux lecteurs d'écran et hors de l'ordre du clavier, elle
+         n'en a pas besoin (Modern Web Guidance, « accessibility »). */
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.tabIndex = -1;
       // Le nom qui fait de ce lecteur l'aperçu, et de lui seul : le pont et
       // l'anti-pub ne s'éveillent que dans une frame qui le porte (cf.
       // TSE_PREVIEW_FRAME_NAME). Posé avant l'adresse, donc avant la frame.
@@ -26608,7 +34670,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // toutes les cartes de la sidebar). Fallback via le href si dataset
       // n'est pas encore posé (cas du tout premier survol, avant que le
       // scan initial n'ait traité cette carte).
-      let login = card.dataset.tseLogin;
+      // Une carte de l'accueil porte son login dans `data-tse-survol` (4.26.0).
+      let login = card.dataset.tseLogin || card.dataset.tseSurvol;
       if (!login) {
         const link = card.querySelector(DOM.cardLinkSelector);
         login = loginFromHref(link?.getAttribute('href'));
@@ -26757,6 +34820,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // carte offline (le CSS la masquera), on retire le popup, et on
         // invalide l'entrée pour que le prochain scan reparte sur du frais.
         if (meta.offline) {
+          mouvementBarre.lot();   // ses voisines referment la place en glissant
           card.dataset.tseGqlOffline = 'true';
           card.dataset.tseOffline = 'true';
           cache.delete(login);
@@ -26881,7 +34945,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // c'est un no-op → aucun changement de comportement.
     const resolveCard = (node) => {
       let card = node.closest('.side-nav-card');
-      if (!card) return null;
+      /* Hors de la barre : une carte de l'accueil, ou rien (4.26.0). Le
+         module de l'accueil répond null partout ailleurs qu'à « / ». */
+      if (!card) return pageAccueil.carteSurvolee(node);
       for (let p = card.parentElement; p; p = p.parentElement) {
         if (p.classList.contains('side-nav-card')) card = p;
       }
@@ -27050,6 +35116,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          qu'APRÈS leur réponse — trop tard pour retenir quoi que ce soit. */
       majVerrouVoile: (enPlus, peutLever) => majVerrouVoile(enPlus, peutLever),
       sonderOrigines: (logins) => vider(logins),
+      /* Le basculement que la frise sait déjà, sans rien demander (4.28.0) :
+         l'étiquette de la carte et le badge de l'aperçu disent la même chose. */
+      basculeConnue: (login) => basculeDeLaFrise(login),
       // Ferme l'aperçu si sa carte d'ancrage a quitté le DOM (stream terminé
       // pendant le survol). Appelée depuis scanSidebar : le retrait d'une carte
       // est une mutation de #side-nav → déclenche un scan → fermeture proactive,
@@ -27135,8 +35204,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   /* OÙ LA DERNIÈRE PASSE DU CLASSEMENT S'EST ARRÊTÉE. `modele` disait d'où
      venait le modèle, et `modeleRefus` ce qui manquait au clone — mais aucun
      des deux ne disait à quel MOMENT la passe avait renoncé, et deux rapports
-     de suite se sont lus de deux façons pour cette seule raison. Six valeurs,
-     et elles couvrent toutes les sorties de `syncGlobalCards`. */
+     de suite se sont lus de deux façons pour cette seule raison. Huit valeurs,
+     et elles couvrent toutes les sorties de `syncGlobalCards` — dont, depuis
+     la 4.33.0.11, « vide » (classement résolu, personne) et « en-attente »
+     (pas encore résolu, la liste suivie reste). */
   let sortieGlobale = null;
   // Combien de modèles se sont défaits au clonage avant qu'un tienne.
   let modeleEssais = 0;
@@ -27427,6 +35498,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (!document.contains(card)) return;
     // La carte a pu être recyclée sur une autre chaîne pendant l'attente.
     if (card.dataset.tseLogin !== login) return;
+    // Hors balayage : la chaîne qui coupe s'efface, celle qui revient arrive (cf. mouvementBarre).
+    mouvementBarre.lot();
     applyChannelData(card, data);
   }
 
@@ -27667,76 +35740,268 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   const LANG_DD_ID = 'tse-lang-dd';
   // getAllLabel() lu dynamiquement pour suivre LANG si elle bascule.
   const getAllLabel = () => S.uiFilterAllCategories;
-  // Les DEUX filtres sont des dropdowns personnalisés (et non des <select>
-  // natifs) : un <option> ne peut afficher que du texte (pas les drapeaux SVG)
-  // et on veut une présentation homogène (compteurs, libellés, états).
+  /* ── DEUX <select>, ET PLUS DE MENU MAISON (4.33.0.14) ─────────────────
+     Les deux filtres étaient des menus construits à la main — un bouton, une
+     liste de <div role="option"> — parce qu'un <option> ne savait montrer que
+     du texte, et qu'on voulait les drapeaux. Ce menu s'ouvrait au clavier,
+     mais on n'y pouvait rien choisir : ses options ne prenaient pas le focus.
 
-  // Ferme tous les menus ouverts sauf, éventuellement, celui passé en argument.
-  function closeMenus(except) {
-    document.querySelectorAll('.tse-dd.tse-open').forEach(dd => {
-      if (dd === except) return;
-      dd.classList.remove('tse-open');
-      const btn = dd.querySelector('.tse-dd-btn');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
-  }
-  // Clic extérieur / Échap → ferme les menus (lié une seule fois, global).
-  let ddBound = false;
-  function bindDropdownsGlobal() {
-    if (ddBound) return;
-    ddBound = true;
-    // Capture : exécuté avant les handlers de bouton ; on ferme tous les menus
-    // sauf celui dans lequel on clique (son propre handler gère sa bascule).
-    document.addEventListener('click', (e) => closeMenus(e.target.closest('.tse-dd')), true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
-  }
-  // Branche un dropdown : bascule au clic sur le bouton, sélection au clic sur
-  // une option (délégation). La facette est lue sur data-facet.
-  function wireDropdown(dd) {
-    const btn  = dd.querySelector('.tse-dd-btn');
-    const menu = dd.querySelector('.tse-dd-menu');
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (btn.disabled) return;
-      const open = dd.classList.toggle('tse-open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    menu.addEventListener('click', (e) => {
-      const opt = e.target.closest('.tse-dd-opt');
-      if (!opt) return;
-      e.stopPropagation();
-      closeMenus();
-      onFilterChange(dd.dataset.facet, opt.dataset.value || null);
-    });
-  }
+     Le <select> personnalisable (appearance: base-select, Chrome 135) lève
+     l'obstacle : une option y porte des éléments — drapeau, compteur — et le
+     navigateur fait le reste. Focus, flèches, Entrée, Échap, clic au dehors,
+     la liste posée au-dessus de tout, les rôles que lisent les lecteurs
+     d'écran : tout ce qu'on écrivait ici — un menu ouvert à la fois, fermé au
+     clic extérieur ou à Échap — disparaît avec lui.
 
-  // Squelette d'un dropdown personnalisé (bouton + menu). `initialCurrent` est
-  // le contenu affiché par défaut (libellé « toutes » de la facette).
-  /* L'ossature d'une liste déroulante. Le squelette est un littéral ; l'id, la
-     facette, le libellé accessible et le contenu initial sont posés après, par
-     attribut ou par nœud. `initialCurrent` est une FONCTION qui fabrique un
-     nœud — le drapeau/globe est du balisage statique, le libellé « toutes
-     catégories » est du texte : les deux savent se produire eux-mêmes. */
-  const ddSquelette = (id, facet, modifier, ariaLabel, fabriquerCourant) => {
-    const frag = noeudStatique(
-      '<div class="tse-dd">'
-      + '<button type="button" class="tse-dd-btn" aria-haspopup="listbox" aria-expanded="false">'
-      + '<span class="tse-dd-current"></span>'
-      + '<span class="tse-dd-caret" aria-hidden="true"></span>'
-      + '</button>'
-      + '<div class="tse-dd-menu" role="listbox"></div>'
-      + '</div>');
-    const dd = frag.firstElementChild;
-    dd.id = id;
-    dd.classList.add(modifier);
-    dd.dataset.facet = facet;
-    dd.querySelector('.tse-dd-btn').setAttribute('aria-label', ariaLabel);
-    dd.querySelector('.tse-dd-current').appendChild(fabriquerCourant());
-    return frag;
+     LÀ OÙ IL N'EXISTE PAS — Firefox à ce jour —, le même élément est un
+     <select> ordinaire : sa liste montre le TEXTE de ses options, sans
+     drapeau. Le texte de chaque option est donc écrit pour se lire seul
+     (« 12 | Français », pas « 12 |Français »). Son bouton, lui, garde
+     l'aspect de Chrome depuis la 4.33.0.15 : posé par-dessus le <select>,
+     il montre le globe ou le drapeau choisi (cf. ddSquelette). La barre dit
+     lequel des deux elle a reçu (data-tse-select), pour que la feuille pose
+     ce bouton. */
+  // `globalThis.CSS` : dans ce fichier, `CSS` est notre feuille de style.
+  const SELECT_RICHE = globalThis.CSS.supports('appearance', 'base-select');
+
+  // Le drapeau d'une option est un décor : le nom de la langue est écrit à
+  // côté, en texte. Un SVG sans nom annoncé « image » n'apprendrait rien.
+  const decor = (noeud) => {
+    const el = noeud.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? noeud.firstElementChild : noeud;
+    el?.setAttribute('aria-hidden', 'true');
+    return noeud;
   };
 
-  // Crée la barre de filtre : UNE ligne avec deux dropdowns personnalisés
-  // identiques — catégorie (extensible, libellé tronqué « … ») à gauche,
+  // L'option « toutes » d'une facette : le libellé de la catégorie est du
+  // texte ; celui de la langue, le globe et son nom (que la feuille ne montre
+  // que là où il y a la place).
+  const contenuTous = (kind) => {
+    if (kind !== 'lang') return document.createTextNode(getAllLabel());
+    return avecNomLangue(noeudStatique(GLOBE_MARKUP), S.uiFilterAllLanguages);
+  };
+  /* ── LE NOM À CÔTÉ DU DRAPEAU ─────────────────────────────────────────
+     Le menu langue ne montrait qu'un drapeau parce qu'il tenait dans
+     cinquante pixels. Quand le filtre catégorie est coupé, il prend toute
+     la ligne — et un drapeau seul au milieu de deux cents pixels vides se
+     lit comme un défaut. On construit donc TOUJOURS le nom ; la feuille le
+     montre là où il y a la place.
+
+     LE NOM CANONIQUE EST DÉJÀ CE QU'ON AFFICHE : « Français », « English ».
+     Rien à traduire, rien à mapper — c'est la valeur elle-même, celle qui
+     sert de clé de filtre. Une table de correspondance aurait été une
+     seconde source pour la même chaîne.
+
+     C'est aussi, depuis le <select>, le texte de l'option : celui que lit un
+     lecteur d'écran, et le seul que montre un <select> ordinaire. */
+  const avecNomLangue = (noeud, texte) => {
+    const hote = document.createElement('span');
+    hote.className = 'tse-dd-lang';
+    const nom = document.createElement('span');
+    nom.className = 'tse-dd-nom';
+    nom.textContent = texte;
+    hote.append(decor(noeud), nom);
+    return hote;
+  };
+
+  /* LE <selectedcontent> DU <select> ORDINAIRE (4.33.0.15). Là où le
+     <select> ne se personnalise pas, rien ne recopie l'option choisie dans
+     le bouton : on fait ce travail. La copie est ENTIÈRE, comme celle du
+     navigateur — le compteur y est, et la même règle le tait
+     (.tse-dd-current .tse-dd-n). Une option déjà recopiée ne l'est pas
+     deux fois : le menu se recalcule à chaque balayage, et ses options ne
+     changent que lorsque sa signature change (cf. rebuildDropdown). */
+  const recopiees = new WeakMap();
+  const recopierChoix = (dd) => {
+    const choix = dd.querySelector(':scope > select');
+    const courant = dd.querySelector(':scope > .tse-dd-bouton > .tse-dd-current');
+    if (!choix || !courant) return;
+    const option = choix.selectedOptions[0] ?? null;
+    if (recopiees.get(courant) === option) return;
+    recopiees.set(courant, option);
+    courant.replaceChildren(...(option ? [...option.childNodes].map((n) => n.cloneNode(true)) : []));
+  };
+
+  /* ── LA LISTE DU <select> ORDINAIRE, DRAPEAUX COMPRIS (4.33.0.15) ──────
+     La liste que Firefox ouvre pour un <select> n'écrit que du texte :
+     « 26 | Français », sans drapeau, quand Chrome montre le drapeau. Au clic
+     et aux touches qui ouvrent une liste, c'est donc la nôtre qui s'ouvre :
+     un popover — posé au-dessus de tout, hors de la barre qui le rognerait —
+     dont chaque ligne recopie une option ENTIÈRE, comme le bouton.
+
+     LE <select> RESTE LE CONTRÔLE. Il garde le focus hors de la liste, son
+     nom, sa valeur, ses touches qui changent le choix sans l'ouvrir (Début,
+     Fin, une lettre), et le choix passe toujours par lui : une ligne choisie
+     pose sa valeur et envoie « input » puis « change », comme le
+     navigateur. La liste se lit comme une liste d'options — chacune nommée
+     par le texte de son option, « 26 | Français », que le drapeau ne dit
+     pas —, se parcourt aux flèches, Début et Fin, se choisit à Entrée ou à
+     l'espace, se ferme à Échap, au clic dehors, à Tab, et rend alors le
+     focus au <select>. */
+  const fermeturesListe = new WeakMap();
+  const peuplerListe = (dd) => {
+    const choix = dd.querySelector(':scope > select');
+    const liste = dd.querySelector(':scope > .tse-dd-liste');
+    liste.replaceChildren(...[...choix.options].map((o) => {
+      const ligne = document.createElement('div');
+      ligne.className = 'tse-dd-opt';
+      ligne.setAttribute('role', 'option');
+      ligne.tabIndex = -1;
+      ligne.dataset.value = o.value;
+      ligne.setAttribute('aria-selected', String(o.selected));
+      ligne.setAttribute('aria-label', o.text);
+      if (o.title) ligne.title = o.title;
+      ligne.append(...[...o.childNodes].map((n) => n.cloneNode(true)));
+      return ligne;
+    }));
+  };
+  /* Sous la boîte à quatre pixels, comme celle de Chrome, ou au-dessus quand
+     la place manque dessous. Le côté qu'elle suit est celui que la feuille
+     dit (--tse-dd-cote) : le début de la boîte, ou sa fin pour la langue,
+     dont la liste déborde vers la gauche. */
+  const placerListe = (dd) => {
+    const choix = dd.querySelector(':scope > select');
+    const liste = dd.querySelector(':scope > .tse-dd-liste');
+    const b = choix.getBoundingClientRect();
+    liste.style.setProperty('--tse-ancre-l', b.width + 'px');
+    const l = liste.getBoundingClientRect();
+    const fin = getComputedStyle(liste).getPropertyValue('--tse-dd-cote').trim() === 'fin';
+    const dessous = b.bottom + 4;
+    const haut = dessous + l.height > window.innerHeight && b.top - 4 - l.height >= 0 ? b.top - 4 - l.height : dessous;
+    liste.style.left = (fin ? b.right - l.width : b.left) + 'px';
+    liste.style.top = haut + 'px';
+  };
+  /* Ouverte, elle suit sa boîte — la barre défile, la fenêtre change ; les
+     deux écoutes ne vivent que le temps qu'elle l'est. */
+  const suivisListe = new WeakMap();
+  const ouvrirListe = (dd, parSouris) => {
+    const liste = dd.querySelector(':scope > .tse-dd-liste');
+    if (liste.matches(':popover-open')) return;
+    liste.toggleAttribute('data-tse-souris', parSouris);
+    peuplerListe(dd);
+    liste.showPopover();
+    placerListe(dd);
+    const suivi = new AbortController();
+    suivisListe.set(liste, suivi);
+    window.addEventListener('scroll', (e) => { if (!liste.contains(e.target)) placerListe(dd); },
+      { capture: true, passive: true, signal: suivi.signal });
+    window.addEventListener('resize', () => placerListe(dd), { passive: true, signal: suivi.signal });
+    const ligne = liste.querySelector('[aria-selected="true"]') || liste.firstElementChild;
+    ligne?.focus({ preventScroll: true });
+    ligne?.scrollIntoView({ block: 'nearest' });
+  };
+  const choisirDansListe = (dd, valeur) => {
+    const choix = dd.querySelector(':scope > select');
+    dd.querySelector(':scope > .tse-dd-liste').hidePopover();
+    if (choix.value === valeur) return;
+    choix.value = valeur;
+    choix.dispatchEvent(new window.Event('input', { bubbles: true }));
+    choix.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  const equiperListe = (dd, choix, liste) => {
+    // Les touches qui ouvrent la liste d'un <select> ; les autres changent le
+    // choix sans l'ouvrir, et restent au navigateur.
+    const OUVRANTES = new Set([' ', 'Enter', 'ArrowDown', 'ArrowUp', 'F4']);
+    /* LA LISTE DU SYSTÈME NE S'OUVRE PAS : le navigateur l'ouvre à
+       l'enfoncement du bouton, qu'on retient. La nôtre s'ouvre au CLIC, et
+       pas avant : ouverte à l'enfoncement, elle serait refermée au
+       relâchement par le clic même — commencé hors d'elle, il compte pour
+       un clic dehors. Ce même clic dehors referme, juste avant, une liste
+       déjà ouverte : un clic sur la boîte la referme donc, sans la rouvrir. */
+    choix.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && !choix.disabled) e.preventDefault();
+    });
+    choix.addEventListener('click', (e) => {
+      if (e.button !== 0 || choix.disabled) return;
+      if (liste.matches(':popover-open')) liste.hidePopover();
+      else if (performance.now() - (fermeturesListe.get(liste) ?? -Infinity) > 250) ouvrirListe(dd, !choix.matches(':focus-visible'));
+    });
+    choix.addEventListener('keydown', (e) => {
+      if (choix.disabled || e.ctrlKey || e.metaKey || !OUVRANTES.has(e.key)) return;
+      e.preventDefault();
+      ouvrirListe(dd, false);
+    });
+    liste.addEventListener('click', (e) => {
+      const ligne = e.target.closest('.tse-dd-opt');
+      if (ligne) choisirDansListe(dd, ligne.dataset.value);
+    });
+    liste.addEventListener('keydown', (e) => {
+      liste.removeAttribute('data-tse-souris');
+      const lignes = [...liste.querySelectorAll('.tse-dd-opt')];
+      const i = lignes.indexOf(document.activeElement);
+      const aller = (j) => { const l = lignes[Math.max(0, Math.min(lignes.length - 1, j))]; l?.focus({ preventScroll: true }); l?.scrollIntoView({ block: 'nearest' }); };
+      if (e.key === 'ArrowDown') aller(i + 1);
+      else if (e.key === 'ArrowUp') aller(i - 1);
+      else if (e.key === 'Home') aller(0);
+      else if (e.key === 'End') aller(lignes.length - 1);
+      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) choisirDansListe(dd, lignes[i].dataset.value);
+      else if (e.key === 'Tab') liste.hidePopover();
+      else return;
+      e.preventDefault();
+    });
+    // Fermée — par un choix, Échap, Tab ou un clic dehors —, elle rend le
+    // focus au <select> s'il était chez elle, et pas s'il est allé ailleurs.
+    liste.addEventListener('beforetoggle', (e) => {
+      if (e.newState !== 'closed') return;
+      fermeturesListe.set(liste, performance.now());
+      suivisListe.get(liste)?.abort();
+      if (liste.contains(document.activeElement)) choix.focus({ preventScroll: true });
+    });
+  };
+
+  /* L'ossature d'un filtre : un <select>, sa facette, son nom accessible, et
+     l'option « toutes » en attendant le premier calcul. Puis le bouton : le
+     contenu de l'option choisie et la flèche. Là où le <select> se
+     personnalise, il est en tête du <select>, et le contenu est un
+     <selectedcontent>, que le navigateur recopie à chaque choix. Ailleurs, il
+     est posé PAR-DESSUS le <select>, muet pour les lecteurs d'écran — le
+     <select> dit déjà son choix —, et recopierChoix le tient à jour. Le
+     choix part par « change » — clavier ou souris, c'est le même
+     événement. */
+  const ddSquelette = (id, facet, modifier, ariaLabel, kind) => {
+    const dd = document.createElement('div');
+    dd.className = 'tse-dd ' + modifier;
+    dd.id = id;
+    dd.dataset.facet = facet;
+    const choix = document.createElement('select');
+    choix.className = 'tse-dd-btn';
+    choix.setAttribute('aria-label', ariaLabel);
+    const bouton = document.createElement(SELECT_RICHE ? 'button' : 'span');
+    bouton.className = 'tse-dd-bouton';
+    if (SELECT_RICHE) bouton.type = 'button';
+    else bouton.setAttribute('aria-hidden', 'true');
+    const courant = document.createElement(SELECT_RICHE ? 'selectedcontent' : 'span');
+    courant.className = 'tse-dd-current';
+    const fleche = document.createElement('span');
+    fleche.className = 'tse-dd-caret';
+    fleche.setAttribute('aria-hidden', 'true');
+    bouton.append(courant, fleche);
+    if (SELECT_RICHE) choix.append(bouton);
+    const tous = document.createElement('option');
+    tous.className = 'tse-dd-opt';
+    tous.value = '';
+    tous.dataset.value = '';
+    tous.append(contenuTous(kind));
+    choix.append(tous);
+    choix.addEventListener('change', () => {
+      if (!SELECT_RICHE) recopierChoix(dd);
+      onFilterChange(facet, choix.value || null);
+    });
+    dd.append(choix);
+    if (!SELECT_RICHE) {
+      const liste = document.createElement('div');
+      liste.className = 'tse-dd-liste';
+      liste.popover = 'auto';
+      liste.setAttribute('role', 'listbox');
+      liste.setAttribute('aria-label', ariaLabel);
+      dd.append(bouton, liste);
+      equiperListe(dd, choix, liste);
+      recopierChoix(dd);
+    }
+    return dd;
+  };
+
+  // Crée la barre de filtre : UNE ligne avec deux <select> de même facture
+  // — catégorie (extensible, libellé tronqué « … ») à gauche,
   // langue (drapeaux, compacte) collée à droite — puis (via ensureSortRow) la
   // rangée de tri centrée dessous. Idempotent ; recréé tel quel au re-mount.
   function ensureFilterBar() {
@@ -27759,17 +36024,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       + '<div class="tse-filter-field tse-filter-field--cat"></div>'
       + '<div class="tse-filter-field tse-filter-field--lang"></div>'
       + '</div>'));
+    wrap.dataset.tseSelect = SELECT_RICHE ? 'riche' : 'natif';
     wrap.querySelector('.tse-filter-field--cat').appendChild(
-      ddSquelette(CAT_DD_ID, 'category', 'tse-dd--cat', S.uiFilterAriaLabel,
-                  () => document.createTextNode(getAllLabel())));
+      ddSquelette(CAT_DD_ID, 'category', 'tse-dd--cat', S.uiFilterAriaLabel, 'cat'));
     wrap.querySelector('.tse-filter-field--lang').appendChild(
-      ddSquelette(LANG_DD_ID, 'language', 'tse-dd--lang', S.uiFilterLangAriaLabel,
-                  () => noeudStatique(GLOBE_MARKUP)));
+      ddSquelette(LANG_DD_ID, 'language', 'tse-dd--lang', S.uiFilterLangAriaLabel, 'lang'));
     section.parentElement.insertBefore(wrap, section);
-
-    wireDropdown(wrap.querySelector(`#${CAT_DD_ID}`));
-    wireDropdown(wrap.querySelector(`#${LANG_DD_ID}`));
-    bindDropdownsGlobal();
   }
 
   /* ── LE ROUGE DU DIRECT, MESURÉ (4.24.0) ────────────────────────────────
@@ -27920,14 +36180,15 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (document.getElementById(INCRUSTE_ID)) return;
     if (!urlPanneau) { demanderUrl(); return; }
 
-    const voile = document.createElement('div');
+    /* UN VRAI <dialog>, OUVERT PAR showModal() (4.33.0.14). Il se disait
+       modal (`role="dialog"`, `aria-modal`) sans l'être : la tabulation en
+       sortait vers la page de Twitch derrière lui. Le navigateur, lui, rend
+       la page inerte, garde le focus dedans, le pose dans la couche
+       supérieure — au-dessus des modales de Twitch sans course au z-index — et
+       le ferme sur Échap (Modern Web Guidance, « dialog »). */
+    const voile = document.createElement('dialog');
     voile.id = INCRUSTE_ID;
     voile.className = 'tse-incruste';
-    /* `dialog` + `aria-modal` : ce qui est derrière n'est plus atteignable, et
-       il faut le DIRE — un lecteur d'écran continuerait sinon d'annoncer la
-       barre latérale par-dessus laquelle le cadre est posé. */
-    voile.setAttribute('role', 'dialog');
-    voile.setAttribute('aria-modal', 'true');
     voile.setAttribute('aria-label', S.uiRoueTitre);
 
     const cadre = document.createElement('div');
@@ -27953,7 +36214,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     cadre.appendChild(frame);
     voile.appendChild(cadre);
 
-    const surTouche = (ev) => { if (ev.key === 'Escape') fermerIncruste?.(); };
     /* LE PANNEAU EST DANS UNE AUTRE ORIGINE : la touche Échap frappée à
        l'intérieur du cadre ne remonte pas jusqu'ici. C'est panneau.js qui
        l'écoute et nous le poste — d'où ce second chemin, qui n'est pas un
@@ -28007,10 +36267,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
 
     fermerIncruste = () => {
-      document.removeEventListener('keydown', surTouche, true);
       window.removeEventListener('message', surMessage);
-      voile.remove();
       fermerIncruste = null;
+      if (voile.open) voile.close();
+      voile.remove();
       /* Le focus retourne d'où il vient. Sans ça, fermer au clavier laisse le
          focus sur le corps du document, et la tabulation suivante repart du
          haut de Twitch — l'utilisateur perd sa place pour avoir fermé une
@@ -28022,11 +36282,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        compare la cible au voile lui-même plutôt que d'arrêter la propagation
        depuis le cadre : un `stopPropagation` posé sur le cadre aurait aussi
        mangé les clics que Twitch écoute au-dessus. */
-    voile.addEventListener('click', (ev) => { if (ev.target === voile) fermerIncruste(); });
-    document.addEventListener('keydown', surTouche, true);
+    voile.addEventListener('click', (ev) => { if (ev.target === voile) fermerIncruste?.(); });
+    /* Échap, et toute demande de fermeture du navigateur, ferment le
+       <dialog> de lui-même : on suit, pour défaire le reste. */
+    voile.addEventListener('close', () => fermerIncruste?.());
     window.addEventListener('message', surMessage);
 
     document.body.appendChild(voile);
+    voile.showModal();
   }
 
   /* ── LA ROUE CRANTÉE ──────────────────────────────────────────────────────
@@ -28263,6 +36526,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   function onFilterChange(facet, value) {
     const cur = facet === 'category' ? state.categoryFilter : state.languageFilter;
     if (value === cur) return;
+    /* UN FILTRE CHOISI S'APPLIQUE SUR-LE-CHAMP, hors balayage : les cartes
+       qui restent referment la place en glissant, celles qui reviennent
+       arrivent (cf. mouvementBarre). */
+    mouvementBarre.avant();
     if (facet === 'category') {
       state.categoryFilter = value;
       state.filterDriver = value ? 'category' : (state.languageFilter ? 'language' : null);
@@ -28295,6 +36562,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
     }
     recomputeFilters();
+    mouvementBarre.apres();
   }
 
   /* ============================================================
@@ -28421,7 +36689,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         state.sortMode = mode;
         state.sortWish = mode;   // c'est un CHOIX : il survit à une indisponibilité
         refreshPressed();
+        mouvementBarre.avant();
         applySorting();
+        mouvementBarre.apres();
       });
     });
   }
@@ -29140,36 +37410,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      toujours sur l'identité, jamais sur la traduction. */
   function rebuildDropdown(dd, values, counts, current, disabled, kind,
                            fmt = String, libelle = String) {
-    const btn  = dd.querySelector('.tse-dd-btn');
-    const cur  = dd.querySelector('.tse-dd-current');
-    const menu = dd.querySelector('.tse-dd-menu');
+    const choix  = dd.querySelector('select');
+    const bouton = choix.querySelector(':scope > button');   // absent du <select> ordinaire
 
-    /* Chaque libellé se fabrique en NŒUD. Côté langue c'est un drapeau ou le
-       code à deux lettres ; côté catégorie, le nom que Twitch renvoie — et
-       celui-là ne passe que par textContent. */
-    /* ── LE NOM À CÔTÉ DU DRAPEAU ─────────────────────────────────────────
-       Le menu langue ne montrait qu'un drapeau parce qu'il tenait dans
-       cinquante pixels. Quand le filtre catégorie est coupé, il prend toute
-       la ligne — et un drapeau seul au milieu de deux cents pixels vides se
-       lit comme un défaut. On construit donc TOUJOURS le nom ; la feuille le
-       montre là où il y a la place.
-
-       LE NOM CANONIQUE EST DÉJÀ CE QU'ON AFFICHE : « Français », « English ».
-       Rien à traduire, rien à mapper — c'est la valeur elle-même, celle qui
-       sert de clé de filtre. Une table de correspondance aurait été une
-       seconde source pour la même chaîne. */
-    const avecNom = (noeud, texte) => {
-      if (kind !== 'lang') return noeud;
-      const hote = document.createElement('span');
-      hote.className = 'tse-dd-lang';
-      const nom = document.createElement('span');
-      nom.className = 'tse-dd-nom';
-      nom.textContent = texte;
-      hote.append(noeud, nom);
-      return hote;
-    };
+    /* Chaque libellé se fabrique en NŒUD. Côté langue c'est un drapeau et
+       le nom ; côté catégorie, le nom que Twitch renvoie — et celui-là ne
+       passe que par textContent. */
     const itemLabel = (v) => {
-      if (kind === 'lang') return avecNom(langIcon(v), v);
+      if (kind === 'lang') return avecNomLangue(langIcon(v), v);
       const sp = document.createElement('span');
       sp.className = 'tse-dd-name';
       sp.textContent = libelle(v);
@@ -29178,12 +37426,16 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     /* LE GLOBE PREND LE LIBELLÉ QU'IL PORTAIT DÉJÀ EN INFOBULLE. « Toutes les
        langues » est traduit dans les dix tables depuis toujours ; inventer un
        second mot pour la même chose — « Monde » — aurait fait deux chaînes à
-       tenir d'accord, et l'infobulle aurait fini par contredire l'étiquette. */
-    const allLabel = () => kind === 'lang'
-      ? avecNom(noeudStatique(GLOBE_MARKUP), S.uiFilterAllLanguages)
-      : document.createTextNode(getAllLabel());
+       tenir d'accord, et l'infobulle aurait fini par contredire l'étiquette.
+       (contenuTous) */
     const allTitle  = kind === 'lang' ? S.uiFilterAllLanguages : S.uiFilterAllCategories;
 
+    /* LE CHOIX RESTE AU MENU, même quand le menu ne le connaît plus : au
+       premier balayage la liste des catégories peut être vide, et une mesure
+       évincée retire une langue. Le bouton d'avant affichait le choix quoi
+       qu'il arrive ; un <select> n'affiche que ses options — sans elle, il
+       montrerait « toutes » pendant que le filtre, lui, tient. */
+    if (current && !values.includes(current)) values = [...values, current];
     // Le libellé entre dans la signature, et pas seulement la valeur : au
     // changement de langue de l'interface, les catégories et leurs compteurs
     // sont les mêmes et seuls les libellés bougent. Sans eux ici, le menu
@@ -29202,19 +37454,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                     + (counts.has(v) ? counts.get(v) : 'ø')).join('\u00A7');
     if (dd.dataset.tseSig !== sig) {
       dd.dataset.tseSig = sig;
-      cur.replaceChildren(current ? itemLabel(current) : allLabel());
-
       const option = (valeur, selectionnee, titre, contenu) => {
-        const o = document.createElement('div');
+        const o = document.createElement('option');
         o.className = 'tse-dd-opt';
-        o.setAttribute('role', 'option');
+        o.value = valeur;
         o.dataset.value = valeur;
-        o.setAttribute('aria-selected', String(selectionnee));
-        if (titre != null) o.setAttribute('title', titre);
-        o.appendChild(contenu);
+        o.selected = selectionnee;
+        if (titre != null) o.title = titre;
+        o.append(contenu);
         return o;
       };
-      const lignes = [option('', !current, allTitle, allLabel())];
+      const lignes = [option('', !current, allTitle, contenuTous(kind))];
       for (const v of values) {
         const o = option(v, v === current, null, itemLabel(v));
         /* ABSENT ET ZÉRO NE SE VALENT PAS, et le formateur doit pouvoir les
@@ -29229,19 +37479,48 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           const c = document.createElement('span');
           c.className = 'tse-dd-n';
           c.textContent = `${n} |`;
-          o.insertBefore(c, o.firstChild);
+          /* L'espace entre le compteur et le nom est un NŒUD TEXTE, pas une
+             marge : la rangée flex de l'option l'ignore — l'écart y est
+             déjà —, mais le <select> ordinaire, qui n'affiche que le texte,
+             en a besoin pour écrire « 12 | Français ». */
+          o.prepend(c, ' ');
         }
         lignes.push(o);
       }
-      menu.replaceChildren(...lignes);
+      choix.replaceChildren(...(bouton ? [bouton] : []), ...lignes);
     }
-    btn.disabled = disabled;
+    /* La valeur montrée est celle de l'état sans qu'on la repose : un choix
+       fait dans le menu change toujours l'état (onFilterChange), l'état entre
+       dans la signature, et le menu se reconstruit avec l'option choisie. Une
+       resynchronisation ici ne servait jamais — un mutant qui l'ôtait ne
+       changeait rien (4.33.0.14). */
+    choix.disabled = disabled;
+    // Le <select> ordinaire n'a pas de <selectedcontent> (cf. recopierChoix),
+    // et sa liste ouverte est la nôtre : elle suit les options, et se ferme
+    // avec le filtre grisé, comme celle du navigateur (cf. plus bas).
+    if (!bouton) {
+      recopierChoix(dd);
+      const liste = dd.querySelector(':scope > .tse-dd-liste');
+      if (liste?.matches(':popover-open')) {
+        if (disabled) liste.hidePopover();
+        else if (liste.dataset.tseSig !== sig) {
+          const focusee = liste.contains(document.activeElement) ? document.activeElement.dataset.value : null;
+          peuplerListe(dd);
+          placerListe(dd);
+          if (focusee != null) [...liste.children].find((l) => l.dataset.value === focusee)?.focus({ preventScroll: true });
+        }
+      }
+      if (liste) liste.dataset.tseSig = sig;
+    }
+    /* Le NOM ne porte plus le choix : un <select> l'annonce lui-même, comme
+       sa valeur. Le bouton d'avant n'en avait pas, d'où « Filtrer : X ». */
     const base = kind === 'lang' ? S.uiFilterLangAriaLabel : S.uiFilterAriaLabel;
-    btn.setAttribute('aria-label', current ? `${base} : ${libelle(current)}` : base);
-    if (disabled && dd.classList.contains('tse-open')) {  // ferme uniquement CE menu
-      dd.classList.remove('tse-open');
-      btn.setAttribute('aria-expanded', 'false');
-    }
+    if (choix.getAttribute('aria-label') !== base) choix.setAttribute('aria-label', base);
+    /* Désactivé pendant que sa liste est ouverte, un <select> la laisse
+       ouverte — et inerte : Chromium n'y prend plus aucun choix. Aucune
+       méthode ne ferme la liste d'un <select> ; le retirer et le remettre à
+       sa place, si. Le menu d'avant se fermait de même, et seul. */
+    if (disabled && choix.matches(':open')) dd.insertBefore(choix, choix.nextSibling);
   }
 
   /**
@@ -29725,7 +38004,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            pas aussi parmi ses invités était déclaré « ne diffuse pas ». */
         const raw = session
           ? [{ u: session.host, sonde: false },
-             ...(session.guests || []).map(g => ({ u: g?.user, sonde: true }))]
+             ...enListe(session.guests).map(g => ({ u: g?.user, sonde: true }))]
           : [];
         /* ── CHAQUE MEMBRE PORTE SON COMBINÉ, ET ON LE JETAIT ────────────
            RAPPORT DE TERRAIN : « des co-streams non visibles sur Top
@@ -29761,7 +38040,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           return Number.isFinite(v) ? v : null;
         };
         for (const { u, sonde } of raw) {
-          const login = u?.login?.toLowerCase();
+          const login = enTexte(u?.login).toLowerCase();
           if (!login) continue;
           const deja = seen.get(login);
           if (deja) {
@@ -29798,7 +38077,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              (jamais demandé — l'occurrence « hôte »). Tout ce qui écarte un
              membre n'écarte que sur `=== false` ; `null` le laisse passer,
              parce qu'on ne sait pas. */
-          const m = { login, name: (u.displayName || '').trim() || null,
+          const m = { login, name: enTexte(u.displayName) || null,
                       id: u.id || null, combined: combineDe(u),
                       enLigne: sonde ? !!u?.stream : null };
           seen.set(login, m);
@@ -29821,7 +38100,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // invités ni en reprenant la valeur de l'hôte — ce serait inventer un
         // chiffre que Twitch n'affiche pas.
         let combined = null;
-        for (const g of (session?.guests || [])) {
+        for (const g of enListe(session?.guests)) {
           if (g?.user?.id !== e.id) continue;
           const v = g.user.stream?.collaborationViewersCount;
           if (Number.isFinite(v)) combined = v;
@@ -29943,7 +38222,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            cette correction-ci se faisait refuser par la garde de combiné
            précisément quand l'entrée en portait un, c'est-à-dire dans le seul
            cas pour lequel elle a été écrite. */
-        if (login) globalChannels.setViewers(login, v, true);
+        if (login) verserAudience(login, v, true);
       }
     }
     /* ── ET LE COMBINÉ DES AUTRES MEMBRES, QUI EST DANS LA MÊME RÉPONSE ────
@@ -29966,7 +38245,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        classement n'est pas touché — `setViewers` ne crée jamais d'entrée. */
     for (const id of ids) {
       for (const m of (gsCache.get(id)?.mates || [])) {
-        if (Number.isFinite(m.combined)) globalChannels.setViewers(m.login, m.combined, true);
+        if (Number.isFinite(m.combined)) verserAudience(m.login, m.combined, true);
       }
     }
     resolveGuestStarWaiters(ids); // tient les promesses en attente
@@ -29996,17 +38275,20 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   // scan ne parcourt pas — masquée, ou pas encore vue. Depuis la 4.24.0.30, le
   // scan interroge aussi les sections de recommandation visibles (cf.
   // detectCoStreams), et la réponse est alors souvent déjà là.
-  const requestGuestStar = (channelId) => new Promise(resolve => {
-    if (!channelId) return resolve(null);
+  const requestGuestStar = (channelId) => {
+    if (!channelId) return Promise.resolve(null);
     const hit = gsCache.get(channelId);
-    if (hit && Date.now() - hit.ts < CFG.GUEST_STAR_TTL) return resolve(hit);
-    if (Date.now() < gsCooldownUntil) return resolve(hit || null); // best-effort en cooldown
+    if (hit && Date.now() - hit.ts < CFG.GUEST_STAR_TTL) return Promise.resolve(hit);
+    if (Date.now() < gsCooldownUntil) return Promise.resolve(hit || null); // best-effort en cooldown
+    // Le résolveur attend dans la file : Promise.withResolvers (4.33.0.10).
+    const { promise, resolve } = Promise.withResolvers();
     let arr = gsWaiters.get(channelId);
     if (!arr) gsWaiters.set(channelId, arr = []);
     arr.push(resolve);
     gsQueue.add(channelId);
     gsTimer ??= setTimeout(flushGuestStar, CFG.GUEST_STAR_DEBOUNCE);
-  });
+    return promise;
+  };
 
   // Compteur combiné du co-stream pour cette chaîne, ou null si elle n'est pas
   // en session (ou si on n'a rien appris d'elle). Lecture PURE, sans fetch : le
@@ -30067,7 +38349,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const cle = logins.length >= 2
       ? (typeof entry.hostId === 'string' && entry.hostId
           ? 'gs:' + entry.hostId
-          : 'gs:' + [...logins].sort().join(','))
+          : 'gs:' + logins.toSorted().join(','))
       : null;
     if (cle) {
       membresDeSession.delete(cle);
@@ -30326,12 +38608,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   // Globe SVG inline (OpenMoji 1F30D, licence CC BY-SA 4.0) : icône du libellé
   // « toutes les langues » (aucune langue sélectionnée). Rendu via le même
   // wrapper .tse-flag que les drapeaux → taille et centrage identiques.
-  const GLOBE_MARKUP = `<span class="tse-flag"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
+  const GLOBE_MARKUP = `<span class="tse-flag" aria-hidden="true"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
 
-  // Drapeau SVG inline d'une langue, ou null si aucun n'est défini.
+  // Drapeau SVG inline d'une langue, ou null si aucun n'est défini. Un DÉCOR,
+  // muet pour les lecteurs d'écran (4.33.0.17) : le nom de la langue est écrit
+  // à côté, ou porté par la marque qui l'entoure (cf. appliquerDrapeauLangue).
   const flagMarkup = (canonical) => {
     const svg = FLAG_SVG[LANG_CC[canonical]];
-    return svg ? `<span class="tse-flag">${svg}</span>` : null;
+    return svg ? `<span class="tse-flag" aria-hidden="true">${svg}</span>` : null;
   };
   // Icône d'une langue pour bouton/menu : drapeau SVG (toujours présent pour
   // une langue supportée), avec repli défensif sur le nom canonique.
@@ -31195,7 +39479,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     let sorted;
     if (sortMode === 'uptime') {
       // createdAt DESC → stream le plus récent en premier (uptime le plus court)
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const ta = new Date(a.dataset.tseStartedAt || 0).getTime() || 0;
         const tb = new Date(b.dataset.tseStartedAt || 0).getTime() || 0;
         return tb - ta;
@@ -31230,7 +39514,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const cle = card.dataset.tseCostreamKey;
         return cle ? (audienceDuGroupe.get(cle) || 0) : getCardViewers(card);
       };
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const d = rangDe(b) - rangDe(a);
         if (d) return d;
         /* À rang de groupe ÉGAL, deux cas : les membres d'un même groupe — on
@@ -31259,7 +39543,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (!key) return;
         groupViewers.set(key, Math.max(groupViewers.get(key) || 0, getCardViewers(card)));
       });
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const ka = a.dataset.tseCostreamKey || null;
         const kb = b.dataset.tseCostreamKey || null;
         if (ka && !kb) return -1;       // a en groupe, b solo → a en premier
@@ -31277,7 +39561,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // Abonnements en tête. À l'intérieur de chaque groupe, on retombe sur
       // le nombre de spectateurs décroissant — le tri par défaut, donc celui
       // que l'œil attend — puis sur l'ordre Twitch pour rester déterministe.
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const sa = subs.isSub(getCardLogin(a)) ? 1 : 0;
         const sb = subs.isSub(getCardLogin(b)) ? 1 : 0;
         if (sa !== sb) return sb - sa;
@@ -31292,7 +39576,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       // À égalité (ou si aucune donnée encore), on tombe sur l'ordre Twitch
       // pour rester déterministe — au début de l'usage la plupart des
       // streamers auront score=0 et ce fallback évite un ordre aléatoire.
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const sa = visits.scoreFor(getCardLogin(a));
         const sb = visits.scoreFor(getCardLogin(b));
         if (sb !== sa) return sb - sa;
@@ -31302,12 +39586,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       });
     } else if (sortMode === 'alpha') {
       // Pseudo ASC (insensible à la casse, locale fr pour les accents)
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         return getCardLogin(a).localeCompare(getCardLogin(b), S.locale, { sensitivity: 'base' });
       });
     } else {
       // Restauration de l'ordre Twitch
-      sorted = [...cards].sort((a, b) => {
+      sorted = cards.toSorted((a, b) => {
         const oa = parseInt(a.dataset.tseTwitchOrder ?? '999', 10);
         const ob = parseInt(b.dataset.tseTwitchOrder ?? '999', 10);
         return oa - ob;
@@ -31334,7 +39618,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (!parParent.has(p)) parParent.set(p, []);
       parParent.get(p).push(e);
     }
-    for (const [p, voulues] of parParent) voulues.forEach((e) => p.appendChild(e));
+    for (const [p, voulues] of parParent) voulues.forEach((e) => deplacer(p, e));
   }
 
   /* ============================================================
@@ -31576,6 +39860,40 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return;
     }
 
+    /* ── UN CLASSEMENT RÉSOLU ET VIDE EST UN RÉSULTAT (4.33.0.11) ─────────
+       SIGNALÉ, CAPTURE À L'APPUI : « Top Chaînes », une catégorie qui ne
+       rend personne, « Aucune chaîne en direct avec ce filtre » — et dessous,
+       la carte sponsorisée d'une chaîne SUIVIE, d'une autre catégorie.
+
+       `tse-global-ready` ne se posait que sur un classement d'au moins une
+       chaîne. Vide, il tombait : les cartes de Twitch revenaient, sous un
+       titre et un message qui disaient le contraire. Le filtre de catégorie
+       en effaçait la plupart, ce qui cachait le défaut ; pas la carte
+       sponsorisée, qu'il ne reconnaissait pas. Et le voile, retenu tant que
+       le mode n'est pas prêt, attendait son délai maximal pour se lever.
+
+       LA RÈGLE A DEUX MOITIÉS. Résolu, le classement remplace la liste suivie
+       même vide : le message dit pourquoi la barre l'est. Pas encore résolu
+       — la première marche, une panne —, rien ne la remplace, et rien ne
+       dirait pourquoi elle serait vide : la liste suivie reste. Ce cas se
+       traite AVANT le choix d'un modèle, qui n'a rien à fabriquer ici : un
+       utilisateur sans chaîne suivie en direct n'en a pas, et la passe
+       s'arrêtait là sans rien poser. */
+    const top = globalChannels.top(options.get('topN'));
+    if (!top.length) {
+      const resolu = globalChannels.resolu();
+      ready(resolu ? 1 : 0);
+      globalSeed.clear();
+      // Même exception que plus bas : la carte qu'on survole attend la
+      // fermeture de son aperçu.
+      for (const card of existing.values()) {
+        if (preview.ouvert() && card === preview.carte()) continue;
+        releaseGlobalCard(card);
+      }
+      sortieGlobale = resolu ? 'vide' : 'en-attente';
+      return;
+    }
+
     // Même exigence de modèle que pour les cartes en avance : une carte
     // native, en direct, et NEUTRE — cloner une carte décorée transposerait
     // ses marques sur une chaîne qui n'a rien à voir.
@@ -31685,7 +40003,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (l && !isSynthetic(c) && !c.dataset.tseGlobal && !natives.has(l)) natives.set(l, c);
     }
 
-    const top = globalChannels.top(options.get('topN'));
     const keep = new Set();
     ready(top.length);
     globalSeed.clear();
@@ -31835,6 +40152,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     for (const [login] of roster.entries()) {
       if (budget-- <= 0) break;
       if (getFreshChannel(login)) continue;
+      /* Déjà en vol — l'amorce de l'accueil l'a demandée au démarrage
+         (4.26.0.5) : sa réponse arrive, la redemander la paierait deux fois. */
+      if (enVolLogins.has(login)) continue;
       fetchChannel(login); // résultat récupéré via le cache au prochain scan
     }
   };
@@ -32206,6 +40526,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
   const scanSidebar = erreurs.garde('balayage', () => {
     noterBalayage();
+    mouvementBarre.avant();  // où chaque chose est à l'écran, avant que rien ne bouge
     // Re-évaluer la langue en premier : auto-correction si LANG
     // initial était erroné (DOM Twitch pas encore prêt au boot).
     refreshLanguage();
@@ -32251,6 +40572,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // tout le co-stream, et le « ▶ » des cartes seules.
     noeudsSalle.maj(entreesSalle(applyCostreamJoins()));
     autoExpandFollowed();
+    mouvementBarre.apres();  // tout est rangé : chaque chose part de là où elle était
 
     // Ce scan a-t-il masqué de nouvelles cartes "Déconnecté(e)" ?
     const hadOfflineActivity = offlineTransitionsThisScan > 0;
@@ -32755,18 +41077,25 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // et fetch en arrière-plan, donc les réponses arrivent vides ou en timeout
     // et déclencheraient des faux "Terminé" partout. On rattrape au retour de
     // l'utilisateur (cf. handler visibilitychange plus bas).
-    setInterval(() => {
-      if (document.hidden) return;
-      scheduleScan();
+    // La présence d'abord, l'absence avec elle (4.30.0) : avant le premier réveil, qui la réécrit.
+    erreurs.chacun({ presence: () => presence.init() });
+    const BATTEMENT = {
+      scan: scheduleScan,
       // Réchauffage des miniatures. Posé ici parce que ce réveil a déjà les
       // deux propriétés voulues : il est coupé en arrière-plan, et il est plus
       // fin que la tranche de cache, donc la bascule est vue à 5 s près.
-      thumbPreload.tick();
+      miniatures: () => thumbPreload.tick(),
       // Passe structurelle du mode global. Même raison de vivre ici : coupée
       // en arrière-plan, et assez fine pour que GLOBAL_STRUCT_TICK soit tenu
       // à 5 s près. Ne fait rien tant que state.globalMode est faux.
-      globalChannels.tick();
-    }, CFG.REFRESH_TICK);
+      global: () => globalChannels.tick(),
+      // L'accueil : sa peinture et son propre classement — rien ailleurs qu'à « / ».
+      accueil: () => pageAccueil.tick(),
+      // Les rappels des rendez-vous, sur toutes les pages : l'alerte vient où l'on est.
+      rappels: () => rappels.tick(),
+      presence: () => presence.tick(),
+    };
+    setInterval(() => { if (!document.hidden) erreurs.chacun(BATTEMENT); }, CFG.REFRESH_TICK);
 
     // Entretien : purge mémoire + auto-diagnostic. Aucun rapport avec la
     // fraîcheur, d'où une cadence propre, bien plus lente.
@@ -32865,22 +41194,28 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    * ============================================================ */
   const boot = () => {
     injectCSS();
+    // Avant que Twitch ne peigne quoi que ce soit (cf. VOILE_ACCUEIL).
+    pageAccueil.tot();
     const ready = () => {
-      // DOMContentLoaded : refreshLanguage corrige LANG si la première
-      // détection (à document_start) était trop précoce.
-      refreshLanguage();
-      loadingOverlay.init(); // doit être appelé AVANT startObserver pour
-                             // que le voile soit posé avant le premier scan
-      roster.init();         // avant startObserver : le 1er scan relève déjà
-      subs.load();           // idem : le tri doit pouvoir servir dès le 1er scan
-      subsPage.init();       // arme le relevé complet ; il part au 1er scan peuplé
-      suivies.init();        // de même pour le relevé des chaînes suivies, SUIVIES_DELAI plus tard
-      liveLag.init();
-      visitTracker.init();
-      preview.init();
-      startObserver();
-      startTimers();
-      salle.reprendre();     // une salle demandée depuis la page d'avant (4.24.0.8)
+      erreurs.chacun({
+        // DOMContentLoaded : refreshLanguage corrige LANG si la première
+        // détection (à document_start) était trop précoce.
+        langue:   refreshLanguage,
+        voile:    () => loadingOverlay.init(), // doit être appelé AVANT startObserver pour
+                                               // que le voile soit posé avant le premier scan
+        roster:   () => roster.init(),         // avant startObserver : le 1er scan relève déjà
+        abonnes:  () => subs.load(),           // idem : le tri doit pouvoir servir dès le 1er scan
+        page:     () => subsPage.init(),       // arme le relevé complet ; il part au 1er scan peuplé
+        suivies:  () => suivies.init(),        // de même pour le relevé des chaînes suivies, SUIVIES_DELAI plus tard
+        retards:  () => liveLag.init(),
+        visites:  () => visitTracker.init(),
+        apercu:   () => preview.init(),
+        accueil:  () => pageAccueil.init(),
+        zapping:  () => zapping.init(),        // le bouton à droite de la loupe (4.33.0)
+        barre:    startObserver,
+        minuteurs: startTimers,
+        salle:    () => salle.reprendre(),     // une salle demandée depuis la page d'avant (4.24.0.8)
+      });
       jalon('pret');
     };
     if (document.body) ready();

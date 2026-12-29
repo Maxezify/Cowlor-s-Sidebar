@@ -74,12 +74,18 @@ API, thumbnails, `player.twitch.tv` for previews).
 
 ## Compatibility
 
-- **Chrome 111 or higher** (and any recent Chromium-based browser: Edge, Brave,
-  Opera, Vivaldi, Arc). Version 111 is the minimum because the content script
-  uses `"world": "MAIN"`, introduced at that version.
-- **Firefox**: recent Firefox MV3 supports `"world": "MAIN"`, but there can be
-  subtle injection-timing differences. The port targets Chromium; on Firefox,
-  the original userscript (via Violentmonkey) remains the safest option.
+- **Chrome 150 or higher** (and any recent Chromium-based browser: Edge, Brave,
+  Opera, Vivaldi, Arc). A chosen floor (4.33.0.14), declared by the manifest
+  (`minimum_chrome_version`): the code relies, with no fallback, on what
+  Chrome 150 knows — Temporal, `<dialog>`, `moveBefore()`,
+  `hidden="until-found"`, the customizable `<select>`, Trusted Types. It was
+  119 (`Promise.withResolvers`, 4.33.0.10).
+- **The Firefox edition** (`claude/firefox-*` branches): **Firefox 150 or
+  higher**, the same floor, chosen as well (4.33.0.14). The package check
+  requires it of its manifest; what Firefox 150 lacks — the customizable
+  `<select>` — gets a fallback there that keeps its look: an ordinary
+  `<select>`, under the extension's button and list, flags included
+  (4.33.0.15).
 
 ---
 
@@ -1802,7 +1808,11 @@ and the fourth form does exist — but no assertion will claim to exercise them.
 The same measurement shows that scenario 76's "a card detached and reattached
 does not close the preview" touches nothing either.
 
-## The user guide (v3.98)
+## The user guide (v3.98, replaced in v4.33.0.16)
+
+> Since 4.33.0.16, the user guide is the delivered guide, shipped as is, in
+> twenty-one chapters (see "The new user guide, shipped as delivered"). What
+> follows describes the previous one.
 
 The extension has no settings. No options, no switches, no account: it works
 from the first Twitch reload, and that has held since version one. What it was
@@ -2063,6 +2073,4697 @@ A sub-test that modelled an impossible case — a stream growing younger without
 changing id — was replaced along the way by the ordinary case that was actually
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
+
+## A full audit, tests on GitHub, releases (v4.33.0.17)
+
+"Do a really complete audit, find and add tools for this extension to improve
+it on every point. Tests through GitHub, and use GitHub's release section.
+Inspect every corner of this extension."
+
+### What the audit found, and fixed
+
+- **A malformed answer from Twitch lost a whole batch.** The API is not
+  documented: nothing guarantees that a field keeps its type. A number where a
+  category should be threw in the middle of the refresh, and the next channels
+  of the same batch were neither read nor answered — their promises stayed
+  pending. A text or a list of another type now counts as missing (`enTexte`,
+  `enNom`, `enListe`), and each channel is read on its own (`flushQueue`): if
+  reading it still fails, it is "unknown", like a channel missing from the
+  answer, and the log names it.
+- **Co-streams likewise** (`flushGuestStar`): one participant whose name or login
+  had another type, and no session of the batch was written — no group, no
+  combined count, for anyone. It now costs only that participant.
+- **A failing module stopped the next ones.** At startup and on every beat, the
+  modules ran one after the other; the sidebar's observer came after the zapping,
+  and an exception in the latter kept it from starting. `erreurs.chacun` runs
+  them separately. The exception is not swallowed: it goes to the log, and to
+  the console through `reportError`.
+- **The "Featured" ribbon lost a gesture.** A scroll starts one frame before the
+  browser says so; a repaint falling in between thought the ribbon was still, and
+  brought it back to its card. Found by the parallel bench, whose load opened
+  that window one time in four.
+- **Two expressions quadratic in the text.** Those that look for a subathon's day
+  in a title could share the same spaces between two quantifiers. They are
+  linear now, and recognize the same thing.
+- **The panel with the keyboard.** Fifteen rail entries came before the view: a
+  "Skip to content" link is the first tab stop.
+- **The panel for screen readers.** A message — "Loading…", a failure — appeared
+  in silence; it now arrives in a live region. The report field only had a
+  description; it has a name. The rail said "Sections" hard-coded; it is named
+  in the panel's language.
+- **The home page thumbnails** only said the channel: "live", the uptime and the
+  audience, written on them, did not exist for a screen reader. Their name is the
+  channel's, then what can be read on them.
+- **The flags.** The one on a card is the only trace of the language: it says it.
+  Those next to a written name stay silent.
+- **The twelve Store listings could not be submitted**: up to 26,083 characters,
+  for 16,000 at most. Their short versions, requested and written earlier, had
+  never entered the repository. They are in, up to date — the Top 15, the
+  twenty-one chapters —, and `npm run store` measures their length.
+
+### What was reread and gave nothing
+
+The message channels — page, bridge, worker, panel, players — all check their
+source and origin. Storage: eighteen kinds of broken values in each of its
+nineteen keys, and the extension starts. The 336 classes of the injected
+stylesheet are all set by the code. The lengths of the translation files, the
+third-party licenses in the package: in order. `npm audit` only reports
+dependencies of `web-ext`, the packaging tool: none of it ships.
+
+### The tools
+
+Only those that found something stay.
+
+| tool | what it found | where it runs |
+| --- | --- | --- |
+| `eslint-plugin-regexp`, `no-useless-escape` | the two quadratic expressions | `npm run lint` |
+| ESLint on the bench and the tooling | seven variables nothing read anymore | `npm run lint` |
+| `axe-core` (`tests/axe.mjs`) | the report field without a name, then, over the bench's 1,149 screens, the silent thumbnails | `npm run axe` |
+| distorted answers (`tests/fuzz.mjs`) | five unguarded reads: three in the followed channels, two in the co-streams | `npm run abime` |
+| `zizmor`, `actionlint` | a cache in the publishing path | GitHub |
+
+One more test, which nothing replaced: `tests/firefox-reel.mjs` (`npm run reel`)
+mounts the package in the released Firefox, through WebDriver BiDi. Under
+Firefox, the bench used to load `content.js` as a page script: neither the
+manifest, nor the background, nor the panel's `moz-extension://` page was ever
+exercised.
+
+Tried and set aside, for finding nothing but style or false alarms: read-only
+TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
+`html-validate`.
+
+### The bench in parallel
+
+`npm test` plays the scenarios one after the other: an hour and a half, mostly
+waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
+process and browser: twenty minutes on four cores. A failure is replayed alone,
+twice; if it falls again, it is confirmed; otherwise it is called unstable, and
+named. `npm run check` now uses it.
+
+**The bench had aged under Chromium 159**, and that is the first thing the review
+showed: three scenarios (70, 122, 179) failed on unchanged code. The clipboard
+now exists on a `file://` page, and a frame whose address does not load holds an
+error page of another origin, which cannot be spied on. Nor does the bench reach
+the real network anymore: what it does not serve fails, the same everywhere.
+
+### GitHub
+
+- **Actions** (`.github/workflows/tests.yml`): on every push, the checks and the
+  package, the bench in six batches on the code as it ships, the distorted
+  answers, and the workflows reviewed. Chromium on the Chrome tree, Firefox on
+  the Firefox tree, both elsewhere — and the extension in the machine's real
+  Firefox, everywhere.
+- **Releases** (`.github/workflows/release.yml`): a `v4.33.0.17` tag replays
+  everything, packages both trees, refuses a version, a tree or a package that
+  does not match the `-prod` branches, then publishes the two `.zip` files, their
+  checksums and the provenance attestation, with the notes from `CHANGELOG.md`.
+- Every third-party action is pinned to its commit, and only the last job of the
+  publication can write.
+
+### The bench
+
+The bench now has 240 scenarios, 2461 assertions: 241, new, exercises the
+malformed answers, the panel with the keyboard and for screen readers, and a
+module's failure; 154 and 217 require what the flags say.
+
+**Nineteen named mutants, nineteen caught.**
+
+| mutant | what fails |
+| --- | --- |
+| one channel's guard removed | 241 a) |
+| the login guard removed | 241 a) |
+| the log silent about the unreadable channel | 241 a) |
+| a participant's login read without a guard | 241 a) |
+| their name read without a guard | 241 a) |
+| the skip link removed | 241 b) the keyboard |
+| the view unable to take focus | 241 b) the keyboard |
+| the link always visible | 241 b) the keyboard |
+| the rail's name hard-coded | 241 b) screen readers |
+| the live region removed | 241 b) screen readers |
+| the report field without a name | 241 b) screen readers |
+| the modules one after the other | 241 c) |
+| the failure swallowed at the console | 241 c) |
+| the failure swallowed in the log | 241 c) |
+| the language mark without a name | 154 |
+| the flag drawing read to screen readers | 154, 217 |
+| the thumbnail named by the channel alone | 217 |
+| the thumbnail named without the channel | 217 |
+| the start of a scroll not recognized | 229 |
+
+## The new user guide, shipped as delivered (v4.33.0.16)
+
+"Here is a zip with a brand-new user guide that I think is spot on. Replace
+the old one with it, perfectly and entirely, without reworking its content.
+You also have the translations."
+
+The guide was written outside the panel, as twelve HTML pages — one per
+translation — and a stylesheet, `page.css`. It replaces the old one end to
+end: text, order, mock-ups, colours. Nothing in it was rewritten.
+
+### What you see
+
+- **The delivered guide, and only it.** Twenty-one chapters in five parts, a
+  table of contents, twenty-one mock-ups, tips and drawn keys. Chapters refer
+  to one another through links: a click on "chapter 12", or on a contents
+  entry, scrolls the guide smoothly to that chapter; neither the view's title
+  nor the rail moves.
+- **In the panel's language.** The delivered page had its own language
+  picker; the panel follows the browser's, like the rest of the extension.
+  The page's header and footer are not there either: the panel has its own.
+- **Under the delivered page's title.** The view's title and description are
+  the page's, in every language. The title therefore changes in the rail for
+  six translations: "Manual de uso" (es, pt-BR), "Guía de uso" (es-419),
+  "Instrukcja obsługi" (pl), "Manual de utilização" (pt-PT),
+  "Руководство пользователя" (ru).
+- **Coming back to the guide puts it back at the top, at once.** It keeps
+  its position when you leave it, and its scrolling is smooth: merely reset
+  to the top, it rolled back up through its whole height in plain view — the
+  test bench caught it (see below).
+- **The twelve store listings** announce twenty-one chapters.
+
+### What you don't see
+
+- **Why JSON, and not the HTML.** The extension's pages require Trusted Types
+  with no policy at all (4.33.0.14): the panel can neither assign `innerHTML`
+  nor parse a string of HTML. `tests/guide.mjs` therefore opens each delivered
+  page in Chromium — the same parser the panel has — and records its tree as
+  is in `guide/<locale>.json`: a node is a text, or
+  `[name, attributes, ...children]`. Only two things don't make it through,
+  and neither shows: comments, and runs of whitespace, collapsed to one space
+  — the guide only has collapsing whitespace, and the script checks it. It
+  rejects the whole page at the slightest thing that runs, loads or submits,
+  at a link that doesn't point to a chapter, at a duplicate id, at a
+  language that isn't the translation's.
+- **The panel builds every node itself** (`noeudGuide`): `createElement`,
+  `setAttribute`, and `createElementNS` for the drawings — a `<path>` created
+  as HTML doesn't draw, and doesn't throw.
+- **The file is read once, through `fetch`.** The one for the panel's
+  language ("es-419" → `guide/es_419.json`); the promise is kept, like the
+  tab's. A failure says so — "The guide couldn't be loaded.", followed by the
+  browser's reason, word for word — and is not kept: coming back retries.
+  Left before the file arrives, the guide doesn't land on the section you
+  picked, whether it failed or succeeded.
+- **The stylesheet.** `guide.css` is the second part of `page.css`, from
+  "Structure pédagogique du mode d'emploi" to the end, copied as is and loaded after
+  `panneau.css`, as `page.css` was: the mock-ups still borrow `panneau.css`'s
+  cards, badges and schedule. What differs sits in its last block, "Dans le
+  panneau": the page scrolled as a whole under a 66 px sticky header; in the
+  panel, the guide is what scrolls, and a chapter you jump to stops 8 px from
+  its edge.
+- **The translation files lose the old guide.** Its sixty-three `guide*` keys
+  are removed from all twelve. Eleven of them still served the settings — the
+  preview's badge labels — and stay, renamed `optBadge*`.
+  `stateGuideMissing` arrives. Parity: 306 keys in each of the twelve.
+- **`panneau.js` loses the old guide**: the chapter table, the bullet
+  grammar, the computed cross-references, and the "mock-up mode" of three
+  panel functions that drew the schedule's mock-ups themselves
+  (`pastilleAbonnes`, `entreeAgenda`, `ligneHorsLigne`), along with
+  `minuitDe`. It goes from 171 to 152 KB in the repository, from 87 to 77 KB
+  in the package.
+- **The package** carries `guide.css` and `guide/`, added to the allowlist:
+  1,064 KB of JSON for the twelve languages, 33 KB of stylesheet — shipped
+  with its comments, like `panneau.css`. The translation files, for their
+  part, go from 629 to 345 KB.
+
+### What the delivered guide doesn't meet, recorded and not corrected
+
+The content is not touched: what follows is recorded, required as is by the
+test bench — no more, no less — and left for a decision.
+
+- **European Portuguese names two home shelves its own way**: "canal n.º 1"
+  and "Enquanto estiveste fora", where the page — which has only one
+  Portuguese — writes "Seu canal nº 1 ao vivo" and "Enquanto você esteve
+  fora".
+- **Contrasts under the AA threshold**, measured in the panel as in the
+  delivered page, to the hundredth: fourteen texts in light, three in dark.
+  The home hero's come from the measurement, which keeps the worst stop of
+  each gradient — on a screenshot, the text sits on the dark part. The others
+  are real: the avatars' white letter on green `#00966e` (3.76, in both
+  themes), the Top 15's outlined ranks (2.19 for 3), "▲ 2" (4.41), "7 🔥"
+  (4.29) and the "Ancien abonné" badge on its card (4.13), in light.
+- **Chapter titles are `<h2>`**, like the view's title above them: kept as
+  delivered.
+
+### The test bench
+
+Only the benches this addition concerns were run, as asked: lint, parity,
+store listings, package, and scenarios 69, 70, 77, 89, 96, 120, 122, 124,
+208, 211, 212, 231 and 234. Not the full bench.
+
+- **96, rewritten** (33 → 28 assertions). It no longer judges the writing,
+  which isn't its own: it requires that what is shown be **what was
+  delivered**, node for node, in all twelve languages, each reading its own
+  file; under the page's title and description; twenty-one anchored,
+  numbered chapters, which the contents follow and the listings announce; no
+  key name; every link to a chapter of the guide, every cross-reference
+  showing the number it points to; a click that brings the chapter without
+  moving the frame. The tie to the product, no longer guaranteed by
+  construction, is checked: labels quoted word for word, the rail's six
+  groups in the rail's order, the multistream room and the home page quoted
+  as the page writes them. Then what still held from the old one: the
+  palette, the "Auto" theme, the pulsing bar, the live red, the co-stream —
+  now two cards welded by one bar —, the rainbow, scrolling, coming back. And
+  what is new: the file that doesn't come, and the one that arrives after
+  you left.
+- **70** serves the guide to the page and measures it whole — twenty-one
+  chapters, in both themes —, its recorded deviations and only them.
+- **211**: the guide loads and builds in the real embedded frame and in the
+  popup, under the real policy, without a single violation (+2). The
+  extension allowlist it mounts is now **read** from `tests/addon.mjs`:
+  copied, it had forgotten the guide.
+- **231 s)** reads the zapping chapter from `guide/<locale>.json`, right
+  after the room's.
+- The scenarios' embedded panel serves `guide.css` and `guide/`.
+
+**What the bench found.** The visible roll back to the top, first: the guide
+keeps its position when put away, and `scrollTop = 0` went through smooth
+scrolling — it is now put back at the top at once. Then 211, whose mounted
+extension looked for the guide in vain.
+
+**Seventeen named mutants, seventeen caught.**
+
+| mutant | what falls |
+| --- | --- |
+| an `<svg>`'s children created as HTML | 96 the delivered file; 211 the embedded frame, the popup |
+| `aria-hidden` lost while building | 96 the delivered file, the silent mock-ups |
+| a text trimmed while building | 96 the delivered file |
+| the locale taken as is ("es-419") | 96 the delivered file, the chapters, the cross-references, the quoted labels, the rail's groups, the room and the home page |
+| the English file for every language | 96 the delivered file, the quoted labels, the rail's groups, the room and the home page |
+| the failure kept in memory | 96 failure then retry, leaving before it arrives |
+| a success arriving after you left, taking over | 96 leaving before it arrives |
+| a failure arriving after you left, showing | 96 leaving before it arrives |
+| the previous section's message left under the guide | 96 coming back, failure then retry |
+| the visible roll back to the top | 96 coming back |
+| the guide put back where it was left | 96 coming back |
+| the guide's stylesheet removed from `panneau.html` | 96 the anchors, the co-stream; 211 the embedded frame, the popup |
+| `innerHTML` on the guide's path | 211 the embedded frame, the popup |
+| the anchor flush with the container | 96 the anchors; 211 the embedded frame, the popup |
+| "préchargée" reworded in `content.js` alone | 231 d), s) |
+| one more contrast deviation in the guide | 70 the contrasts |
+| a rail group renamed in one translation file | 96 the quoted labels, the rail's groups |
+
+`innerHTML` only falls in 211, on purpose: 96 opens the panel over `file://`,
+without the extension's policy; only 211 carries it.
+
+Run together on the shipped tree, the thirteen scenarios give **286
+assertions out of 286**; lint, parity, listings and package are green. 231
+failed once in five passes, on three zapping assertions — keyboard focus,
+the wheel, the reopened room —, unrelated to the guide; green on the other
+four, two of them run alone. The full bench was not run.
+
+The bench now counts 239 scenarios, 2453 assertions — five fewer in 96,
+two more in 211.
+
+Run in full afterwards on the shipped code, through `tests/prod.mjs`, it
+gave 2449 assertions out of 2453: this very count, which the section did
+not announce yet (68), and three timing assertions, in code 4.33.0.16
+doesn't touch — the sync header (183), the large thumbnail of "While you
+were away" (224) —, never fallen in some thirty benches, green when run
+alone, twice out of twice, on the same code.
+
+## Firefox: the filters look like Chrome's, flags included (v4.33.0.15)
+
+Reported, screenshots attached: on Firefox, the bar showed "Toutes les cat"
+and "Toutes les lan", in equal halves, with the system arrow — "we should get
+the same layout back, with the globe, and 'Toutes les catégories' wider".
+Then: "don't forget that the languages, when you click, have no flags on
+Firefox".
+
+**The cause.** Since 4.33.0.14, both filters are `<select>` elements. Chrome
+customizes them (`appearance: base-select`): its button copies the chosen
+option — the globe, the flag — and its list carries the flags. Firefox 150
+lacks the customizable `<select>` (`web-features` 3.47.0): its `<select>`
+writes only the text of the chosen option, and its list, drawn by the
+system, writes only text. 4.33.0.14 had taken note of that by splitting the
+row in equal halves, so that the text would fit.
+
+### What you can see
+
+- **The closed bar is Chrome's.** The language fits in fifty pixels again,
+  with the globe or the chosen flag; the category takes the rest. On top of
+  the `<select>`, Chrome's button — same classes, hence same rules — shows the
+  chosen option, copied the way `<selectedcontent>` does; the `<select>`'s own
+  text is silenced, its arrow removed.
+- **Its list too, flags included.** On click, and on the keys that open a
+  list (Enter, Space, ↓, ↑, F4), the extension's list opens instead of the
+  system's: a popover, laid over everything like Chrome's, each row copying a
+  whole option — flag, count, name. It aligns like Chrome's: four pixels below
+  the box, to the left for the category, to the right for the language,
+  across the whole row when the category filter is off.
+- **Compared to the pixel.** Under Chromium, the Firefox path forced — the
+  browser told from the first script that it does not know `base-select` —
+  renders the closed bar and each open list exactly like the Chrome path:
+  zero pixels of difference, dark, light, and with the category filter off.
+  Only the greyed filter differs, by two colour levels at most: the opacity of
+  the box and that of the button laid on it compose one over the other.
+
+### What you can't see
+
+- **The `<select>` stays the control.** It keeps the focus outside the list,
+  its name, its value, and the keys that change the choice without opening it
+  (Home, End, a letter). The choice always goes through it: a chosen row sets
+  its value and sends `input` then `change`, like the browser. The overlay
+  button is silent for screen readers — the `<select>` already says its
+  choice — and clicks go through it.
+- **The list reads and steers.** A list of options (`listbox`), each named by
+  its option's text — "2 | Français", which the flag doesn't say. The arrows,
+  Home and End move through it; Enter or Space choose; Escape, Tab, a click
+  outside or on the box close it, and the focus returns to the `<select>` if
+  it was inside. Opened with the mouse, the row that takes the focus shows no
+  ring, unless the box already showed its own.
+- **It opens on click, not on press.** The press is held back, so that the
+  system's list does not open. Opened at that moment, ours would have been
+  closed on release by the very same click, counted as a click outside.
+- **It follows the bar.** Placed from the `<select>`'s box — Firefox 150 has
+  no anchor positioning —, it moves back into place when the bar scrolls or
+  the window changes, with listeners set only while it is open. Its rows
+  follow the options when the menu is recomputed; it closes when its filter
+  greys out, like the system's.
+- **The open box's border follows Chrome down to its cascade.** In Chrome,
+  hover beats `:open`: the open-box rule is therefore written under
+  `:where()`, so as to weigh no more than a class.
+- **Chrome is untouched.** Where `base-select` exists, none of this is built:
+  the button stays inside the `<select>`, and its list is the browser's.
+
+### What isn't verified
+
+This container has no Firefox: Mozilla's download is refused by its network.
+Everything above is measured under Chromium, with the Firefox path forced. It
+uses only what Firefox 150 knows according to `web-features` 3.47.0 —
+`appearance: none`, the popover (125), `:has()` (121), `:focus-visible`
+(85) —, but the rendering in Firefox itself, and touch on Firefox for
+Android, remain to be seen.
+
+### The test bench
+
+- **240 a)**: the old assertion on the ordinary `<select>` removed
+  `base-select` from a page already built for Chrome: Chrome's button stayed
+  in it, and the Firefox path never ran. It is replaced by four assertions on
+  pages where the browser doesn't know `base-select` from the first script,
+  against pages where it does: the closed bar to the pixel; each open list to
+  the pixel, and read as a list of options; keyboard and mouse; the button
+  following the choice, down to the language set by the recomputation and the
+  list closed on a greyed filter.
+
+**Eighteen named mutants, eighteen caught.** The first pass left one alive
+and one in error: the system's list, opened for an instant then closed as
+soon as ours takes the focus, no longer showed in the measurement; and a
+button holding back the clicks made the bench wait before any assertion
+fell. The bench now records the state at the very moment of the click, and
+checks that clicks go through the button before giving any.
+
+| mutant | what falls |
+| --- | --- |
+| the overlay button missing | 240 a), closed bar, open list |
+| the system arrow kept | 240 a), closed bar |
+| the `<select>`'s text left visible under the button | 240 a), closed bar, open list, choice followed |
+| the old equal split | 240 a), closed bar, open list, choice followed |
+| the copy forgotten on recomputation | 240 a), choice followed |
+| the button catching the clicks | 240 a), closed bar |
+| the button not greyed | 240 a), choice followed |
+| the button told to screen readers | 240 a), closed bar |
+| text-only rows | 240 a), open list |
+| the system's list opening too | 240 a), open list |
+| the list opened on press | 240 a), open list |
+| the focus kept by the closed list | 240 a), keyboard and mouse |
+| the language's list aligned left | 240 a), open list |
+| the focus ring, opened with the mouse | 240 a), open list, keyboard and mouse |
+| the open border stronger than hover | 240 a), open list |
+| unnamed rows | 240 a), open list, keyboard and mouse |
+| the list left open on a greyed filter | 240 a), choice followed |
+| Tab leaving the list open | 240 a), keyboard and mouse |
+
+`npm run check` is green: 239 scenarios, 2456 assertions.
+
+## Modern Web Guidance again, at the Chrome 150 and Firefox 150 floors (v4.33.0.14)
+
+"Run modern-web-guidance-src over chrome/homepage once more, to be sure you
+really missed nothing […] Be rigorous." Then, along the way: "Chrome floor
+up to 150", and "you can set the Firefox floor to version 150".
+
+**The method.** GoogleChrome's repository at commit `d6b5df9` of 25 November
+2026: the 41 deterministic rules of its scanner (`legacy-scan`, 37 guides),
+read and applied by hand to the code — the scanner, a downloaded package, was
+not run. Then its 255 guides, sorted one by one: 119 out of scope (on-device
+AI, payments, account forms, caching service workers… each with its reason),
+136 read. Every feature those 136 guides recommend was checked against both
+floors with `web-features` 3.47.0: in both, apply it with no fallback; in
+one, apply it with a fallback or leave it, and say why; in neither, leave it.
+The sort was redone each time a floor rose — Chrome from 119 to 150, Firefox
+from 140 to 150 — and what it changed is told below.
+
+**The floors.** Chrome 150, declared by the manifest
+(`minimum_chrome_version`). Firefox 150: the Firefox edition's manifest
+declares it (`strict_min_version`), and the package check, shared by both
+editions, now requires it. The code keeps no fallback for what both know.
+
+### What you can see
+
+- **The category and language filters can be chosen from the keyboard.** The
+  home-made menu opened from the keyboard, but nothing in it could be chosen:
+  its options took no focus. They are now `<select>` elements: Enter opens,
+  the arrows move, Enter chooses, Escape closes, and the browser announces
+  the filter and its value. On Chrome, `appearance: base-select` keeps the
+  previous look, flags and counts included — compared with the previous
+  version pixel for pixel, in both themes, menus open and closed. One
+  deliberate difference: the box label takes the page's font, like the
+  "Followed Channels / Top Channels" tabs right above; the old button took
+  the buttons' font. Firefox has no customizable `<select>`: it shows the
+  options' text ("12 | Français"), written to read on its own, and the two
+  filters share the row there. Focus is visible, which it was not.
+- **The windows are `<dialog>` elements.** The embedded panel, channel
+  surfing, the report and the confirmation: the browser makes what lies
+  beneath inert, and Escape closes them. The code that pulled focus back into
+  channel surfing, and the one that watched for Escape around the embedded
+  panel, are gone. In the panel, "Close" and "Cancel" are commands
+  (`command="close"`, Chrome 135, Firefox 144), no longer listeners.
+- **The panel, readable by a screen reader.** Each setting is named by its
+  label and described by its sentence (`aria-labelledby`,
+  `aria-describedby`), and says when it has no effect. The switches are
+  checkboxes with the "switch" role, drawn in CSS. In forced colors, the
+  browser repainted their track and thumb the same color: the thumb
+  vanished, checked or not (found by the test bench). They now paint their
+  system colors themselves there. The table has its caption and column headers, and its scrolling area is
+  named and takes focus.
+- **Every text meets its contrast threshold**, measured on what is painted,
+  in both themes, in the panel, on the home page and in the sidebar:
+  gradients stop by stop, translucent badges on their composited background.
+  What fell short:
+  - the active tab, white on a light purple: 3.26:1 at the top of its
+    gradient. It now runs from Twitch's purple (4.62) to #772ce8 (6.34);
+  - the "=" of a steady Top 15 place: 3.83:1 in dark, now in the soft grey;
+  - in the panel's light theme, the diagnostics "OK" label (4.48), a tinted
+    card's duration (4.24), the category of the guide's tinted cards (3.8;
+    4.38 in dark), and that of the "subscribed" card, in the dark theme's
+    pale gold: 1.18:1. It takes the shade the product gives that category.
+    The badge palette sits on the surface where the product shows badges: on
+    the frame's darker inset, "Former sub" dropped to 4.13. The mock
+    tab is painted like the sidebar's.
+  The panel's colors are no longer written twice: `light-dark()` carries
+  them, and `color-scheme` picks.
+- **"Featured" says it is a carousel.** A region named by its title, with
+  the role description "carousel"; each card, a "2 of 5" slide, numbered in
+  the carousel's order — the ribbon turns, the numbers stay. An arrow, a
+  click: a polite announcement names the centre card, "2 of 5: Nyxaria". In
+  all ten languages.
+- **Ctrl+F finds what a folded row hides.** The cards below the first row
+  carry `hidden="until-found"` (Chrome 102, Firefox 148): the page search
+  finds them, and the row unfolds entirely, "Show less" on its button.
+  Folded, they take no room.
+- **Headings that wrap** break into even lines (`text-wrap: balance`).
+
+### What you cannot see
+
+- **Calendar days through Temporal.** Local midnight, "today", "tomorrow",
+  "3 days ago", subscription due dates, the agenda's weeks: calendar days,
+  no longer milliseconds divided then rounded. The results are the previous
+  ones, tested on two traps — Paris's 167-hour daylight-saving week, and
+  Santiago's Sunday without a midnight. The instant still comes from
+  `Date.now()`: that is the clock the test bench freezes, and `Temporal.Now`
+  does not follow it.
+- **Trusted Types on the extension's pages.** The panel never writes HTML
+  from a string; the manifest now requires it of the browser
+  (`require-trusted-types-for 'script'`, no policy allowed). An assignment
+  to `innerHTML` would be refused there. Chrome 83, Firefox 148.
+- **The fallbacks that left with the floors.** The `moveBefore` detection
+  (Chrome 133, Firefox 144), the `popover` detection and its fallback
+  tooltip, the `Intl.DurationFormat` fallback, the `IntersectionObserver`
+  and `ResizeObserver` checks, the `-webkit-` prefixes of masks, text
+  clipping, scrollbars and backdrop blur. `100vh` becomes `100dvh` where
+  the screen height matters. `toSorted()` for one more sorted copy.
+
+### What did not change, and why
+
+- **What Firefox 150 lacks**: the customizable `<select>` (native fallback,
+  above), `interestfor`, `focusgroup`, scroll-method promises, scroll-snap
+  events, `scroll-initial-target`, element-scoped view transitions,
+  `field-sizing`, `interpolate-size`, `sibling-index()`. Today's code is
+  what they would replace, and works in both.
+- **What Chrome 150 lacks**: `popover="hint"` (151), anchor positioning as
+  `web-features` declares it complete (157), the `switch` attribute.
+- **Document view transitions**, in both: they would freeze all of Twitch's
+  page for the length of a sort. The sidebar slides through its own
+  animations.
+- **`closedby`**: our full-screen windows have no "outside" to click, and a
+  confirmation does not close from a click beside it. Escape already closes
+  them.
+- **`ariaNotify()`**, in both: the carousel announces through a live region,
+  which every screen reader reads and the test bench checks.
+- **Channel surfing's Tab cycle**: a `<dialog>` makes what lies beneath
+  inert, but Tab would leave for the browser's toolbar. The full screen keeps
+  focus looping.
+- **Compact durations** ("1:23:07" on agenda thumbnails): Twitch's format,
+  the same in every language; `Intl.DurationFormat`'s "digital" style would
+  change separators with the language.
+- **`adblock.js`**, vendored third-party code: not ours to modernize.
+- **`@scope`, `@layer`, logical properties**: our prefixed classes already
+  isolate the stylesheet, a layered stylesheet would lose to Twitch's, and
+  the extension's ten languages are all written left to right.
+- **`contrast-color()`, the Sanitizer API**: no text sits on a color coming
+  from Twitch, and no HTML from Twitch is parsed.
+- **`<meta name="text-scale">`** (Chrome 146 only): it would require moving
+  the stylesheet to `rem`. A proposal, not done.
+- **Reduced motion** stays ignored: a product choice.
+- **`content-visibility` on the home page rows**, asked for "only if the
+  measurement shows a gain": measured three times each way, the home page
+  load and six scroll steps. Layout goes from 68 to 37 ms over the session,
+  but style recalculation from 43 to 53, and total task time from 673 to
+  761: no sure gain. An estimated height per row would also make the page
+  jump each time a row is drawn. Not done.
+- **Breaking up the scan (`scheduler.yield()`)**, in both: measured, a scan
+  of 150 channels takes 8 to 15 ms, far from the 50 ms of a long task. The
+  only two long frames (83 and 120 ms), at load, carry no script over 5 ms:
+  that is rendering. Nothing to break up.
+
+### The test bench
+
+- **240, new**: the filters as `<select>` — their shape, their options'
+  text, the keyboard (Enter, arrow, Enter, Escape), visible focus, an open
+  list whose filter is lost and which closes, the plain `<select>` that
+  shares the row, the choice the menu does not know yet and keeps; the carousel — region, slides, numbers that survive the
+  turning ribbon, an arrow's announcement; the folded row — `until-found`,
+  no room taken, a page search that unfolds it; every text on the home page
+  and in the sidebar at its threshold, in both themes.
+- **70**: every text of the panel at its threshold, in its thirty views and
+  both themes. **120**: the settings named, the switches in forced colors.
+  **208 r)**: the weeks of a clock change, in Paris, Santiago and New
+  York. The filter scenarios choose an option the way the browser does;
+  the window scenarios read `:modal`.
+- **The contrast measure** is shared by the bench (`mesurerContrastes`): it
+  reads gradients stop by stop, measures outlined text by its stroke, and
+  returns what it sets aside — a disabled control, text over a video, a
+  color emoji — so that no exclusion hides anything silently. The previous
+  probe measured the active tab as white on white.
+
+**Thirty-five named mutants, thirty-five caught.** A thirty-sixth removed
+the line that resynchronized a filter's value: it changed nothing, and no
+path led to it — a choice always changes the state, and the state rebuilds
+the menu. The line is gone. Two others first survived, and made their test
+be written: the choice kept in the menu (240 a6), and the days counted in
+milliseconds — invisible in a week that starts on Monday, they double the
+Sunday of an American week when winter time returns (208 r, New York).
+
+| mutant | what falls |
+| --- | --- |
+| the count glued to the name ("2 |Français") | 240 a) |
+| the flag left to screen readers | 240 a) |
+| the browser's arrow on top of ours | 240 a) |
+| the browser's option height kept (36 px) | 240 a) |
+| the list sized border included | 240 a) |
+| the focus ring removed | 240 a) |
+| a disabled list left open | 240 a) |
+| the plain `<select>` not sharing the row | 240 a) |
+| the choice missing from the menu forgotten | 240 a) |
+| the carousel without an announcement on arrow | 240 b) |
+| slides numbered in the ribbon's order | 240 b) |
+| an `<article>` as a slide | 240 b) |
+| the folded box kept in the grid | 240 b) |
+| the card found, the row not unfolded | 240 b) |
+| the sovereign rule hiding `until-found` too | 240 b) |
+| a bare `hidden` instead of `until-found` | 240 b) |
+| the active tab back to its former gradient | 240 b) |
+| "=" back to the faint grey | 240 b) |
+| the panel's former green | 70 |
+| the dark theme's pale gold kept in light | 70 |
+| the badge palette back on the inset | 70 |
+| the cards' category in the faint grey | 70 |
+| the former light purple | 70 |
+| "Cancel" without its command | 70 |
+| "Close" without its command | 70 |
+| the report not modal | 70 |
+| the table caption empty | 70 |
+| a switch without a name | 120 |
+| the switch without the "switch" role | 120 |
+| forced colors repainted by the browser | 120 |
+| the end of the week in milliseconds | 208 r) |
+| the days of the week in milliseconds | 208 r), in New York |
+| the embedded panel not modal | 122 |
+| channel surfing not modal | 231 |
+| Trusted Types removed from the manifest | the package check |
+
+`npm run check` is green: 239 scenarios, 2453 assertions.
+
+## The Top 15, laid out like a Twitch row; "Featured" without a gap (v4.33.0.13)
+
+### The home page at every width
+
+Reported, with a screenshot: "the top 10 is not responsive […] take a native
+Twitch list as an example". The Top kept five places per row at every width.
+Measured at eleven widths, from 1,920 down to 375 pixels: a 179-pixel place
+at 1,024 — "From the start" out of its card —, names cut from 768, 49-pixel
+places at 375, and the whole page scrolling sideways below 900.
+
+- **The grid of the rows, the one Twitch's rows take.** As many columns as
+  the list holds 290-pixel places, fourteen apart — the columns line up from
+  one row to the next —, and five at most. Five on a large screen, three on a
+  1,024 laptop, one on a phone.
+- **Folded, the first row**, like a Twitch row: 1 to 5 on a large screen, as
+  before; 1 to 3, 1 to 2 or the first alone when space runs short. Folding
+  follows the width as it changes.
+- **"From the start" never leaves its card again**: at most its width, the
+  label shortened rather than spilling out; its tooltip still says what
+  it does.
+- The rest of the home page, measured at the same widths, already held:
+  nothing leaves a card or a row any more, and the page no longer scrolls
+  sideways.
+
+### The Top 15
+
+Requested: "can you go up to the Top 15 on the home page?". Fifteen places
+instead of ten — three full rows of five, five of three —, proven as before:
+the ranking asks for as many more as the list of excluded channels holds.
+What followed the number follows it: the thirty-minute trend, "New" for a
+channel from outside the Top 15, the places given elsewhere — "#12
+worldwide", "#14 in English" —, the banner's. The labels in the ten
+languages, the guide and the panel's settings, the Store listings.
+
+**Excluded channels: fifteen at most**, no longer twenty. The number is not
+chosen: the Top is proven on the language tag's answer, which carries thirty
+channels. A longer list, saved before, keeps its first fifteen.
+
+### "Featured" without a gap
+
+Reported, with a screenshot: "now and then, 'Featured' is missing a live
+[…] there must absolutely be a live if one is missing and it's not
+symmetrical". One card in the centre, one on its left, two on its right. A
+carousel channel did not show: the banner's, already just above; a channel
+Twitch says is offline; an answer that does not come. Or the carousel only
+carried four. A reload often made it go away: the banner's channel, or the
+offline one, was no longer the same.
+
+- **One place per carousel channel, and an odd number.** The place of a
+  channel that cannot show is filled by another live, at the very spot of the
+  gap; an even carousel gets one more place.
+- **The live that fills** comes from what the home page already knows,
+  nothing guessed: the Top ranking, then your followed channels that are
+  live. It must be live according to TseChannels; a channel already on screen
+  is not taken again.
+- **It keeps its place** as long as it is live, even if the ranking changes:
+  not a card replaced at every paint. Its own place — that of the channel it
+  stands in for —: a gap opening earlier in the loop does not move it. When
+  the carousel's channel comes back, it takes its place back, and the filler
+  leaves.
+- **An awaited answer is not a gap** during the first eight seconds: its
+  channel will come and take its place.
+- **With no live to put there**, the gap stays: nothing is invented.
+
+The report says, under `accueil.une`, how many places were missing, how many
+were filled, and why each was missing — the banner, an offline channel, an
+answer that did not come, an even carousel. If a gap shows up again, an
+exported report will say which.
+
+### The bench
+
+- **238, new**: seven widths, from 1,920 down to 375. The columns the list
+  holds, five at most, one on a phone; the rows' fourteen pixels; the fifteen
+  places in full rows, no name cut; nothing outside its card or its row, and
+  the page never scrolling sideways; "From the start" inside its card;
+  folded, the first row alone.
+- **239, new**: the banner's place filled, at its spot, by the first live of
+  the Top — an offline channel of the ranking skipped; the filler keeping its
+  place when the ranking changes; a gap opening earlier in the loop, filled
+  from the Top before followed channels, without moving the first filler; the
+  channel back, taking its place again; with no live in the Top, a followed
+  channel; a carousel of four taken to five, without reusing the banner; and,
+  with no live to put there, the gap that stays.
+- **The whole bench at fifteen places**: the Top's test data grows to
+  eighteen invented channels. 217 checks the banner's gap filled, and the
+  Top following the width — until now it checked five places at every size.
+  216 put the banner third in the ranking at 34,000 viewers, when the live
+  reading said 2,310: the fresher one made it drop a few seconds later, and
+  the bench read the place in the instant before. It now sits at the place
+  its viewers give it. 233 adds five channels with no language to the world,
+  so that a channel outside the worldwide Top 15 still gives its French place.
+
+**Thirteen named mutants, thirteen caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the Top at five fixed columns | 238: everything — a) to e), and the gaps |
+| the Top without its five-column cap | 217: at 2,560 pixels, more than five places per row |
+| the Top with sixteen-pixel gaps | 238 a), e) and the gaps |
+| "From the start" with no width bound | 238 d) |
+| the Top back to ten places | 238 b) |
+| the gap left | 239 a), b), c), c bis), d) |
+| the filler put at the end | 239 c) |
+| a channel taken without being live | 239 a), c), c bis) |
+| the even carousel left even | 239 d) |
+| the filler changed at every paint | 239 b), c) |
+| the fillers redistributed in the order of the gaps | 239 c) |
+| followed channels before the Top | 239 c) |
+| the banner reused | 239 d) |
+
+`npm run check` is green: 238 scenarios, 2429 assertions.
+
+## The sidebar glides, and a missed slot leaves the home page (v4.33.0.12)
+
+### The sidebar that glides
+
+Requested: "when the sidebar refreshes, there is no animation […] a
+progressive and discreet animation". Every refresh rearranged the sidebar in
+one go: a channel overtakes its neighbour and the two cards swap places, a
+channel starts and everything below drops a row, another stops and everything
+moves up. The eye saw a jump, and had to read the list again to know what had
+changed.
+
+**Everything leaves from where it was.** Before anything moves, the position
+of every card, every section and every ▶ cursor of the multistream room is
+read on screen; everything is put in order at once; each then travels from its
+old place to the new one. Nothing is delayed: the list is right as soon as it
+is sorted, only the journey shows. 320 ms, a curve that leaves briskly and
+settles gently.
+
+- **What moves**: a card that changes rank; the section below when the
+  followed list grows or shrinks — its cards do not repeat its journey —; the
+  ▶ cursor, which follows its bar.
+- **What arrives** — a channel that starts or comes back, a card the filter
+  gives back — fades in from zero, 260 ms, after 120 ms: the space opens first,
+  then the card settles into it. Several arrivals follow one another, 40 ms
+  apart, top to bottom. A section that reappears fades in as one block, its
+  cards with it.
+- **What leaves** has no exit: the card is already removed, or hidden. Its
+  neighbours close the gap by gliding.
+- **What does not move**: the numbers — the counters change on almost every
+  card at every reading, animating them would make the whole sidebar flicker
+  —; anything that happens under the veil or in a hidden tab; the pass that
+  follows a change of the sidebar's width or a switch to Top Channels; a
+  repopulation, more than three cards and more than a third of the list
+  arriving at once.
+
+**Every refresh.** The scan, the sort chosen with a click, a filter chosen or
+removed, and Twitch's answers arriving between two scans — that is how a
+channel that stops disappears, or a channel that comes back reappears. The
+answers of one batch share one reading: two channels stopping together make a
+single two-row journey, not a jump followed by a journey.
+
+**A scan in mid-journey does not restart it.** Journeys in flight are
+suspended while the scan measures the layout — co-stream joins and cursor
+placement never read a frame in flight — and resume at the exact instant they
+had reached if their destination has not changed: same curve, same speed.
+Restarted from the point reached, they would set off fast again at every scan.
+
+**Only the compositor.** `translate` and `opacity`, two properties it animates
+on its own. `translate` rather than `transform`: the individual property adds
+to an element's transform instead of replacing it — the ▶ cursor carries its
+own. Chrome has had `translate` since 104, Firefox since 72, below the
+manifest's floors (119 and 140). What measures outside the scan, the preview
+placing itself and the cursor a `ResizeObserver` places again, removes the
+journey in flight and aims at the arrival place.
+
+The report counts, under `page.mouvement`, the readings, the journeys, the
+resumptions, the arrivals, what was not animated and why, the last movement
+and what is in flight. Counts, never a username.
+
+### A missed slot leaves the home page
+
+Requested: "on the home page, the schedule section, if the streamer still
+hasn't started their stream 2 hours after their schedule, remove it". A slot
+that had started without the channel said "not live yet" until its end: a
+whole evening for a six-hour slot the channel did not keep. Now, two hours
+after its time, still offline, it leaves "Your scheduled streams", on its own,
+without a reload. Before the two hours, it stays, and still says "not live
+yet". The panel's agenda keeps the week as it was scheduled.
+
+### The bench
+
+- **236, new**: three parts. On the ordinary bench, durations at zero, the
+  plan: nothing under the veil, three journeys when a channel takes the lead,
+  the sort chosen with a click, one arrival when a channel comes back, the
+  section that reappears as one block, two stops of one batch in a single
+  reading, and nothing on a repopulation, a width change or a mode switch. At
+  production durations, readings every 100 ms, every frame: the journey in one
+  go and in 320 ms despite the scans falling mid-flight, the section that
+  glides without its card repeating the journey, the arrival invisible while
+  the space opens. At the production wake-up, the ▶ cursor in the middle of its
+  bar at every frame, and a placement replayed mid-journey that aims at the
+  arrival place.
+- **237, new**: ten minutes late, the slot stays; two hours and five, it is not
+  there; a third crosses the two hours in front of you and leaves on its own,
+  not before; the panel's agenda keeps all four.
+
+**Nineteen named mutants, nineteen caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the child repeats its parent's journey | 236: the section's card glides as well; the journey counts |
+| the journey restarted instead of resumed | 236: the journey lasts more than 320 ms |
+| the veil forgotten | 236 a) |
+| the arrival without the wait | 236 h): the wait, and the card visible before the space opens |
+| `transform` instead of `translate` | 236 f) |
+| the cursor placed on a frame in flight | 236 i): the cursor away from its bar once the journey is over |
+| the cursor left out of the reading | 236 i): the cursor jumps while its bar glides |
+| the repopulation animated | 236 d), and the mode switch |
+| the mode switch animated | 236: the switch |
+| the width change animated | 236 e) |
+| Twitch's answers outside the reading | 236 c), g), h), and the two stops |
+| the filter outside the reading | 236: the section that reappears, d) |
+| the click sort outside the reading | 236: the click sort |
+| the section fades, and its cards again | 236: the section that reappears |
+| the reading closed at the next frame | 236 h): the card read opaque before its fade |
+| one reading per answer | 236 c), and the two stops of one batch |
+| the schedule without the rule | 237 a), b) |
+| two minutes instead of two hours | 237 a), b) |
+| the rule applied to the agenda too | 237 c) |
+
+`npm run check` is green: 236 scenarios, 2417 assertions.
+
+## Top Channels: an empty filter stays empty (v4.33.0.11)
+
+Reported, with a screenshot: "Top Channels", the "Slots" category, "No live
+channel matches this filter" — and underneath, the card of a followed channel,
+in "Special Events". Two defects were stacked.
+
+**An empty ranking brought the followed list back.** The mode was only "ready"
+— Twitch's cards hidden — when the ranking held at least one channel. Resolved
+and empty, it fell back: the followed list returned, under a title and a
+message that said the opposite. And the veil, held as long as the mode is not
+ready, waited for its maximum delay, fifteen seconds, before lifting. Now a
+resolved ranking replaces the followed list even when empty: the message says
+why the sidebar is. Not resolved yet — the first walk, an outage —, nothing
+replaces it, and the followed list stays.
+
+**The filters ignored the sponsored card.** The category and language filters
+only recognised a followed card by the marker on its link,
+`data-test-selector="followed-channel"`. The sponsored card of a followed
+channel does not carry it: its link is `side-nav-card__link--promoted-followed`.
+So it stayed on screen under any filter, in "Followed Channels" too. It is the
+one the screenshot showed: the other followed cards were hidden by the category
+filter, which hid the first defect.
+
+**"Slots" empty: not settled.** This container's network does not reach
+Twitch, and the cause cannot be guessed. Two readings are possible: Twitch
+returns no channel of that category to an anonymous request, or it returns
+some and the reading drops them all — a channel declaring more than two
+language tags leaves the ranking. The report will tell: its "Top Channels"
+block now carries `portee`, what the last category pass received from Twitch
+(`rendues`) and what it kept (`retenues`). A report exported with "Slots"
+selected will settle it.
+
+### The bench
+
+- **86**: its empty category leaves nothing under the message any more —
+  neither the followed channel nor the sponsored one —, and the veil is no
+  longer held. A second category, where Twitch returns three channels all
+  dropped for stacking languages, gives the same message, without even the
+  followed channel of that category, and the report says "3 returned, 0 kept".
+  Without a resolved ranking, the followed list stays.
+- **235, new**: the sponsored card obeys the followed list's category and
+  language filters.
+
+**Four named mutants, four caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the empty ranking never "ready" | 86: the veil held; the followed channel of the empty category back |
+| the empty ranking always "ready", even unresolved | 86: the followed list wiped on an outage |
+| the filter that ignores the sponsored card | 235 b), d) |
+| the returned edges not counted | 86: the report says "0 returned" |
+
+`npm run check` is green: 234 scenarios, 2392 assertions.
+
+## Up to date with Modern Web Guidance (v4.33.0.10)
+
+"Here is Modern Web Guidance: I want you to use it to check that you are up to
+date with this guide." GoogleChrome's guide (`modern-web-guidance-src`,
+commit of 22 November 2026) went through the extension. The fifty rules of
+its scanner were read and applied by hand to the code: the scanner itself, a
+downloaded package, was not run. About thirty of its guides and the
+references of its "Chrome extensions" part were added to that. What already
+conformed does not change: MV3 with no permission at all, no `eval`, Twitch's
+text set through `textContent`, message receivers that check source and
+origin, masks doubled with their standard form, scrollbars through
+`scrollbar-width`. Here is what changed.
+
+### What you see
+
+- **The dark panel has dark controls.** A scrollbar, a checkbox, a menu are
+  drawn by the browser, light or dark according to `color-scheme`, not to our
+  colours. The panel did not say it: in the dark theme its scrollbar stayed
+  light, and an unchecked box was a white square (seen when rendered). The
+  root now says `light dark` and follows the system as long as Twitch's theme
+  is not learnt, like the colours; `data-theme` decides afterwards. A
+  `<meta name="color-scheme">` tag says it from the very first frame.
+- **What pulses keeps pulsing.** A node moved by `insertBefore` is removed and
+  put back: its animations restart from zero, and an iframe reloads. A Top 10
+  reordering thus made the pulsing pill jump. A sidebar re-sort restarted all
+  its glows. A re-placed hero reloaded its video. `moveBefore()` moves without
+  removing: measured in Chromium, an animation at 600 ms goes back to 0 under
+  `insertBefore` and carries on under `moveBefore`. It serves the Top 10
+  places, the home section, the hero, the "Featured" ribbon and the sidebar
+  sort. A new node, or a browser that does not know it, goes through
+  `insertBefore`, as before.
+- **Japanese and Chinese.** With an input method, Enter confirms the composed
+  characters. The field of the excluded-channels list added them mid-
+  composition, and Escape closed the embedded panel instead of cancelling the
+  composition. Both keys now do nothing while `isComposing` is true. The
+  zapping already did so.
+- **The panel's durations in its language.** "3 min 07" was written the
+  French way in all twelve languages. `Intl.DurationFormat` now writes
+  "3 min, 7 sec", "3 min et 7 s", "3 分 7 秒", and the curve's ticks "2 hr",
+  "2 h", "2 時間". A zero duration, which it would render empty, is said
+  "0 sec". A Chrome that does not know it (before 129) keeps the former
+  writing.
+- **The menus and the room follow our theme.** The Top Channels drop-down
+  and the multistream room scroll. They now carry our theme's scheme,
+  instead of inheriting Twitch's, whatever it is.
+- **The hover preview.** Its iframe, a moving picture, is hidden from screen
+  readers and taken out of the keyboard order, like the hero's. It read as an
+  unnamed "frame".
+
+### What you do not see
+
+- **The request deadline is a signal.** `AbortSignal.timeout()` replaces the
+  `AbortController` + `setTimeout` + `clearTimeout` trio. It aborts with a
+  `TimeoutError`: that is what "abandon après … ms" recognises. An
+  `AbortError` from another cause is reported as "échec de fetch".
+- **Low priority for what nothing waits for.** Our requests share the network
+  with Twitch's. Everything sent from a hidden tab, the rankings of the
+  places elsewhere and "From the start" go out with `priority: 'low'`. Never
+  what holds the veil or paints a card: the probe, the sidebar's durations,
+  the Top 10.
+- **The origin of the answers to the panel.** The embedded panel checked an
+  answer's source; it now also checks that it comes from one of Twitch's two
+  origins.
+- **The code.** `Promise.withResolvers()` where a resolver waits in a queue
+  (four places, the service worker among them); `toSorted()` for 25 sorted
+  array copies, `toReversed()` for one. The fifteen copies of a `Set` or a
+  `Map` stay copies: the guide requires it.
+- **Chrome 119 at least.** `Promise.withResolvers` does not exist before. The
+  manifest declares it (`minimum_chrome_version`) rather than letting an
+  older browser break. Firefox 140 already has everything.
+
+### What did not change, and why
+
+- **Reduced motion** is still ignored: a product choice. The guide also asks
+  for a way to stop a lasting animation: "Labels pulse" gives it.
+- **CSS cascade layers (`@layer`)**, which the guide prefers to prefixed
+  classes: our stylesheet lives in Twitch's page, and a layered stylesheet
+  would lose against Twitch's, which has none.
+- **`interestfor`, `popover="hint"`, anchor positioning**: Firefox 140 does
+  not have all of them. Today's JavaScript remains the fallback the guide
+  would ask for anyway.
+- **The preview from the keyboard**: it only opens on hover. The guide would
+  also like focus, but tabbing through the sidebar would start one video per
+  card: hover alone is kept, decided at the audit.
+- **A split start-up**: measured before doing it. Evaluating content.js
+  takes 30 ms at the median (25 to 33 ms, in this container). Its start-up,
+  19 ms, almost all of it the sidebar's first scan (up to 67 ms on a large
+  sidebar). Yielding between the start-up steps would gain nothing; splitting
+  the scan itself would touch the heart of the sidebar, and is not done
+  without deciding it.
+
+### The bench
+
+- **234, new, from a) to m)**: each point is checked on what can be seen or
+  measured. A "witness", a sixty-second CSS animation put on each node the
+  product moves, tells whether the state survived the move: Top 10 places,
+  re-placed section, ribbon, re-sorted sidebar. The hero's video does not
+  reload. The deadline, the priority according to the tab, the `AbortError`
+  that is not the deadline. The colour schemes of the menu, the room and the
+  panel, with its tag. The preview's iframe. The durations in French, in
+  Japanese and without `Intl.DurationFormat`. Escape during a composition.
+  Forged answers from another origin, ignored.
+- **120**: Enter that confirms a composition adds nothing to the list.
+- **218**: "From the start" goes out with low priority, the cards' durations
+  do not.
+- **233 c bis)**: the rankings elsewhere go out with low priority, the Top
+  10's does not.
+- **The fake Twitch** logs each request's priority and signal. It returns the
+  browser's `TimeoutError` at the deadline, and can return an `AbortError`
+  from another cause.
+
+The campaign also found three bench defects, fixed. An animation's time
+only moves on a frame: read right after a click, with no frame in between,
+it said "equal" instead of "carries on". A panel that fails to load made m)
+crash instead of fail. And 211 waited forever for a silent worker: its two
+requests are now bounded to ten seconds.
+
+**Thirty named mutants: twenty-nine caught, one equivalent.**
+
+| mutant | what fails |
+| --- | --- |
+| the Top 10 reordered with insertBefore | 234 a) |
+| the section re-placed with before() | 234 b) |
+| the hero re-placed with insertBefore: its video reloads | 234 c) |
+| the ribbon turned with append() | 234 d) |
+| the sidebar re-sorted with appendChild | 234 e) |
+| deplacer without moveBefore | 234 a) to e) |
+| the deadline removed from the requests | 234 f) |
+| the hidden tab ignored: normal priority | 234 f) |
+| everything at low priority | 218, 234 f) |
+| the rankings elsewhere without `fond` | 233 c bis) |
+| "From the start" without `fond` | 218 |
+| the deadline recognised by the old AbortError | 234 f) |
+| any AbortError taken for the deadline | 234 f) |
+| the drop-down without a scheme | 234 g) |
+| the light theme without its scheme variable | 234 g) |
+| the panel's root without a scheme | 234 i) |
+| the learnt dark theme without its scheme | 234 i) |
+| the color-scheme tag removed | 234 i) |
+| the preview's iframe without aria-hidden or tabindex | 234 h) |
+| Enter while composing adds to the field | 120 |
+| Escape while composing closes the panel | 234 k) |
+| an answer from another origin accepted | 234 l) |
+| the former writing, without Intl.DurationFormat | 234 j), m) |
+| the zero duration rendered empty | 234 j), m) |
+| the ticks in the former writing | 234 m) |
+| the fallback removed: Intl.DurationFormat assumed | 234 m) |
+| the forgotten promise: the durations queue returns `undefined` | 234: one page error per card, which the bench counts |
+| the embedded panel's request that never returns its promise | 124 |
+| the worker that never returns its promise | 211 |
+| the durations queue that answers "unknown" without waiting | **alive**: equivalent on screen |
+
+The last one changes nothing visible. The answer still arrives, fills the
+cache, and the next scan paints it: the product catches up by itself, and
+only a latency measurement would tell it apart.
+
+`npm run check` is green: 233 scenarios, 2382 assertions.
+
+## The pill pulses from its centre (v4.33.0.9)
+
+"Can you make the pulse centred, and not widening to the left?" Published on
+the four branches, together with 4.33.0.6 to 4.33.0.8:
+`claude/chrome-homepage`, `claude/chrome-prod`, `claude/firefox-homepage` and
+`claude/firefox-prod`.
+
+- **From its centre.** Until now, the pill grew from its right edge, so only
+  to the left. It now grows as much on each side: 3% of its width and height
+  at its peak (1.06 times its size). The rest of 4.33.0.8 does not change:
+  continuous, subtle, a two-second period, five phases.
+- **It stays inside its thumbnail.** Its margin is 8 px. Its width being
+  capped at 55% of the thumbnail minus 8 px, at its peak it overflows by
+  0.03 × (0.55 × the thumbnail's width − 8) px on each side: less than its
+  margin as long as the thumbnail is under 500 px wide. Vertically (22 px),
+  less than a pixel.
+- **Seen on screen.** Animations frozen at rest then at their peak, a Twitch
+  card photographed: the pill overflows as much on the left as on the right,
+  and stays inside its thumbnail.
+
+### The bench
+
+- **233 d)**: the origin at the centre, at mid-width and mid-height; and, for
+  each visible label, margins larger than what it overflows at its peak (3%
+  of its size).
+
+**Three named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the old origin, at the right edge | 233 d) |
+| the origin in the corner | 233 d) |
+| a pill stuck to the edge, overflowing as it pulses | 233 d) |
+
+Removing `transform-origin: center` changes nothing: it is the default value.
+It is written to be read, and the bench checks it on the computed value.
+
+`npm run check` is green: 232 scenarios, 2362 assertions.
+
+## The pill keeps pulsing (v4.33.0.8)
+
+"It's an endless, subtler pulse I'd like, not an animation every five
+seconds: it has to be moving all the time." Published on
+`claude/chrome-homepage` only: centred in 4.33.0.9 (above) before it went to
+the other branches.
+
+- **Continuous.** The pill grows to 1.06 times its size (1.14 in 4.33.0.7)
+  and shrinks back to its own, without rest, over a two-second period. Each
+  half is eased (`ease-in-out`): it only stops at the instant it turns.
+- **Still from its right edge, at mid-height**, and without moving.
+- **The phases.** Five phases, a fifth of a period apart, in the order the
+  labels appear: labels painted together do not pulse together. The phase is
+  a **negative** delay: the animation starts already advanced. A positive
+  delay would have left the pill still while waiting for it.
+- The subathon keeps its blinking, and pulses too. Only the transform, which
+  the compositor takes (213). The setting stays "Labels pulse"; its
+  description tells of the continuous pulse, in the twelve languages.
+
+### The bench
+
+- **233 d)**: the amplitude (1 and 1.06, three keyframes), the two-second
+  period, the phase as a negative delay (−0.4 s, −0.8 s…), the origin at the
+  right edge. The movement is read frame after frame, over a little more
+  than a period: the pill reaches 1.06, returns to 1, never stays 200 ms at
+  the same size, and does not move. Measured: the size changes on every
+  frame.
+- **222 a'')**: the pulse's duration, next to the subathon's.
+
+**Twelve named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| one phase for all | 233 d) (the phases) |
+| the positive delay (the pill waits, still) | 233 d) |
+| the phase forgotten | 233 d) |
+| no pulse on Twitch's cards | 233 d), and the movement |
+| a still pulse | 233 d), and the movement |
+| the jerky pulse (4.33.0.7's) | 233 d), and the movement |
+| the old bounce | 233 d), and the movement |
+| the origin at the centre | 233 d) |
+| the old amplitude (1.14) | 233 d), and the movement |
+| the old period (five seconds) | 233 d) |
+| the setting without its stylesheet token | 233 e) |
+| the subathon no longer blinking while it pulses | 222 a''), 233 d) |
+
+**A bench race, fixed.** During the campaign, 233 a) failed once with the
+period mutant, which does not touch the places; replayed alone, that mutant
+only fails d). a)'s wait covered only a few labels, while the assertion checks
+more: brune's French place, the English ranking's count, the Top 10. The
+rankings each arrive in their own time, and a) could read a half-built state.
+a), c) and g) now wait for everything they check (twenty seconds at most; a
+defect still makes them fail). Likewise, i) and j) said "no place" without
+knowing whether the ranking had spoken yet: the mutant that removes the proof
+only failed j) on that replay. The report now tells whether each ranking is
+resolved (`etiquettes.ailleurs.sources[…].resolu`), and i) and j) wait for
+it. The sixteen place mutants of 4.33.0.6, replayed on this form: all
+caught, and that one by i) as well as j).
+
+`npm run check` is green: 232 scenarios, 2362 assertions.
+
+## The pill pulses (v4.33.0.7)
+
+"The pill should pulse: its size grows and shrinks." The 4.33.0.6 bounce
+becomes a pulse. Published on `claude/chrome-homepage` only: replaced by
+the continuous pulse of 4.33.0.8 (above) before it went to the other
+branches.
+
+- **One pulse per five-second cycle.** The pill grows to 1.14 times its
+  size, then returns to its own, in 0.7 s (14% of the cycle). It stays still
+  for the rest of the cycle.
+- **It grows from its right edge, at mid-height.** It is anchored to the
+  right of the thumbnail, and stays there: it does not overflow the edge, and
+  does not move.
+- **The rest does not change.** Five one-second slots, in the order the
+  labels appear: labels painted together pulse one after the other. The
+  subathon keeps its blinking, and pulses too. Only the transform, which the
+  compositor takes (213).
+- **The setting becomes "Labels pulse"** (`accueilPulsation`), in the twelve
+  languages. An "off" set on 4.33.0.6 is not carried over: the setting was
+  renamed, and 4.33.0.6 only lived on `claude/chrome-homepage`.
+
+### The bench
+
+- **233 d)**: each visible label pulses, on our cards and Twitch's: its
+  animation, its cycle, its keyframes (1 and 1.14, nothing else), its origin
+  at the right edge and mid-height, its delay following its slot. The
+  movement is read on screen: the pill grows, returns to its size, and never
+  moves.
+- **233 e), 222 a') and a'')**: the new names.
+
+**Nine named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| one slot for all | 233 d) (the slots) |
+| the delay forgotten | 233 d) |
+| no pulse on Twitch's cards | 233 d), and the movement |
+| a still pulse | 233 d), and the movement |
+| the old bounce | 233 d), and the movement |
+| the origin at the centre | 233 d) |
+| a barely visible pulse (1.04) | 233 d), and the movement |
+| the setting without its stylesheet token | 233 e) |
+| the subathon no longer blinking while it pulses | 222 a''), 233 d) |
+
+`npm run check` is green: 232 scenarios, 2362 assertions.
+
+## Labels bounce, and tell their place elsewhere (v4.33.0.6)
+
+Two requests about the labels on home page cards (v4.28.0). Published on
+`claude/chrome-homepage` only: the other branches will follow on request.
+
+| requested | what was done |
+| --- | --- |
+| "for the pills on content lists, I'd like a bounce animation, so they stand out a little from the content's visuals" | a bounce every five seconds, staggered from card to card, and a setting to turn it off |
+| "also possible to add pills for the worldwide Tops and the Tops of other languages?" | "#3 worldwide" and "#2 in English", with the same proofs as the Top 10 place |
+
+### The bounce
+
+Replaced in 4.33.0.7 by a pulse (above).
+
+On a moving thumbnail, a still pill blends into the picture. At the start of
+each five-second cycle, the label makes two damped hops, six pixels then two,
+and stays still for the rest of the cycle (85%). Only the transform: the
+compositor takes it, like the other decorations (213).
+
+**Cards don't jump together.** Each label takes one slot out of five, one
+second apart, in the order it appears (`data-tse-etiq-temps`). Labels painted
+together therefore jump one after the other; a label that comes later starts
+from its own instant.
+
+The subathon keeps its blinking, and bounces too. The **"Labels bounce"**
+setting, under "One label per card", is on by default; off, it gives back the
+previous stylesheet. Like the extension's other animations, the bounce does
+not read `prefers-reduced-motion`: the setting is what turns it off.
+
+### Places elsewhere
+
+The home Top 10 is one language's, usually yours. A channel in another
+language, or the first of all of Twitch, had no place to tell. The order of
+facts becomes:
+
+| | fact |
+| --- | --- |
+| 1 to 5 | the return, the subathon, the start, the switch, the rise (unchanged) |
+| 6 | **"#3 worldwide"**: the place in the Top 10 of all of Twitch, when the home one is a language's |
+| 7 | "#3 in English": the place in the home Top 10 (unchanged) |
+| 8 | **"#2 in French"**: the place in the Top 10 of another language, one the channel carries as a tag |
+| 9 | "Co-stream of 3 channels" (unchanged) |
+
+- **The world comes before your language**: it is rarer. In "All
+  languages", the Top 10 is the world, and its place is already told ("#3 in
+  the Top 10"): no separate world ranking.
+- **Your language comes before another.** A channel carrying several
+  languages tells its best place among the others. In "All languages", your
+  language becomes another language.
+- **The language's name** is the one the browser gives in the interface
+  language (`Intl.DisplayNames`): "English", "anglais", "Englisch". Polish and
+  Russian decline it from the adjective: "Nr 2 po angielsku", "№ 2 на
+  английском". A name of another form is written as is, after a middle dot.
+  Without a name, Twitch's tag.
+- **Which languages:** the three most frequent among the home page's cards
+  whose stream is known, painted within the last minute, without the Top 10's
+  own. Ties are broken by name.
+- **Colours:** another language, the gold of places; the world, a warmer gold
+  (`#ffb35c`).
+
+**A place is only written once proven,** as in the Top 10: a resolved
+ranking, complete according to its report, whose proof covers the ten places.
+A language Twitch does not filter itself (tag refused, broadcast code unknown)
+falls back on the tags read: an approximate ranking, which tells no place.
+Co-stream members share a place, as in the Top 10 and Top Channels. The
+channels you excluded from the Top 10 change nothing here: they are your
+list, not a fact of Twitch's ranking.
+
+### What it costs
+
+Each extra ranking is the Top 10's engine (and Top Channels'), at its pace:
+
+| ranking | pace and cost |
+| --- | --- |
+| the world | a light pass every 30 s (~11 operations), the category descent at most every 2 min 30 (~64 operations). **Nothing** when the sidebar already serves the same question: Top Channels open, no category, all languages |
+| each other language, three at most | a light pass every 30 s (~11 operations), a walk at most every 2 min 30: one `TseTagTop`. **Nothing** when Top Channels already serves that language |
+
+None is sent when the home page is not on screen, when "One label per card"
+is off, or **when the Top 10 is off**: its places, from here or elsewhere, are
+the Top 10's, and turning it off means paying for none (217 already held it:
+Top 10 off, nothing else is sent). At most six rankings stay in memory. The
+report describes them (`etiquettes.ailleurs`): the wanted scopes, where each
+comes from (the home page or the sidebar), whether it is proven, how many
+channels hold a place in it, and the walks and operations of each. That is
+what will tell, on the real Twitch, what they cost.
+
+### What could not be checked here
+
+- **The real Twitch.** The world is Top Channels' descent, the languages the
+  tag path: two paths already published. The real cost of three more
+  languages will be read in the report.
+- **A co-stream at the top of the world** only shares a place if its session
+  is known, as in Top Channels. Until one of its members has been queried,
+  each counts as one place, and the following places shift accordingly.
+- **Firefox**: its test download is still refused by this environment's
+  network. The bounce only uses `transform`, and `Intl.DisplayNames` exists in
+  Firefox, but nothing was seen there.
+- **The language names** were read back under Chromium for Twitch's 31
+  language tags, in Polish and Russian; not under Firefox.
+
+### The bench
+
+- **117**: thirty-seven settings. The panel's sentence that resets them all
+  and the Store sheets say so, in the twelve languages. The first full bench
+  is what recalled it: they still said thirty-six.
+- **222 a'), a'')**: the bounce is now the labels' animation, and the
+  subathon carries both.
+- **233**, new:
+  - a) the world before your language ("#9 worldwide" on the third in
+    French), your language outside the world, your language before another
+    (a channel that also speaks English), "#6 in English"; a world co-stream,
+    one place; the world on a card of the Top 10 itself;
+  - b) the colours;
+  - c) three languages at most, the most frequent, the name on ties; neither
+    Italian, fourth, nor French, the Top 10's, is requested;
+  - d) the bounce on our cards and Twitch's: its animation, its cycle, its
+    six pixels, its delay following its slot, at least four distinct slots,
+    and the movement read on screen;
+  - e) the setting off: no bounce left, the labels stay, the subathon still
+    blinks;
+  - f) the shared sidebar: the place is read from Top Channels, and the home
+    ranking sends no more operations;
+  - g) "All languages";
+  - h) the Top 10 off: no place left, no ranking requested;
+  - i) a world resolved but not complete (a hundred categories above the
+    threshold): no place;
+  - j) a language Twitch does not filter itself: no place.
+- **The fake Twitch** logs the tag of each `TseTagTop` (`tagLangs`).
+
+**Twenty-two named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| one slot for all | 233 d) (the slots) |
+| the delay forgotten | 233 d) |
+| no bounce on Twitch's cards | 233 d), and the movement |
+| a still bounce | 233 d), and the movement |
+| the setting without its stylesheet token | 233 e) |
+| the subathon no longer blinking while it bounces | 222 a''), 233 d) |
+| your language's place before the world | 233 a), b), f) |
+| another language before yours | 233 a), g) |
+| the world never requested | 233 a), b), c), d), f), i) |
+| the world kept in "All languages" | 233 g) |
+| the language cap raised | 233 c), g) |
+| the least frequent languages first | 233 a), b), c), f), g), i) |
+| ties broken backwards | 233 c), j) |
+| the Top 10's language counted among the others | 233 c), g), j) |
+| a place without proof | 233 i), j) |
+| the report's completeness forgotten | 233 j) |
+| one place per channel, co-streams included | 233 a), f), g), j) |
+| the sidebar never shared | 233 f) |
+| places elsewhere without the Top 10 | 217 b), 233 h) |
+| the language's name taken from the tag | 233 a), g), i), j) |
+| another language never told | 233 a), b), g), i), j) |
+| a bilingual channel's best place forgotten | 233 g) |
+
+The proof's two guards overlap for the world: an incomplete ranking has no
+proof (`prouve` is 0). The report's completeness only differs from it in a
+language Twitch does not filter itself, and j) is what holds it.
+
+`npm run check` is green: 232 scenarios, 2362 assertions.
+
+## Firefox: Twitch's cards and the hero's background (v4.33.0.5)
+
+Three reports, on Firefox only, with screenshots. Published on
+`claude/chrome-homepage` and `claude/firefox-homepage`: the code is the same
+on both.
+
+| reported | what was done |
+| --- | --- |
+| "the pills on this kind of list have a problem, same for some elements on the visuals"; "I also have this issue" (a duration outside its card) | Twitch's card link becomes a block when we dress it |
+| "the background colour on the left of the hero is broken" | the player checks that a canvas reads back faithfully before sending its colours |
+| "I don't see 'Because you often watch', 'No schedule' or 'While you were away'; probably for lack of memory" | checked: it is the memory, nothing to fix (below) |
+
+### Twitch's cards: an inline link is not a frame
+
+The screenshots show four defects:
+
+- the duration "3h52" sits to the left of its card, outside it;
+- in a row, each duration lands at the top right of the previous card;
+- the label is reduced to "● N" and cut at the edge;
+- a co-stream's icon is clipped after "11,5 k".
+
+**One cause.** To place the duration and the label, which are
+pseudo-elements, we put `position: relative` on the card's link. That link is
+inline and contains a block, the thumbnail. Measured on the user's Firefox,
+`getComputedStyle(link).display` returns `inline`. The frame of a positioned
+inline element is not computed the same way everywhere. Chrome takes the
+thumbnail's box. Firefox takes the link's inline fragments, before and after
+the block: a box with no width, at the card's left edge. What follows from
+this, and what the screenshots show:
+
+- the duration, eight pixels from that box's right edge, leaves its card on
+  the left; in a row, it lands on the previous card;
+- the label, capped at `calc(55% - 8px)` of nothing, keeps only its padding:
+  its dot and the start of its text;
+- the link also becomes the frame of Twitch's corners, which have no width
+  left to spread into. The counter takes its minimum width, and a co-stream's
+  icon, which has none, is clipped.
+
+**The fix:** `display: block` on the dressed link, in both rules that
+position it. Around a single block, a block link has the thumbnail's box in
+both engines, and nothing moves in the card.
+
+### The hero's background: a falsified read
+
+Every second, the hero's player samples the video's colours at 16 × 9
+pixels, and the background mirrors them. A diagnostic run in the user's
+Firefox (Firefox 160) drew pure red and pure blue on a 2 × 1 canvas, then
+read them back. They came back as "87,137,55,236" and "58,162,237,69" instead
+of "255,0,0,255" and "0,0,255,255". Firefox's protection against
+fingerprinting falsifies canvas reads, so the background was painting random
+colours: the stripes.
+
+**The fix.** Before each sample, the player paints a known pattern on the
+same canvas, red, green and blue columns, and reads its colours back within
+eight. Rounding passes, a random read does not: a random pixel falls within
+the tolerance once in (256/17)³, more than three thousand times, and the
+canvas holds a hundred and forty-four. If the read is falsified, the player
+says so once, then stays silent: the background keeps the blurred image of
+the stream, the planned fallback. The report counts these refusals
+(`heros.ambiance.faussees`).
+
+Only one place in the extension reads pixels back: this sample.
+
+### The three missing rows: the memory, checked
+
+Each of the three rows needs a memory specific to this browser, kept in
+twitch.tv's storage:
+
+- **"No schedule"**: a followed channel, with no stream or slot coming up,
+  already watched in this browser (its visit score is above zero), and at
+  least four of whose last six streams started within the same half hour;
+- **"Because you often watch"**: three visits to the same channel in thirty
+  days, in this browser, and its usual category, that of at least two
+  archived streams;
+- **"While you were away"**: twenty-four hours without a Twitch tab on
+  screen, counted from a presence this browser recorded. On first launch, it
+  has recorded none.
+
+A fresh Firefox therefore has nothing to show. These rows will come with use,
+and there is nothing to fix.
+
+### What could not be checked here
+
+- **Firefox itself.** This environment's network refuses the download of its
+  test build. Both causes were measured on the user's Firefox, through the
+  diagnostic, and the fixes are checked under Chromium with the same
+  situation reproduced. The final rendering under Firefox remains to be seen
+  on the user's side.
+- **The Firefox setting** that falsifies the read: the falsification is
+  measured, the setting that triggers it is not.
+- **The markup of a co-stream's counter** on the real page was not
+  recorded. That the clipped icon comes from the widthless box is deduced
+  from the screenshots and the measured cause; the same fix resolves it.
+
+### The bench
+
+Chromium already placed the pills correctly. What the bench can hold is the
+cause.
+
+- **230 j)**: a row whose link is inline around a block, as on the real
+  Twitch (the fake set it as a block, hence a blind bench). The dressed link
+  becomes a block, with its thumbnail's box, and the duration and the label
+  sit eight pixels from its corners. The same link carrying only the label,
+  with "Tidy Twitch's home page" off, becomes a block too.
+- **216**: a falsified canvas read, injected into the fake player. The player
+  says so once and stays silent, nothing is painted, and the stream's blurred
+  image remains.
+
+**The full bench caught a defect in the bench, not in the extension.** In
+218, "From the start", switched off by the test, came back on: a button
+reappeared and a request went out. The page's bootstrap (`addInitScript`)
+runs in every frame, and an `about:blank` frame has the page's origin: the
+hero's player, once removed, is sent there. The bootstrap rewrote the starting
+settings in it. Measured: in both instrumented failures, the bootstrap ran in
+an `about:blank` less than half a second after the switch-off, and the
+settings were back to the starting ones. Three bootstraps of the same kind now
+fill the storage in the page only. Replayed alone, 218 failed three times in
+nine runs before the fix, and not once in six after.
+
+**Five named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the block set for the label only | 230 j) |
+| the block set for the duration only | 230 h) (the link carrying only the label) |
+| the pattern never read back | 216 (the falsified read) |
+| the bridge that keeps going after saying so | 216 (the falsified read) |
+| the refusal not counted | 216 (the falsified read) |
+
+`npm run check`, on the Firefox tree: 2349 of 2350 assertions green. The red
+one is in 188, the sound-based alignment: its third source did not give its
+verdict within the 200 seconds the test allows. Nothing this version changes
+is on its path. The colour sample only runs in the hero's player, and the link
+rules only on the home page's cards; 188 opens a room on `/directory`, with
+neither. Replayed alone: five green runs out of six on this version, six out
+of six on 4.33.0.4, and it had passed the bench's six previous runs. It is a
+randomness in 188 that predates this version, noted to be taken up
+separately. The full bench of the production package, on the same code, is
+the other proof: it publishes nothing if a single assertion fails.
+
+## Dead code, checked (v4.33.0.4)
+
+One report: "yes, remove the dead code; be rigorous". Published on
+`claude/chrome-homepage`; the same version then goes to
+`claude/firefox-homepage`, and both production branches are drawn from it.
+
+### First, a mistake in 4.33.0.3
+
+4.33.0.3 listed five declarations as "never called": `lireCarte`,
+`bilanApi`, `nomDe`, `typo` and `suiviesDabord`, plus three used only by
+them. That was wrong. All five are called, each behind a spread:
+
+| declaration | its call |
+| --- | --- |
+| `lireCarte` | `trouve.push({ login, ...lireCarte(carte, …) })` (reading the subscriptions) |
+| `bilanApi` | `...bilanApi(c)` (the multistream room's report) |
+| `nomDe` | `[...nomDe(l)][0]` (the initial of a face with no image) |
+| `typo` | `...typo(nomEl, 'n'), ...typo(catEl, 'c')` (a promoted card's template, measured on an ordinary card) |
+| `suiviesDabord` | `[...membres, ...suiviesDabord(autres)]` (the order of a multistream room) |
+
+The scan skipped any name preceded by a dot, so that `object.name` would not
+count as a call to `name`. By the same move it skipped the three dots of a
+spread. Removing them would have broken these five uses. The 4.33.0.3
+paragraph is corrected and points here.
+
+### The scan, redone
+
+Every pass ignores comments, and runs over the extension's six scripts and
+its panel stylesheet.
+
+| category | how | result |
+| --- | --- | --- |
+| declarations (functions, constants) | each name looked for outside its declaration; a spread counts as a use | none dead |
+| `CFG` keys (297) | `CFG.KEY` or `CFG['KEY']`; no computed access exists | none dead |
+| locale messages (355 keys, the same in all twelve folders) | literals, and composed keys: `nav`/`desc` + section (15 sections), `opt`/`optDesc` + setting (36), `confirme` + `Title`/`Text`, the manifest's `__MSG_…__` | none dead |
+| interface strings (`S.ui…`) | read literally or composed (`uiCcl…`) | none dead |
+| settings | the page's 36 are the panel's 36 | no orphan |
+| panel commands | the 11 the page can run, each one sent | none dead |
+| CSS classes | literal, or composed (`tse-acc-evol--` + `e.classe`, `d-badge--` + modifier, `tuile--` + tone…), each value found in the code | none dead |
+| CSS variables | defined, then read by a `var()` | **one dead: `--or-clair`** |
+| storage keys | written, then read | two asymmetries, intended: `s-qs-ts`, read by Twitch's player; `tse:ecartees`, read once by the 4.32.0.4 carry-over, then erased |
+| parameters | `no-unused-vars`, parameters included | **one dead: `nom`, in `texteMesure`**; two `score` are exclusions by destructuring (`({ score, ...h }) => h`), intended |
+
+### Removed
+
+- **`--or-clair`**, in panneau.css. 3.62.0 set it for both themes (three
+  definitions, counting the system theme's). No rule ever read it:
+  `git log -S "var(--or-clair"` returns nothing.
+- **the `nom` parameter of `texteMesure`**, in the sound-based alignment
+  (4.24.0.21). It was never read after it was written: the three calls write
+  the name in front of the measurement themselves. It is removed from the
+  signature and from the three calls, and the text returned stays the same.
+
+### Kept: the rule that would have seen it
+
+`no-unused-vars` ignored parameters (`args: 'none'`), and that is what let
+`nom` through. It now checks every parameter placed after the last one read
+(`after-used`), and does not count exclusions by destructuring
+(`ignoreRestSiblings`). `npm run lint` returns no warning.
+
+### What could not be checked here
+
+- **the Twitch classes the stylesheet targets**, such as
+  `primary-with-small-avatar__mini-avatar` or `.tw-dialog-layer`. They belong
+  to Twitch's page, which cannot be reached from here, and the bench's fake
+  Twitch does not carry all of them. They are kept: a selector that finds
+  nothing costs nothing, and a selector removed by mistake would bring back a
+  Twitch defect.
+
+### The bench
+
+No scenario changed, since nothing removed had any effect. The bench already
+calls `texteMesure` with a single argument (185).
+
+`npm run check`: 2347 assertions in 231 scenarios, all green, in two passes.
+The full one was cut at 182 by a restart of the machine (1,625 assertions,
+none failed), then, on the same tree, the bench resumed from 182 to the end
+(721). Scenario 68, which checks this count against the README, ran in
+neither: the sum, 1,625 + 721 + its own, makes 2347.
+
+## The co-stream at its most watched, the absence as cards, the audit (v4.33.0.3)
+
+Three reports. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| “put the one with the most viewers on top; in the screenshot it's the opposite” | a Top 10 co-stream's card is its most watched member's; the window names them first |
+| “I'm not a fan of 'While you were away'; propose a UX/UI that matches the rest of the page” | two mockups, made of our real components; the cards option chosen, and built |
+| “do a full audit of the zapping and the home page” | measurements and a read-through (below) |
+
+### A co-stream's card
+
+The screenshot: a card at 858 viewers, and in its window a member at 20.8K.
+The ranking puts a session's members at the same number — the combined one —,
+and the place took the first it returned. It now takes the one with the most
+viewers of their own, read in TseChannels; with no known audience, the
+ranking's order. Another member only takes the card by beating it by 5 %
+(`ACCUEIL_CS_TETE_ECART`), remembered per session: two close audiences don't
+swap the card on every reading.
+
+### While you were away, as cards
+
+Two options offered as mockups — a row of cards like the Top 10, tiles like
+“Your scheduled streams” —; the first chosen. A row like the others: its title
+in their style, the close button at the end, “Show all”. One card per channel,
+ours, but for a replay:
+
+- **the picture of the absence's last replay**, large; without a replay, the
+  blurred avatar. It opens the replay when you can watch it, the channel
+  otherwise; no hover preview, nothing there is live;
+- **“2 streams”** instead of “Live”, in the grey of the other badges; **their
+  duration** top right; **when the last one ended** bottom left, “6 hr. ago”
+  (`Intl.RelativeTimeFormat`, in the interface language) — left out if the
+  channel is live right now;
+- below: the avatar, the name, the last stream's title — “Streamed, no
+  replay” without a replay —, **“Most viewed clip: …”** (the word “clip”
+  added in the ten languages: alone under a replay, “most viewed” no longer
+  said of what), and “Watch the last one”, styled like “From the start”.
+
+**The large picture, without an extra request.** The schedule reads replay
+pictures at 160 × 90: the panel's size, which shows them at 80 × 45. On a
+three-hundred-pixel card it was blurry. The large one (640 × 360) of the last
+replay goes in the same batch as the clips, as a separate operation: no extra
+request, and its refusal doesn't touch the clips — the card then keeps the
+small one. The setting, the guide and the Store sheets say so, in the twelve
+languages. The report: `accueil.absence.vignettes`.
+
+### The audit
+
+**Measured on the bench, with `Memory.getDOMCounters` and the heap after
+garbage collection:**
+
+- the home page running, two thousand paints: nodes (1,271) and listeners (86)
+  unchanged; the heap levels off — +300, +114, +42, +21 KB per half minute,
+  bounded caches filling up;
+- a paint costs 1.8 ms on average, 23 ms at most;
+- the co-stream window opened and closed sixty times, the zapping thirty: a
+  one-off cost on the first opening (+13 and +10 listeners), then nothing;
+- the bench itself kept every request in its log (`__calls`): emptied before
+  each measurement, to count only the extension.
+
+**Read through:** every timer, listener and observer of the home page and the
+zapping — all undone with what carries them; the schedule only writes what
+changed; no translated string, class or report counter without a use; the
+stylesheet's repeated selectors are narrow-screen overrides.
+
+**Found, fixed:**
+
+- the absence's blurry picture (above);
+- a `[hidden]` rule of the co-stream window (4.33.0.2), redundant:
+  `#tse-accueil [hidden]` already covers the window, which stays in the
+  section for the cascade even in the top layer. Removed; the bench checks a
+  hidden number doesn't show there;
+- the absence fold assertion proved nothing: at 1600 pixels the five cards
+  fit on one row. It runs in a 1000-pixel tab.
+
+**Noted outside the scope — and wrong, corrected in 4.33.0.4:** this line
+listed five declarations as never called (`lireCarte`, `bilanApi`, `nomDe`,
+`typo`, `suiviesDabord`). All five are called, behind a spread the scan did not
+count. The 4.33.0.4 section states the mistake and redoes the scan.
+
+### What could not be checked here
+
+- **the large picture on the real Twitch**: `video(id:)` and its
+  `previewThumbnailURL` at the requested size are those of the public schema;
+  the bench plays them, Twitch can't be reached from here. Refused, the small
+  one stays;
+- **a paint's cost on the real page**, with its dozens of cards: measured on
+  the bench only.
+
+### The bench
+
+224 rewritten for the cards, its guarantees kept: what the line said — “2
+streams · 5h05” — is read on the badges and the picture's name. Four more
+assertions: the card (large picture requested in the clips batch, badges, “6
+hr. ago”, title, links); the channel without a replay and the closed replay;
+the fold, in a 1000-pixel tab; the large picture refused, the clips served
+anyway. The fake Twitch serves a replay's picture at the requested size. 232
+gains one: the co-stream's card moves to the most watched past 5 %, not
+below, and comes back — the setup's ranking now returns another member first.
+
+The full bench caught a defect of the fake Twitch, not of the extension: the
+picture size it reads in the request was stored among the schedule's new
+fields, and the mode that refuses them all refused it too — endlessly, since
+no request can do without it (207 q). It is kept apart.
+
+**Thirteen named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the card in the ranking's order | 232 g) |
+| a switch on the slightest lead | 232 g) |
+| the card kept forever | 232 g) |
+| the small picture, never the large one | 224 a') (the card, the closed replay) |
+| the picture's refusal taking the clips with it | 224 c) (the clips, the refusal) |
+| the live red on a replay | 224 a') (the card) |
+| the last stream's end left out | 224 a') (the card, without a replay) |
+| the closed replay as the link | 224 a') (without a replay, closed) |
+| the avatar without blur | 224 a') (without a replay) |
+| no fold on paint | 224 a') (the fold) |
+| the stream's title forgotten | 224 a') (the card) |
+| the stream count forgotten | 224 a) (two streams), a') (the card), c) |
+| the shared `[hidden]` rule lost for the section | 232 b) |
+
+`npm run check`: 2347 assertions in 231 scenarios, all green — in two passes:
+the full one, stopped after 205 by the fake Twitch's two failures in 207 (see
+above), then, once fixed, from 205 to the end, 207 included. The scenarios
+before it don't use the mode the fix touches.
+
+## The Top 10 co-stream, as on Twitch (v4.33.0.2)
+
+Two reports, with a Twitch screenshot and HTML. Published on
+`claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| “in the Top 10 we can see co-streams; it should use the native system, i.e. a streamer's name followed by a + and the number in the co-stream; hovering the arrow next to it shows a window with the details” | “Name + 3 ⌄” right after the name, and Twitch's window, row for row; the old “with …” line goes |
+| “we see 12.4K and a symbol just below it; it should be on the same line” | the counter of Twitch's cards in flex: the number and the icon on one line |
+
+### A place's co-stream
+
+Since 4.18 a Top 10 place holds a whole co-stream: the card of its best
+member, with the others named underneath, “with Y, Z”. They are now shown as
+on Twitch's card:
+
+- **“Name + 3 ⌄”**, right after the name, before the movement arrow: the
+  number of OTHER members. The members are those Guest Star names in the
+  session, completed by the channels the ranking put in the place; a guest
+  who doesn't stream on their own channel counts — they are in the stream —,
+  as on Twitch;
+- **the window**, on hovering “+ 3 ⌄”, below it: the card's channel, then
+  “Live with:” and the others, each with avatar, name, the red live dot and
+  THEIR OWN viewers — the audience TseChannels reads on their channel; the
+  combined count stays on the thumbnail, it is what ranks. The others by
+  decreasing audience; a member who doesn't stream comes after, without dot
+  or number. Each row opens the channel in a new tab, as on Twitch. No fresh
+  answer, no number; the tolerance is the labels' one, two cycles, so an
+  answer that just expired doesn't make the row blink;
+- **for screen readers**, the button is named like Twitch's hidden sentence:
+  “Vortex is live with Tourbe, Sillage and Ressac”, the list written in the
+  interface language (`Intl.ListFormat`);
+- **gestures**: hover opens it (after 100 ms: passing over doesn't); the
+  pointer can go from the button to the window; once it has left both, the
+  window closes after 250 ms. A click pins it, a second click closes it, so
+  does a click elsewhere. With the keyboard, Tab onto the button opens it,
+  Tab enters the window, Escape closes it and gives focus back to the button;
+- **a top-layer window** (`popover`): every place is a query container
+  (`container-type`), which traps a `position: fixed`, and the row's fold
+  would have clipped it. The window still follows its button in the DOM: Tab
+  enters it right after the button. A place that changes rank is moved, and
+  a moved popover closes: if it was open, it reopens in place. The page
+  scrolls, the window follows its button; with the button off screen, or the
+  Top 10 turned off, it closes. A browser without `popover` keeps the button,
+  with the sentence as a tooltip;
+- **it updates row by row**, keyed by login, like our rows: rewritten in one
+  go on every new number, it drove focus off the row that had it — found by
+  the bench, with the keyboard.
+
+What it costs: a place's members join TseChannels' common batch while the
+place is painted, its head too — once per thirty-second cycle, no separate
+request. The `uiAccAvec` string goes; `uiAccCsAvec` and `uiAccCsPhrase`
+arrive, in the interface's ten languages. The language-aware list, which the
+room wrote for itself alone, is shared.
+
+The report: `accueil.top.cs` — `places` and `membres` shown, `ouvertures`,
+`demandes`, `ouverte`, `epinglee`.
+
+### The counter and its icon
+
+On a co-stream, Twitch puts an icon — two silhouettes — next to the combined
+number in its cards' counter. “Tidy Twitch's home page” reduces that counter
+to our number; as a block, it sent the icon, itself a block, to a new line.
+It is now flex: the number and the icon hold on the eighteen-pixel line,
+centred. Twitch's word, switched off, keeps its gaps and margins: they are
+undone, and the gap is ours, four pixels — only when there is an icon. A
+counter without a TseChannels answer keeps Twitch's text, on one line too.
+
+### What could not be checked here
+
+- **the icon's real markup**: Twitch can't be reached from here, and the
+  saved page had no co-stream. The bench tests three plausible shapes — a
+  block after the text, the icon before the text in a flex wrapper, Twitch's
+  component icon in its aspect-ratio box —, each with its own gaps;
+- **a real Guest Star session in a real Top 10**, and the window on the real
+  page;
+- **the two-cycle tolerance**: the bench can't hold an answer exactly between
+  one and two cycles old; no mutant guards it.
+
+### The bench
+
+230 gains i): three live channels carry the icon in their counter, each in
+one shape; the counter holds on one eighteen-pixel line, the icon inside and
+centred, four pixels from the number, nothing after it but the counter's
+padding; a channel without a TseChannels answer too, with Twitch's text.
+Nine assertions become ten. 232, new: a four-member co-stream at the top of
+the Top 10 — three who stream, a guest who doesn't, named by the session in
+another order than the audience's — and the button, the window, hover,
+click, keyboard, the Top 10 turned off — six assertions. The fake Twitch can
+put the icon in its cards' counter.
+
+**Twenty-two named mutants, all caught.** One lived at first: “the orphan
+window, Top 10 turned off” — opened on hover, the window closed anyway, the
+button gone from under the pointer; f) pins it with a click before turning
+off. Before the campaign, the bench had caught a defect on its own: the
+window rewritten in one go drove keyboard focus away (see above); a mutant
+guards it.
+
+| mutant | what fails |
+| --- | --- |
+| no co-stream button | 232 a) — then the bench crashes |
+| the count without the guest who doesn't stream | 232 a), b) |
+| the button after the movement arrow | 232 a) |
+| no sentence as its name | 232 a) |
+| the combined count instead of the own audience | 232 b) |
+| the session order, no sort by audience | 232 b) |
+| the window outside the top layer | 232 b), c), d), e) |
+| no grace delay | 232 c) |
+| the window that doesn't hold the pointer | 232 c) |
+| never closed when the pointer leaves | 232 c) |
+| the click that closes what hover opened | 232 d) |
+| no closing on an outside click | 232 d) |
+| no opening with the keyboard | 232 e) |
+| Escape does nothing | 232 e) |
+| the focus given back that reopens | 232 e) |
+| the window rewritten in one go on every reading | 232 e) |
+| the orphan window, Top 10 turned off | 232 f) |
+| links in the same tab | 232 b) |
+| the counter as a block | 230 i) |
+| Twitch's gaps kept | 230 i) |
+| Twitch's margins kept | 230 i) |
+| no gap of ours | 230 i) |
+
+`npm run check`: 2342 assertions in 231 scenarios, all green.
+
+## The centred ribbon, zapping full screen (v4.33.0.1)
+
+Four pieces of feedback, and an audit. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "now and then, the ribbon looks shifted; it must be centred" — "it's when I land on the page" | the cause, reproduced on the bench; a circular ribbon, the path chosen out of two: the centre card always surrounded, on both sides |
+| "after a few seconds without moving the mouse, make the UI disappear; it comes back when the mouse moves again" | three seconds; everything fades but the stream, the pointer too |
+| "preload the channel before and the channel after" | both neighbours; and the former current one kept, at every step |
+| "put zapping full screen; if you leave or open the room, go back to a normal window" | full screen on opening; the window given back on leaving, room included |
+| "do a full audit of the zapping part" | what it found, fixed (below) |
+
+### The ribbon, centred
+
+The screenshot: the ribbon's last card in the centre, all the others on the
+left. Reproduced on the bench: Twitch's carousel turns by itself shortly
+after landing; its places change, so does the order of our cards — and the
+browser, which keeps the card it held snapped, followed it to the end of the
+line: 1,200 pixels of scrolling, measured.
+
+Two paths offered — the same ribbon, no longer shifting, or a circular
+ribbon —; the second chosen:
+
+- **the head card is named**: the carousel's first at the first paint, then
+  the one brought to the centre. It is the one centred, at every paint; the
+  snapping no longer decides;
+- **the ribbon turns**, like the carousel it comes from: the head card in the
+  middle of the line, its neighbours on both sides, in the carousel's order,
+  which loops — its very places: left-2, left-1, center, right-1, right-2.
+  A carousel that turns keeps its cycle: on our side, nothing moves;
+- **the turn is not seen**: cards move from one end of the line to the
+  other, and the scroll is compensated by as much in the same task — on a
+  click, no card moves on screen, to a tenth of a pixel, measured. It happens
+  before going to a card — its neighbour at the end is already there when it
+  arrives — and, after a scroll by hand, when it ends. The card changing
+  ends fades in (320 ms). With the ribbon at rest, the browser's snapping
+  re-snaps the card it holds by itself; mid-scroll it holds none, and two
+  quick clicks made the picture jump by a card, 300 pixels, without our
+  compensation. And snapping goes quiet for the length of a path we lead:
+  "mandatory", it re-snapped the compensated position to the nearest card —
+  up to 137 pixels, found by the full bench, under load; it comes back at
+  the end of the path. No jump, at three gaps between the clicks, the
+  processor slowed six times included;
+- **the arrows no longer go off**: there is no end anymore;
+- a scroll by hand is never pulled back: its end names the new head. A
+  carousel read empty for an instant — React redraws it — does not forget
+  the head. The empty placeholders of the wait are surrounded too.
+
+With eight cards, the most the carousel holds, and 2,000 pixels wide: three
+neighbours on each side. The report: `accueil.une.tete`, the centre card;
+`accueil.une.tours`.
+
+### Zapping
+
+- **Both neighbours**: the previous and the next one, preloaded, muted,
+  invisible, marked "preloaded" — the one in the direction of travel after
+  500 ms, the other after 1.5 s. At every step, the former current one is a
+  neighbour of the new one: it stays, muted and invisible, instead of being
+  thrown away then reloaded — going back reloads nothing anymore. Three
+  players, four for the length of a fade. An unexpected channel still loads
+  under the previous picture.
+- **Full screen**: the screen itself, on opening — the click on the button
+  grants the right to it. Without that right (an opening through the API),
+  it stays in the window, and everything works. On leaving — Escape, Enter to
+  the channel, O to the room —, the window is given back before anything
+  else: the room opens in a normal window. In full screen, Escape belongs to
+  the browser, which leaves it without handing the key to the page: leaving
+  full screen therefore means leaving zapping — one key, not two.
+- **The interface at rest**: three seconds without the mouse moving, and the
+  counter, the keys, the column, the channel, the sound and the gradients
+  fade out, the pointer too; a move or a key brings them back. The pointer
+  resting on the interface keeps it; with no channel, its message stays. One
+  timer, not one per move; a "mousemove" without movement — the browser
+  sends some when what is under the pointer changes — does not count.
+
+The guide, the setting and the store sheets say so, in the twelve
+languages; the sheets gain a bullet, "Just the picture".
+
+The report: `zapping.prechargees` (the list; it replaces `precharge`),
+`recycles`, `pleinEcran`, `pleinsEcrans`, `pleinEcranRefus`, `repos` (the
+count), `auRepos` (the instant), `ouvertPar`.
+
+### The audit
+
+The module read line by line. Found, fixed, and caught by the bench:
+
+- **the keys that scroll** — Space, Page Down, End, ← → — scrolled Twitch's
+  page under the screen, in a window — always in 4.33.0, and when full screen
+  is refused: 787, 1,574 then 2,100 pixels, measured; you found it elsewhere
+  on closing;
+- **a released key** went through to Twitch. Keys are now taken on the
+  window, in the capture phase — the very first relay —, no longer on the
+  document;
+- **the height the players aim for** was only said once, at the first
+  report: a resized window left it wrong;
+- **the rebuilt column** — a channel going offline — lost the focus, and no
+  longer followed the current one;
+- **the hidden tab** already paused 4.33.0's preloaded player, with no proof
+  on the bench: here it is, for both.
+
+Found and fixed, with no proof on the bench:
+
+- the current one brought into view by `scrollIntoView`, which may scroll
+  every ancestor — the page underneath included: the column scrolls alone;
+- a preload delay reset by the channel re-read, every two seconds: a delay
+  being counted carries on. The bench cannot catch it: the re-read falls
+  within the delay or not, depending on the instant;
+- housekeeping: a field never read (`t0`), attributes rewritten identically
+  every two seconds, two timers outside the error guard.
+
+### What could not be checked here
+
+- **full screen in a real Chrome, on a screen**, and the Escape key itself:
+  the bench runs without a screen; it tries leaving through the browser
+  (`document.exitFullscreen`), not the key;
+- **the cost of three players** at once, on a real connection;
+- **the real pace of Twitch's carousel**: it was not measured; the bench
+  turns it twice.
+
+### The bench
+
+229, rewritten for the circular ribbon: the surrounded arrival, the carousel
+turning twice, "Next" to a tenth of a pixel, the loop, the scroll by hand,
+a scroll by hand that stops between two cards, two quick clicks at three
+gaps — thirteen assertions. 231: both neighbours and their order, the former current
+one kept, full screen and its exits, the interface at rest, the keys, the
+height aimed for, the rebuilt column, the hidden tab — thirty-one. 217 reads
+the row's order from its head card, looping: the line starts where the turn
+left it. The fake player records the orders it receives.
+
+**Thirty named mutants, all caught.** Four survived at first. Two
+holes in the bench, filled: "the turn without compensation" — with the
+ribbon at rest, the browser's snapping re-snaps the card it holds by itself
+and compensates in our place: d'') tries it mid-scroll, with two quick
+clicks; "the scrolling keys let through" — the assertion ran in full screen,
+where nothing scrolls anyway: it runs in a window, where the page went down
+2,100 pixels. A third, "the current one left out of view on rebuild": the
+removed channel came before the current one, whose rank changed, and the
+column followed it anyway; the column now holds twelve channels, and the
+last one goes offline. The fourth, "the window not given back on leaving",
+showed one call too many: removing the screen already leaves full screen;
+the call is gone, and the mutant with it. The mutants whose assertions moved
+were run again.
+The full bench, for its part, caught a defect no mutant was looking for:
+snapping re-snapping the compensated position (see "The ribbon, centred");
+two more mutants guard it — snapping kept during the path, and never given
+back after. The second survived at first: the next paint re-centred the
+head and hid its absence; b) now reads the snapping itself.
+
+| mutant | what fails |
+| --- | --- |
+| the ribbon not turned on painting | 229 a), a) (straight, neighbours), a'), d), d') |
+| the head taken anew at every paint (the ribbon follows the carousel) | 229 a'), b), b) (then centred), c), c) (the centre, Ctrl), d) |
+| the head never set in the centre | 229 a), a) (straight, neighbours), a'), b), d'') |
+| the turn without compensation | 229 b), d'') |
+| no turn before going | 229 b) |
+| no fade for the card changing ends | 229 b) |
+| the arrows off | 229 a) (the arrows), b), b) (then centred) — then the bench crashes |
+| the end of a scroll by hand ignored | 229 d') |
+| the end of the turn taken for a scroll by hand | 229 b) (then centred), c), d), d'') |
+| snapping kept during the path | 229 d'') |
+| snapping never given back | 229 b) (then centred) |
+| the next one only | 231 d), e), f), g), t) (the height aimed for), w) |
+| the direction ignored: always the next one first | 231 g) |
+| the former current one thrown away | 231 e), f) |
+| the former neighbour left | 231 e), f) |
+| no full screen | 231 c') — then the bench crashes |
+| leaving full screen ignored | 231 t) — then the bench crashes |
+| full screen refused breaking the opening | 231 t) (the height aimed for) — then the bench crashes |
+| never at rest | 231 u) |
+| a move on the spot that wakes | 231 u) |
+| the key that does not wake | 231 u) |
+| hovering ignored | 231 u) |
+| the pointer left | 231 u) |
+| the scrolling keys let through | 231 t) (the keys) |
+| the key release let through | 231 t) (the keys) |
+| the window size ignored | 231 t) (the height aimed for) |
+| focus lost when the column is rebuilt | 231 v) |
+| the current one left out of view on rebuild | 231 v) |
+| the preloaded players playing, tab hidden | 231 w) |
+| the preloaded player kept visible | 231 e) |
+
+`npm run check`: 2335 assertions in 230 scenarios; on the last full bench,
+2334 green. The 2335th, in 188 — the room's three-stream sync, which this
+version does not touch —, failed once under the load of the whole bench;
+alone, it passes, three times out of three. Delivered so, at the user's
+request.
+
+## Zapping (v4.33.0)
+
+One piece of feedback, and its mockup. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "on level 3, only zapping interests me; to get to it, a button just to the right of the search area's magnifier; do the job professionally, take the existing mockup as a good base" | idea 13, rebuilt from the screenshot of its mockup: your followed channels that are live, full screen, one after another |
+
+### The screen
+
+The live stream full frame — a Twitch embedded player, cropped like a cover
+image: it keeps its 16:9 and overflows the screen rather than leaving bars —,
+and, laid on dark gradients:
+
+- top left, "Zapping · your followed channels, live" and the rank, "2 / 7";
+- top right, the keys, which are buttons too: ↑ ↓ switch, Enter open the
+  channel, S add to the room (or remove from it), O open the room — from two
+  channels —, Esc exit;
+- on the right, the column of channels — thumbnail, name, category, viewers —,
+  the current one framed, the next one marked "preloaded", those in the room
+  "in the room"; a click goes there;
+- at the bottom, the channel: its face, its name and its subathon badge — the
+  sidebar's, with its eight hues —, its title, "Live", its category, its
+  viewers, how long it has been live, "subathon, day 9";
+- bottom right, "Sound from …", which mutes and unmutes.
+
+Two deliberate departures from the mockup: in French, « vos suivis » rather
+than « tes suivis » — the extension uses the formal "you" everywhere else;
+"Live" rather than "EN DIRECT" — the word 4.32.0.4 put on every card, on
+request.
+
+### The order, the sidebar's
+
+The followed channels that are live, as the sidebar orders them, whatever its
+sort: the list you have in front of you. Those it does not show (collapsed, not
+yet rendered) follow, by viewers; in Top Channels the sidebar does not show
+your follows, and only the viewers order applies. Zapping starts from the
+page's channel, if it is one, otherwise from the first; past the end it comes
+back to the start, like a remote control. It keeps itself up to date while you
+zap; the current channel that goes offline stays where it was, "Offline": you
+are not moved.
+
+### The next one is already there
+
+A second player, muted and invisible, loads the following channel — in the
+direction you are going —, half a second after you arrive: bandwidth goes to
+the current one first, and held arrows do not load everything. It becomes the
+current one at once — the same frame, nothing reloads. A channel that was not
+expected — a click in the column, a change of direction — loads under the
+previous image, which stays until the new one plays: the bench counts the
+frames, none is without a visible player. Two players at most, then; the
+room's phase 0 measured what one costs.
+
+### Sound, keyboard, the page underneath
+
+Every embedded player starts muted: autoplay requires it. The room's bridge
+(`cadres.js`), woken by the zapping players' name, gives the sound to the
+current one through the player's own button, and tries again if Twitch mutes
+it back, five times at most; a player that is not the current one and that
+Twitch would unmute is muted again. A transparent cover sits over the players:
+a click in the image does not give them focus, and the keys stay with the
+screen, which does not let them through to Twitch. Tab cycles within the
+screen. The page's video pauses on opening and resumes on closing, as for the
+room; Escape gives focus back to the button.
+
+The players' name, one more name shared between the bridges and the main
+module: eighteen.
+
+### The room
+
+S adds the current channel to the room, or removes it; O opens the room with
+the chosen ones, from two, six at most — the seventh is refused, and the screen
+says so. The room opens the usual way: on "Browse", in place; elsewhere, through
+a real navigation (see 4.24.0.8). A room already open closes when zapping opens
+— two screens of players would fight over the sound — and its streams move into
+the selection: O reopens it with those you add. Without the room — its setting
+off —, no S and no O.
+
+### The button, right of the magnifier
+
+Taken from the real bar, provided by the user: the field's magnifier is
+`button.tw-combo-input__button-icon`, inside `[data-a-target="nav-search-box"]`;
+the search container has, as a neighbour in the same row, the button of the
+collapsed search used in narrow windows. The button goes at the end of that
+row, and **measurement** says whether it sits right next to the visible
+magnifier: centres aligned within six pixels, less than 32 pixels apart.
+Otherwise it goes in the field's own line, just after the magnifier. React can
+rebuild the bar: an observer on it puts the button back before the next frame;
+with the whole bar replaced, a glance every two seconds. The report gives the
+path (`rangee`, `champ`). A square like the magnifier, in Twitch's colours — its
+variables, with the measured values as fallback. "Zapping", in "Settings",
+removes it: it is the thirty-sixth setting. The guide has its chapter, right
+after the room's — it has twenty now, and the store sheets say so —, and the
+sheets their section.
+
+### What could not be checked here
+
+- **sound on the real embedded player.** Zapping takes the room's bridge as
+  is; it was for the room that phase 0 established, on the real Twitch, that
+  an embedded player is unmuted through its button without the browser
+  stopping it. The bench tries it on a fake player;
+- **the real bar.** The button is placed and measured on a reproduction of the
+  extract — same markers, same classes, same nesting —, not on Twitch's page,
+  which this machine cannot reach;
+- **the cost of two players** at once, on a real connection.
+
+### The bench
+
+231, new, twenty-four assertions: the button in its place, measured, put back;
+the screen, the sidebar's order, the cover, the page paused; the current one
+with sound, the next one preloaded, muted, served without reloading; the
+direction; no frame without a player; the full loop; the bottom of the screen;
+sound muted and back; the room, its limit, its opening, an open room closed;
+Tab, Escape, Enter, starting from a channel's page; the channel that goes
+offline; the setting; two other bars; no channel; the sources; the guide. 120:
+thirty-six settings; 96: twenty chapters, which the twelve sheets announce, and
+the zapping chapter quotes its setting and "Settings". The fake Twitch learns the top bar, in three forms, and the fake
+player the two buttons the bridge presses.
+
+**Twenty-nine named mutants, all caught.** Four survived at first, four holes
+in the bench, filled: "no glance at the bar" — the resize that follows the
+page's opening put the button back 250 ms later, standing in for the missing
+glance: b) waits until it has passed, and only sees its own paths; "Tab
+leaving the screen" — l) only asked that focus stay on the screen: it must go
+from button to button, and come back to the first; "the sound button that
+mutes nothing" — the bridge's next report muted the sound in its place: i)
+holds those reports back for the measurement, it is the button that must mute;
+"the players in front of the screen" — the players ignore the mouse, and the
+measuring point saw through them: c) gives it back to them for one
+measurement, and the counter must stay on top. Two others crashed the bench,
+and the runner counted them as errors: "O with a single channel" closed the
+screen, and the next reading crashed before any assertion — it now returns an
+empty reading, and j) fails; "the viewers' order, not the sidebar's" failed an
+assertion, then crashed the bench. The runner now counts as caught a mutant
+with an assertion failed before the crash, and notes it: three are caught
+that way, marked in the table.
+
+| mutant | what fails |
+| --- | --- |
+| the button before the magnifier | 231 a), b), l) (Escape), p) |
+| the button placed without measuring | 231 p) |
+| no observer on the bar | 231 b) |
+| no glance at the bar | 231 b) — then the bench crashes |
+| the viewers' order, not the sidebar's | 231 c), d) — then the bench crashes |
+| the preloaded player thrown away and reloaded | 231 e), f) |
+| preloading always forward | 231 f) |
+| the previous picture removed at once | 231 f) |
+| the previous picture removed as soon as the channel changes | 231 f) |
+| sound never restored | 231 d), e), i) |
+| the preloaded player left with sound | 231 d) (the preloaded one mutes again) |
+| no cover | 231 c) |
+| keys passed on to Twitch | 231 e) |
+| Tab leaving the screen | 231 l) |
+| the room's limit ignored | 231 j) (six at most), k), k) (reopened) |
+| O with a single channel | 231 j) — then the bench crashes |
+| the open room left open | 231 k) (reopened) |
+| the page's video left playing | 231 c), l) (Escape) |
+| the page's video not resumed | 231 l) (Escape) |
+| the current channel that goes offline leaves the list | 231 m), n) |
+| no subathon badge | 231 h) |
+| the sound button that mutes nothing | 231 i) |
+| the setting off, the button stays | 231 o) |
+| always starting at the first | 231 n) |
+| Enter without navigating | 231 n) |
+| the bridge closed to the zapping's players | 231 d), d) (the preloaded one mutes again), e), i), r) |
+| the preloaded player visible | 231 d) |
+| the players in front of the screen | 231 c) |
+| the wheel let through | 231 l) (the wheel) |
+
+`npm run check`: 2323 assertions in 230 scenarios, all green.
+
+## The ribbon polished, and a board to follow the bench (v4.32.0.5)
+
+Two pieces of feedback. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "the 3D ribbon idea is good; I'd like it a bit more polished, CSS-wise" | the reflection as a pool, off under the centre card; the caption without a background; faded edges; a shadow under each thumbnail; sharper arrows |
+| "a graphical interface when you run the tests and mutants: I get very little information; no need to show your actions, just where you are" | `tests/suivi/`: a page that follows the check and the mutants, to the second (see "The progress board", under Verification) |
+
+### The ribbon, reread on a screenshot
+
+The screenshot showed what the bench's fake Twitch reproduces exactly:
+
+- **blocks of colour under the neighbours.** The reflection was a rectangle
+  as wide as the card, with hard edges, cut across by the next neighbour.
+  It is a pool now — an ellipse that fades towards the sides —, at 34 % under
+  the neighbours, and off under the centre card, where the caption is read.
+  It follows the card's crossing through a named timeline: a pseudo-element
+  does not have its own. It animates nothing but its opacity;
+- **a grey box under the centre card.** The caption carried the page's
+  background, to hide the reflections passing under it, read from Twitch's
+  variable, `--color-background-base`. On the screenshot's page, the actual
+  background was darker than that variable — measured to the pixel: 34, 33,
+  38 for the page, 51, 50, 57 for the box. Nothing passes under the caption
+  any more: it has no background, and assumes no colour;
+- **cards cut off sharply at the edge** on a narrow screen, an arrow sitting
+  on the cut: a mask fades both ends of the ribbon into the page;
+- **cards stuck edge to edge** where they overlap: a drop shadow under each
+  thumbnail — on the lift, not on the thumbnail, which rises on hover and
+  would cast it on the sides it uncovers;
+- the arrows: 40 pixels, a thin rim, a blurred background.
+
+The bench: 229 e) rewritten (the pool, off at the centre; the caption with no
+background), 229 f) new (the mask, the shadow).
+
+**Six named mutants, all caught.**
+
+| mutant | what fails |
+| --- | --- |
+| no reflection | 229 e) |
+| the reflection on under the centre | 229 e) |
+| the caption on the variable's background | 229 e) |
+| the reflection without its timeline | 229 e): it lights up under every card |
+| no mask | 229 f) |
+| no shadow | 229 f) |
+
+### The progress board
+
+Described under "Verification". `run.mjs` gains a hook: with `TSE_SUIVI`, each
+scenario and each assertion are appended to a file; without it, nothing
+changes. The mutant runner and the scenario extractor, which lived outside the
+repository, move into it — the working folder that held them was wiped once,
+with the machine. Tried on a real run; on the thirteen mutants of 4.32.0.4,
+which give the same verdicts as with the old script; on its error cases
+(missing text, scenario not found); and the remaining-time estimate, on seven
+cases worked out by hand.
+
+`npm run check`: 2299 assertions in 229 scenarios, all green.
+
+## The home page, after use: the ribbon, removed channels in Settings, Twitch's cards (v4.32.0.4)
+
+Seven pieces of feedback, one of them an audit of the whole home page. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "make 'Featured' a 3D ribbon" | track B of the mockup: a line that scrolls, the centre card straight, its neighbours turned, a reflection on the floor |
+| "remove the 'remove' button; put it in the options, we type the streamer's username; several are added to a list; the usernames on that list are removed from the Top 10" | the button is gone; "Channels removed from the Top 10", a list of usernames in Settings, applies to the Top 10 in every language |
+| "do a full audit of the Home part" | dead code removed, four defects fixed, each one caught by the bench (see below) |
+| "'No schedule' in order of the nearest in the future" | the five channels, sorted by their time to come |
+| "the 'Vient de passer sur V…' pill: say 'Va sur VALORANT' instead" | "Va sur VALORANT" in French, a shorter form in every language |
+| "the Subathon pill blinking like elsewhere" | the eight hues of the sidebar's pill, at the same pace |
+| "consistent visuals: it says 'viewers', the duration differs; put everything in the same CSS" | Twitch's cards take our cards' marks — "Live", the bare number, the duration top right |
+
+### "Featured", as a ribbon
+
+The carousel's streams on a line that scrolls, snapped to the centre
+(`scroll-snap`). The centre card stands straight and full; its neighbours turn
+by 52°, move back, shrink to 72 % and darken — the mockup's values. The
+motion follows the scrolling itself (`animation-timeline: view(inline)`): no
+script computes it.
+
+- **What turns is the thumbnail and the caption, not the card.** Snap
+  scrolling measures the *transformed* box of the card: turned, its centre
+  was no longer at the centre, and "Next" stopped at 274 pixels instead of
+  300 — measured by the bench. So the card stays straight, and its two halves
+  turn around the same point, the middle of their seam, with the same
+  perspective: it stays in one piece, and the snap centres it to the pixel.
+- **The order of planes**: the cards overlap by a seventh; a z-index that
+  follows the scrolling keeps the one nearest the centre in front. The
+  rotation goes to the compositor; the z-index cannot, and the darkening,
+  animated with it, stays with it. Their timeline is the scrolling: their
+  values only change while the ribbon scrolls.
+- **Only the centre card has its caption**, as in the ribbon it comes from:
+  the neighbours' captions showed under its own, which they overlap — seen in
+  the picture. Its caption sits on the page's background.
+- **The reflection on the floor**: the channel's colour — the lift's — as a
+  gradient, at 18 %; not a mirror of the picture, where the stream, the
+  badges and the label, upside down, would say nothing.
+- **Two arrows**, halfway down the thumbnail: a vertical wheel does not
+  scroll a ribbon. Off at the ends.
+- **A click on a side card brings it to the centre**, without opening its
+  channel: that is a ribbon's gesture. The centre one opens; a click with
+  Ctrl, Shift or Cmd, or a middle click, always opens.
+- **Without scroll timelines** (too old a browser), the ribbon stays flat,
+  its cards side by side: it scrolls, snapped, without turning.
+- Nothing folds: "Show all" has nothing left to do there.
+
+The report: `accueil.une.centrages`, the clicks that centred a card.
+
+### Removed channels, in Settings
+
+The 4.32.0.3 button is gone, and with it the line below the Top 10 that said
+what it had removed. In their place, a setting: "Channels removed from the Top
+10", in the home page's group.
+
+- **A new kind of setting, the list**: a field, "Add" or Enter, and one chip
+  per username, which its cross removes. You type the username, `@username`
+  or the channel's address, several at once. What is not a username is said,
+  and given back to the field to fix; a duplicate is said; never a silent
+  refusal.
+- **The login, not the display name**, in lower case: it is what the address
+  carries, and what the ranking knows. The page checks everything that comes
+  in (`propre`): case folded, anything not shaped like a login ignored, a
+  duplicate counted once.
+- **Twenty at most**, and the number is not a choice: the Top 10 is proven
+  over ten places more than the list (below), and the language-tag answer,
+  which proves it in a single request, carries thirty. At the limit, the
+  field closes and says so.
+- **Removed from the Top 10, whatever its language** — Twitch's or all of
+  them: the list has no language. **Top Channels, in the sidebar, is not
+  affected**; the home page reading the sidebar's ranking still removes its
+  own.
+- **Before the places**: the Top 10 keeps its ten, the eleventh moves up.
+- **The tenth place, proven like the others.** A removed channel brings up
+  the eleventh, which the ranking's proof of completeness did not cover — it
+  was for ten. The home page's ranking therefore asks for as many more as
+  the list holds, and now says how far its proof goes (`prouve`); too short a
+  proof restarts the walk at once, instead of waiting for the next one (two
+  and a half minutes). Until then, the Top 10 says it is partial and counts
+  no movement. The sidebar is shared only on the same condition: its Top
+  Channels must carry enough places.
+- **Nobody "gained a place"**: removing a channel moves up those below it,
+  without them gaining a viewer. The movement's snapshots carry the list;
+  changed, the movement starts again from a fresh reference.
+- **What 4.32.0.3 had removed stays removed**: its per-language list
+  (`tse:ecartees`) moves to the setting, once, all languages together,
+  checked like everything that comes in; then its key goes.
+
+The report: `accueil.top.ecartees` and `retirees` — the list's size, and how
+many of its channels the ranking carried. Counts. Settings now number
+thirty-five.
+
+### "No schedule", nearest to come first
+
+The five channels are still the ones you watch the most; they are now sorted
+by their time to come, like "Your scheduled streams" above them. A habit's
+time is a time of day: its next occurrence is today if it has not passed,
+tomorrow otherwise — midnight included: at 23:00, "around 00:00" comes before
+"around 20:00". The current minute still counts as to come. At equal times,
+the order of visits.
+
+### "Switched to VALORANT"
+
+"Vient de passer sur …" left the game only its first letter in a pill half a
+thumbnail wide. The home page's label now says "Va sur VALORANT" in French,
+and a short form in each language — "Switched to", "Wechselt zu", "Pasa a"…
+The preview's badge, which has the room, keeps its sentence.
+
+### The subathon blinking like elsewhere
+
+The "Subathon" label runs through the eight hues of the sidebar's pill and the
+preview's badge, at the same pace of one and a half seconds; text, border and
+dot move together, the background stays dark. An animated colour repaints,
+and that is accepted: a pseudo-element carries no copies, and subathons are
+rare. Its area stays far from the one WCAG 2.3.1 targets.
+
+### Twitch's cards with our marks
+
+Under "Tidy Twitch's home page", a Twitch live card takes the extension's
+cards' marks:
+
+- **"Live"** restyled like ours — background, size, weight, padding, rounding,
+  capitals —, eight pixels from the corner. The word stays Twitch's.
+- **The viewer count without the word**: `TseChannels`' number, written as on
+  our cards (`formatViewers`), in our style.
+- **The stream's duration top right**, `formatUptime`, like ours — and with
+  "Stream uptime" off, it does not show, here either.
+- **The screenshot's "38:55" was not Twitch's.** Read on the saved page: it
+  lives in a `seventv-stream-card-uptime-badge`, put in the card by the 7TV
+  extension. It steps aside when our duration shows — two durations of the
+  same stream would be one too many —, and the label gets the bottom corner
+  back.
+- **Nothing made up**: without a `TseChannels` answer for the channel, its
+  count stays Twitch's, in our style, and nothing is written at the top.
+- **No node goes into** Twitch's card: attributes, and pseudo-elements that
+  read them.
+- **What it costs**: the channels of the cards on screen join `TseChannels`'
+  common batch, as for their labels — now also when labels are off, as long
+  as "Tidy" is on.
+
+The report: `accueil.etiquettes.twitch.habillees` and `durees`.
+
+### The audit
+
+The whole home module, read again: its code, its style sheet, its texts.
+
+- **Dead code**: the `ecartees` module, its button, its line, their style and
+  their four texts in ten languages. No other function, no class of the style
+  sheet, no home text left unused — checked by a survey.
+- **A setting put back to its default in another tab stayed changed in this
+  one** — every setting, all along. Storage keeps only the differences: back
+  to its default, a setting leaves it, and the re-read only set what it
+  found. It now starts from the defaults. And storage cleared at once
+  (`clear`, a null key) is re-read too.
+- **A Twitch card's label stayed at the top** when "Tidy" was switched on: it
+  computed its corner before the style sheet hid 7TV's badge. Tidying now
+  comes before the labels, and the corner is computed again when our
+  duration shows or goes.
+- **The ranking's proof did not say how far it went** — harmless while the
+  Top 10 always asked for ten places; the list made it necessary (above).
+- **Performance**: the list is read into a set once per change, not at every
+  paint; counting the removed channels walks the ranking only if the list is
+  not empty; the ribbon costs no script while scrolling, except its arrows'
+  state, once per frame.
+
+### What couldn't be checked
+
+Twitch can't be reached from here. The saved page carries its cards' structure
+and 7TV's badge, not their style sheets: our rules win through `!important`,
+and the bench tries them against inline styles, not against Twitch's. Scroll
+timelines need Chrome 115; the flat ribbon that replaces them elsewhere is not
+tried by the bench, whose Chromium knows them.
+
+### The bench
+
+- 217 l), rewritten: "Featured" as a ribbon — one line, the five, no "Show
+  all";
+- 120: the list in the panel — the field, the address and `@username`, the
+  refusal said and given back to the field, the duplicate, the cross, the
+  limit; the thirty-five settings;
+- 221 b): "No schedule" in order of the time to come, checked on instants and
+  not on minutes of the day, the tab set to noon;
+- 222: "Va sur Elden Ring"; the subathon running through the eight hues; the
+  label under our duration; the cost with labels off, with and without
+  "Tidy";
+- 226: our rows' grid read on a sample list, "Featured" being a ribbon;
+- 213: two more named exceptions, each with its reason — the ribbon's order of
+  planes (z-index and darkening) and the subathon's colour;
+- 64 and 213 c), under Chromium 153, the bench's browser since this version:
+  Italian now reads "29,3K" instead of "29.339" — both forms, written by
+  hand, are accepted, neither is English's; the trace no longer says "0" of
+  an animation taken, and recycles its ids — the refusal of a transition on
+  the sort button was blamed on one of ours. It is now read instance by
+  instance, and an animation that animated a shadow still fails there
+  (tried);
+- 220 e'): the data served 400 ms after arrival — without a delay they
+  crossed Twitch's home (200 ms) within a few milliseconds; when they won, the
+  veil rightly lifted over a scroller not there yet, and the assertion failed
+  with no fault in the home. The scroller is now required before the lift;
+  lifting the veil before painting still fails there (tried);
+- 227, rewritten: removed channels — the migration, the ten places, the proof
+  in all languages and restarted before the next walk, measured, the movement
+  starting over, the sidebar untouched, another tab, storage cleared, what
+  comes in checked;
+- 229, new: the ribbon — arrival, planes, captions, "Next" to the pixel, the
+  side click, the centre one and Ctrl, the end, the reflection;
+- 230, new: Twitch's cards — "Live", the bare number, the duration, 7TV's
+  badge, nothing made up, "Stream uptime" off, no node, the setting off
+  then on;
+- the fake Twitch: its cards' corners and 7TV's badge.
+
+**Forty-seven named mutants, all caught.** Two survived at first, two holes in the bench, filled: "the walk awaited", which the bench could not tell apart — its full walk comes back every 3 s, faster than the test's wait —: 227 d) now sets the list just after a walk, and the proof must come before the next one; "midnight forgotten", which only showed if the bench ran between 00:01 and 21:00: 221's tab is set to noon, whatever the time.
+
+| mutant | what falls |
+| --- | --- |
+| the migration forgotten | 227 a) and b): the 4.32.0.3 list lost, Tavor and Brune in the Top 10 |
+| the filter after the places | 227 b): eight places instead of ten |
+| the ranking asking for ten only | 227 c') and d): in all languages, the proof stops at ten channels |
+| the list held for Twitch's language only | 227 c'): in all languages, Tavor and Brune come back |
+| the walk awaited | 227 d): the proof waits for the next walk |
+| the sidebar filtered too | 227 e): Tavor, Brune and Aldric missing from Top Channels |
+| the home page reading the sidebar without its list | 227 e): read from the sidebar, the Top 10 takes them back |
+| the re-read without the defaults | 227 f): cleared in the other tab, the list stays in this one |
+| the case kept | 227 a) and b): "Brune" is not "brune" |
+| the duplicate kept | 227 g): a username counted twice |
+| the limit ignored | 227 g): more than twenty usernames kept |
+| the list outside the movement's key | 227 d): places "gained" under the channels that moved up |
+| the null key ignored | 227 f): storage cleared at once, the list stays |
+| the address taken as is | 120: the channel's address refused |
+| the silent refusal | 120: a refusal with no message |
+| the duplicate sent again | 120: a username already there added a second time |
+| the cross that removes everything | 120: one cross empties the list |
+| the field open at the limit | 120: at twenty, the field stays open |
+| the flat ribbon | 229 a) and e): nothing turns |
+| captions everywhere | 229 a): the neighbours' captions visible |
+| the planes in DOM order | 229 a): a neighbour in front of the centre card |
+| "Previous" always on | 229 a) and d): the arrows on at both ends |
+| the whole card turning | 229 a) and b): the card off-centre after the snap |
+| the side click opening the channel | 229 c): the channel opens, the card does not come to the centre |
+| the centre click held back | 229 c'): the centre card no longer opens |
+| Ctrl ignored | 229 c'): with Ctrl, the card comes to the centre instead of opening |
+| no reflection | 229 e): no reflection |
+| the transparent caption | 229 e): the caption without the page's background |
+| the arrows halfway down the ribbon | 229 a): the arrows below the thumbnail's middle |
+| the row folded like a grid | 217 l): "Featured" as a grid |
+| the order of visits kept | 221 b): the order of visits, not of the time |
+| midnight forgotten | 221 b): "around 00:00" first, at noon |
+| the old text | 222 b): "Vient de passer sur Elden Ring" |
+| the still Subathon label | 222 a''): a single hue |
+| the border that does not follow | 222 a''): the border keeps its hue |
+| the label on the duration | 222: the label over our duration |
+| a label with the setting off | 222 f): labels, with the setting off |
+| a request with neither | 222 f): channels requested, both settings off |
+| Twitch's "Live" as is | 230 a): "Live" in Twitch's style |
+| "viewers" kept | 230 b): the word "spectateurs" stays |
+| no duration | 230 c) and d): no duration, 7TV's badge stays |
+| 7TV's badge kept | 230 d): two durations |
+| the corner computed once and for all | 230: "Tidy" back on, the label stays at the top |
+| the dressing without the setting | 230 h): "Tidy" off, Twitch's card dressed all the same |
+| the labels before the tidying | 230: "Tidy" back on, the label stays at the top |
+| Twitch's corners left in place | 230 a) and b): "Live" and the count out of their corners |
+| the veil lifted before painting | 220 e'): the veil lifts before the banner is painted |
+
+The full bench: 2298 assertions in 229 scenarios, all green.
+
+## The home page, after use: "Featured", a channel removed, Twitch's lift (v4.32.0.3)
+
+Four pieces of feedback, a diagnostic report attached. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "a Québécois streamer is often in the French Top 10; his streams are in English, despite the Français tag" | one click on its card removes the channel from that language's ranking — the Top 10 and Top Channels alike —, and one click below the Top 10 restores it |
+| "remove 'Your followed channels, live', it is redundant with the sidebar" | the row is gone, with its setting |
+| "instead, add the carousel's streamers" | "Featured": the streams of the carousel the banner hides, as a row |
+| "the hover on native rows: the left and bottom edges coloured, the picture shifting up and to the right" | the same lift on our cards, in the channel's colour |
+
+And "suggest ideas for complex lists in CSS": four directions as a mockup,
+sent separately — none ships until one is chosen.
+
+### Removing a channel from a ranking
+
+The ranking reads the language tag as the channel sets it: a channel tagged
+"Français" that does not speak French is, to it, a French channel. Nothing
+tells it apart without guessing — the language of its settings is that of its
+tag, and an English title proves nothing: French channels title in English.
+So you say it.
+
+- **The button**: on each place of a Top 10 held in one language, right of
+  the texts, shown when hovering the place or from the keyboard. "Remove
+  Tavor from this ranking".
+- **From that language only.** In the all-languages ranking the channel keeps
+  its place, which is right — and nobody is removed there.
+- **Wherever that ranking shows**: the home page's Top 10 and Top Channels in
+  the sidebar, which hold the same list. The filter sits in `top()`, before
+  the places: the ranking keeps its ten, or its thirty, and a click shows at
+  once.
+- **Said below the Top 10**: "Removed from this ranking: Tavor — Restore". A
+  Top 10 that does not show everything says so.
+- **Kept on the device** (`tse:ecartees`, language → logins), fifty at most;
+  read again and checked on load — a language the table does not know, a
+  malformed login, ignored; followed from one tab to another.
+
+The report: `accueil.ecartees` — clicks, restored, shown, languages,
+channels. Counts, no channel.
+
+### "Featured"
+
+The carousel the banner hides carries five streams; each lives in a
+`featured-content-carousel__item-container`, one class of which gives its
+place (`--center`, `--right-1`, `--right-2`, `--left-2`, `--left-1`, read on
+the real page), and its thumbnail `live_user_<login>-320x180` names the
+channel. The row takes them **in the carousel's order** — the centre, what
+comes to its right, then, round the loop, what is to its left; without those
+classes, in page order, leaving out the "headliner" ad.
+
+- **Only when the carousel is hidden** — by the banner, or by "Nothing": with
+  the carousel shown, that would be the same streams twice.
+- **Without the banner's channel**, which sits just above.
+- **What a card says comes from `TseChannels`**: a channel the sidebar does
+  not follow joins the common batch while it is featured. No extra operation.
+  A channel Twitch says is offline does not show.
+- **Its place, kept while waiting.** The carousel arrives after our first
+  frame, and its channels one response later: the row appeared above the Top
+  10, which moved down a line before your eyes — the bench caught it. A line
+  of empty cards, at the exact height of the real ones, holds its place for
+  eight seconds at most.
+- **When the carousel arrives**, its channels are read again at the mutation
+  itself, without waiting for the five-second tick.
+
+The banner does not change: the followed channel you watch the most, among
+those live. The "Featured" setting (`accueilUne`) replaces "Your followed
+channels, live"; a value left under the old key is ignored — it is not the
+same row. The report: `accueil.une` — the path (`places` or `ordre`), the
+channels read, shown, waiting, the kept place, the requests, the re-reads.
+
+### Twitch's lift on hover
+
+Read on the saved page: a Twitch card's thumbnail lives in a
+`tw-hover-accent-effect`, with four pieces beside it — two corners
+(`ScCornerTop`, `ScCornerBottom`) and two edges (`ScEdgeLeft`,
+`ScEdgeBottom`). Over forty-eight cards, the wrapper's class changes from one
+channel to the next, and ten share one: a colour per channel, and a default
+one for those that chose none.
+
+- **One piece draws all four**: a six-point polygon, folded onto the left and
+  bottom edges at rest, unfolded on hover — the left side and underside of a
+  block, corners bevelled at 45°, exactly the area the thumbnail sweeps as it
+  rises 6 pixels to the right. 100 ms, `ease`.
+- **At rest, it stays inside the thumbnail**: always overflowing, it widened
+  the grid — invisible, but measured by the bench.
+- **Twitch's square corners**: its bevelled corners meet square ones. The
+  picture's zoom on hover is gone: the lift replaces it.
+- **The channel's colour**: `primaryColorHex`, a `User` field that Twitch's
+  own queries request for the cards of its rows (`HomeShelfUser`,
+  `DirectoryPageGameStreamWithTagsNode`…). `TseChannels` now requests it —
+  some twenty bytes per channel, in a batch that goes out anyway —, and
+  `TseCategoryTop` too, for the "Because you often watch…" rows. Six hex
+  digits, or Twitch's purple.
+- **From the keyboard** as with the mouse.
+
+The report: `accueil.relief` — how many of our cards carry their channel's
+colour, how many the purple.
+
+### What couldn't be checked
+
+Twitch can't be reached from here. The saved page carries the lift's
+structure, not its style sheets: the 6 pixels are Twitch's 0.6 rem (a
+ten-pixel rem on its side), the duration and curve are the ones known of it,
+not read. That the colour is `primaryColorHex` rests on two facts — a colour
+per channel, ten cards out of forty-eight sharing one, and the field requested
+by the queries of its own cards —: the report will say how many of our cards
+received it. If Twitch rotates a hidden carousel, the row follows what it
+carries.
+
+### The bench
+
+- 217, rewritten: "Featured" — the carousel's order, the banner apart, the
+  cost, a stream that ends, the carousel shown or hidden, page order without
+  the classes, the carousel arriving after us, the kept place and its end,
+  folding;
+- 218, 219, 222, 226, revised: their cards come from "Featured" and the Top
+  10, no longer from the followed row; 220: the frame probe reads any row
+  title that shows, whichever it is, and the sixteen streams of "From the
+  start" go out together;
+- 227, new: removing a channel — the button, the click, the line, the
+  storage, all languages, the sidebar, "Restore", another tab, the storage
+  checked, the cap;
+- 228, new: the lift — at rest, on hover, to the pixel, the purple, the
+  keyboard, the field requested, a malformed colour;
+- the fake Twitch: a carousel with place classes, named by the scenario; a
+  channel's colour, returned only when requested.
+
+**Twenty-nine named mutants, all caught.** A thirtieth, set aside as equivalent: the lift moved below the background changes nothing on the bench's page, where no background stands between the lift and the page; replaced by the lift that does not unfold.
+
+| mutant | what falls |
+| --- | --- |
+| page order | 217 a): solvane, orvik, tessaly… instead of the centre first |
+| the banner's channel kept in the row | 217 a): korbek twice, in the banner and featured |
+| the row shown whatever the carousel | 217 c): "As on Twitch", the row under the carousel |
+| nothing read without the place classes | 217 d): an empty row, no page order |
+| no re-read when the carousel arrives | 217 e): no re-read |
+| an ended stream kept | 217: solvane stays featured |
+| the place never kept | 217 e') and 220 a): the row arrives, the Top 10 moves down |
+| the place kept forever | 217 e'): with no carousel, the empty line stays |
+| the filter after the places | 227 b): nine places |
+| removed from all languages | 227 c): missing from the all-languages ranking |
+| the sidebar forgotten | 227 d): Tavor stays in Top Channels |
+| the language lost in storage | 227 b): the memory without its language |
+| storage not listened to | 227 f): the other tab is not followed |
+| the language read without the table | 227 g): "Klingon" counted |
+| the login read without its shape | 227 g): "Zephyr!" counted |
+| the cap ignored | 227 h): the button stays at fifty |
+| the button always visible | 227 a): visible at rest |
+| no name, the login | 227 b): "tavor" instead of "Tavor" |
+| the lift unfolded at rest | 228 a): the polygon open without hover |
+| overflowing at rest | 228 a) and 217 k): the grid six pixels wider |
+| the rounding kept | 228 a): six pixels of rounding |
+| the shift's direction | 228 b): the picture moves down and left |
+| the channel's colour ignored | 228 b) and c): purple on Tessaly |
+| the zoom kept | 228 b): the picture still zooms |
+| the lift that does not unfold | 228 b) and c): nothing left or below |
+| no colour, nothing | 228 d): a transparent lift |
+| the field left out of the query | 228 b): no colour received |
+| a malformed colour taken | 228 e): "url(x)" set as is |
+| the keyboard forgotten | 228 d): nothing on focus |
+
+The full bench: 2278 assertions in 227 scenarios, all green.
+
+## The home page, after use: a sharp banner, "From the start", Twitch's rows (v4.32.0.2)
+
+Three pieces of feedback, a diagnostic report attached. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "the banner's video is still pixelated" | the banner's player asks for its token with the whole quality ladder; the ad blocker capped it at 640 × 360 |
+| "'From the start' doesn't take me to the start" | the link opens the replay at `?t=1s`, no longer `?t=0s` |
+| "Twitch's lists are smaller; reuse what the extension does" | Twitch's live rows take our rows' grid: as many cards per line, the same size, the same gaps |
+
+### Why the banner stayed at 360p
+
+The report said `heros.video.qualite 360p`, `auto false`, for a height of
+644 pixels: the quality the bridge set was indeed the highest the player
+had — and it only had 360p. The banner carries the hover preview's frame
+name, and the ad blocker, which lives there, rewrites the access token's
+player type as `autoplay`: a 640 × 360 cap Twitch sets server-side, meant
+for a 480 × 270 thumbnail (adaptation (h) of `adblock.js`). No quality set
+gets past it.
+
+The cap now follows the quality the player's URL asks for (adaptation
+(i)): above 360p, the upstream type, `popout`, and its whole ladder. The
+banner asks for at least 720p: it gets its own. A hover preview stays on
+`autoplay` at its default setting, 360p — and one set higher in
+"Settings" finally gets what it asks for: until now, 480p and 720p stayed
+at 360p.
+
+The report now also gives the ladder the channel serves the player and
+the height actually decoded: `heros.video.echelle` ("160/360/480/720/1080"),
+`heros.video.decodee`.
+
+### "From the start"
+
+The link led to `/videos/…?t=0s`, and the replay didn't open at the start.
+The only reading that explains it: a zero time means "no time" to Twitch,
+and the replay resumes where you were — for a stream you're watching,
+near its end. The link now carries `?t=1s`: the first second, asked for
+explicitly. On the banner as on the cards.
+
+### Twitch's rows the size of ours
+
+4.32.0 gave them eight columns from 1600 pixels: cards smaller than ours,
+just above, and two empty places when Twitch only puts six. They now take
+our rows' grid, at every width: as many columns as fit a card of at least
+290 pixels, gaps of 20 and 14 pixels — one definition for both
+(`ACCUEIL_CARTE_MIN`, `ACCUEIL_ECARTS`). Only the live rows, those that
+carry preview cards: the categories' box art keeps Twitch's layout. Still
+CSS alone: nothing removed, nothing added.
+
+The texts that said "eight cards per line" — the setting, the guide, the
+Store listings — now say so in the twelve languages.
+
+### What couldn't be checked
+
+Twitch can't be reached from here: neither the ladder `popout` serves an
+embedded player nor how the replay page reads `t=0s` could be checked on
+the real Twitch. The first is documented upstream of the ad blocker; the
+second is the only reading that explains "not at the start" with nothing
+else changed. The report will give the ladder and the decoded height.
+
+### The bench
+
+- 32: a preview set to 720p60 asks for its token as `popout`; at its
+  default setting, still `autoplay`;
+- 216 j'): the report gives the ladder served and the decoded height;
+- 218: "From the start" at `?t=1s`, on the banner and on the cards;
+- 226 e), revised: at 1600 as at 1400 pixels, Twitch's live rows have our
+  grid — same number of columns, same card width, same gaps — and a box-art
+  row keeps its own. The fake Twitch learns category rows (`jaquettes`).
+
+**Eight named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the cap for everyone | 32: a 720p60 preview stays on `autoplay` |
+| the cap above 720p | 32: 720p60 stays on `autoplay` |
+| the start at zero | 218: `?t=0s` on the banner and the cards |
+| eight columns | 226 e): not our rows' grid, at 1600 as at 1400 pixels |
+| other gaps | 226 e): the gaps are not ours |
+| the box art caught in the grid | 226 e): the category row turns into a grid |
+| the grid on large screens only | 226 e): Twitch's grid at 1400 pixels |
+| the ladder not reported | 216 j'): `heros.video.echelle` empty |
+
+The full bench: 2255 assertions in 225 scenarios, all green.
+
+## The home page, after use: the banner, the labels, the preview (v4.32.0.1)
+
+Four pieces of feedback, a diagnostic report attached. Published on `claude/chrome-homepage` only.
+
+| reported | what was done |
+| --- | --- |
+| "the carousel shows at the top, there is no #1 Channel banner" | with no visit counted among the live followed channels, the banner takes the first of "Your followed channels, live"; the carousel only comes back when no followed channel is live |
+| "the labels are not coloured as in the mockup" | a round pill in the mockup's colour, one per kind of fact: the text, the border and a dot of that colour, on a dark background |
+| "remove the 'Since…' part and the '… clips, most viewed' part" of the preview | 4.29.0's recap is removed, whole: its two lines, its request, its setting, its texts |
+| "raise the quality of the banner's stream" | the quality set by the player itself, from the banner's height, never below 720p |
+
+### The banner without a visit
+
+The report said `heros.sansVisite true`: five followed channels live, none
+visited on this device — five minutes on its page, the rule as always. The
+banner required a visit; it no longer does. It takes the first of "Your
+followed channels, live": the one you watch the most, and with no visit
+among them, the one with the most viewers. The report now says
+`heros.sansVisite true` when the banner holds its channel from that
+fallback.
+
+The early fetch follows: without the followed row, the banner alone has the
+followed channels requested at start-up, within what the sidebar already
+polls — the veil only lifts once the banner is painted, not on the carousel
+it would replace before your eyes. No extra request: these are the
+sidebar's channels.
+
+### Coloured labels
+
+The mockup's, one per kind of fact:
+
+| fact | colour |
+| --- | --- |
+| "Back after 41 days", "↗ +38% in 10 min" | green `#6bdb9d` |
+| "Subathon • DAY 9" | pale gold `#ffe38f` |
+| "Just started" | red `#ff6b62` |
+| "Just switched to Elden Ring" | purple `#bf94ff` |
+| "#3 in English" | gold `#ffd68a` |
+| "Co-stream of 3 channels" | blue `#8fc7ff` |
+
+A round pill, 22 pixels high, a one-pixel border and a 7-pixel dot of the
+same colour, background `rgba(14, 14, 16, 0.86)` — on our cards as on
+Twitch's. Still an attribute and a pseudo-element: the colour is a variable
+set by the kind of fact, which the pseudo-element inherits.
+
+### The preview without a recap
+
+"Since 18:02: 1h20 Just Chatting → 2h40 Elden Ring" and "6 clips · most
+viewed: …" no longer show. Gone with them: the `TseRecapClips` operation —
+one fewer per hovered stream —, the "The stream recap" badge of the badges
+setting, its line in the guide and the Store listings, in the twelve
+languages, and `reseau.recap` in the report. The category trail, which it
+read, does not move. "While you were away" keeps its "most viewed": the
+phrase now lives there under its own name.
+
+### A sharper banner
+
+The player's URL asked for 720p60, but the URL is only a preference that
+adaptive bitrate overrides — measured for the preview, in 3.26. The quality
+is now set as in the room: through Twitch's player instance, in the
+channel's real ladder. The banner tells its player the height the video
+fills, in screen pixels — density included —, when it loads and on every
+size change; the bridge sets the closest, one step above, and never below
+720p when the channel has it. It sets it again if the player falls back to
+automatic — five times at most per height, never during an ad —, and
+re-reads the instance every five seconds: the ad blocker, in the same frame,
+may reload the player. The report gives the height and what the player
+plays: `heros.video.hauteur`, `.qualite`, `.auto`.
+
+One more message name shared between the bridges and the main module:
+seventeen.
+
+### What couldn't be checked
+
+Twitch's player instance, how it is found in the page's tree and
+`setQuality` are the ones the room has used since 4.24.0.10, on the real
+player; the bench imitates them. Whether the ad blocker, after an ad,
+leaves a player whose quality holds can only be seen for real: the report
+will say.
+
+### The bench
+
+- 31: opened off the home page — the banner, which now shows there with no
+  visit, asks for its own pictures, in other slices than the preview's
+  thumbnail;
+- 207 δ): the purge of the database awaited up to five seconds, not six
+  hundred milliseconds — under the full bench's load, the write came
+  after;
+- 216, revised: with no visit, the banner takes the first of the live
+  followed channels, and the carousel only comes back with no followed
+  channel live; j') the quality — 720p60 at 1600 × 1000, out of automatic;
+  at 1280 × 800, 320 pixels, 480p one step up: the floor gives 720p60, in
+  the re-placed player's URL as in the bridge; 1080p60 at 2560 × 1440; and
+  the report;
+- 216 k), revised: the player's placings and removals counted from k), j')
+  having re-placed the player once;
+- 220, revised: the visited channel going live takes the banner back in the
+  very batch; e') with neither visit nor row, the early fetch asks for the
+  followed channels and the banner is painted when the veil lifts;
+  "nothing to wait for" becomes neither banner nor row;
+- 222 a'): the colour of each kind of fact, its border and its dot, on our
+  cards and on Twitch's;
+- 223, rewritten: the preview of a stream with two categories — its trail,
+  and no "Since …", no clips line, no request, no report line;
+- 226: the nodes counted are Twitch's alone — the banner, which now shows,
+  also lives in `<main>`.
+
+**Thirteen named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| a visit required for the banner | 216 e): no banner, the carousel comes back |
+| the early fetch without the followed channels for the banner | 220 e'): the veil lifts before the banner |
+| the fallback not reported | 216 e): `heros.sansVisite` false |
+| a single colour | 222 a'): every label white |
+| the border forgotten | 222 a'): a transparent border |
+| the dot forgotten | 222 a'): no dot |
+| the rank in red | 222 a'): "#3 in French" in red |
+| no quality set | 216 j'): the player stays on automatic, at 360p |
+| the floor forgotten in the bridge | 216 j'): 480p30 at 1280 × 800 |
+| the URL below the floor | 216 j'): 480p30 in the URL at 1280 × 800 |
+| the size never read again | 216 j'): still 720p60 at 2560 × 1440 |
+| the height miscounted | 216 j'): the height told is not the video's |
+| the absence's most viewed lost | 224: no more "Most viewed" in the banner |
+
+The full bench: 2252 assertions in 225 scenarios, all green.
+
+## The home page, level 2: tidying Twitch's home page (v4.32.0)
+
+The sixth and last idea of level 2. Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "CSS only, never remove a Twitch node" | attributes set on Twitch's nodes, and rules that read them: **no node removed, none added** — the bench counts every node of the page before and after |
+| "hide a row by category in one click" | "Hide", right of the title of a category row; hidden, it holds in one line, with "Show again"; the category is remembered on the device |
+| "compact rows (8 cards per row on large screens)" | eight cards per line from 1600 pixels wide |
+| "fill the "?" thumbnails with the avatar or the last replay" | the last replay when the agenda knows it, otherwise the avatar the card already carries |
+
+### A row per category, hidden in one click
+
+A Twitch row is a title and, next to it, its content, which names it. A
+category's row carries in its title a link to `/directory/category/…`: that one,
+and only that one, can be hidden. A row without a category — "Live channels we
+think you'll like" — has no stable name to remember it by, and offers nothing.
+
+"Hide" isn't a button added to the page: it is the title's `::after`, written
+right of it. A click on it is recognised by its place — right of the title,
+within its height — and only that click: a click on the title, or on its link,
+stays Twitch's. Hidden, the row's content goes; the title stays, one line, with
+"Show again". The category is remembered on the device (fifty at most): its row,
+tomorrow, stays hidden. Hidden in one tab, it is hidden in the others.
+
+### Eight cards per line
+
+From 1600 pixels wide, the card grid of a Twitch row is replaced by ours, in
+CSS: eight equal columns. Below that, Twitch's, as it is.
+
+### The "?" thumbnails
+
+A stream Twitch has no picture for yet shows its own, `404_preview`. It is made
+transparent, and behind it shows the thumbnail of the channel's last replay,
+when the agenda knows it — a channel you follow —, otherwise the avatar the card
+already carries. When Twitch puts up the real picture, it takes its place back.
+No request.
+
+### What couldn't be checked
+
+Twitch's grid could only be read in a saved page, without its style sheets: the
+eight columns are imposed with `display: grid` on `.tw-tower`, whatever Twitch's
+layout, but a card that Twitch would hide other than by removing it could show
+up again. And Twitch only puts in a row the cards it wants to show — six in
+eight of the saved page's nine rows, twelve in the third: eight columns then
+show six, tighter, and two places stay free until "Show more".
+
+The "?" thumbnail is recognised by its address, `404_preview`; the saved page
+showed none that day. A row's title, its category link, its content that names
+it and each card's avatar, for their part, were read there as the code reads
+them.
+
+### What it costs
+
+**Nothing**: no request. One reading of the page at each paint of the home
+page, like the labels (4.28.0).
+
+### The setting
+
+"Tidy Twitch's home page" joins the "Home page" group of "Settings": unchecked,
+no "Hide", no hidden row — even a remembered category —, no grid, no thumbnail.
+Thirty-four settings.
+
+### The texts
+
+Ten languages for "Hide" and "Show again"; twelve in the panel, the guide
+("Twitch's home page") and the Store listings.
+
+### The bench
+
+**226**, new. The fake Twitch learns its rows as the real page writes them: an
+`<h2 id>` title two boxes below the row, a category link, a content that names
+it, a `.tw-tower` of cards.
+
+- a) "Hide" on a category's row, nothing on another; a click on the title itself
+  stays Twitch's;
+- b) a click on "Hide": the content goes, the title stays with "Show again", the
+  category is remembered — and every node of the page is still there;
+- c) coming back, the category is still hidden; d) "Show again" brings it back;
+- e) eight cards per line at 1600 pixels, Twitch's grid below;
+- f) a "?" thumbnail: the agenda's last replay behind it, made transparent;
+  without a replay, the avatar; a card that has its picture, nothing;
+- g) the setting unchecked: nothing set, even a remembered category.
+
+**Twelve named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| every title hideable | 226 a): "Hide" on a row without a category |
+| the click on the title that hides | 226 a): a click on the title itself hides the row |
+| the category forgotten on reload | 226 b) and c): nothing remembered, the row comes back |
+| the title hidden with its content | 226 b): the title disappears with the row |
+| no "Show again" | 226 b) and c): "Hide" on a hidden row |
+| the grid at every width | 226 e): eight columns at 1400 pixels |
+| six columns | 226 e): six cards per line |
+| the avatar before the replay | 226 f): the avatar behind givre, when the agenda has its replay |
+| the "?" left in front | 226 f): the "?" stays opaque |
+| every thumbnail replaced | 226 f): falun, which has its picture, gets a background |
+| the oldest replay | 226 f): the thumbnail of the earlier archive |
+| the setting ignored | 226 g): unchecked, "Hide" and the remembered row hidden |
+
+The full bench: 2258 assertions in 225 scenarios, all green.
+
+## The home page, level 2: rows that say why (v4.31.0)
+
+The fifth idea of level 2. Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "Because you often watch Korbek (14 visits in 30 days)" | a row titled "Because you often watch Korbek", and below it what proves it: "14 visits in 30 days · Just Chatting, in English" |
+| "lives in their usual category, in your language, outside your follows" | the streams of the category the channel usually streams in, in Twitch's language, without your followed channels |
+| "data: local visits + one TseCategoryTop per row" | the visits the extension already counts on this device, the archives the agenda already reads, and **one** `TseCategoryTop` request per row |
+
+### Where a row starts
+
+From the channel you visited the most in thirty days — three visits at least.
+A visit is the extension's rule since the sidebar: at least five minutes on a
+channel's page, three hours between two. Only the last twenty are kept: twenty
+within the thirty days, and the count says "at least 20".
+
+### Its usual category
+
+The one of most of its archived streams of the thirty days — a stream counted
+once, as elsewhere (two archives separated by a cut of less than a quarter of an
+hour make one), in the category it started in. Two streams at least, and more
+than any other:
+
+- **a tie points to no one**: two streams in Elden Ring, two in Dark Souls, and
+  no row;
+- **a single stream isn't a habit**;
+- **a channel you don't follow** has no archives read by the agenda: no row. It
+  still counts its visits; what is missing is the proof of its category.
+
+### What shows in it
+
+The streams of that category, in the language of Twitch's interface — the Top
+10's language —, ordered by viewers, without your followed channels. Twelve at
+most; one line, then "Show all". The order is observed on the answer, not
+assumed. And the answer must **name the category asked for** (Top Channels'
+rule, 4.24.0.40): a server that would return another category for an almost
+identical name makes no row.
+
+Two rows at most, of two different categories, right after the Top 10.
+
+### What it costs
+
+| what shows | what it costs |
+| --- | --- |
+| the channel the row starts from, its visits | **nothing**: visits are counted on the device, as always |
+| its usual category | **nothing more**: the archives the agenda already reads |
+| the row | **one** `TseCategoryTop` operation per row, kept ten minutes — two at most |
+
+### The setting
+
+"Because you often watch…" joins the "Home page" group of "Settings", right
+after the Top 10's language: unchecked, no row and no request. Thirty-three
+settings.
+
+### The texts
+
+Ten languages in the rows; twelve in the panel, the guide ("Twitch's home
+page") and the Store listings.
+
+### The bench
+
+**225**, new.
+
+- a) twenty visits, all within the thirty days: "at least 20 visits in 30 days
+  · Discussions, in French" on the French bench; two French streams, by viewers,
+  not the channel itself, not a followed channel, not an English stream though
+  more watched;
+- b) the second row, after a channel not followed, a single stream, a tie and a
+  second channel of the same category: "5 visits in 30 days · Minecraft, in French" — a
+  visit from forty days ago out of the count, a stream cut into two archives
+  counted once; no third row;
+- c) one request per row, in Twitch's language, and nothing more on repaint;
+- e) an answer that names another category: no row; two visits: no row either;
+- d) the setting unchecked: no row, no request.
+
+**Fifteen named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| two visits are enough | 225 e): lune, two visits, makes a row |
+| the thirty days forgotten | 225 b): "6 visits", the one from forty days ago counted |
+| "at least" left unsaid | 225 a): "20 visits", when there may have been more |
+| a tie that points to someone | 225 b): nyxaria takes the second row |
+| a single stream as a habit | 225 b): ourse takes the second row |
+| the cut that makes two streams | 225 b): the cut Terraria ties Minecraft, no second row |
+| the followed channels shown | 225 a): nyxaria, followed, among the cards |
+| all languages | 225 a) and c): houx, in English, first; the request without a language |
+| the answer's order believed | 225 a) and b): gravier before falun, ortie before mousse |
+| another category taken for the one asked | 225 e): "Just Chatting" returned for "just chatting" makes a row |
+| one request per paint | 225: the scenario no longer ends — every answer repaints, and every paint asks again |
+| a third row asked for | 225 c): three requests, renard's included |
+| the setting ignored | 225 d): unchecked, two rows and two requests |
+| two rows of the same category | 225 b): loutre, Just Chatting again, takes the second row |
+| the rows after "Your scheduled streams" | 225 a): the order of the rows |
+
+The full bench: 2247 assertions in 224 scenarios, all green.
+
+## The home page, level 2: "While you were away" (v4.30.0)
+
+The fourth idea of level 2. Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "While you were away" | a banner at the bottom of the homepage: the channels you watch that streamed, their streams and how long, the most viewed of their clips, "Watch the last one" |
+| "after at least 24 h away" | an absence is twenty-four hours without a Twitch tab **on screen** — measured, not assumed |
+| "data: agenda + clips" | the archives and the end of the last stream the agenda already reads; one clip request per channel shown, once per absence |
+
+### What an absence is
+
+Presence is the last moment a twitch.tv tab was on screen — visible, not just
+open: a background tab doesn't count. It is written at most once a minute, in
+the storage the tabs share. On load, BEFORE writing it again: more than
+twenty-four hours since, and it is an absence, kept — its start, its end — for
+twelve hours, or until its banner is closed.
+
+Without a known presence — a fresh install, or the first visit after the
+update —, no absence: we don't know since when. The first banner therefore
+shows a day later at the earliest.
+
+### What the banner says
+
+"While you were away · Since your last visit, 2 days ago". Then one line per
+channel, five at most: the followed channels you watch (at least one visit
+counted), in the order of your visits, that streamed during the absence.
+
+- **"2 streams · 5h05"**: the streams started during the absence, counted as
+  elsewhere — two archives separated by a cut of less than a quarter of an hour
+  make one —, and their length;
+- **"Streamed, no replay"**: Twitch says the channel ended a stream during the
+  absence, and its archives hold none. No count and no length: they aren't
+  known;
+- **"Most viewed: "…" (5.2K views)"**: among its clips made DURING the absence,
+  those from before don't get in. The recap's rule (4.29.0): named only if the
+  page has them all, or if it is ordered by decreasing views — the order is
+  observed on the answer;
+- **"Watch the last one"**: the absence's last archive, when its token says it
+  is open, or when you are subscribed. Until the token is read, no link.
+
+A channel only gets into the banner **once its archives have been read again
+since your return**: the agenda's memory dates from the last visit, before the
+absence, and knows nothing of it. Read as it was, it made a channel with three
+replays say "no replay".
+
+Beyond seven days, the last seven — the agenda's reach —, and the banner says
+so: "10 days ago — the last seven".
+
+### Closed everywhere
+
+The cross closes the banner in every open tab, through the storage event, and
+it doesn't come back on reload. Otherwise it fades twelve hours after the
+return. The next absence puts up a new one.
+
+### What couldn't be checked
+
+As for the recap: the clips' `title` and `viewCount`, and the
+`period: LAST_WEEK` form, couldn't be tried against the real Twitch from here.
+If the schema refuses the request, no more clip requests for the session, and
+the lines stay without "most viewed"; the report says so (`absence.clips.refus`).
+
+### What it costs
+
+| what shows | what it costs |
+| --- | --- |
+| presence | one write to local storage at most once a minute, tab on screen; no request |
+| the banner and its streams | **nothing more**: the archives and cards the agenda already reads; its second pass reaches back to the start of the absence, seven days at most |
+| the most viewed | **one** `TseAbsenceClips` operation per channel shown and per absence — five at most |
+
+### The setting
+
+"While you were away" joins the "Home page" group of "Settings": unchecked, no
+banner and no clip request. Thirty-two settings.
+
+### The texts
+
+Ten languages in the banner; twelve in the panel, the guide ("Twitch's home
+page") and the Store listings.
+
+### The bench
+
+**224**, new. Eight clips per page on the bench, thirty for real.
+
+- a) thirty hours without Twitch: the banner, last on the homepage; five
+  channels in the order of visits — not the sixth, not the silent one, not the
+  one never watched; "2 streams · 5h05" from a cut and a second stream, without
+  the archive from before; "Streamed, no replay"; the most viewed during the
+  absence, not the one from before, more viewed; a full page ordered by views
+  names its first; "Watch the last one", and not for a subscriber-only archive;
+  one clip request per channel, only one;
+- b) a second tab: the same absence, not counted again; closed in one, closed in
+  the other, and no return on reload;
+- c) ten days: the last seven, and the banner says so — not the stream from
+  nine days ago, not a channel never watched; a full page ordered by date names
+  no "most viewed", and its clips are asked for only once;
+- d) twenty hours, e) the setting unchecked, f) a fresh install, g) an absence
+  ended thirteen hours ago: no banner, no clips;
+- h) a memory from before the absence, which the network is slow to read again:
+  every frame is looked at, and the channel is never said to have "no replay"
+  — it waits for its archives read again.
+
+And 221 a): the order of the rows ends with the banner.
+
+**Twenty-two named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| an absence without the one-day threshold | 224: the scenario no longer ends — every load sets an absence |
+| the twelve-hour hold forgotten | 224 g): an absence ended thirteen hours ago still shows its banner |
+| closed in this tab only | 224 b): the other tab doesn't read the storage again |
+| the closed banner that comes back | 224 b): closed, it stays; reloaded, it comes back |
+| the setting ignored | 224 e): unchecked, the banner and its clips |
+| the channels never watched | 224 c): iris, never watched, gets into the banner |
+| more than five channels | 224 a): dune, the sixth, gets into the banner |
+| the cut that makes two streams | 224 a): "3 streams" for falaise |
+| the archive from before the absence counted | 224 a): the archive from before gets into the count |
+| "streamed" left unsaid | 224 a): grotte, ended without an archive, disappears |
+| the memory from before the absence believed | 224 h): "Streamed, no replay" while reading again |
+| the week forgotten | 224 c): the stream from nine days ago gets into the banner |
+| the clip from before the absence | 224 a): the clip from before, more viewed, is named |
+| the views order assumed | 224 c): a full page ordered by date names a "most viewed" |
+| a full page never believed | 224 a): the full page ordered by views names nothing |
+| the clips asked again at each paint | 224: the scenario no longer ends — every answer repaints, and every paint asks again |
+| the key that slides with the time | 224 c): bounded to seven days, every paint asks for the clips again |
+| "Watch" a closed archive | 224 a): a link to the subscriber-only archive |
+| the banner at the top of the home page | 221 a) and 224 a): the banner before the other rows |
+| the seven days left unsaid | 224 c): "10 days ago" without "the last seven" |
+| the days rounded up | 224 a) and c): "2 days ago" for thirty hours |
+| "most viewed" without a capital | 224 a): "most viewed: …" alone on its line |
+
+The full bench: 2239 assertions in 223 scenarios, all green.
+
+## The home page, level 2: the recap of the stream in progress, in the preview (v4.29.0)
+
+The third idea of level 2. Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "Since 18:02: 1h20 Just Chatting → 2h40 Elden Ring · 6 clips, the most viewed: "…" (8.4K views)" | two lines in the preview, between the badges and the timeline: where the stream has been, then what its clips kept of it |
+| "data: the timeline + TseClips LAST_DAY" | the timeline as it is already read, and the stream's clips, one request per stream |
+| "to check: that the clip's title and views are available anonymously" | **not checkable from here**: the bench's machine doesn't reach Twitch. They are asked for, done without if the schema refuses them, and the report says which of the two is in play |
+
+### The first line: where the stream has been
+
+"Since 18:02: 1h20 Just Chatting → 2h40 Elden Ring". The time is the start of
+the WHOLE stream — cuts included, like the timeline —, preceded by its day when
+it isn't today ("Since Tue 14:04"). The steps are the timeline's segments, in
+time order: the part not observed is written "…", a timeline made of clips puts
+a "~" before each duration, and beyond four steps come the last three. Without
+a timeline, the time alone.
+
+### The second: what its clips kept of it
+
+"6 clips · most viewed: "Le boss en une vie" (8.4K views)". Only the clips made
+DURING the stream count: those from before, however viewed, don't get in. And
+the count only says what the answer proves:
+
+- **a full page** (thirty clips) doesn't say how many there are: "30+";
+- **the most viewed** is only named if the page has them all, or if it is
+  ordered by decreasing views and holds clips of the stream. The order is
+  observed on the answer; it isn't assumed;
+- **a stream longer than a day**: the first form only covers the last
+  twenty-four hours, and the line says so ("2 clips in 24 h");
+- **a full page without one clip of the stream** says nothing of it: the line
+  stays silent; an incomplete page without a clip of the stream says "No
+  clips".
+
+### What couldn't be checked, and what is done about it
+
+`title` and `viewCount` are ordinary fields of Twitch's clips, but nothing here
+could show that an anonymous request receives them. If the schema refuses them
+— an error that names them —, they are removed from the request for the
+session: the count stays, and no "most viewed" is said. The request's form
+moves on like the timeline's third door: `period: LAST_DAY` first, then `sort:
+CREATED_AT_DESC` if the server refuses the first, and nothing more if both are
+refused. The report (`reseau.recap`) says the form in play, whether the fields
+are served, and how many clips carried a title and views.
+
+### What it costs
+
+| what shows | what it costs |
+| --- | --- |
+| the first line | **nothing**: the timeline and the stream's start are already known |
+| the second | **one** `TseRecapClips` operation per hovered stream, every ten minutes at most |
+
+### The setting
+
+"The stream recap" joins the preview's badges, in "Settings": unchecked, no
+line and no request to Twitch. The number of settings doesn't change.
+
+### The texts
+
+Ten languages in the preview; twelve in the panel, the guide ("Previously on
+this stream") and the Store listings.
+
+### The bench
+
+**223**, new. Eight clips per page on the bench, thirty for real.
+
+- a) "Since …: 1h20 Discussions → 2h40 Elden Ring", from the VOD's chapters
+  arriving after the opening — and after the clips; six clips of the stream,
+  and not the two from before, more viewed; the recap just before the timeline;
+- b) a full page: "8+", and the most viewed, the page being ordered by views;
+- c) clips from before the stream only: "No clips";
+- d) a thirty-hour stream: its day, and "2 clips in 24 h"; a full page without
+  one clip of the stream: the line stays silent;
+- e) one request per stream and per ten minutes; the timeline already there at
+  the first render, the recap still comes before it;
+- f) `title` and `viewCount` refused: removed, the count stays, without "most
+  viewed";
+- g) the first form refused: the second, by date — a full page that reaches
+  before the stream counts right; a full page of the stream alone hasn't seen
+  everything;
+- h) the recap removed in "Settings": no line, no request;
+- i) a full page not ordered by views: the count, without "most viewed".
+
+**Fourteen named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the recap without the timeline | 223 a): "Since …" without its steps |
+| the clips from before the stream counted | 223 a) and c): the two from before, more viewed, get into the count |
+| the full page taken for the whole | 223 b): "8 clips" instead of "8+" |
+| the most viewed without proof | 223 g): a full page of the stream alone, ordered by date, names a "most viewed" |
+| the views order assumed | 223 i): a full page not ordered by views names a "most viewed" |
+| the second form that doesn't see the whole | 223 g): the page that reaches before the stream says "8+" |
+| the twenty-four hours left unsaid | 223 d): "2 clips", without "in 24 h" |
+| the refused fields taken for a refused form | 223 f): no count at all |
+| one request per hover | 223 e): hovered again, nyx asks again |
+| the removed recap that asks anyway | 223 h): a request to Twitch, setting unchecked |
+| "0+ clips" | 223 d): a full page without one clip of the stream speaks of it |
+| the time without its day | 223 d): a stream started the day before says its time alone |
+| the recap after the timeline | 223 e): the timeline already there, the recap goes after it |
+| the recap that doesn't follow the timeline | 223 a): the chapters arriving after the clips, the recap stays without steps |
+
+The full bench: 2221 assertions in 222 scenarios, all green.
+
+## The home page, level 2: one label per card (v4.28.0)
+
+The second idea of level 2. Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "a factual label per card, on our cards and on Twitch's" | at the bottom right of the thumbnail, on the home page's cards: the extension's and those of Twitch's rows |
+| "only one per card, in a fixed order of priority" | seven facts, from the rarest to the most common; the first true one wins |
+| "the trend needs a history of the counts" | the TseChannels readings, kept in the tab as long as needed |
+| "Twitch's cards missing from the sidebar need a TseChannels batch, for the visible cards only" | their channels join the common batch while their card is on screen, and only they do |
+
+### The seven, in order
+
+1. **"Back after 41 days".** What Twitch says of the last stream
+   (`lastBroadcast`) on the agenda's card, read DURING this one: if it isn't
+   this one — another identifier —, it is the previous one, and its end is the
+   previous one's. A week at least. A card read before the stream, or a last
+   stream that is the one in progress, say nothing: nothing shows. Never a
+   computation on the archives, which get deleted and would lie by omission.
+2. **"Subathon • DAY 9".** The title, read as the sidebar reads it (cf. 4.2).
+3. **"Just started".** Less than ten minutes, the sidebar's "fresh" rule: a
+   resume after a cut is not a start.
+4. **"Just switched to Elden Ring".** Seen between two readings of the same
+   stream, or dated by the chapters the preview has already read — the
+   preview's badge and the label say the same thing.
+5. **"↗ +38% in 10 min".** Two readings of the same stream, ten minutes apart
+   give or take two; a quarter at least, on an audience of at least fifty. The
+   percentage and the minutes are rounded down, and counted in integers: 140
+   over 100 makes 40%, not 39.
+6. **"#3 in English"** ("N°3 en français" in French). The place in the home
+   page's exact Top 10, in its language ("#3 in Swedish" when the extension speaks English to a Swedish
+   Twitch); "#3 in the Top 10" when the Top 10 is worldwide. Not on the Top
+   10's own cards: the place is already written there, large.
+7. **"Co-stream of 3 channels".** The session Guest Star describes.
+
+A card without a fact stays bare. The hero carries none.
+
+### Where it goes
+
+- **An attribute and a pseudo-element.** No node enters Twitch's card: React
+  has nothing to undo, and the label leaves with the attribute.
+- **At the bottom right of the thumbnail**, the place neither our cards nor
+  Twitch's use. On a Twitch card where another extension already put a text in
+  that corner — the case of the real page's capture —, it moves to the top
+  right; if both corners are taken, it stays silent. What is looked at is the
+  texts laid on the thumbnail, not Twitch's classes.
+- **Leaving the home page**, not one label left anywhere.
+
+### What it costs
+
+| what shows | what it costs |
+| --- | --- |
+| a label on a followed channel | **nothing**: the sidebar already reads it every thirty seconds |
+| a label on a Top 10 card, or a card of a Twitch row | its channel in the common `TseChannels` batch, while its card is on screen (give or take two hundred pixels); sixty at most per tick. A channel Twitch omits is requested again only once per reading period. The resume probe sees them go by like the others, within its own window |
+| "Back after N days" | nothing more: the card the agenda has already read |
+
+### The setting
+
+"One label per card", in "Settings", "Home page" group. Off: no label, and
+Twitch's cards cost nothing. Thirty-one settings: the panel's reset and the
+listing say so, in all twelve languages.
+
+### The report
+
+The ACCUEIL block gains `etiquettes.*`: how many of each kind were set, the
+channels requested, the corners taken (top, none), Twitch's cards seen and
+labelled. Counts; no channel is named.
+
+### The texts
+
+Ten languages on the page, twelve in the panel, the guide ("Twitch's home
+page") and the Store listings.
+
+### The bench
+
+**222**, new.
+
+- a) one label per card, in order: the return before the start, the subathon
+  before the start; a start; a co-stream; nothing for a channel without a
+  fact, nor for a last stream that is the one in progress, nor for three days
+  away;
+- b) the switch, seen between two readings of the same stream;
+- c) +40% over two readings; nothing for +20%, nor under fifty viewers;
+- d) on Twitch's cards: a channel one doesn't follow, the Top 10 place in its
+  language, nothing for a card without a fact, nothing of the place on the Top
+  10 itself; at the bottom right, at the top when another extension holds the
+  corner; zulu, never on screen, never requested; an omitted channel requested
+  once per period; a resume is not a return;
+- e) leaving the home page, not one label;
+- f) the setting off: no label, and no channel of Twitch's rows requested.
+
+**Twenty-one named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the return never said | 222 a): aurore |
+| the last stream that is the one in progress | 222 a): lys, "back after 40 days" |
+| another stream's card | 222 d): a resume taken for a return |
+| back after one day | 222 a): mica, three days away |
+| back after fifty days only | 222 a): aurore |
+| the subathon forgotten | 222 a): brisa |
+| the start forgotten | 222 a), d): cendre, xray, quebec |
+| the switch forgotten | 222 b) |
+| the rise without the readings | 222 c) |
+| the rise of a fifth | 222 c): fjord, +20% |
+| the rise on a small audience | 222 c): gale, from 30 to 60 |
+| the floating-point percentage | 222 c): 39% instead of 40 |
+| the place written twice on the Top 10 | 222 d): the Top 10's own card |
+| the place without its language | 222 d): "#3 in the Top 10" |
+| the co-stream forgotten | 222 a): houle |
+| the off-screen cards requested | 222 d): zulu requested |
+| another extension's corner ignored | 222 d): quebec, over the badge next to it |
+| the setting off that labels anyway | 222 f) |
+| the setting off that still asks | 222 f): xray requested |
+| the labels left behind | 222 e) |
+| the omitted channel requested at every paint | 222 d): zephyr, at every paint |
+
+The full bench: 2207 assertions in 221 scenarios, all green.
+
+## The home page, level 2: your scheduled streams (v4.27.0)
+
+The first idea of level 2, "new views on data already collected elsewhere".
+Published on `claude/chrome-homepage` only.
+
+| asked | what was done |
+| --- | --- |
+| "today's and tomorrow's scheduled slots, with a countdown" | a "Your scheduled streams" row, one card per slot, in order of time |
+| "'Remind me' shows an alert in the open Twitch tabs, not a system notification" | an alert in every open Twitch tab when the channel goes live; closing it in one closes it in all |
+| "to decide: 'Usually around 8 pm — 5 of its last 6 streams'" | decided by the author: yes, said in the past tense, apart from the scheduled slots |
+
+### Your scheduled streams
+
+What the agenda already knows, read from the home page: each followed
+channel's schedule (`segmentList`, cf. 4.25.0).
+
+- **Today and tomorrow**, from the browser's midnights. One card per slot: the
+  avatar, the name, "Today · 20:00" or "Tomorrow · 18:30", the time left, the
+  slot's title and category, then "Remind me".
+- **The time left** is counted to the next minute: "in 1m" until the time,
+  never "in 0m". A slot that has started without the channel being there says
+  "not live yet", until its end.
+- **What isn't there**: the slot of the stream in progress (it is that stream),
+  a cancelled slot, the day after tomorrow, the schedule of a channel silent for
+  three months (the agenda's rule, 4.25.0.7).
+- **Nothing moves when you come back** (4.26.0.5's rule). The agenda's memory is
+  read after the first paint: the number of cards of the last visit is kept, and
+  as many empty places hold both rows at their height for the length of that
+  read — and, for a row still empty, until the collection ends: the memory
+  knows nothing of the channels the sidebar hasn't shown yet. The cards have a
+  fixed height: the real ones replace the places to the pixel.
+
+### No schedule, in the past tense
+
+Few channels fill in their schedule. For a channel you watch (at least one
+counted visit) that has nothing scheduled, a second row, "No schedule", says
+when its last streams started: "5 of their last 6 streams started around
+20:00". It is an observation, never a promise, and it is the author's choice.
+
+- **The starts are the replays'**, to the second: a stream's start is its
+  recording's.
+- **A stream, not an archive.** A resume after a cut can open a second
+  recording: two archives less than a quarter of an hour apart are one stream,
+  which started at the first.
+- **Four out of six at least**, within the same half hour, midnight included:
+  23:50 and 00:10 are neighbours. The time said is their median, to the quarter
+  hour.
+- **Five channels at most**, in the order of your visits.
+
+### "Remind me"
+
+- **An alert in the open Twitch tabs**, at the bottom left, over the sidebar:
+  neither on the player nor on the chat. "Nyxaria is live", "Scheduled for
+  20:00", "Watch", and a cross. Not a system notification: it would need a
+  permission, and the extension has none.
+- **When.** The channel is live for this appointment if its stream started at
+  the earliest half an hour before the slot, or if the slot has started. A
+  channel live two hours before its slot is not it: nothing is raised. More than
+  an hour after the slot's end, the reminder is forgotten.
+- **From one tab to the other.** twitch.tv's storage is shared by its tabs: the
+  first one that sees the channel live notes it, the others learn it through
+  the `storage` event. Closing the alert in one closes it in all; so does
+  "Watch". It closes by itself after a quarter of an hour. Before every write,
+  the memory is read again: starting from what one believed would erase another
+  tab's closing.
+- **What is kept**: the login, the slot, the name and avatar the alert will
+  show; twenty reminders at most. What is read back is checked: a login out of
+  shape, an avatar that isn't `https`, a key that doesn't match its reminder
+  don't get in.
+
+### The agenda starts from the home page
+
+It only started from the panel. The home page now asks for it, at the same
+pace (one request at a time, a second between two), and its kept memory comes
+first: coming back to the home page only asks again for what has passed its
+freshness. The second pass — the replays — covers the last seven days, where
+the usual time is read from; it is a request from the home page beside the
+panel's, never in its place: if the panel looks at another week at the same
+moment, it covers both. The request lapses two minutes after the home page
+stops renewing it.
+
+| what shows | what it costs |
+| --- | --- |
+| "Your scheduled streams", "No schedule" | the agenda, at the agenda's pace: one `TseAgendaChaines` and one `TseAgendaProgramme` per batch of twenty-five followed channels, the last archives' tokens by fifteen, then one `TseAgendaDiffusions` per batch of ten for the channels that streamed in the last seven days. Nothing that is fresh: a card is worth ten minutes, a replay list six hours, and the kept memory serves from one load to the next |
+| "Remind me" | **nothing** ordinarily: the channel is followed, the sidebar already reads it. Otherwise, its login joins the common `TseChannels` batch from half an hour before the slot until the alert |
+
+The Store listing said of the agenda "nothing is asked of Twitch until you open
+it". It now says "until you open it, or until Twitch's home page shows your
+scheduled streams", in all twelve languages.
+
+Off ("Your scheduled streams", in "Settings", "Home page" group): no row, no
+agenda requested from the home page; reminders already set stay, until their
+time.
+
+### The report
+
+The ACCUEIL block gains `rdv.*` (reads, slots and channels shown, waiting for
+the memory, the agenda in progress, the last visit's hint) and `rappels.*`
+(set, removed, evicted, alerts, closed, expired, channels requested, refused
+writes, rereads coming from another tab; active, shown, closed). Counts; no channel is named.
+
+### The texts
+
+Ten languages on the page, twelve in the panel, the guide ("Twitch's home
+page") and the Store listings. One more setting: the panel's reset and the
+listing say "thirty settings", in all twelve languages.
+
+### The bench
+
+**221**, new. Two tabs of one browser, which share their storage.
+
+- a) today's and tomorrow's slots, in order of time; neither the stream in
+  progress, nor the cancelled one, nor the day after tomorrow, nor the silent
+  channel; the time left, "not live yet", the title and the category;
+- b) no schedule: four channels, one around midnight and one cut at every
+  stream; nothing for scattered starts nor for a channel never watched; the
+  agenda started from the home page;
+- c) "Remind me" set in one tab, seen in the other; the channel live at its
+  appointment, the alert in both tabs — the home page and a channel page — while
+  only one sees it live; nothing for a channel live two hours before its slot;
+  closed in one, closed in the other, through the storage event;
+- d) a forged memory doesn't get in; a past reminder is forgotten; an alert
+  closes by itself; a channel the sidebar doesn't follow is only requested half
+  an hour before its slot;
+- e) coming back, both rows at their height from the first frame, and not one
+  pixel when the real cards arrive;
+- f) the setting off: no row, no agenda.
+
+**Twenty-one named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the slot of the stream in progress shown | 221 a): the slots, the time left |
+| the cancelled slot kept | 221 a): the slots, the time left |
+| one day more | 221 a): the day after tomorrow shows |
+| the silent channel kept | 221 a): the slots, the time left |
+| the habit without its threshold | 221 b): scattered starts tell a time |
+| the habit of a channel never watched | 221 b): iris shows |
+| midnight forgotten | 221 b): lune, around midnight |
+| the time to the minute, not to the quarter hour | 221 b): the time said |
+| one archive for one stream | 221 b): pluie, cut at every stream |
+| the home page's second pass ignored | 221 b): no habit, no agenda started from the home page |
+| the reminder requested before its time | 221 d): brume requested three hours before its slot |
+| the alert that doesn't go from one tab to the other | 221 c): the closing read at the next tick, not through the storage |
+| the local closing | 221 c): the other tab waits for the alert to close by itself |
+| the forged avatar read | 221 d): the forged memory |
+| the lying key accepted | 221 d): the forged memory |
+| the eternal alert | 221 d): the alert that closes by itself |
+| the past reminder kept | 221 d): the past reminder |
+| no waiting places | 221 e): both rows at their height from the first frame |
+| the setting off that still asks | 221 f): the agenda requested |
+| the hint never written | 221 e): both rows at their height from the first frame |
+| "in 0m" | 221 a): the time left |
+
+The full bench: 2197 assertions in 220 scenarios, all green.
+
+## The home page, sixth pass: the hero's bottom faded into the page (v4.26.0.6)
+
+The feedback, with a screenshot of the real page. Published on
+`claude/chrome-homepage` only.
+
+| feedback | what was done |
+| --- | --- |
+| "it works well for the start-up" | nothing touches it |
+| "the bottom part of the hero in a progressive transparent fade with the site's background" | the bottom quarter of the frame fades out into the page, in both themes; the text stays whole and legible above it |
+
+### What changed
+
+- **The picture is in a scene, and the scene is what fades.** The blurred
+  background, the video, the shade and the black under them are gathered in a
+  block whose bottom a mask erases. At the foot of the frame, what you see is
+  not an imitated colour: it is the page itself, black in the dark theme, white
+  in the light one.
+- **A quarter of the frame, at every size.** 80 px on a 320 frame, 121 on 484
+  (a 2000 px window, the one in the screenshot), 180 on 720.
+- **An S curve, not a ramp.** The mask follows 3t² − 2t³ over eleven points: no
+  step where the fade begins or where it ends. A straight ramp changes by a
+  tenth of its range over the first tenth of the fade, and that edge shows; the
+  S curve, by less than three hundredths.
+- **The text is not in the scene.** So it never fades. It stays centred in the
+  frame, as before, as long as it has room above four fifths of the fade, where
+  the picture still holds at 90 %. When room runs short (a frame 320 px high, a
+  title on two lines, a stream line on two), the text is what moves up, as far
+  as sixteen pixels from the top. None of its lines shrinks: the title, which
+  clips what overflows, would have lost one. Laid on the top of the fade, the
+  "Watch" button keeps its exact colour.
+
+Nothing else moves: the frame's height, the video, its place, the ambience and
+its colours are those of 4.26.0.5.
+
+### The texts
+
+Unchanged: this is how the hero looks, not what it says.
+
+### The bench
+
+**216 n)**, new. The screen itself is read: a strip of pixels at the frame's
+left edge, where there is no text, in both themes.
+
+- At the foot of the frame, the page's colour, in the dark theme as in the
+  light one, and the fade takes a quarter of the frame.
+- Between the picture and the page, a rise that never goes back, smooth at both
+  ends.
+- The text outside what fades, in the middle of the frame as before, above the
+  fade.
+- Room running short, at 1024 px: the text moves up without losing a line, and
+  "Watch", laid on the top of the fade, keeps its colour.
+
+**Seven named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the mask removed | 216 n): the frame's foot no longer the page; the rise; room running short |
+| a straight ramp | 216 n): the rise, no longer smooth at its ends |
+| the mask on the whole frame, text included | 216 n): the rise; "Watch" loses its colour |
+| a fade of fixed height | 216 n): a quarter of the frame |
+| the bottom spacer forgotten | 216 n): the text in the fade; room running short |
+| the top spacer forgotten | 216 n): room running short, the text stuck to the top |
+| lines that shrink | 216 n): room running short, the title losing a line |
+
+The full bench: 2184 assertions in 219 scenarios, all green.
+
+## The home page, fifth pass: straight away, and the module's audit (v4.26.0.5)
+
+The feedback, with a screenshot of the real page and a report. Published on
+`claude/chrome-homepage` only.
+
+| feedback | what was done |
+| --- | --- |
+| "a lag with Twitch's native home page for a few seconds, then the new home page" | Twitch's home page no longer shows while the data arrives: the carousel is hidden from its first frame, the section is laid in the frame where Twitch lays its page, and we paint as soon as the answer comes |
+| "do a full audit of this new part" | eleven defects found and fixed, detailed below; the rest checked |
+| the attached report | it said nothing about the home page: the block was missing, it is printed now |
+
+### Where the few seconds came from
+
+Three causes, each measured frame by frame on the bench.
+
+1. **The carousel arrived after us.** Twitch lays its scroller and its column,
+   then its carousel once its own data has arrived, so after our section.
+   Nothing hid it before the next paint, at the five-second wake-up: until
+   then, the native page was what you saw. On a fake home page where the
+   carousel arrives a second and a half after the rest, 4.26.0.4 shows it for
+   six frames, while the bench's wake-up only lasts a tenth of a second. On
+   the real page, that wake-up lasts five seconds: those were the reported
+   "few seconds".
+2. **We laid ourselves a hundred and fifty milliseconds late.** The observer
+   grouped the page's movements before looking, and Twitch's home page stayed
+   alone on screen for the length of that grouping. The same happened every
+   time React redrew the page.
+3. **Data that had arrived waited for the wake-up.** The TseChannels answer
+   (who is live among your channels) arrived, and nothing painted before the
+   next wake-up.
+
+### What changed
+
+- **The carousel is hidden by a rule that `<html>` carries.** React never
+  redraws that element: the rule applies to any carousel Twitch lays, from its
+  first frame, whenever it arrives. The former class now only serves the
+  carousel recognised by its shape alone. Its video is stopped as soon as we
+  find it, and the ones React removed are let go.
+- **What is missing is laid again in the same frame.** A `MutationObserver`
+  hands back before the page is painted. The section not laid yet, or carried
+  away by React, and the hero carried away alone, are therefore laid again
+  there, always. For the ten seconds after arriving, as long as the section is
+  not in front of Twitch's rows, aligned on their titles, and the carousel
+  stopped, every movement is looked at the same way. After that, the observer
+  groups as before. The scroller is recognised among the nodes the page has
+  just added: a `querySelector` over the whole document on every movement
+  would cost what the one the sidebar had to space out cost.
+- **The early request.** Who is live among the channels that decide the hero
+  and the row is asked as soon as the page starts, no longer at the sidebar's
+  first sweep. These are the same channels, in the same queue as the sidebar,
+  and the sidebar no longer asks again for what is already on its way: each
+  followed channel is asked only once at start-up, measured on the bench.
+- **We paint as soon as the answer comes.** Each TseChannels batch served tells
+  the home page, which paints at once, without waiting for the wake-up.
+- **The veil.** As long as we don't know who is live, the home page is veiled:
+  neither Twitch's, which would have to be replaced before your eyes, nor ours
+  half filled. The veil is laid at the very start of the page, before Twitch
+  paints anything, and lifted in the same task as the paint. Most of the time,
+  the answer arrives before Twitch has laid its page, and the veil doesn't
+  show. It is bounded: a second and a half once Twitch's home page is there,
+  six seconds in all. Beyond that, Twitch's home page is better than an empty
+  page, and ours replaces it when the answer comes. With no visited channel
+  and no followed row, there is nothing to wait for and the veil lifts on
+  arrival. With the home page off, it is never laid.
+- **The hero's images leave before it.** The hero is known before Twitch has
+  laid its page: its images are requested at once, and they are there when it
+  appears.
+- **A tab opened in the background.** A hidden tab doesn't paint: the home page
+  was laid there without being painted, and on coming to it, you saw Twitch's
+  until the wake-up. It paints the instant the tab shows, before the first
+  frame.
+
+### Nothing moving on arrival
+
+Three elements pushed the page down after the fact; they now keep their place.
+
+- **The Top 10 waiting for its ranking** showed a "Ranking in progress…" line,
+  then gained a whole row when the places arrived. Its first five places now
+  show empty, at their exact size (the numerals, the thumbnails, the lines),
+  and the real ones take their place to the pixel.
+- **"From the start"** is asked after the paint, and the button appeared a
+  second later: the row grew by one line. As long as the setting is on, a card
+  that doesn't have its button (yet) keeps its place, invisible, with no
+  address or tooltip, so neither clickable nor reachable by keyboard. The
+  button becomes a block as wide as its content: laid on a line, it took that
+  line's descent, and its kept place didn't quite have its height (two
+  pixels, measured).
+- **A row's foot** has the height of the "Show all" button even without the
+  button: ten places for five columns make it appear, and everything after
+  went down as much.
+
+On the bench, the browser counts layout shifts itself (`layout-shift`). In
+each of these cases, their sum stays under 0.005 once the home page has
+appeared.
+
+### The audit
+
+| defect found | fix |
+| --- | --- |
+| the carousel that arrived after us stayed on screen until the wake-up | a rule carried by `<html>` |
+| laying grouped at 150 ms, on arrival and on every React redraw | laid again in the same frame |
+| data that had arrived waited for the wake-up to be painted | the home page is told of every batch served |
+| a tab opened in the background showed Twitch's home page on coming to it | painted the instant it shows |
+| the Top 10 gained a row on arriving | its five waiting places, at their size |
+| "From the start" made the row grow a second later | its place kept |
+| "Show all" made the foot grow | the button's height, always |
+| the text report printed nothing of the home page | the ACCUEIL block, the place refusals in plain words |
+| carousels removed by React stayed in memory, with their player | let go as soon as they leave the page |
+| "From the start"'s memory never emptied, while the Top 10 changes all day | what hasn't been shown for half an hour is forgotten |
+| the exclusion selector rebuilt on every call, on every video, thumbnail and title read | written once |
+
+Checked, and nothing to change:
+
+- **Security.** All the DOM goes through `createElement` and `textContent`, and
+  only our static pictograms go through a parser. A login only enters an
+  address or a query after its shape is checked (`RE_CLE_LOGIN` for the
+  roster, `RE_LOGIN` for the Top 10 and Twitch's cards). An archive identifier
+  only enters as digits. Avatars are `https` only. The player's messages are
+  accepted from it alone (source and origin), and its colours are checked
+  before being read (bounded dimensions, exact length).
+- **Dead code.** No rule of the home page's stylesheet without an element, no
+  unused text.
+- **The Top 10 and co-streams.** One place per session, over ten places: the
+  ranking counts them in places, not in channels.
+
+### The report
+
+The **ACCUEIL / HOME PAGE** block is printed now. It reads:
+
+- `chrono.*`: in milliseconds since the page started, the arrival, Twitch's
+  scroller, the laying, the hero, the veil lifted, the place seen, the
+  carousel hidden;
+- `voile.*`: its layings, what lifted it (`donnees`, `attente`, `plafond`,
+  `rien`, `reveil`, `depart`), its duration;
+- `amorce.*`: the channels asked at start-up, and whether the answer is in;
+- `synchrones`: the page's movements looked at in the same frame;
+- `peintureMaxMs`, `peinturesMs`, `peinturesDonnees`: what a paint costs, and
+  the ones the answer triggered;
+- `heros.place`, `heros.vue` and `heros.rejets`, one refusal per line (the
+  place, the reason, the hero's width over the scroller's, its parent's
+  layout).
+
+Counts, states, times; no channel is named.
+
+### The texts
+
+Unchanged: nothing the home page promises has changed.
+
+### The bench
+
+- **220**, new. A probe laid before any script of the page records, on every
+  frame, what is on screen: Twitch's carousel, its rows, our hero, our section,
+  the veil, as well as layout shifts. The fake home page gets two levers,
+  `carrouselApres` and `rayonsApres`, to lay the carousel or the rows later as
+  on the real page, and `__accueilRecarrousel()` to redraw the carousel alone.
+  A `__depart` set is poured in before the extension starts. The cases tried:
+  - the data before Twitch, its carousel after us;
+  - Twitch before the data;
+  - data that is late;
+  - the Top 10 waiting;
+  - a tab opened in the background;
+  - React redrawing long after arriving, and the hero carried away alone;
+  - Twitch's rows after its column;
+  - neither home page nor answer;
+  - a channel going live, the home page already there;
+  - nothing to wait for;
+  - the home page off.
+
+  In each: not one frame of Twitch's home page that would have to be replaced.
+- **218**: "From the start"'s kept place, invisible and inert; the card that
+  receives its button doesn't grow; the memory that forgets.
+- **70**: the report's ACCUEIL block.
+
+Against 4.26.0.4, scenario 220 fails from its first case: six frames of
+Twitch's carousel, six of its rows without ours.
+
+**Twenty-five named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the carousel hidden by the class alone | 220 g): React redraws the carousel, and the new one shows before being hidden |
+| the observer that groups everything | 220 a): Twitch's carousel and rows without ours, the hero missing from the first frame, the page moving |
+| the early request that asks for nothing | 220 a), b): the veil lifted by the early request's answer; Twitch before the data; the page moving |
+| the veil never laid | 220 a), b): the same |
+| the answer ignored | 220 j): the channel that went live painted at the wake-up, not at the batch that tells it |
+| the veil unbounded once Twitch's home page is there | 220 c): data that is late |
+| the veil with no ceiling | 220 h): neither home page nor answer |
+| nothing to wait for, and the veil kept | 220 e): nothing to wait for |
+| the place judged under the veil | 220 b): the place seen when the veil lifts |
+| the place not checked again when it lifts | 220 b): the same |
+| the tab shown without a paint | 220 f): the tab opened in the background |
+| the preload forgotten | 220 a): the hero's images requested before it |
+| the sidebar asking again for what is on its way | 220 a): each followed channel asked once |
+| removed carousels kept | 220 g): the old carousel let go |
+| the Top 10 with no waiting places | 220 d): the Top 10 waiting |
+| the foot without the button's height | 220 d): the same |
+| the button's place not kept | 218: the kept place; 220 d) |
+| the kept place visible | 218: the invisible place |
+| the button put back on a line | 220 d): the height to the pixel |
+| "From the start" that forgets nothing | 218: the memory that forgets |
+| the carried-away section laid again at 150 ms | 220 g): React redoing the home page |
+| the hero carried away alone, left out | 220 g): the hero carried away four times |
+| the alignment left to the paint alone | 220 i): Twitch's rows after its column |
+| the ACCUEIL block missing from the report | 70: the ACCUEIL block |
+| the refusals flattened as they are | 70: the refusals in plain words |
+
+The full bench: 2179 assertions in 219 scenarios, all green.
+
+## The home page, fourth pass: a hero that checks its own place (v4.26.0.4)
+
+The feedback, with a screenshot of the real page. Published on
+`claude/chrome-homepage` only.
+
+| feedback | what was done |
+| --- | --- |
+| "there's no hero at all" | the hero checks on screen that it can be seen, and moves to another place until it can |
+
+### What the screenshot showed
+
+Twitch's carousel was hidden, and the top channel was missing from the followed
+row: the hero had been chosen and painted, yet nothing showed at the top of the
+page. Only its place had changed since 4.26.0.2. That version laid it in our
+section, where it could be seen; 4.26.0.3 laid it at the top of the page's
+scroller (`.root-scrollable__content`), so that it would take its whole width.
+
+### Why the bench didn't see it
+
+In the fake home page, the scroller stacks its children like an ordinary block.
+Twitch's arranges them according to its stylesheet, and that stylesheet cannot
+be read from here. The network of the environment this work runs in refuses
+`static.twitchcdn.net` and `assets.twitch.tv`, and the `<body>` received only
+carries generated class names.
+
+A very simple layout reproduces the screenshot: a scroller laid out as a row
+(`display: flex`). The hero takes its width from its container
+(`container-type: inline-size`, which sets the frame's height from its width),
+and such a container has no width of its own. In a flexible row, where each
+child only gets its own width, the hero therefore measures **0 px**. Twitch's
+wrapper then fills the whole row: the rows are at the top, and the carousel
+stays hidden. The measurement confirms it: on a fake home page laid out that
+way, 4.26.0.3 lays a 0 × 320 px frame, and the screen shows what the screenshot
+showed, the rows at the top and no hero.
+
+Nothing proves, though, that this is Twitch's layout. A grid, a wrapper laid
+absolutely on top, or an overlay from the page would hide the hero just as well.
+Rather than fix a hypothesis, the hero therefore checks on screen that it can be
+seen.
+
+### The checked place
+
+The hero tries four places, from the widest to the safest:
+
+1. at the top of the scroller, as in 4.26.0.3;
+2. at the top of Twitch's wrapper (`.root-scrollable__wrapper`);
+3. just before the carousel, in its place;
+4. at the top of our section, in the column. This is 4.26.0.2's place, which the
+   previous screenshot showed.
+
+After each paint, as long as its place hasn't been seen, the hero checks it. It
+refuses it for one of these reasons:
+
+| reason | what is observed |
+| --- | --- |
+| `vide` (empty) | the frame has no area |
+| `etroit` (narrow) | the frame is narrower than the scroller; this check only applies to the first two places, which must take its whole width |
+| `recouvert` (overlapped) | the next element in the flow starts before the hero ends (a grid, a row, a negative margin) |
+| `couvert` (covered) | at two points of the frame's visible part, an element of Twitch's page answers, not the hero |
+
+Elements laid absolutely, such as a scrollbar track, don't count for
+`recouvert`; if they hide the hero, `couvert` says so. Our hover preview doesn't
+count either, nor anything that lives outside `<main>`.
+
+A refusal moves the hero to the next place, checked at once. It all happens
+within the same frame, with no flash. A refused place stays refused for the
+whole session. A place the page doesn't offer yet (no carousel found, for
+instance) is skipped for this time, without being refused.
+
+Two situations are not refusals: the page not drawn yet, and the hero out of
+view. In those cases, the check resumes at the next paint. When React redraws
+the page and the hero is laid again, its place is checked again. The last place
+is kept no matter what, and any defect it has is noted in the report.
+
+In the last place, the hero takes back 4.26.0.2's look: rounded corners, and the
+column's margins when the window is large. That is the price of a page where no
+wider place can be seen, and the report will say so.
+
+One stylesheet rule changes. In a parent laid out as a column that centres its
+children, the hero stretches anyway (`align-self: stretch`): without it, it
+would only have its own width, that is to say none.
+
+### The report
+
+Four fields of `accueil.heros` describe the place:
+
+- `place`: where the hero was laid (`defileur`, `enveloppe`, `carrousel` or
+  `section`);
+- `vue`: whether it was seen there;
+- `rejets`: each refused place, with its reason, the hero's width, the
+  scroller's, and the parent's layout (`flex row`, `grid row`…);
+- `attentes`: the number of checks put off until later.
+
+If the hero is still missing, or has margins, these lines will say why. They are
+the only measurement we will have of Twitch's stylesheet.
+
+### The texts
+
+Unchanged. The guide, the settings and the listings put the hero "across the
+whole width", which it is in the first three places.
+
+### The bench
+
+The fake home page gets a lever, `mise` (see `page.html`). Each of its values is
+a way the scroller can hide the hero, and scenario **216 m)** tries them all.
+Each time, the hero must be seen, and the report must say what was refused:
+
+| `mise` | what the fake home page does | where the hero is laid | refusals |
+| --- | --- | --- | --- |
+| none | the scroller as a block | the scroller | none |
+| `colonne` | the scroller laid out as a column that centres its children, and a scrollbar track laid absolutely | the scroller | none |
+| `rangee` | the scroller laid out as a row | the wrapper | `vide` |
+| `dessus` | the wrapper laid absolutely on top, on a solid background | the wrapper | `couvert` |
+| `grille` | the scroller as a grid, the wrapper in its only cell | the wrapper | `recouvert` |
+| `marge` | inner margins on the scroller | the carousel's place | `etroit` twice |
+| `rangees` | the scroller, the wrapper and the page laid out as rows, no carousel | our section | `vide` twice; the carousel's place, absent, is skipped |
+| `voile` | a block of `<main>` laid over the whole top of the page | our section, kept | `couvert` four times |
+
+The same scenario also tries three cases. The page not drawn yet, then the hero
+out of view, give no refusal. Back on screen, the hero is seen at the top of the
+scroller. Finally, the page redrawn as a grid makes the hero's place be checked
+again, and it is refused.
+
+**Seventeen named mutants, all caught.** The first one puts 4.26.0.3 back:
+without a check, the hero stays in the row, 0 px wide.
+
+| mutant | what falls |
+| --- | --- |
+| the place never checked (4.26.0.3) | 216 m): all its assertions — the hero stays in the row, 0 px wide |
+| `vide` forgotten | 216 m): the row; everything laid out as rows |
+| `etroit` forgotten | 216 m): the margins |
+| `etroit` at every place | 216 m): the margins; everything laid out as rows; the overlay |
+| `recouvert` forgotten | 216 m): the page redrawn as a grid |
+| the absolute track taken for a sibling | 216 m): the column; the wrapper on top |
+| `couvert` forgotten | 216 m): the wrapper on top; the overlay |
+| out of view taken for a refusal | 216 m): the page not drawn, then out of view; back on screen; the grid |
+| the page not drawn yet taken for a refusal | 216 m): the page not drawn, then out of view; back on screen; the grid |
+| the scroller always clipping | 216 m): the wrapper on top |
+| the last place left | 216 m): the overlay; nothing moves afterwards |
+| a refusal that doesn't move on | 216 m): the grid, the row, the wrapper on top, and four more |
+| the place laid again without being checked again | 216 m): the page redrawn as a grid |
+| an absent place that stops everything | 216 m): everything laid out as rows, no carousel |
+| the wrapper taken at random | 216 m): the wrapper on top |
+| the stretch forgotten | 216 m): the column |
+| the last place's corners forgotten | 216 m): everything laid out as rows |
+
+The full bench: 2158 assertions in 218 scenarios, all green.
+
+## The home page, third pass: the hero edge to edge, the Top 10 in fives (v4.26.0.3)
+
+The feedback, with a screenshot of the real page at 2560 × 1440. Published on
+`claude/chrome-homepage` and `claude/firefox-homepage` only.
+
+| feedback | what was done |
+| --- | --- |
+| "at 1440 there are still margins, I want no margin at all for the hero" | the hero leaves Twitch's column: at the top of the page, from the sidebar to the edge of the window |
+| "the Top 10 […] the base list size must be 5. At 1440 there are 6 items on a line" | five places per line, at every size |
+| "'Show all' must be purple, as it is natively" | the purple of Twitch's links |
+| "there is an `<hr>` between the hero and the first list, remove it" | no more rule above the rows |
+
+### The hero, edge to edge
+
+The cause of the margins that were left: in 4.26.0.2 the hero took the width of
+**the column** — and Twitch's column is centred and capped at large widths. At
+1920 px it fills the page; at 2560 it leaves empty space on either side, and the
+hero with it.
+
+The hero now lives **outside our section**, in a block of its own
+(`#tse-accueil-heros`), laid at the top of the page's scroller
+(`.root-scrollable__content`), before Twitch's wrapper. It takes its whole width
+— from the sidebar to the edge of the window — and sits right under the top
+bar, where the carousel was; no rounded corner and no edge line, since it
+touches the edges. The rows stay in the column, aligned to the pixel with
+Twitch's. Negative margins could have pulled the hero out of the column without
+moving it; but an ancestor that clips what overflows, or a margin Twitch
+computes, would have cut or shifted it. Outside the column, none of its rules
+apply.
+
+A separate block means separate cases to hold, and they are held: it leaves
+with the section (leaving the home page, the master setting off), is rewritten
+with it when Twitch changes language, comes back alone and first when React
+redraws the page, hides when there is no hero — no empty region announced at
+the top of the page —, and what it holds is kept out of what we read of
+Twitch's page (the carousel recognised by its shape, the cards, the preview)
+and of the mutations we watch — its video laid or removed is not Twitch's page
+moving. The report now counts the observer's wake-ups (`accueil.reveils`): the
+ones Twitch's page causes, and those alone.
+
+On the bench, the fake home page's column is now capped at 1,800 px and
+centred, like the real one: at 2560, what sits in it has margins; the hero
+takes the scroller's whole width, and the rows stay in the column.
+
+### The Top 10, in fives
+
+The Top 10 grid took as many columns as the width held, 300 px at least per
+place: five at 1920, six on the screen reported at 2560. It now has **five, at
+every size**: 1 to 5, then 6 to 10 under "Show all". The followed row keeps its
+grid: as many cards as the width holds, like Twitch's rows.
+
+A place now ranges from about 150 px to more than 400 depending on the window:
+its proportions are therefore counted in place widths, no longer in pixels. The
+numeral takes 28 %, the thumbnail the 79 % left under it, and the numeral takes
+the thumbnail's height. "10", two digits, holds at 72 % of that height (116 px
+at most): otherwise it would overflow the place on the left and bite into its
+neighbour. Measured at 1100, 1920 and 2560 px, rolled up and unrolled.
+
+### "Show all", in purple
+
+The button takes the purple of Twitch's links, like its own "Show all":
+Twitch's own variable, `--color-text-link`, when the page provides it — as the
+rule already takes its border colour —, and otherwise the purple of the home
+page's accents, `#bf94ff` in the dark theme, `#772ce8` in the light one. It keeps
+it on hover.
+
+### No more rule under the hero
+
+4.26.0.2 laid a rule above the first row; under the hero, it cut the hero off
+from the list. It is gone: each row only has its foot, rule — button — rule, and
+between two rows there is only the first one's foot.
+
+### The texts
+
+Unchanged. The guide, the settings and the listings already put the hero
+"across the whole width", and the guide one line in each row: it is now true at
+every size.
+
+### The bench
+
+- **215 c), d), e), f), g), h)**: the hero at the top of the scroller, outside
+  the section and the column; ten touches in the hero, ten in the section, and
+  the observer doesn't wake up — four in Twitch's rows, and it wakes up four
+  times; redrawn by React, the hero comes back alone and first; gone with the
+  section when leaving the home page or with the master setting off; without
+  the content's landmark or a carousel, the section at the top of the rows'
+  container, and it stays there when the page moves; a single hero, always
+  first, when the language changes.
+- **216 i)**: the column capped at 1,800 px and centred; at 1600 and 2560 px,
+  the hero as wide as the scroller, flush left and top, no rounded corner; at
+  2560, the column at 1,800 px and the rows inside it.
+- **217 a)**: without a hero, its block is hidden.
+- **217 h)**: five places per line at 1100, 1920 and 2560 px, rolled up and
+  unrolled; no numeral biting into its neighbour; no rule above; "Show all" in
+  purple, and in Twitch's when the page provides it.
+- **217 i)**: between two rows, only the first one's foot.
+
+**Eighteen named mutants, all caught**; the twenty-four from 4.26.0.2 that
+still apply were replayed against today's bench, all caught as well. Two are
+retired, with nothing left to mutate: the top rule no longer exists, and the
+fixed-height numeral is now t4. Two mutants of the first series survived — the
+hero's mutations taken for Twitch's, the hero counted in the container —: the
+bench tested neither. The two missing assertions in 215 are written; replayed,
+both mutants fall.
+
+| mutant | what falls |
+| --- | --- |
+| the hero put back in the section | 215 c): outside the section; 215 h): the language |
+| the hero in the column, just before the section | 215 c): outside the column; 215 g), h) |
+| the rounded corners given back to the frame | 216 i): edge to edge |
+| the section's margins given to the hero | 216 i): edge to edge, at 1600 and 2560 |
+| the hero left behind when leaving | 215 e), f): no hero any more |
+| the hero's block never hidden | 217 a): without a hero, its block hidden |
+| the old hero left when the language changes | 215 h): a single hero, first |
+| the hero's mutations taken for Twitch's | 215 c): the hero's touches |
+| the hero not kept out of Twitch's page | 216 i): the live line |
+| the hero counted in the container | 215 g): the section stays in the column |
+| the Top 10 given back to the width | 217 h): five per line |
+| the top rule put back | 217 h), i): no rule above |
+| "Show all" in the text colour | 217 h): the purple |
+| Twitch's variable ignored | 217 h): Twitch's purple |
+| the numeral at a fixed height | 217 h): the thumbnail's height, at every size |
+| the thumbnail measured the old way | 217 h): the thumbnail's height |
+| the numeral's place in pixels | 217 h): the thumbnail's height |
+| "10" at the size of a single digit | 217 h): "10" bites into its neighbour |
+
+The full bench: 2148 assertions in 218 scenarios, all green.
+
+## The home page, second pass: the hero as video across the whole width, rows the way Twitch does them (v4.26.0.2)
+
+The feedback, with screenshots of the real page at 1920 × 1080 and
+2560 × 1440. Published on `claude/chrome-homepage` and
+`claude/firefox-homepage` only.
+
+| feedback | what was done |
+| --- | --- |
+| "at 2560×1440 there are margins, the hero must take the whole top part" | the hero takes the column's width at every size; its height follows that width |
+| "a video instead of the picture […] first a picture, then the video, with the ad blocker" | the hover preview's player, as is, laid over the picture |
+| "a blur effect with the colours of the stream […] as if the live continued across the whole hero" | the player samples the stream's colours every second; the background takes them up, mirrored from the picture |
+| "'From the start' is useless since I'm not subscribed" | the button only appears when you can watch the replay |
+| "places gained or lost right next to the name […] same for 'New'" | the evolution shares the name's line |
+| "the 7th is cropped […] `<hr>`s at the top and bottom; the bottom one has 'Show all'" | both rows fit the width, one line, the rest under "Show all" |
+| "the 24 is a bit odd" | the count next to the heading is gone |
+| "you can remove the 'On top' part" | the choice at the hero's top right is gone; it stays in "Settings" |
+
+### The hero across the whole width
+
+The cause of the margins: the panel held its format, 18:5, with a height capped
+at 440 px. A height cap on a box with a fixed ratio carries over to its width —
+440 × 18 / 5 = **1,584 px** at most. At 1920 px the column was barely wider; at
+2560, hundreds of pixels were left on either side.
+
+The panel now takes **the column's width**, and its height is computed from
+that width (a container query): 18:5, from 320 to 720 px, never more than three
+fifths of the window. On the bench, in a 1920 px page with a 240 px sidebar,
+the panel is 1,606 × 446 px; at 2560, 2,246 × 624 px. Its text grows one step
+with it beyond 1920: the name up to 56 px, the title up to 26, the buttons up
+to 42 px tall.
+
+### The video: the hover preview's player
+
+"Use the same behaviour as the hover preview": it is the same player. The
+stream's picture is there at once; the player is laid over it, invisible, and
+**revealed at its first frame**. It carries the preview's name (`tse-apercu`):
+the ad blocker and the preview's bridge wake up in it, exactly as in the
+thumbnail — `adblock.js` did not change by a line. Same address (muted, no
+controls, autoplay), same safety nets: revealed a moment after it loads if the
+signal doesn't come, handed back to the picture if a content classification
+gate doesn't lift.
+
+Three differences, on purpose:
+
+- **720p60** rather than the preview's quality: the frame is half the screen's
+  width. The player takes the closest one when the channel doesn't serve it.
+- **Eight seconds** for its document to arrive, against three for the preview:
+  the picture holds the screen meanwhile. A player that didn't take isn't laid
+  again at every paint; it is retried five minutes later.
+- **It only plays while it can be seen**: hidden tab, hero scrolled away,
+  another page, setting off — the player is removed, and its stream with it. It
+  comes back when the hero does.
+
+Twitch's carousel, which the hero replaces, is still hidden and its video
+stopped: the page carries one player, not two. The player takes neither clicks
+nor focus — the channel link sits over it, and "Watch" beside it.
+
+A new setting, **"Video of your #1 channel"**, in the "Home page" group: off,
+the picture alone, refreshed every minute. Twenty-nine settings, in the twelve
+languages of the panel and of the listing.
+
+### The ambience: the stream's colours, without a second player
+
+The obvious way to extend the stream under the text was a second, blurred
+player: two streams of the same live, two decoders, for a smudge of colour. The
+ambience goes through the player that is already playing. The preview's bridge,
+which lives in its frame, receives a request from the hero (`tse:ambiance`); it
+then draws the video at **16 × 9 pixels** on a canvas, every second, and sends
+its colours (`tse:ambiance-px`). Nothing else leaves the frame. A protected
+video would make the canvas unreadable: reading throws, and the bridge goes
+quiet for good — the hero keeps its blurred picture.
+
+The hero lays those colours twice side by side, the first **mirrored**, on a
+canvas stretched under the whole panel and blurred by 40 px. The right half
+falls under the video — it is what shows through the video's faded edge —, the
+left half reaches toward the text: at the video's edge, the same column of
+pixels on both sides, and the stream's light carries on under the name. Two
+canvases, the newest faded over the other in 700 ms: the colour changes without
+a jump. Before the first colours, or without video, the background is the
+stream's picture, mirrored the same way — at 320 × 180, since it is blurred.
+
+What arrives is checked before it is read: the source is THIS hero's player,
+the origin `player.twitch.tv`, the dimensions capped at 64 and the length
+exact. Two more message names are shared by `cadres.js` and `content.js`:
+**sixteen** instead of fourteen, and `npm run addon` counts them.
+
+### "From the start", only when you can watch it
+
+The button carried a padlock when the channel keeps its replays for
+subscribers: a button that leads to a refusal. It now only appears when the
+archive is **open to everyone**, according to its playback token, or when you
+are known to be **subscribed** to the channel. An unreadable token doesn't say
+the archive is open: without a known subscription, no button. The padlock, its
+icon and its label (ten languages) are gone; the request hasn't changed.
+
+### The rows, the way Twitch does them
+
+Twitch's rows, as found on the real page, fit the width: a line of whole cards,
+a rule under it, and in the middle of the rule "Show all" (its `show-more`),
+which unrolls the rest. Ours scrolled sideways, and the card at the edge fell
+half outside — "the 7th is cropped".
+
+They now do as Twitch does:
+
+- a grid that takes **as many columns as the width holds** (290 px at least per
+  card, 300 per Top 10 place), none cut — on the bench, with a 240 px sidebar,
+  five places at 1920 px and seven at 2560;
+- **the first line only**; "Show all" unrolls the others in lines below — the
+  Top 10 becomes "1 to 5, then 6 to 10" —, and turns into "Show less". The row
+  stays unrolled from one paint to the next;
+- **a rule above** the first row, and under each one the rule — button — rule
+  foot; a single rule between two rows; a row that fits in one line has no
+  button, its foot is just a rule.
+
+The number of columns is the one the stylesheet computed: the script reads it
+back from the grid and only counts. The Top 10 numeral takes the thumbnail's
+height, whatever the column's width, and "10" tightens without pushing its
+card.
+
+**The Top 10 evolution** — "▲ 2", "▼ 1", "=", "New" — now reads **right next to
+the name**, on its line; it used to sit under the numeral, in the margin. **The
+count** next to "Your followed channels, live" is gone.
+
+Two new labels in the ten languages of `content.js`: "Show all" and "Show
+less". Five removed with the lead choice, one with the padlock.
+
+### The texts
+
+- **The guide**, in the twelve languages: the hero (across the whole width, the
+  picture then the stream, muted and ad-free, its colours), the evolution's
+  place, a bullet for "Show all" — quoted word for word, as the page writes it
+  —, the button's rule. The sentence about the choice at the banner's top right
+  is gone.
+- **The settings**: "Video of your #1 channel", and the descriptions of "Top of
+  the home page" and "From the start"; "twenty-nine settings" in the reset
+  sentence.
+- **The Store listings**, in the twelve languages: the top of the home page,
+  the button, the settings count, and **the ad blocker's scope**. The listing
+  promised it "applies to the hover preview thumbnail and to nothing else"; it
+  now also applies to the video of your #1 channel at the top of the home page,
+  and the listing says so. The stream you're actually watching is still
+  untouched.
+
+### The bench
+
+- **216 c)**: the video of a player without a bridge is revealed by the safety
+  net, after it loads.
+- **216 i)**: the panel measured at 1600 and 2560 px — the column's width, the
+  height due, the video on the right at its format, the mirrored background,
+  the text before the video, no lead choice any more.
+- **216 j) to l)**: the video in a fake player served from the real origin,
+  with the ad blocker and the bridge, and a real video, red on the left, blue on
+  the right — the name, the address, invisibility before the first frame, the
+  ad blocker active in the frame, the ambience sampled and laid mirrored,
+  seamless, checked to the pixel; an out-of-bounds picture discarded, another
+  player's ignored; the hidden tab, the hero scrolled away, the setting off;
+  the gate that doesn't lift.
+- **217 a), d), h), i)**: no count; the evolution on the name's line; the Top 10
+  in one line of whole places, unrolled, rolled up, at 1100 and 2560 px; the
+  followed row, a single rule between two rows, a foot without a button.
+- **218**: no button for a reserved archive without a subscription, nor for an
+  unreadable token; the button for a subscriber.
+- **96, 117, 120**: the guide quotes "Show all"; twenty-nine settings in the
+  twelve languages, the video's line greyed with the others.
+
+**Twenty-six named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the player without the preview's name | 216 j): the name, the ad blocker, the first frame, the ambience |
+| the video revealed as soon as it is laid | 216 c), j): the picture first |
+| the ambience never requested | 216 j): the ambience |
+| the mirror forgotten | 216 j): the seam, to the pixel |
+| the ambience's bounds removed | 216 j): the out-of-bounds picture |
+| the ambience's source unchecked | 216 j): another player's picture |
+| the hidden tab ignored | 216 k): the hidden tab |
+| the watcher never set | 216 k): the hero scrolled away |
+| the video setting ignored | 216 k): the setting off |
+| the gate ignored | 216 l): the gate |
+| the failed player laid again at once | 216 l): the gate |
+| the video's safety net removed | 216 c): the player without a bridge |
+| the old format given back to the frame | 216 i): at 2560 the frame falls back to 1,584 px — the reported fault, reproduced |
+| the video stretched across the whole width | 216 i): the 16:9 format |
+| the background without its mirror | 216 i): the reflection |
+| the scrolling line | 217 h): six places cut at the edge |
+| nothing rolls up | 217 h): one line |
+| "Show all" that unrolls nothing | 217 h), i): unrolling |
+| the label that doesn't change | 217 h), i): "Show less" |
+| two rules between two rows | 217 i): a single rule |
+| the numeral at a fixed height | 217 h): the thumbnail's height |
+| the count put back | 217 a): no count |
+| the evolution off the name's line | 217 d): right next to the name |
+| a button for a reserved archive | 218: without a subscription |
+| the unreadable token taken for an open archive | 218: the unreadable token |
+| the subscription ignored | 218: the subscriber |
+
+The full bench: 2144 assertions in 218 scenarios, all green.
+
+## The home page hero, redone after the mock-up (v4.26.0.1)
+
+The request, with a screenshot of the real page: "I'm not satisfied with the
+Hero. It's a bit ugly, it doesn't look like the mock-ups. Please make a
+nicer, more polished design. Be rigorous." Published on
+`claude/chrome-homepage` and `claude/firefox-homepage` only.
+
+### What the screenshot showed
+
+A stream thumbnail on the left, two thirds wide; on the right, a column of
+fourteen-pixel text lost in empty space; all of it in a grey box. The
+mock-up drew a **full-bleed panel**: the scene fills the banner, a veil
+fades it into black on the left, and the text sits on top — a forty-pixel
+name, the stream title, a line of context, real buttons.
+
+The screenshot also showed a fault that had nothing to do with the drawing:
+**"Your followed channels, live"** above a hero that said "Votre chaîne n°1
+en direct". See below.
+
+### The panel
+
+| layer | what it does |
+| --- | --- |
+| the backdrop | the stream picture, blurred (36 px), darkened, across the whole frame |
+| the picture | the stream on the right, **at its own format**: 16:9, the panel's height — cropping a 16:9 frame into a banner almost four times wider than tall would have cut half the scene, and the webcam with it; its left edge melts into the backdrop, with no seam |
+| the veil | a gradient from the left, where the text is read, and one from the bottom, where the buttons sit; it takes no clicks |
+| the text | on the left, vertically centred, white |
+
+The panel is as wide as the rows and 300 to 440 px tall depending on that
+width (18:5). Below a 1,200 px window, the picture fills the frame and the
+veil gets stronger. It is **dark in both themes**: it is a picture, and its
+text is white on it.
+
+What it says, top to bottom, and everything it says is known:
+
+- "LIVE", then "Your #1 channel, live";
+- the avatar, the 40 px name, and **the subscription tenure** when the
+  extension knows it — "Subscribed • 14 MONTHS", in the preview's gold, the
+  same string and the same rule; it follows the subscription badge setting;
+- the stream title, on two lines at most;
+- **a line of context**: the category (in Twitch's language), the audience,
+  "live for 3h05" (which follows "Stream uptime"), and **the place in the
+  Top 10** — "#3 in the Top 10" — when the home page's exact ranking gives it;
+- "Watch" and "From the start", as 36 px buttons.
+
+At the top right, **the choice of what leads**: "Your #1 channel · Twitch's
+carousel · Nothing". It is the "Top of the home page" setting itself, not a
+copy: a click sets it, the carousel comes back, and the settings panel reads
+it. Its tooltip says it is also in the settings — the choice disappears with
+the hero, so you need to know where to find it again. The guide says so
+too, in the twelve languages.
+
+Seven new labels, in the ten languages of `content.js`.
+
+### A section written before the language
+
+Twitch doesn't always say its language in the first instant; the extension
+rereads it at every scan (`refreshLanguage`). The home page section was
+written once: born before the language was settled, it kept its headings in
+English, while the hero — rebuilt at every change of channel — already spoke
+French. It now carries the language it was written in, and **rewrites itself
+entirely** when the extension's changes. It is rare, and it is the only way
+not to forget a label.
+
+### The bench
+
+- **216 i)**: the full-bleed panel measured — the picture at the panel's
+  height, on the right, at 16:9; the same stream blurred behind; the text
+  36 px from the edge, white, before the picture; the whole line of context
+  ("Discussions · 2,3 k spectateurs · en direct depuis 42m · N°3 du Top 10");
+  the tenure, and its disappearance when the subscription badge is off; the
+  lead choice, clicked. **216 a)**: no pill without a known tenure.
+- **215 h)**: Twitch switches to German before our eyes — the section
+  rewrites itself, in its place, and returns to French with it.
+- **96**: the home page chapter still quotes its labels word for word.
+
+**Seven named mutants, all caught.**
+
+| mutant | what falls |
+| --- | --- |
+| the section that doesn't rewrite itself | 215: the language changes |
+| the Top 10 place never noted | 216: the line of context |
+| the pill shown without a known tenure | 216: the hero without a subscription |
+| the choice button that sets nothing | 216: the lead choice |
+| the picture stretched across the width | 216: the full-bleed panel |
+| the pill ignores the badge being off | 216: the tenure |
+| no blurred backdrop | 216: the same stream behind |
+
+The full bench: 2121 assertions in 218 scenarios, all green.
+
+## Twitch's home page, enhanced (v4.26.0)
+
+The request: "Start the big Home page project, only on these branches. Start
+'Level 1: strong effect, on engines that already exist'. Of course, update
+the options so it can be switched on or off at will." Level 1 comes down to
+five additions, all built on what the extension already knows: the visit
+memory, the followed-channel cache, the Top Channels ranking, the archive of
+the stream that the schedule reads, the hover preview. Published on
+`claude/chrome-homepage` and `claude/firefox-homepage` only, for now.
+
+### What the home page gains
+
+On `twitch.tv/` — and nowhere else — a section sits **in Twitch's centre
+column, just before its main content**: above its rows, at their width,
+lined up to the pixel with their first heading.
+
+- **"Your #1 channel, live"**: the live followed channel you watch the most
+  (the visit score, the one behind the "Personal popularity" sort) takes the place
+  of Twitch's carousel. A large picture of the stream, reread every minute —
+  **no player, nothing starts by itself** —, the name, the category, the
+  audience, the uptime, the title, "Watch" and "From the start". With no visit
+  counted, no channel is "the one you watch most": the carousel keeps its
+  place.
+- **"Your followed channels, live"**: a row, in visit order, audience as the
+  tie-break, the hero left out, twenty-four cards at most. Each card says what
+  the sidebar card says: the uptime (and its setting), a co-stream's combined
+  count, the translated category.
+- **"Top 10"**: the first ten places of Top Channels' exact ranking, in the
+  language of Twitch's interface (read from `<html lang>`) or across all
+  languages, in 150-pixel numerals. One place per co-stream, its members
+  named underneath. Under each numeral, the movement: "▲ 2", "▼ 1", "=", or
+  "New".
+- **"From the start"**: on the hero and on every card, a button to the
+  archive of the stream in progress, at `?t=0s`. Absent when the channel
+  doesn't record this stream; a padlock when its replays are for subscribers
+  only, unless the extension knows you are one.
+- **The hover preview** also opens on the home page's cards — ours, and
+  Twitch's.
+
+### Seven settings, and the ones that no longer apply say so
+
+A "Home page" group in "Settings". The panel goes from twenty-one to
+twenty-eight settings.
+
+| setting | default | values |
+| --- | --- | --- |
+| Enhance Twitch's home page | on | off: the home page is Twitch's, and nothing runs |
+| Top of the home page | Your #1 channel | As on Twitch · Your #1 channel · Nothing |
+| Your followed channels, live | on | |
+| Top 10 | on | |
+| Top 10 language | Twitch's | Twitch's · All languages |
+| Hover preview on the home page | on | also follows "Show the preview" |
+| "From the start" | on | |
+
+**A line that depends on a setting that is off is greyed out**, and its
+tooltip says which one: "No effect while “Enhance Twitch's home page” is
+off". The page says what each setting depends on (`sous`, in its table); the
+panel keeps no list of its own. The line stays editable: you can prepare a
+setting before switching on the one that governs it.
+
+### Where it goes, and nowhere else
+
+The home page DOM was taken from the real page: a scroller
+(`main .root-scrollable__content`), the carousel
+(`[data-a-target="front-page-carousel"]`), which also carries Twitch's
+"headliner" ad, then the centre column and the main content
+(`[data-a-target="front-page-main-content"]`), where the rows live.
+
+- **The anchor**: just before the main content; failing that, just after the
+  carousel; failing both, at the top of the rows' container. Nothing moves if
+  everything is in place — a needless move would be a mutation, so one more
+  check, so a loop.
+- **The alignment is measured**: the column's margins are generated, not
+  named. We read where Twitch's first row heading starts, and line ours up
+  with it.
+- **The carousel is found by landmark, then by shape.** The shape: the child
+  of the common ancestor of its video and of the LAST card on the page that
+  contains the video — and only if at least six row cards remain outside it.
+  The carousel holds five; a home page whose rows aren't there yet cannot
+  pass for complete. Without proof, nothing is hidden.
+- **Hidden, it is also stopped**: its video is paused, and a video Twitch
+  restarts inside a hidden block is paused again at once (`play` listened to
+  in the capture phase). Given back, it plays again.
+- **The observer only exists at "/"**: it waits for the scroller, puts the
+  section back when React takes it away, hides a redrawn carousel again.
+  Leave the home page: the section goes, the carousel comes back with its
+  video, the observer stops. The bench scenarios that run at "/" without this
+  decor — most of them — see none of it.
+
+### The Top 10: Top Channels' engine, not a second one
+
+The sidebar's ranking became a **factory** (`creerClassement`): the sidebar
+keeps one instance, the home page has another, set to its language, no
+category, ten places. Same descent, same proofs, same tag route; the sidebar
+hasn't changed one line of behaviour. The counts the sidebar rereads
+(`TseChannels`) feed both.
+
+- **One question, one engine**: when Top Channels is open in the sidebar,
+  with no category, in the same language, the home page reads its ranking and
+  its own stays silent.
+- **The movement only compares exact rankings, of the same language.** One
+  snapshot a minute, kept thirty minutes; the reference is the oldest, and
+  not before two minutes. A channel absent from the reference has not "gained
+  eleven places" — we didn't know where it was —: it is "New". A partial
+  ranking is shown and says it is partial, but leaves no snapshot.
+
+### "From the start": one question per stream
+
+`user.stream.archiveVideo` is the archive Twitch records from the start of
+the stream — four field reports established it for the schedule. The key of
+an answer is **the start of the stream**: another stream, another question. A
+followed channel can also be in the Top 10; the sidebar's cache then gives
+the start, so that one stream never has two keys.
+
+The padlock follows the schedule's rule, the same function
+(`fermeeSelonJeton`): the archive's playback token restricts both audio and
+source, and you are not known to be a subscriber.
+
+### Network cost
+
+| what is shown | what it costs |
+| --- | --- |
+| the hero, the followed row | **nothing**: these are the channels the sidebar already asks about |
+| the Top 10 | Top Channels' pace — a light pass every 30 s, a full walk at most every 2 min 30; in a language Twitch tags, the walk is a single `TseTagTop`. **Nothing** when the sidebar already serves the same question, when the home page isn't on screen, or when the setting is off |
+| "From the start" | one `TseAccueilDebut` per batch of at most fifteen channels, **once per stream**; then one `TseAccueilAcces` for the tokens of the archives found. A missing archive is asked again after ten minutes, on its own |
+
+Failures are told apart as in the schedule: an answer with no data but with
+errors says something about the shape — a one-minute pause, and three in a
+row silence the route for the session; a transport failure says nothing — a
+pause, and we'll ask again. An answer that carries data is used, even with an
+error alongside. Everything is anonymous, like the rest.
+
+### The report and the console
+
+The report gains an `accueil` block: placements, re-placements, removals,
+paints, the anchor; the carousel (route, signature, hidings, pauses,
+resumes); the hero; the Top 10 (its source, its snapshots, its language, the
+state of its ranking); "From the start" (sends, archives, tokens, refusals,
+failures). `tse.accueil.rapport()`, `tse.accueil.top(n)` and
+`tse.accueil.marche()` read it from the console.
+
+### The texts
+
+The home page's labels live in `content.js`, in Twitch's language, nineteen
+keys in the ten languages. The Portuguese strings follow Brazilian
+Portuguese, like the rest of `content.js`; the settings' labels in Russian,
+Chinese and Japanese were aligned with what the page shows ("С самого
+начала", "从头观看", "フォロー中のライブチャンネル").
+
+**The guide goes to nineteen chapters**: "Twitch's home page" sits right
+after Top Channels — its Top 10 is that ranking — and names nothing that
+comes later. The settings chapter explains the greyed-out line. The twelve
+Store listings gain a "Twitch's home page, your way" section and announce
+nineteen chapters.
+
+### The bench
+
+The fake Twitch (`tests/page.html`) gains a **fake home page** built on the
+sample of the real DOM: scroller, carousel (by landmark, without one, or
+absent), centre column, main content, rows of cards, a video that counts its
+pauses. Its levers: `window.__accueil`, `__accueilArchives`, `__accueilSchema`
+(shape refusals), `__accueilRemonter()` (React redrawing). The channels are
+made up.
+
+- **215**: inert at "/" without the scroller and away from "/"; placed before
+  the content, in the column, aligned to the pixel; put back after a redraw;
+  removed on leaving, carousel and video given back, observer stopped; the
+  master setting; the fallback anchor on the carousel.
+- **216**: the hero by visits, not by audience; the carousel hidden and
+  stopped, restarted then stopped again; the picture reread with no player;
+  the handover when the hero goes offline; the carousel back with no visited
+  channel; "Nothing", "As on Twitch"; the shape recognised without a
+  landmark, and refused without proof.
+- **217**: the row's order, every field of a card, zero requests, updates
+  without recreating cards; the Top 10 in French through the tag route; the
+  movement (▲ 2, ▼ 1, =, "New"); "All languages"; the ranking shared with the
+  sidebar; a partial ranking that doesn't serve as a reference.
+- **218**: the button, the padlock, the subscriber without a padlock; one
+  request for three streams and one batch of tokens; the missing archive
+  asked again on its own; twenty channels in two batches; two refusals then
+  the answer; three refusals, and the route goes silent.
+- **219**: the preview on our cards and on Twitch's, neither on the name link
+  nor on the hero, its setting, the sidebar's, and nothing away from "/".
+- **120**: the greyed-out line, and only it, with its tooltip; only the Top's
+  language greyed out under "Top 10" off. **117**: twenty-eight settings.
+  **96**: nineteen chapters, the "home page" notion, the labels quoted word
+  for word — the page's, rendered by `content.js`'s own functions in each
+  listing's language —, and the chapter count the listings announce.
+  **212**: the home page's token query quotes its identifiers like the
+  schedule's, and the test now exercises both — it read `PARAMS_JETON` in
+  the schedule, which the constant left to be shared; the first full bench
+  said so.
+
+**Twenty-three named mutants, all caught.** Each one applied alone, the bench
+rerun on the scenario that guards what it breaks. Two required reworking the
+bench along the way:
+
+- **"the snapshot taken on an incomplete ranking" survived**: no scenario
+  showed a partial ranking on the home page. 217 now builds one — a hundred
+  categories all above the threshold, as in 26 — and the mutant falls;
+- **"the ten-minute guard removed" doesn't make 218 fail, it makes it hang**:
+  the missing archive is asked again at every paint, and every answer
+  triggers another. The scenario never ends; the mutant run now caps each
+  attempt at ten minutes and counts a hang as a catch.
+
+| mutant | what falls |
+| --- | --- |
+| `<body>` when there is no scroller | 215: inert at "/" without the decor |
+| the home page everywhere | 215: away from "/", and leaving |
+| alignment through "SEL h2" | 215: the pixel offset |
+| removing without giving the carousel back | 215: leaving, the master setting |
+| the hero by audience | 216: the hero, the shape |
+| hiding without stopping the video | 216: the hidden carousel, "Nothing" |
+| `play` listened to without capture | 216: the restarted video |
+| the hero without a visit | 216: the carousel given back |
+| the shape: climbing to the first card | 216: the shape recognised |
+| the proof at three cards | 216: nothing hidden without proof |
+| an unknown rank counted as eleventh | 217: "New" |
+| the movement reversed | 217: ▲ 2, ▼ 1 |
+| the ranking never shared | 217: the sidebar already serves |
+| the snapshot on an incomplete ranking | 217: the partial ranking |
+| the padlock on the archive alone | 218: the hero without a padlock |
+| the ten-minute guard removed | 218: hangs |
+| batches of twenty-five | 218: twenty channels |
+| silence at the first refusal | 218: two refusals then the answer |
+| the card looked for in the sidebar only | 219: our cards, Twitch's |
+| the preview without the address guard | 219: away from "/" |
+| the archive id pasted into the token query | 212: a forged id doesn't get out |
+| the line greyed by its first parent only | 120: the Top's language |
+| the tooltip naming the identifier | 120: the six greyed-out lines |
+
+The full bench: 2114 assertions in 218 scenarios, all green.
 
 ## The alignment status to the left of the chat button, on two lines that fit (v4.25.0.12)
 
@@ -21731,7 +26432,7 @@ cowlors-sidebar-for-twitch/
 ```bash
 npm install                        # eslint + playwright + web-ext + react (the 201 set)
 npx playwright install chromium    # once
-npm run check                      # lint + parity + package + harness
+npm run check                      # lint + parity + listings + package + parallel bench
 npm run package                    # the .zip to submit
 ```
 
@@ -21739,11 +26440,15 @@ Four independent checks:
 
 | Command | What it checks |
 |---|---|
-| `npm run lint` | the six shipped JavaScript files — no-undef, `require-atomic-updates`, etc. |
+| `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 213 scenarios, 2048 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2461 assertions |
+| `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
+| `npm run abime` | the bench on distorted Twitch answers: no exception |
+| `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |
 
 Those two numbers are not decoration: `run.mjs` checks them against what it has
 just counted, and fails if the table lies. A bench whose size is advertised
@@ -21751,6 +26456,33 @@ eventually advertises it wrong — this line said 544 when there were 579, and
 the tree above said 561 two pages away. The scenario count was wrong too, for a
 reason no amount of proofreading catches: the numbering **skips 52**, so what
 was being read was the highest label rather than a count of the blocks.
+
+### The progress board (v4.32.0.5)
+
+A full bench run takes over an hour, and its output does not say how far it
+has got. `tests/suivi/` shows it in a page:
+
+```bash
+node tests/suivi/serveur.mjs              # the page: http://localhost:4790/
+node tests/suivi/lancer.mjs               # npm run check, tracked
+node tests/suivi/mutants.mjs LIST.mjs     # a mutant campaign, tracked
+```
+
+The page reloads every two seconds. For the check: the current step (lint,
+parity, store sheets, package, bench), the current scenario and for how long,
+assertions passed and failed out of those this README announces, each failure
+with its detail, the estimated end. For mutants: each one with its state —
+waiting, running, caught, alive, not found, error —, what catches it, and the
+bench of the one running. The remaining time comes from the durations measured
+on the previous run, scenario by scenario; with no measurement, the page gives
+none.
+
+The bench does not depend on it: `run.mjs` only writes its events when
+`TSE_SUIVI` names a file, and a failed write fails nothing. The records live in
+`tests/suivi/.etat/`, ignored by git. A mutant is applied to a copy of the
+tree, never to the repository; a failed build or a bench that crashes before
+any assertion fails gives ERROR, not a verdict; an assertion failed, then a
+crash: CAUGHT, and the crash is noted.
 
 ### The package ships without its comments (v3.59)
 
@@ -21762,13 +26494,13 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 1883 KB | 805 KB | 4,355 → **2** |
-| `cadres.js` | 66 KB | 30 KB | 158 → **0** |
-| `adblock.js` | 125 KB | 101 KB | 298 → **2** |
-| `panneau.js` | 159 KB | 81 KB | 220 → **0** |
+| `content.js` | 2358 KB | 1111 KB | 4,898 → **2** |
+| `cadres.js` | 76 KB | 35 KB | 171 → **0** |
+| `adblock.js` | 126 KB | 101 KB | 301 → **2** |
+| `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
-| `background.js` | 10 KB | 2 KB | 22 → **0** |
-| **all six** | **2258 KB** | **1022 KB** | **−55 %** |
+| `background.js` | 10 KB | 2 KB | 23 → **0** |
+| **all six** | **2737 KB** | **1329 KB** | **−51 %** |
 
 These figures are **checked against the measurement** on every assembly, here
 as in `README.md` and `store/README.md`. They are not computed, they are

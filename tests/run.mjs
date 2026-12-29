@@ -1,6 +1,6 @@
 import { chromium, firefox } from 'playwright';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync, rmSync, readdirSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, rmSync, readdirSync, mkdtempSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { tokenizer, Parser } from 'acorn';
 import { createContext, runInContext } from 'node:vm';
@@ -21,11 +21,22 @@ let pass = 0, fail = 0;
 const echecs = [];
 let scenario = '(hors scénario)';
 let nbScenarios = 0;
-const titre = (t) => { scenario = t; nbScenarios++; console.log('\n' + t); };
+/* LE TABLEAU DE SUIVI (4.32.0.5, tests/suivi/). Avec TSE_SUIVI, chaque
+   scénario et chaque assertion s'ajoutent, une ligne JSON chacun, au fichier
+   qu'il désigne — le tableau les lit pendant que le banc tourne. Sans lui,
+   rien ne change. Une écriture qui échoue ne fait jamais échouer le banc :
+   le suivi n'est qu'un affichage. */
+const SUIVI = process.env.TSE_SUIVI || null;
+const noter = (o) => {
+  if (!SUIVI) return;
+  try { appendFileSync(SUIVI, JSON.stringify({ t: Date.now(), ...o }) + '\n'); } catch { /* affichage seulement */ }
+};
+const titre = (t) => { scenario = t; nbScenarios++; noter({ type: 'scenario', titre: t }); console.log('\n' + t); };
 const ok  = (n, c, extra='') => {
-  if (c) { pass++; console.log('  ✓', n); return; }
+  if (c) { pass++; noter({ type: 'assertion', ok: true, nom: n }); console.log('  ✓', n); return; }
   fail++;
   echecs.push({ scenario, assertion: n, detail: String(extra) });
+  noter({ type: 'assertion', ok: false, nom: n, detail: String(extra).slice(0, 4000) });
   console.log('  ✗', n, extra);
 };
 const wait = (p, ms) => p.waitForTimeout(ms);
@@ -39,6 +50,89 @@ const attendre = (p, fn, ms = 10_000, arg = null) =>
 // Intl insère une espace fine insécable (U+202F) ou insécable (U+00A0) :
 // on normalise avant comparaison, l'espace exacte n'est pas l'objet du test.
 const nz = (s) => (s ?? '').replace(/[\u00a0\u202f\u2009]/g, ' ');
+
+/* ── CHAQUE TEXTE AU SEUIL AA, MESURÉ SUR CE QUI EST PEINT (4.33.0.14) ──
+   Une fonction de PAGE, passée telle quelle à page.evaluate : elle parcourt
+   tous les éléments de `selecteur` qui portent du texte à eux, et rend ceux
+   qui passent sous le seuil — 4,5:1, ou 3:1 pour un grand texte (24 px, ou
+   18,66 px en gras).
+
+   LE FOND SE REMONTE, COUCHE PAR COUCHE, jusqu'à la première opaque : un
+   badge translucide ne se juge pas contre sa propre déclaration. UN DÉGRADÉ
+   EST UNE COUCHE À PLUSIEURS COULEURS : chacun de ses arrêts est un fond
+   possible, et le texte doit tenir sur le pire. La sonde d'avant prenait le
+   fond SOUS le dégradé — l'onglet actif, blanc sur violet, s'y mesurait
+   blanc sur blanc.
+
+   UN TEXTE EN CONTOUR (remplissage transparent) se mesure par son trait.
+   Ce qu'on ne mesure pas, et pourquoi — la liste est rendue, pour qu'une
+   exclusion ne cache jamais rien en silence :
+     - un contrôle désactivé : WCAG 1.4.3 l'exempte ;
+     - un texte d'un pixel, découpé : il est lu, pas vu ;
+     - un emoji en couleur : sa teinte vient de la police, pas de `color` ;
+     - `exclus` : des sélecteurs nommés par l'appelant, chacun avec sa
+       raison (un texte posé sur une vidéo, par exemple). */
+const mesurerContrastes = ({ selecteur, exclus = [] }) => {
+  const rgb = (s) => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const sur = (h, b) => [0, 1, 2].map((i) => h[i] * h[3] + b[i] * (1 - h[3])).concat(1);
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // Les fonds possibles sous `el` : une liste de couleurs opaques.
+  const fonds = (el) => {
+    const couches = [];
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const img = cs.backgroundImage;
+      if (img && img !== 'none') {
+        if (/url\(/.test(img)) return null;   // une image : rien à calculer
+        const arrets = (img.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(Boolean);
+        if (arrets.length) couches.push(arrets);
+      }
+      const c = rgb(cs.backgroundColor);
+      if (c && c[3] > 0) { couches.push([c]); if (c[3] >= 1) break; }
+    }
+    const racine = rgb(getComputedStyle(document.documentElement).backgroundColor);
+    let base = [racine && racine[3] >= 1 ? racine : [255, 255, 255, 1]];
+    for (let i = couches.length - 1; i >= 0; i--) {
+      const suivants = [];
+      for (const b of base) for (const c of couches[i]) suivants.push(sur(c, b));
+      base = suivants.slice(0, 64);
+    }
+    return base;
+  };
+  const echecs = [], ecartes = {};
+  let mesures = 0;
+  const ecarter = (r) => { ecartes[r] = (ecartes[r] || 0) + 1; };
+  for (const el of document.querySelectorAll(selecteur)) {
+    if (!el.getClientRects().length || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+    if (!texte) continue;
+    const ex = exclus.find(([s]) => el.closest(s));
+    if (ex) { ecarter(ex[1]); continue; }
+    if (el.closest(':disabled')) { ecarter('désactivé'); continue; }
+    const r0 = el.getBoundingClientRect();
+    if (r0.width <= 1 && r0.height <= 1) { ecarter('lu, pas vu'); continue; }
+    if (/^\p{Extended_Pictographic}️?$/u.test(texte)) { ecarter('emoji en couleur'); continue; }
+    const cs = getComputedStyle(el);
+    const remplissage = rgb(cs.webkitTextFillColor);
+    const contour = remplissage && remplissage[3] === 0 && parseFloat(cs.webkitTextStrokeWidth) > 0;
+    const f = rgb(contour ? cs.webkitTextStrokeColor : (remplissage && remplissage[3] > 0 ? cs.webkitTextFillColor : cs.color));
+    if (!f || f[3] === 0) { ecarter('sans encre'); continue; }
+    const bs = fonds(el);
+    if (!bs) { ecarter('sur une image'); continue; }
+    const px = parseFloat(cs.fontSize), gras = Number(cs.fontWeight) >= 700;
+    const seuil = contour || px >= 24 || (gras && px >= 18.66) ? 3 : 4.5;
+    const pire = Math.min(...bs.map((b) => ratio(sur(f, b), b)));
+    mesures++;
+    if (pire < seuil) {
+      echecs.push({ classe: (typeof el.className === 'string' ? el.className : el.localName).slice(0, 50),
+                    texte: texte.slice(0, 30), r: Math.round(pire * 100) / 100, seuil });
+    }
+  }
+  return { mesures, echecs, ecartes };
+};
 
 
 // Survol synthétique : l'extension écoute mouseenter/mouseleave en phase de
@@ -173,7 +267,14 @@ const LANCEUR = MOTEUR === 'firefox' ? firefox : chromium;
 // TSE_CHROMIUM / TSE_FIREFOX forcent un binaire précis, pour les
 // environnements où le navigateur est fourni autrement.
 const BINAIRE = MOTEUR === 'firefox' ? process.env.TSE_FIREFOX : process.env.TSE_CHROMIUM;
-const browser = await LANCEUR.launch(BINAIRE ? { executablePath: BINAIRE } : {})
+/* HORS DU RÉSEAU (4.33.0.17). Tout ce que le banc sert est servi ici, par
+   page.route ; ce qui n'est pas prévu passait par le vrai réseau — le CDN et
+   www.twitch.tv, demandés pour de bon sur une machine qui les atteint, et des
+   résultats qui changeaient avec elle. Un mandataire sur un port fermé : la
+   demande imprévue échoue, tout de suite, partout pareil. La machine
+   elle-même reste joignable : le scénario 141 y sert sa page. */
+const SANS_RESEAU = { proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' } };
+const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
   .catch((e) => {
     console.error(`\nImpossible de lancer ${MOTEUR} : ${e.message.split('\n')[0]}`);
     console.error(`Installez-le avec :  npx playwright install ${MOTEUR}`);
@@ -181,6 +282,11 @@ const browser = await LANCEUR.launch(BINAIRE ? { executablePath: BINAIRE } : {})
     process.exit(2);
   });
 console.log(`moteur : ${MOTEUR} ${browser.version()}`);
+noter({ type: 'moteur', moteur: MOTEUR, version: browser.version() });
+// Avec TSE_AXE, chaque page est relevée par axe-core avant d'être fermée (cf. tests/axe.mjs).
+if (process.env.TSE_AXE) await (await import('./axe.mjs')).poserAxe(browser, noter, () => scenario);
+// Avec TSE_FUZZ, les réponses de Twitch arrivent abîmées, et seules les exceptions comptent (cf. tests/fuzz.mjs).
+if (process.env.TSE_FUZZ) await (await import('./fuzz.mjs')).poserFuzz(browser, noter, () => scenario, Number(process.env.TSE_FUZZ));
 
 /* LE PANNEAU INCRUSTÉ, HÉBERGÉ PAR UNE PAGE TWITCH (4.25.0.10). Le panneau
    n'écrit plus à son parent que vers les deux origines de Twitch : un hôte
@@ -189,9 +295,32 @@ console.log(`moteur : ${MOTEUR} ${browser.version()}`);
    https://www.twitch.tv/panneau.html. Même origine que l'hôte, et ça ne change
    rien à ce qu'on éprouve : le panneau se sait encadré à `window.top !==
    window`, et c'est l'origine de son PARENT qu'il nomme. Tout autre chemin
-   rend une page vide — ce qu'un clic sur un lien ouvrirait. */
+   rend une page vide — ce qu'un clic sur un lien ouvrirait. Le mode d'emploi
+   (4.33.0.16) a sa feuille et un fichier par langue : ils sont servis avec
+   le panneau, comme l'extension les sert. */
 const PANNEAU_SERVI = { 'panneau.html': 'text/html; charset=utf-8', 'panneau.css': 'text/css; charset=utf-8',
-                        'panneau.js': 'application/javascript; charset=utf-8', 'icons/icon48.png': 'image/png' };
+                        'guide.css': 'text/css; charset=utf-8',
+                        'panneau.js': 'application/javascript; charset=utf-8', 'icons/icon48.png': 'image/png',
+                        ...Object.fromEntries(readdirSync(join(ICI, '..', 'guide'))
+                          .map((f) => [`guide/${f}`, 'application/json; charset=utf-8'])) };
+/* LE MODE D'EMPLOI EN file:// (4.33.0.16). Le panneau lit
+   guide/<locale>.json par fetch, que Chromium refuse en file:// — l'extension,
+   elle, le sert. Ce bouchon, posé avant la page, sert les fichiers du dépôt à
+   l'adresse demandée, et un 404 à toute autre : un nom mal formé échoue ici
+   comme il échouerait dans l'extension. Le scénario 96 a le sien, qui compte
+   les demandes et sait échouer. */
+const GUIDES_DU_DEPOT = () => Object.fromEntries(readdirSync(join(ICI, '..', 'guide'))
+  .map((f) => [`guide/${f}`, readFileSync(join(ICI, '..', 'guide', f), 'utf8')]));
+function servirGuide(guides) {
+  const vrai = window.fetch.bind(window);
+  window.fetch = async (entree, init) => {
+    const u = new URL(typeof entree === 'string' ? entree : entree.url, location.href);
+    const m = /\/(guide\/[^/]+)$/.exec(u.pathname);
+    if (u.protocol !== 'file:' || !m) return vrai(entree, init);
+    return guides[m[1]] ? new Response(guides[m[1]], { status: 200, headers: { 'content-type': 'application/json' } })
+                        : new Response('', { status: 404 });
+  };
+}
 async function hebergerPanneau(page, hote) {
   await page.context().route('https://www.twitch.tv/**', (route) => {
     const chemin = new URL(route.request().url()).pathname.slice(1);
@@ -1338,7 +1467,7 @@ titre('25. Aucun hash — le module sidebar n\'a plus de persisted query');
   await attendre(page, () => document.querySelector('.side-nav-card[data-tse-login="hctuan"]')?.dataset.tseCategory === 'Fortnite', 10_000);
   await page.evaluate(() => {
     const cat = document.querySelector('.side-nav-card[data-tse-login="mastu"]').dataset.tseCategory;
-    [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')].find((o) => o.dataset.value === cat)?.click();
+    ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })([...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')].find((x) => x.dataset.value === cat));
   });
   await attendre(page, () => document.querySelector('.side-nav-card[data-tse-login="hctuan"]')?.style.display === 'none', 5000);
   await wait(page, 600);
@@ -1643,7 +1772,11 @@ titre('31. Vignette — l\'URL doit être stable, et l\'attente ne doit pas êtr
   // Ouvert AVANT la page : depuis le préchargement, les premières miniatures
   // partent sans qu'aucun survol n'ait eu lieu. La fenêtre doit les couvrir.
   const t0 = Date.now();
-  const page = await freshTwitch('<!doctype html><html><body>lecteur</body></html>', cdnUrls);
+  /* Hors de l'accueil : depuis la 4.32.0.1, la bannière y prend la première
+     suivie en direct même sans visite — alpha —, et demande ses propres
+     images (1280 × 720, 320 × 180) à d'autres tranches. Ce scénario parle de
+     la vignette de l'aperçu, et d'elle seule. */
+  const page = await freshTwitch('<!doctype html><html><body>lecteur</body></html>', cdnUrls, '/directory');
   await page.evaluate(() => {
     window.__fx = {
       alpha: { id:'1', createdAt:new Date(Date.now()-3600_000).toISOString(), viewers:1000, game:'G', tags:[] },
@@ -1791,6 +1924,24 @@ titre('32. Qualité — le jeton d\'accès doit être demandé en « autoplay »
     .exec(readFileSync(join(ICI, '..', 'adblock.js'), 'utf8'));
   ok('la constante déclare bien autoplay', declared && declared[1] === 'autoplay',
      declared ? declared[1] : 'introuvable');
+  /* AU-DELÀ DE 360p, L'ÉCHELLE ENTIÈRE (4.32.0.2). Le plafond suit la qualité
+     que l'URL du lecteur demande : un aperçu réglé en 720p60 — comme la
+     bannière de l'accueil, qui porte ce même nom de frame — demande son
+     jeton en « popout », le type d'amont. La bannière restait sinon en 360p,
+     quoi qu'on lui pose : signalé, rapport à l'appui. Mutant — le plafond
+     pour tous. */
+  await unhoverCard(page, 0);
+  await wait(page, 400);
+  await page.evaluate(() => window.tse.options.poser('apercuQualite', '720p60'));
+  tokenBodies.length = 0;
+  await hoverCard(page, 0);
+  await wait(page, 1500);
+  const ops2 = tokenBodies.flat().filter(o => o?.operationName === 'PlaybackAccessToken');
+  const types2 = [...new Set(ops2.map(o => o?.variables?.playerType))];
+  const url2 = await page.evaluate(() => document.querySelector('iframe[name="tse-apercu"]')?.src || null);
+  ok('…mais un lecteur qui demande plus que 360p (ici 720p60) a l\'échelle entière : « popout »',
+     ops2.length >= 1 && types2.length === 1 && types2[0] === 'popout' && /quality=720p60/.test(url2 || ''),
+     JSON.stringify({ types2, url2 }));
   await page.close();
 }
 
@@ -2742,7 +2893,7 @@ titre('36. Catégories — choisir, ce n\'est pas filtrer');
     const opt = [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('option absente : ' + JSON.stringify(v));
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, val);
   const logins = (page) => page.evaluate(() =>
     [...document.querySelectorAll('.side-nav-card[data-tse-global="true"]')]
@@ -2835,9 +2986,6 @@ titre('36. Catégories — choisir, ce n\'est pas filtrer');
 // ═════════════ 37. Voile — un seul cycle au chargement ═════════════
 titre('37. Voile — la sidebar ne doit s\'initialiser qu\'une fois');
 {
-  const cycles = (page) => page.evaluate(() => window.tse.global && window.tse
-    ? (window.tse.cycles ? window.tse.cycles() : []) : []);
-
   // ── a) sidebar déjà présente : un seul cycle, nommé ────────────────────
   {
     const page = await fresh();
@@ -2996,7 +3144,7 @@ titre('38. Monde + langue — descendre en langue, pas filtrer un pool');
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('langue absente : ' + JSON.stringify(v));
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, val);
 
   const page = await fresh();
@@ -3126,7 +3274,7 @@ titre('39. Catégorie + langue — demander, pas filtrer');
     const opt = [...document.querySelectorAll(s + ' .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('option absente : ' + v);
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, [sel, val]);
 
   const page = await fresh();
@@ -3295,7 +3443,7 @@ titre('40. Top Chaînes — ce qui est demandé s\'affiche, et rien ne déborde'
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === 'Français');
     if (!opt) throw new Error('« Français » absent de la liste des langues');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await wait(page, 2500);
 
@@ -3478,7 +3626,7 @@ titre('41. Cache — le mode global ne doit rien laisser derrière lui');
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === 'Français');
     if (!opt) throw new Error('« Français » absent de la liste des langues');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await wait(page, 2500);
   const cartes = await page.evaluate(() =>
@@ -6069,9 +6217,14 @@ titre('64. Localisation — italien, polonais, russe, japonais, chinois');
      « 29.339 ». Une valeur attendue prise dans le mauvais moteur fait échouer
      un test qui n'a rien à reprocher au code — c'est arrivé ici. Le japonais
      et le chinois comptent par myriades (2.9万), le polonais et le russe
-     écrivent leur abréviation en toutes lettres. */
+     écrivent leur abréviation en toutes lettres.
+     L'ITALIEN A DEUX FORMES, selon l'ICU du navigateur (4.32.0.4) : celle de
+     Chromium 153 a pris l'abréviation que Node avait déjà, « 29,3K » ; les
+     précédentes rendaient « 29.339 ». Les deux sont écrites ici à la main, et
+     aucune n'est celle de l'anglais (« 29.3K ») : une table branchée sur une
+     mauvaise locale échoue toujours. */
   for (const [htmlLang, libelle, nombre, nom] of [
-    ['it-IT', 'Canali seguiti',        '29.339',    'italien'],
+    ['it-IT', 'Canali seguiti',        ['29.339', '29,3K'], 'italien'],
     ['pl-PL', 'Obserwowane kanały',    '29,3 tys.', 'polonais'],
     ['ru-RU', 'Отслеживаемые каналы',  '29,3 тыс.', 'russe'],
     ['ja-JP', 'フォロー中のチャンネル',      '2.9万',      'japonais'],
@@ -6079,8 +6232,8 @@ titre('64. Localisation — italien, polonais, russe, japonais, chinois');
   ]) {
     const r = await rendusDe(htmlLang);
     ok(`${nom} : le libellé vient de la bonne table`, r.onglet === libelle, String(r.onglet));
-    ok(`${nom} : et sa clé locale formate les nombres du pays (${nombre})`,
-       r.nombre === nombre, r.nombre);
+    ok(`${nom} : et sa clé locale formate les nombres du pays (${[].concat(nombre).join(' ou ')})`,
+       [].concat(nombre).includes(r.nombre), r.nombre);
   }
 
   /* LE CHINOIS TRADITIONNEL N'EST PAS LE NÔTRE (4.25.0.8). Notre table est
@@ -6300,7 +6453,7 @@ titre('65. Catégories — l\'identité décide, la traduction s\'affiche');
     const o = [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
       .find(x => x.dataset.value === 'Just Chatting');
     if (!o) throw new Error('option « Just Chatting » absente');
-    o.click();
+    o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await wait(page, 600);
   const visibles = await page.evaluate(() =>
@@ -6309,7 +6462,7 @@ titre('65. Catégories — l\'identité décide, la traduction s\'affiche');
   ok('choisir la catégorie traduite filtre bien sur son identité',
      visibles.length === 1 && visibles[0] === 'alpha', JSON.stringify(visibles));
   await page.evaluate(() => {
-    document.querySelector('#tse-cat-dd .tse-dd-opt[data-value=""]')?.click();
+    ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })(document.querySelector('#tse-cat-dd .tse-dd-opt[data-value=""]'));
   });
   await wait(page, 600);
 
@@ -7320,6 +7473,15 @@ titre('70. Panneau — la page rendue, mesurée');
                         incompletsDeSuite: 0, prochainDansMs: 690 * 60_000, prevu: false,
                         dernier: { debut: 0, chaines: 184, pages: 4, illisibles: 1, tours: 9, complet: true,
                                    arret: 'fin de liste', ajoutees: 84, retirees: 2, dureeMs: 31_400 } },
+      /* L'ACCUEIL (4.26.0.5, imprimé désormais) : un héros refusé en tête du
+         défileur, posé dans l'enveloppe ; le voile levé par la réponse. */
+      accueil: { poses: 1, reposes: 0, ancre: 'contenu', reveils: 12, synchrones: 9,
+                 chrono: { arrivee: 420, defileur: 2390, pose: 2391, heros: 2391, voile: 1180, vue: 2392, carrousel: 3100 },
+                 voile: { poses: 1, levees: { donnees: 1 }, dureeMs: 760, actif: false },
+                 amorce: { demandees: 184, faites: 1, chaines: 184, decidable: true },
+                 heros: { montre: true, place: 'enveloppe', vue: true, attentes: 0, precharges: 1,
+                          rejets: [{ place: 'defileur', raison: 'vide', largeur: 0, plein: 1680, parent: 'flex row' }] },
+                 peintureMaxMs: 3.2, peinturesMs: 41.7 },
       global: { enabled: false, complete: false },
       journaux: { verrous: [], cycles: [{ t: 12, evt: 'depart', detail: 'boot' }], apercu: [] },
       reseau: { pauseGqlMs: 12000 },
@@ -7394,6 +7556,8 @@ titre('70. Panneau — la page rendue, mesurée');
 
   const page = await browser.newPage({ viewport: { width: 760, height: 580 } });
   page.on('pageerror', e => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  // Le mode d'emploi se mesure aussi : il lui faut son fichier (cf. servirGuide).
+  await page.addInitScript(servirGuide, GUIDES_DU_DEPOT());
   await page.addInitScript(stub, messages);
   await page.goto(pathToFileURL(join(ICI, '..', 'panneau.html')).href);
   await attendre(page, () => document.querySelectorAll('.rail-item').length > 0);
@@ -7434,7 +7598,8 @@ titre('70. Panneau — la page rendue, mesurée');
   const place = (s) => page.evaluate((sel) => {
     const e = document.querySelector(sel);
     const r = e.getBoundingClientRect();
-    return { attribut: e.hidden, hauteur: Math.round(r.height) };
+    // Un <dialog> (4.33.0.14) dit « fermé » par `open`, le reste par `hidden`.
+    return { attribut: e.localName === 'dialog' ? !e.open : e.hidden, hauteur: Math.round(r.height) };
   }, s);
 
   const msgAvecTableau = await place('#message');
@@ -7524,6 +7689,21 @@ titre('70. Panneau — la page rendue, mesurée');
   ok('Échap referme la confirmation sans rien effacer',
      fermee.attribut === true && fermee.hauteur === 0, JSON.stringify(fermee));
 
+  /* « ANNULER » EST UNE COMMANDE (4.33.0.14) : command="close", exécutée par
+     le navigateur — plus un écouteur. La boîte est une fenêtre modale, le
+     focus sur « Confirmer ». Mutant — la commande ôtée du bouton : il ne
+     fait plus rien. */
+  await page.evaluate(() => document.getElementById('btn-reset').click());
+  const modale = await page.evaluate(() => ({ modale: document.getElementById('voile').matches(':modal'),
+    focus: document.activeElement?.id, role: document.getElementById('voile').getAttribute('role') }));
+  await page.evaluate(() => document.getElementById('boite-annuler').click());
+  await wait(page, 100);
+  const annulee = await place('#voile');
+  const envoisAnnules = await page.evaluate(() => window.__envois.filter(m => m.action === 'reset').length);
+  ok('« Annuler » referme la confirmation — une fenêtre modale, « Confirmer » au focus — sans rien effacer',
+     modale.modale && modale.focus === 'boite-ok' && modale.role === 'alertdialog'
+     && annulee.attribut === true && envoisAnnules === 0, JSON.stringify({ modale, annulee, envoisAnnules }));
+
   await page.evaluate(() => {
     document.getElementById('btn-reset').click();
     document.getElementById('boite-ok').click();
@@ -7585,7 +7765,7 @@ titre('70. Panneau — la page rendue, mesurée');
     }
     const r = document.getElementById('rapport');
     return {
-      ouverte: !r.hidden && Math.round(r.getBoundingClientRect().height) > 0,
+      ouverte: r.open && r.matches(':modal') && Math.round(r.getBoundingClientRect().height) > 0,
       texte: zone.value,
       titre: document.getElementById('rapport-titre').textContent,
       desc: document.querySelector('.rapport-desc').textContent,
@@ -7773,6 +7953,16 @@ titre('70. Panneau — la page rendue, mesurée');
      && ligneSuivies('relevé de cette page / this page\'s sweep', '184 chaîne(s) · 4 page(s) · complet · fin de liste · 31 s')
      && ligneSuivies('ajoutées · retirées / added · removed', '84 · 2') && ligneSuivies('lots illisibles / unreadable batches', '1'),
      JSON.stringify(blocSuivies));
+  /* L'ACCUEIL, IMPRIMÉ (4.26.0.5). Le rapport en portait les données depuis
+     la 4.26.0, et le texte n'en disait rien : la 4.26.0.4 demandait la place
+     du héros et ses refus, qu'aucun rapport ne pouvait montrer. Un refus sur
+     une ligne lisible, et non « [object Object] ». Mutants — le bloc retiré ;
+     les refus aplatis tels quels. */
+  const blocAccueil = (vue.texte.split('ACCUEIL / HOME PAGE')[1] || '').split('\n──')[0];
+  ok('…l\'accueil a son bloc : la place du héros et chaque refus en clair, le voile, l\'amorce, les temps',
+     /heros\.place\s+enveloppe/.test(blocAccueil) && /heros\.rejets\s+defileur:vide \(0\/1680 px, flex row\)/.test(blocAccueil)
+     && /voile\.levees\.donnees\s+1/.test(blocAccueil) && /chrono\.voile\s+1180/.test(blocAccueil)
+     && /amorce\.demandees\s+184/.test(blocAccueil) && !/object Object/.test(blocAccueil), JSON.stringify(blocAccueil));
   /* LES ÉCHÉANCES LUES, RAPPORTÉES AUX CHAÎNES DE L'ONGLET (4.21.0). Mutant —
      la ligne sans ce compte — : le rapport ne dit plus si les dates de Twitch
      se lisent. */
@@ -7804,24 +7994,30 @@ titre('70. Panneau — la page rendue, mesurée');
      && contient('Il nomme en') && contient('It does name the channels'));
 
   /* ── COPIER ────────────────────────────────────────────────────────────
-     navigator.clipboard n'existe pas sur une page file:// : c'est donc le
-     REPLI qui s'exécute ici — sélection du textarea puis execCommand. Le
-     tester est plus utile que de tester la voie propre, puisque c'est celui
-     qui rattrape les navigateurs qui refusent l'autre. */
-  const copie = await page.evaluate(async () => {
+     LES DEUX VOIES, L'UNE APRÈS L'AUTRE (4.33.0.17). Le banc comptait sur
+     l'absence de navigator.clipboard en file:// pour éprouver le repli —
+     sélection du textarea puis execCommand ; Chromium 159 l'y sert, et le
+     contrôle ne regardait plus la voie qui s'exécute. On la choisit donc :
+     refusée d'abord, puis accordée. */
+  const presse = (accordee) => page.evaluate(async (accordee) => {
     let copie = null;
+    document.getElementById('rapport-note').textContent = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (t) => { if (!accordee) throw new DOMException('refusé', 'NotAllowedError'); copie = t; } } });
     document.execCommand = (cmd) => {
+      if (accordee) return false;
       if (cmd === 'copy') { copie = document.getElementById('rapport-zone').value; return true; }
       return false;
     };
     document.getElementById('rapport-copier').click();
-    for (let i = 0; i < 40 && copie === null; i++) await new Promise(r => setTimeout(r, 50));
-    return { copie, note: document.getElementById('rapport-note').textContent,
-             visible: !document.getElementById('rapport-note').hidden };
-  });
-  ok('« Copier » met le rapport ENTIER dans le presse-papier, et le confirme',
-     copie.copie === vue.texte && copie.visible && copie.note.length > 0,
-     JSON.stringify({ egal: copie.copie === vue.texte, note: copie.note }));
+    const n = document.getElementById('rapport-note');
+    for (let i = 0; i < 40 && (copie === null || !n.textContent); i++) await new Promise(r => setTimeout(r, 50));
+    return { copie, note: n.textContent, visible: n.getClientRects().length > 0 && n.checkVisibility() };
+  }, accordee);
+  const copies = [await presse(false), await presse(true)];
+  ok('« Copier » met le rapport ENTIER dans le presse-papier, et le confirme — presse-papier refusé ou accordé',
+     copies.every((c) => c.copie === vue.texte && c.visible && c.note.length > 0),
+     JSON.stringify(copies.map((c) => ({ egal: c.copie === vue.texte, note: c.note }))));
 
   /* ── ACTUALISER ────────────────────────────────────────────────────────
      Le rapport date l'instant où on le lit, pas celui où le panneau s'est
@@ -7845,7 +8041,7 @@ titre('70. Panneau — la page rendue, mesurée');
     document.getElementById('rapport-fermer').click();
     await new Promise(r => setTimeout(r, 50));
     const r = document.getElementById('rapport');
-    return { attribut: r.hidden, hauteur: Math.round(r.getBoundingClientRect().height) };
+    return { attribut: !r.open, hauteur: Math.round(r.getBoundingClientRect().height) };
   });
   ok('« Fermer » rend le panneau, et la vue n\'occupe plus aucune place',
      rapportFerme.attribut === true && rapportFerme.hauteur === 0,
@@ -7905,6 +8101,91 @@ titre('70. Panneau — la page rendue, mesurée');
      /page — jalon \/ marker\s+i18n/.test(sansBoot)
      && /page — readyState\s+loading/.test(sansBoot),
      JSON.stringify((sansBoot.match(/page — jalon.*/) || [])[0]));
+
+
+  /* ── CHAQUE TEXTE DU PANNEAU AU SEUIL AA, DANS LES DEUX THÈMES (4.33.0.14) ──
+     Toutes les vues du rail, le mode d'emploi compris, en clair puis en
+     sombre, par la mesure commune (cf. mesurerContrastes) : les dégradés
+     arrêt par arrêt, les badges translucides sur leur fond composé. Cette
+     mesure a trouvé, en clair, la catégorie de la carte « abonné » du mode
+     d'emploi à 1,18:1, l'étiquette « OK » à 4,48, la palette des badges
+     posée sur un fond plus sombre que celui où le produit les montre (4,13),
+     l'onglet actif de la maquette à 4,48. Mutants — le vert d'avant (#1b6b6b)
+     ; l'or pâle du sombre gardé en clair ; la palette remise sur le creux. */
+  await page.evaluate(() => { const r = document.getElementById('rapport'); if (r?.open) r.close(); });
+  const contrastesPanneau = {};
+  /* LE GUIDE MESURÉ EST LE GUIDE ENTIER (4.33.0.16) : il se charge par fetch,
+     et une mesure prise sur un message d'erreur passerait sans rien dire. */
+  const guideMesure = {};
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme);
+    const vues = await page.evaluate(() => [...document.querySelectorAll('.rail-item')].map((b) => b.dataset.id));
+    for (const id of vues) {
+      await page.evaluate((x) => [...document.querySelectorAll('.rail-item')].find((b) => b.dataset.id === x).click(), id);
+      await wait(page, 500);
+      if (id === 'guide') guideMesure[theme] = await page.evaluate(() => document.querySelectorAll('#guide:not([hidden]) .guide-chapitre').length);
+      const m = await page.evaluate(mesurerContrastes, { selecteur: 'body *' });
+      contrastesPanneau[theme + ' ' + id] = m;
+    }
+  }
+  /* LE MODE D'EMPLOI LIVRÉ (4.33.0.16) A SES ÉCARTS, CONSIGNÉS UN À UN. Il
+     est livré tel quel, maquettes et couleurs comprises, et rendu ici comme
+     dans sa propre page (mêmes mesures, au centième). La mesure y trouve
+     quatorze textes sous le seuil en clair, trois en sombre :
+       - le héros de l'accueil (« Votre chaîne n°1 en direct », le nom, le
+         titre, la ligne du jeu, « Depuis le début », le badge « Abonné ») :
+         la mesure retient le PIRE arrêt de chaque dégradé, et celui-ci
+         s'éclaircit à droite en clair, là où rien n'est écrit — vu sur
+         capture, le texte est posé sur la partie sombre ;
+       - réels, eux : la lettre blanche des avatars sur le vert #00966e
+         (3,76, dans les deux thèmes), les rangs en contour du Top 15 (2,19
+         pour 3), la flèche « ▲ 2 » (4,41), la série « 7 🔥 » (4,29), le
+         badge « Ancien abonné » sur sa carte (4,13).
+     Le contenu livré n'est pas retouché par le banc : la liste est exigée
+     telle quelle, ni plus ni moins. Un écart de plus fait tomber la ligne ;
+     un écart corrigé aussi, pour qu'on le retire d'ici. Les autres vues
+     n'en ont aucun. */
+  const ECARTS_GUIDE = {
+    light: ['d-serie-flamme|7 🔥|4.29', 'd-badge d-badge--exsub|Ancien abonné • 4 MOIS|4.13', 'd-visage|V|3.76', 'd-visage|V|3.76',
+            '|Votre chaîne n°1 en direct|1.35', 'd-heros-nom|Nyxaria|1.46', 'd-badge d-badge--sub|Abonné • 9 MOIS|1.16',
+            'd-heros-titre|On finit le donjon, puis quest|1.46', 'd-heros-meta|Elden Ring · 1\u00a0243 spectateurs|1.34',
+            'd-heros-btn d-heros-btn--sec|⏮ Depuis le début|1.37', 'd-top-rang|1|2.19', 'd-top-rang|2|2.19', 'd-top-rang|3|2.19',
+            'd-top-evol d-top-evol--h|▲ 2|4.41'],
+    dark: ['d-visage|V|3.76', 'd-visage|V|3.76', 'd-badge d-badge--sub|Abonné • 9 MOIS|4.43'],
+  };
+  const signe = (e) => `${e.classe}|${e.texte}|${e.r}`;
+  const ecartsGuide = Object.fromEntries(['light', 'dark'].map((th) =>
+    [th, (contrastesPanneau[`${th} guide`]?.echecs || []).map(signe).sort()]));
+  const ecartsConformes = ['light', 'dark'].every((th) =>
+    JSON.stringify(ecartsGuide[th]) === JSON.stringify([...ECARTS_GUIDE[th]].sort()));
+  const echecsPanneau = Object.entries(contrastesPanneau).filter(([k]) => !k.endsWith(' guide'))
+    .flatMap(([k, m]) => m.echecs.map((e) => ({ vue: k, ...e })));
+  const mesuresPanneau = Object.values(contrastesPanneau).reduce((n, m) => n + m.mesures, 0);
+  ok('chaque texte du panneau tient le seuil AA, dans chaque vue et les deux thèmes — dégradés lus arrêt par arrêt ; le mode d\'emploi livré, ses écarts consignés et eux seuls',
+     Object.keys(contrastesPanneau).length >= 20 && mesuresPanneau > 500 && echecsPanneau.length === 0
+     && guideMesure.light === 21 && guideMesure.dark === 21 && ecartsConformes,
+     JSON.stringify({ vues: Object.keys(contrastesPanneau).length, mesures: mesuresPanneau, guideMesure, echecs: echecsPanneau.slice(0, 8),
+                      ecartsGuide: ecartsConformes ? 'conformes' : ecartsGuide,
+                      ecartes: Object.values(contrastesPanneau).reduce((o, m) => { for (const [k, v] of Object.entries(m.ecartes)) o[k] = (o[k] || 0) + v; return o; }, {}) }));
+
+
+  /* ── LE TABLEAU, LU PAR UN LECTEUR D'ÉCRAN (4.33.0.14) ────────────────────
+     Sa légende — le titre de la vue —, ses en-têtes de colonne, une zone
+     nommée qui prend le focus pour défiler au clavier. Mutant — la légende
+     vide. (Les réglages, nommés et en « switch », se vérifient au 120, qui
+     sert leurs données.) */
+  await page.evaluate(() => [...document.querySelectorAll('.rail-item')].find((b) => b.dataset.id === 'scores').click());
+  await attendre(page, () => document.querySelectorAll('#tableau th').length > 0, 5000);
+  const tableau = await page.evaluate(() => {
+    const cadre = document.getElementById('tableau-cadre');
+    return { legende: document.querySelector('#tableau caption')?.textContent ?? null, titre: document.getElementById('vue-titre').textContent,
+             portees: [...document.querySelectorAll('#tableau th')].map((th) => th.scope),
+             region: cadre.getAttribute('role'), nom: document.getElementById(cadre.getAttribute('aria-labelledby'))?.textContent ?? null,
+             focus: cadre.tabIndex };
+  });
+  ok('un tableau a sa légende — le titre de la vue —, ses en-têtes de colonne, et sa zone nommée prend le focus',
+     !!tableau.legende && tableau.legende === tableau.titre && tableau.portees.length > 0 && tableau.portees.every((s) => s === 'col')
+     && tableau.region === 'region' && tableau.nom === tableau.titre && tableau.focus === 0, JSON.stringify(tableau));
 
   await page.close();
 }
@@ -9783,7 +10064,7 @@ titre('81. Top Chaînes — le classement par TAG de langue');
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('langue absente : ' + JSON.stringify(v));
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, val);
   const opsTag = (page) => page.evaluate(() =>
     window.__calls.flatMap(c => c.names || []).filter(n => n === 'TseTagTop').length);
@@ -10167,7 +10448,7 @@ titre('84. Filtres — deux menus indépendants, et des spectateurs plutôt que 
     const opt = [...document.querySelectorAll('#' + id + ' .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('option absente de #' + id + ' : ' + JSON.stringify(v));
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, [dd, val]);
 
   const page = await fresh();
@@ -10356,9 +10637,20 @@ titre('86. Top Chaînes — le filtre qui ne rend personne le DIT');
      donc à chaque clic avant de se démentir. C'est la moitié de ce scénario. */
   const page = await fresh();
   await page.evaluate(() => {
-    window.__fx = { suivi1: { id: 'id-suivi1', createdAt: new Date(Date.now() - 1800_000).toISOString(),
-                              viewers: 400, game: 'Just Chatting', tags: [] } };
+    /* La carte SPONSORISÉE est celle du signalement (4.33.0.11) : son lien
+       ne porte pas le marqueur des cartes suivies, et le filtre de catégorie
+       la laissait passer. La carte ordinaire, elle, s'effaçait sous le
+       filtre — et cachait le défaut au banc. La troisième, `suivi2`, est
+       une chaîne suivie DE la catégorie « empile » : le filtre de catégorie
+       la laisse passer, et seul le mode « prêt » peut la masquer quand le
+       classement de sa catégorie est vide. */
+    const h = new Date(Date.now() - 1800_000).toISOString();
+    window.__fx = { suivi1: { id: 'id-suivi1', createdAt: h, viewers: 400, game: 'Just Chatting', tags: [] },
+                    promo1: { id: 'id-promo1', createdAt: h, viewers: 5400, game: 'Special Events', tags: [] },
+                    suivi2: { id: 'id-suivi2', createdAt: h, viewers: 300, game: 'empile', tags: [] } };
     window.__addCard('suivi1', 'Just Chatting', '400');
+    window.__addPromotedCard('promo1', 'Special Events', '5,4 k', 'Savonia');
+    window.__addCard('suivi2', 'empile', '300');
     const cats = [];
     for (let i = 0; i < 3; i++) {
       const streams = [];
@@ -10369,6 +10661,10 @@ titre('86. Top Chaînes — le filtre qui ne rend personne le DIT');
     }
     // Une catégorie SANS aucun direct : c'est elle qui doit produire le message.
     cats.push({ name: 'desert', viewers: 90_000, streams: [] });
+    /* Et une catégorie dont TOUTES les chaînes empilent trois tags de langue :
+       Twitch en rend, la lecture les écarte toutes (4.33.0.11). */
+    cats.push({ name: 'empile', viewers: 80_000, streams: [0, 1, 2].map((k) =>
+      ({ login: `empile${k}`, viewers: 7000 - k, tags: ['English', 'Deutsch', 'Español'] })) });
     window.__cats = cats;
   });
   await wait(page, 1500);
@@ -10388,8 +10684,8 @@ titre('86. Top Chaînes — le filtre qui ne rend personne le DIT');
   await attendre(page, () => [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
     .some(o => o.dataset.value === 'desert'), 9000);
   await page.evaluate(() => {
-    [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
-      .find(o => o.dataset.value === 'desert').click();
+    ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })([...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
+      .find((x) => x.dataset.value === 'desert'));
   });
   await attendre(page, () => !!document.getElementById('tse-global-empty'), 9000);
   const m = await message();
@@ -10400,12 +10696,59 @@ titre('86. Top Chaînes — le filtre qui ne rend personne le DIT');
   ok('…dans la langue de l\'interface',
      m.texte === 'Aucune chaîne en direct avec ce filtre', JSON.stringify(m));
 
+  /* ── ET SOUS LE MESSAGE, RIEN (4.33.0.11) ──────────────────────────────
+     SIGNALÉ, CAPTURE À L'APPUI : « Top Chaînes », une catégorie qui ne rend
+     personne, le message — et dessous, la carte d'une chaîne SUIVIE, d'une
+     autre catégorie. Les cartes de Twitch ne s'effaçaient que si le
+     classement comptait au moins une chaîne : vide, il rendait la liste
+     suivie, sous un titre et un message qui disaient le contraire. Et le
+     voile, retenu tant que le mode n'était pas « prêt », attendait son
+     délai maximal avant de se lever. */
+  const sous = await page.evaluate(() => {
+    const vues = [...document.querySelectorAll('.side-nav-card')]
+      .filter((c) => c.getClientRects().length > 0);
+    const natives = ['suivi1', 'promo1'].map((l) => [...document.querySelectorAll('.side-nav-card')]
+      .find((c) => c.dataset.tseLogin === l && c.dataset.tseGlobal !== 'true'));
+    return { vues: vues.map((c) => c.dataset.tseLogin || '?'),
+             natives: natives.filter(Boolean).length,
+             verrous: window.tse.verrous() };
+  });
+  ok('…et SOUS le message, aucune carte : ni la chaîne suivie ni la sponsorisée ne reviennent sous « Top Chaînes »',
+     sous.natives === 2 && sous.vues.length === 0, JSON.stringify(sous));
+  ok('…et le voile n\'est plus retenu par le classement : il est résolu, vide',
+     !sous.verrous.includes('global'), JSON.stringify(sous.verrous));
+  /* LE RELEVÉ DE LA PASSE (4.33.0.11) : ce que Twitch a rendu, ce que la
+     lecture a gardé. Ici, rien et rien. */
+  const portee = () => page.evaluate(() => window.tse.global.report().portee);
+  const pDesert = await portee();
+  ok('…et le rapport dit ce que la passe a reçu, et gardé : rien, rien',
+     pDesert?.categorie === 'desert' && pDesert.rendues === 0 && pDesert.retenues === 0,
+     JSON.stringify(pDesert));
+
+  /* LA SECONDE FAÇON DE NE RENDRE PERSONNE : Twitch rend des chaînes, et la
+     lecture les écarte toutes — trois tags de langue chacune. Même message,
+     même barre vide ; le rapport, lui, les distingue. */
+  await attendre(page, () => [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
+    .some(o => o.dataset.value === 'empile'), 9000);
+  await page.evaluate(() => {
+    ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })([...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
+      .find((x) => x.dataset.value === 'empile'));
+  });
+  await attendre(page, () => window.tse.global.report().portee?.categorie === 'empile', 9000);
+  const pEmpile = await portee();
+  const vuesEmpile = await page.evaluate(() => ({
+    message: !!document.getElementById('tse-global-empty'),
+    cartes: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.getClientRects().length > 0).length }));
+  ok('…une catégorie dont Twitch rend trois chaînes, toutes écartées pour empilement de langues : le message, aucune carte — pas même la chaîne suivie de cette catégorie —, et le rapport le dit : 3 rendues, 0 gardée',
+     vuesEmpile.message && vuesEmpile.cartes === 0
+     && pEmpile?.rendues === 3 && pEmpile.retenues === 0, JSON.stringify({ vuesEmpile, pEmpile }));
+
   /* IL DISPARAÎT quand la sélection redonne du monde. Sans cette assertion,
      un message qui ne s'effacerait jamais passerait pour un succès. */
   await page.evaluate(() => {
     const opt = [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === '');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await attendre(page, () => !document.getElementById('tse-global-empty'), 9000);
   ok('…et il s\'efface dès que la sélection redonne des chaînes',
@@ -10435,6 +10778,13 @@ titre('86. Top Chaînes — le filtre qui ne rend personne le DIT');
     ok('un classement vide FAUTE DE RÉSEAU ne s\'annonce pas comme un résultat',
        vide === 0 && !(await p2.evaluate(() => !!document.getElementById('tse-global-empty'))),
        'le message est apparu alors qu\'aucune marche n\'a abouti');
+    /* L'AUTRE MOITIÉ DE LA RÈGLE. Sans classement résolu, rien ne remplace la
+       liste suivie, et rien ne dit pourquoi elle serait vide : elle reste. Un
+       correctif qui effacerait les cartes de Twitch dès l'entrée dans le mode
+       viderait la barre sur une panne, sans un mot. */
+    const reste = await p2.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
+      .some((c) => c.dataset.tseLogin === 'suivi1' && c.getClientRects().length > 0));
+    ok('…et la liste suivie reste à l\'écran : rien de résolu ne la remplace', reste);
     await p2.close();
   }
 }
@@ -10464,7 +10814,7 @@ titre('86bis. Filtres — le tri, la symétrie, et ce qu\'une sélection apprend
     const opt = [...document.querySelectorAll('#' + id + ' .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === v);
     if (!opt) throw new Error('option absente de #' + id + ' : ' + JSON.stringify(v));
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   }, [dd, val]);
 
   const page = await fresh();
@@ -11100,8 +11450,9 @@ titre('89. Le panneau dessine — la semaine des visites, la courbe des retards'
   ok('…et deux traînards n\'écrasent pas la masse : la médiane reste lisible',
      cb.verticales.length === 2 && (cb.verticales[0] - 6) / largeur > 0.25,
      JSON.stringify(cb.verticales.map((x) => Math.round((x - 6) / largeur * 100) + ' %')));
+  // Intl.DurationFormat (4.33.0.10) écrit « 1 min » avec une espace insécable : nz la normalise.
   ok('…l\'axe est gradué en durées rondes, pas en puissances de dix',
-     cb.graduations.some((t) => /^1 min$/.test(t)) && !cb.graduations.some((t) => /00$/.test(t)),
+     cb.graduations.some((t) => /^1 min$/.test(nz(t))) && !cb.graduations.some((t) => /00$/.test(t)),
      JSON.stringify(cb.graduations));
 
   /* ── SOUS CINQ RELEVÉS, PAS DE COURBE ──────────────────────────────────── */
@@ -12000,7 +12351,6 @@ titre('92. La section suivie — une section vide fait taire toute l\'extension'
       /* On déplace le conteneur des cartes hors de la section qui porte le
          libellé, dans une section sœur sans libellé — exactement la forme
          qu'aurait un remaniement de Twitch. */
-      const nav = document.querySelector('#side-nav');
       const ancienne = document.querySelector('.side-nav-section[aria-label="Chaînes suivies"]');
       const soeur = document.createElement('div');
       soeur.className = 'side-nav-section';
@@ -12992,41 +13342,68 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
      scénario 69 vérifie que la page rend bien les colonnes que panneau.js sait
      peindre, et la parité vérifie que chaque clé demandée existe dans les
      douze fiches. Ni l'un ni l'autre n'ouvre la page. Personne, donc, ne
-     regardait ce que panneau.html affiche — et un mode d'emploi de treize
-     chapitres est précisément le genre de chose qui peut se casser en silence :
-     une clé oubliée rend une chaîne VIDE, un chapitre mal formé rend un bloc
-     blanc, et rien n'écrit en console.
+     regardait ce que panneau.html affiche — et un mode d'emploi est
+     précisément le genre de chose qui peut se casser en silence : un nœud
+     perdu ne lève rien, un chapitre vide rend un bloc blanc.
 
      On l'ouvre donc pour de vrai, en remplaçant `chrome.*` par un bouchon qui
      lit les VRAIES fiches de _locales. Le bouchon n'a aucun onglet à offrir,
      ce qui est le cas de figure exact que cette vue existe pour couvrir :
-     quelqu'un qui vient d'installer l'extension et clique sur son icône. */
+     quelqu'un qui vient d'installer l'extension et clique sur son icône.
+
+     LE GUIDE DE LA 4.33.0.16 N'EST PLUS DANS LES FICHES. Il a été écrit d'un
+     bloc, en douze pages HTML, et il est livré tel quel : tests/guide.mjs en
+     relève l'arbre dans guide/<locale>.json, que le panneau construit nœud
+     par nœud (Trusted Types lui interdit d'analyser du HTML). Ce scénario ne
+     juge donc plus la rédaction, qui n'est pas la sienne : il exige que ce qui
+     s'affiche soit CE QUI A ÉTÉ LIVRÉ, nœud pour nœud, dans les douze
+     langues — et que ce texte reste lié au produit qu'il décrit. */
   const URL_PANNEAU = pathToFileURL(join(ICI, '..', 'panneau.html')).href;
   const fiche = (loc) => JSON.parse(
     readFileSync(join(ICI, '..', '_locales', loc, 'messages.json'), 'utf8'));
+  const LOCALES = readdirSync(join(ICI, '..', '_locales')).sort();
+  const GUIDES = Object.fromEntries(LOCALES.map((loc) => [`guide/${loc}.json`,
+    readFileSync(join(ICI, '..', 'guide', `${loc}.json`), 'utf8')]));
+  const guideDe = (loc) => JSON.parse(GUIDES[`guide/${loc}.json`]);
 
-  const ouvrirPanneau = async (loc) => {
+  /* LE GUIDE SE CHARGE PAR fetch, ET CHROMIUM REFUSE fetch EN file://. Le
+     bouchon sert donc les fichiers du dépôt eux-mêmes, lus au lancement, à
+     l'adresse que le panneau demande — et à celle-là seulement : un nom de
+     fichier mal formé (« es-419 » au lieu de « es_419 ») reçoit un 404, comme
+     il le recevrait de l'extension. Chaque demande est notée. `echecs` fait
+     échouer les N premières, `delai` les retarde. */
+  const ouvrirPanneau = async (loc, { echecs = 0, delai = 0, attendreGuide = true } = {}) => {
     const p = await browser.newPage({ viewport: { width: 760, height: 600 } });
     p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
     /* Le mouvement est refusé pour la durée du relevé de couleurs : l'arc-en-ciel
        du subathon traverse toutes les teintes, et comparer dix badges pendant
-       qu'un onzième change rendrait le résultat dépendant de l'instant. La
-       feuille honore `prefers-reduced-motion`, on s'en sert. */
+       qu'un onzième change rendrait le résultat dépendant de l'instant. Le
+       relevé fige lui-même les animations (cf. plus bas). */
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.addInitScript((d) => {
       /* Le compteur d'appels est le vrai sujet de la deuxième assertion : il
          dit si cette vue a demandé quoi que ce soit au navigateur. */
       window.__queries = 0;
+      window.__guideDemandes = [];
+      let echecs = d.echecs;
+      const vrai = window.fetch.bind(window);
+      window.fetch = async (entree, init) => {
+        const u = new URL(typeof entree === 'string' ? entree : entree.url, location.href);
+        const m = /\/(guide\/[^/]+)$/.exec(u.pathname);
+        if (u.protocol !== 'file:' || !m) return vrai(entree, init);
+        window.__guideDemandes.push(m[1]);
+        if (d.delai) await new Promise((r) => setTimeout(r, d.delai));
+        if (echecs > 0) { echecs--; return new Response('', { status: 404 }); }
+        const t = d.guides[m[1]];
+        return t ? new Response(t, { status: 200, headers: { 'content-type': 'application/json' } })
+                 : new Response('', { status: 404 });
+      };
       const table = d.table;
       window.chrome = {
-        /* LA SUBSTITUTION EST CELLE DE CHROME, et ce bouchon ne la faisait pas.
-           `chrome.i18n.getMessage(cle, sub)` remplace « $1 » … « $9 » par les
-           arguments ; le bouchon rendait le message brut. Le banc n'avait donc
-           JAMAIS vu un message substitué — ni le renvoi de chapitre, ni le
-           « $1 h » des réglages — et l'assertion du renvoi, écrite d'abord
-           contre ce bouchon, lisait « (chapter $1) » sans rien dire de plus.
-           Un bouchon plus simple que la chose qu'il remplace rend vertes des
-           assertions que le produit ferait tomber. */
+        /* LA SUBSTITUTION EST CELLE DE CHROME : `chrome.i18n.getMessage(cle,
+           sub)` remplace « $1 » … « $9 » par les arguments. Un bouchon plus
+           simple que la chose qu'il remplace rend vertes des assertions que
+           le produit ferait tomber. */
         i18n: { getMessage: (k, sub) => {
           const m = table[k] ? table[k].message : '';
           if (sub === undefined || sub === null) return m;
@@ -13039,10 +13416,67 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
         runtime: { sendMessage: async () => ({ ok: false, erreur: 'absent' }),
                    getManifest: () => ({ version: '0.0.0', action: {}, permissions: [] }) },
       };
-    }, { table: fiche(loc), loc });
+    }, { table: fiche(loc), loc, guides: GUIDES, echecs, delai });
     await p.goto(URL_PANNEAU);
-    await attendre(p, () => !document.getElementById('guide').hidden, 5000);
+    if (attendreGuide) await attendre(p, () => !document.getElementById('guide').hidden, 5000);
     return p;
+  };
+
+  /* LE RELEVÉ D'UNE PAGE OUVERTE : l'arbre du guide tel que le DOM le porte,
+     dans la forme même du fichier (un texte, ou [nom, attributs | 0,
+     ...enfants]), les éléments qui ne sont pas dans leur espace de noms — un
+     <path> créé en HTML ne se dessine pas, et ne lève rien —, et ce qu'il faut
+     pour lier le texte au produit. La « prose » est le texte hors des
+     maquettes : c'est là que le guide nomme ce qu'on voit. */
+  const relever = (p) => p.evaluate(() => {
+    const SVG = 'http://www.w3.org/2000/svg', HTML = 'http://www.w3.org/1999/xhtml';
+    const g = document.getElementById('guide');
+    const arbre = (n) => (n.nodeType === Node.TEXT_NODE ? n.data
+      : n.nodeType !== Node.ELEMENT_NODE ? null
+      : [n.localName, n.attributes.length ? Object.fromEntries([...n.attributes].map((a) => [a.name, a.value])) : 0,
+         ...[...n.childNodes].map(arbre).filter((x) => x !== null)]);
+    const horsEspace = [...g.querySelectorAll('*')].filter((e) =>
+      e.namespaceURI !== (e.closest('svg') ? SVG : HTML)).map((e) => e.localName);
+    const prose = (racine, sansTitre = false) => {
+      const c = racine.cloneNode(true);
+      c.querySelectorAll(sansTitre ? '.d-cadre, h2' : '.d-cadre').forEach((x) => x.remove());
+      return c.textContent;
+    };
+    const chaps = [...g.querySelectorAll('.guide-chapitre')];
+    return {
+      arbre: [...g.childNodes].map(arbre).filter((x) => x !== null),
+      horsEspace,
+      titre: document.getElementById('vue-titre').textContent,
+      desc: document.getElementById('vue-desc').textContent,
+      chapitres: chaps.map((c) => ({ id: c.id, num: (c.querySelector('.guide-num') || {}).textContent || '',
+                                     titre: (c.querySelector('h2') || {}).textContent || '',
+                                     corps: prose(c, true) })),
+      sommaire: [...g.querySelectorAll('.guide-sommaire a')].map((a) => ({
+        href: a.getAttribute('href'), n: (a.querySelector('.guide-sommaire-n') || {}).textContent || '' })),
+      refs: [...g.querySelectorAll('a.guide-ref')].map((a) => ({ href: a.getAttribute('href'), texte: a.textContent })),
+      liensPerdus: [...g.querySelectorAll('a[href]')].filter((a) => {
+        const h = a.getAttribute('href');
+        const cible = h.startsWith('#') ? document.getElementById(h.slice(1)) : null;
+        return !cible || !g.contains(cible) || !cible.classList.contains('guide-chapitre');
+      }).map((a) => a.getAttribute('href')),
+      prose: prose(g),
+      texte: g.textContent,
+      groupes: [...document.querySelectorAll('#rail .rail-groupe')].map((h) => h.textContent.trim()).filter(Boolean),
+      puces: [...g.querySelectorAll('.guide-p, .guide-liste > li')].filter((e) => e.textContent.trim().startsWith('•')).length,
+      lisVides: [...g.querySelectorAll('.guide-liste > li')].filter((e) => !e.textContent.trim()).length,
+      largeurPage: document.documentElement.scrollWidth,
+      largeurGuide: [g.scrollWidth, g.clientWidth],
+    };
+  });
+  /* Le premier écart entre deux arbres, désigné par son chemin : « égal ou
+     pas » ne dirait pas où chercher dans mille nœuds. */
+  const ecart = (a, b, chemin = '') => {
+    if (typeof a === 'string' || typeof b === 'string') return a === b ? null : `${chemin} : ${JSON.stringify(a).slice(0, 60)} ≠ ${JSON.stringify(b).slice(0, 60)}`;
+    if (!Array.isArray(a) || !Array.isArray(b)) return `${chemin} : nœud absent`;
+    if (a[0] !== b[0] || JSON.stringify(a[1]) !== JSON.stringify(b[1])) return `${chemin}/${a[0]} : ${JSON.stringify(a[1])} ≠ ${b[0]} ${JSON.stringify(b[1])}`;
+    if (a.length !== b.length) return `${chemin}/${a[0]} : ${a.length - 2} enfants ≠ ${b.length - 2}`;
+    for (let i = 2; i < a.length; i++) { const e = ecart(a[i], b[i], `${chemin}/${a[0]}[${i - 2}]`); if (e) return e; }
+    return null;
   };
 
   const page = await ouvrirPanneau('en');
@@ -13068,410 +13502,263 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
      chose que fait `demander` — avant même d'envoyer quoi que ce soit au
      service worker. Un court-circuit oublié se voit donc ici, et nulle part
      ailleurs : le panneau afficherait « ouvrez un onglet twitch.tv » en guise
-     de bienvenue, ce qui est un message parfaitement fonctionnel. */
-  const q = await page.evaluate(() => ({ n: window.__queries,
+     de bienvenue, ce qui est un message parfaitement fonctionnel. Le seul
+     fichier qu'il lit est le sien, celui de sa langue, une fois. */
+  const q = await page.evaluate(() => ({ n: window.__queries, demandes: window.__guideDemandes,
                                          message: !document.getElementById('message').hidden }));
-  ok('…sans interroger le navigateur, et sans réclamer d\'onglet Twitch',
-     q.n === 0 && q.message === false, JSON.stringify(q));
+  ok('…sans interroger le navigateur, sans réclamer d\'onglet Twitch, en ne lisant que guide/en.json',
+     q.n === 0 && q.message === false && JSON.stringify(q.demandes) === '["guide/en.json"]', JSON.stringify(q));
 
-  /* ── 3. LES DIX-HUIT CHAPITRES (la salle a le sien depuis la 4.24.0.37,
-        l'agenda depuis la 4.25.0, ses deux vues chacune le leur depuis la
-        4.25.0.11) ──────────────────────────────────────────────────────── */
-  const plan = await page.evaluate(() => {
-    const chaps = [...document.querySelectorAll('#guide .guide-chapitre')];
-    return {
-      n: chaps.length,
-      nums: chaps.map(c => c.querySelector('.guide-num').textContent),
-      titres: chaps.map(c => c.querySelector('.guide-titre').textContent
-                              .replace(/^\d+/, '').trim()),
-      sansCorps: chaps.filter(c => !c.querySelector('.guide-p, .guide-liste li')).length,
-      intro: (document.querySelector('#guide .guide-intro') || {}).textContent || '',
-      cles: chaps.map(c => c.dataset.cle || ''),
-    };
-  });
-  ok('dix-huit chapitres, numérotés de 1 à 18, chacun avec un titre et du texte',
-     plan.n === 18
-     && plan.nums.join(',') === Array.from({ length: 18 }, (_, i) => i + 1).join(',')
-     && plan.titres.every(t => t.length > 2)
-     && plan.sansCorps === 0
-     && plan.intro.length > 40,
-     JSON.stringify({ n: plan.n, nums: plan.nums, sansCorps: plan.sansCorps }));
+  /* ── 3. CE QUI S'AFFICHE EST CE QUI A ÉTÉ LIVRÉ, DANS LES DOUZE LANGUES ───
+     L'arbre du DOM est comparé à celui du fichier, nœud pour nœud, attribut
+     pour attribut, texte pour texte : rien d'ajouté, rien de perdu, rien de
+     réordonné. Le titre et la description de la vue sont ceux de la page
+     livrée (navGuide, descGuide). Chaque page ouverte l'est dans sa langue,
+     avec sa fiche : c'est ainsi qu'on voit qu'elle demande le BON fichier —
+     « es-419 » se demande « es_419 ». Le japonais et le chinois sont les cas
+     les plus éloignés de l'anglais (pas d'espaces entre les mots) : la
+     largeur est relevée partout. */
+  const releves = {};
+  const ecarts = [], entetes = [], debords = [], demandesFausses = [];
+  for (const loc of LOCALES) {
+    const p = loc === 'en' ? page : await ouvrirPanneau(loc);
+    const r = await relever(p);
+    const g = guideDe(loc), f = fiche(loc);
+    releves[loc] = r;
+    const e = ecart(['guide', 0, ...r.arbre], ['guide', 0, ...g.contenu]);
+    if (e || r.horsEspace.length) ecarts.push(`${loc} ${e || ''} ${r.horsEspace.length ? 'hors de leur espace : ' + r.horsEspace.slice(0, 5).join(',') : ''}`);
+    if (r.titre !== f.navGuide.message || r.titre !== g.titre || r.desc !== f.descGuide.message || r.desc !== g.description) {
+      entetes.push(`${loc} « ${r.titre} » / « ${r.desc.slice(0, 40)} »`);
+    }
+    if (r.largeurPage > 760 || r.largeurGuide[0] > r.largeurGuide[1] + 1) debords.push(`${loc} ${r.largeurPage} ${r.largeurGuide}`);
+    const dem = await p.evaluate(() => window.__guideDemandes);
+    if (JSON.stringify(dem) !== JSON.stringify([`guide/${loc}.json`])) demandesFausses.push(`${loc} ${JSON.stringify(dem)}`);
+    if (p !== page) await p.close();
+  }
+  ok('le guide affiché est le fichier livré, nœud pour nœud, dans les douze langues — chacune lit le sien',
+     LOCALES.length === 12 && ecarts.length === 0 && demandesFausses.length === 0,
+     [...ecarts, ...demandesFausses].join(' · '));
+  ok('…sous le titre et la description de la page livrée, dans chaque langue',
+     entetes.length === 0, entetes.join(' · '));
+  ok('…et rien ne déborde en largeur, japonais et chinois compris',
+     debords.length === 0, debords.join(' · '));
 
-  /* ── 4. AUCUN LIBELLÉ MANQUANT ────────────────────────────────────────────
-     `chrome.i18n.getMessage` d'une clé inconnue ne lève pas : elle rend la
-     chaîne vide, et `T` rend alors le NOM DE LA CLÉ. Un libellé oublié
-     s'affiche donc en clair — « guideAboTitre » au milieu du texte — sans
-     erreur et sans console. On cherche les cent cinquante-cinq noms de clés
-     dans ce qui est rendu : aucun n'a le droit d'y être. */
-  const rendu = await page.evaluate(() => document.getElementById('guide').textContent);
-  const fuites = Object.keys(en).filter(k => rendu.includes(k));
-  ok('aucun nom de clé ne s\'affiche à la place de son libellé',
-     fuites.length === 0, fuites.join(', '));
+  /* ── 4. VINGT ET UN CHAPITRES, DANS LEUR ORDRE, ET LEUR SOMMAIRE ──────────
+     Chaque chapitre porte son ancre (chap-N), son numéro et un titre, et du
+     texte hors de sa maquette ; le sommaire les désigne tous, dans l'ordre,
+     sous le même numéro. Les douze langues ont la même charpente : un
+     renvoi « chapitre 12 » vise le même chapitre partout. */
+  const charpentes = [];
+  for (const loc of LOCALES) {
+    const r = releves[loc];
+    const bons = r.chapitres.length === 21
+      && r.chapitres.every((c, i) => c.id === `chap-${i + 1}` && c.num.trim() === String(i + 1)
+                                     && c.titre.replace(/^\d+/, '').trim().length > 2 && c.corps.trim().length > 40)
+      && r.sommaire.length === 21
+      && r.sommaire.every((s, i) => s.href === `#chap-${i + 1}` && s.n.trim() === String(i + 1));
+    if (!bons) charpentes.push(`${loc} ${r.chapitres.length} chapitres, ${r.sommaire.length} entrées`);
+  }
+  ok('vingt et un chapitres, numérotés et ancrés de 1 à 21, chacun avec un titre et du texte, et le sommaire les suit',
+     charpentes.length === 0, charpentes.join(' · '));
+  /* LES DOUZE FICHES DU STORE ANNONCENT CE NOMBRE, en toutes lettres. Il y
+     était recopié à la main, et rien ne liait la phrase au guide : on le lie
+     ici, comme le compte des réglages (117). Le mot change avec le nombre ;
+     un chapitre ajouté sans toucher aux fiches fait tomber cette ligne. */
+  const VINGT_ET_UN = { de: 'einundzwanzig Kapiteln', en: 'twenty-one-chapter', es: 'veintiún capítulos',
+                        es_419: 'veintiún capítulos', fr: 'vingt et un chapitres', it: 'ventuno capitoli',
+                        ja: '二十一章', pl: 'dwudziestu jeden rozdziałach', pt_BR: 'vinte e um capítulos',
+                        pt_PT: 'vinte e um capítulos', ru: 'двадцати одной главы', zh_CN: '二十一章' };
+  const fichesMuettes = Object.entries(VINGT_ET_UN).filter(([loc, mot]) => !readFileSync(
+    join(ICI, '..', 'store', `description-${loc.replace('_', '-')}.txt`), 'utf8').includes(mot)).map(([loc]) => loc);
+  ok('…et les douze fiches du Store annoncent ce nombre de chapitres',
+     releves.en.chapitres.length === 21 && Object.keys(VINGT_ET_UN).length === LOCALES.length
+     && fichesMuettes.length === 0, fichesMuettes.join(', ') || String(releves.en.chapitres.length));
 
-  /* ── 5. LES PUCES SONT DES PUCES ──────────────────────────────────────────
-     Le corps d'un chapitre est un seul message à retours à la ligne : une
-     ligne qui commence par « • » devient un élément de liste, les autres des
-     paragraphes. Si cette grammaire cesse d'être appliquée, le texte s'affiche
-     quand même — avec ses puces en caractères, dans des paragraphes. C'est le
-     genre de régression qu'on ne voit pas en relisant le code. */
-  const puces = await page.evaluate(() => ({
-    items: document.querySelectorAll('#guide .guide-liste li').length,
-    paraAvecPuce: [...document.querySelectorAll('#guide .guide-p')]
-      .filter(p => p.textContent.trim().startsWith('•')).length,
-    itemAvecPuce: [...document.querySelectorAll('#guide .guide-liste li')]
-      .filter(li => li.textContent.trim().startsWith('•')).length,
-    vides: [...document.querySelectorAll('#guide .guide-liste li, #guide .guide-p')]
-      .filter(e => !e.textContent.trim()).length,
-  }));
-  /* LE PLANCHER EST BAS EXPRÈS. Ce qu'il attrape n'est pas « trop peu de
-     puces » — leur nombre change à chaque relecture du guide, et une borne
-     serrée se contenterait de casser le banc au premier paragraphe retiré.
-     Ce qu'il attrape, c'est ZÉRO : le jour où la grammaire des corps cesse
-     d'être appliquée, il n'y a plus une seule puce dans les dix-huit chapitres. */
-  ok('les puces sont devenues des éléments de liste, marqueur retiré',
-     puces.items >= 20 && puces.paraAvecPuce === 0 && puces.itemAvecPuce === 0
-     && puces.vides === 0,
-     JSON.stringify(puces));
+  /* ── 5. AUCUN NOM DE CLÉ, AUCUNE PUCE RECOPIÉE ────────────────────────────
+     Le titre et la description passent encore par les fiches : une clé
+     inconnue s'afficherait par son nom, sans erreur et sans console. Le
+     corps n'en lit plus aucune, et c'est ce qu'on vérifie aussi — un nom de
+     clé dans le texte serait un reste de l'ancien guide. Les listes sont de
+     vraies listes : pas de « • » écrit à la main, pas d'élément vide. */
+  const fuites = [];
+  for (const loc of LOCALES) {
+    const r = releves[loc];
+    const k = Object.keys(fiche(loc)).filter((c) => r.texte.includes(c) || r.titre.includes(c) || r.desc.includes(c));
+    if (k.length || r.puces || r.lisVides) fuites.push(`${loc} ${k.join(',')} puces ${r.puces} vides ${r.lisVides}`);
+  }
+  ok('aucun nom de clé ne s\'affiche, et les listes sont des listes, dans les douze langues',
+     fuites.length === 0, fuites.join(' · '));
 
-  /* ── 5 bis. LE CHAPITRE DU PANNEAU DÉCRIT LE RAIL QUI EST À CÔTÉ ─────────
-     TROUVÉ EN RELISANT LE GUIDE, PAS EN LISANT LE CODE : le chapitre annonce
-     « cinq groupes, à gauche » et les énumère — et il en donnait deux dans un
-     ordre que le rail n'a jamais eu. Personne ne l'aurait vu en relisant la
-     traduction : il faut avoir les deux sous les yeux.
-
-     LA PROSE SE LIE DONC AU PRODUIT. Les intitulés de groupe du rail sont lus
-     dans leur ordre d'affichage, et on exige qu'ils apparaissent dans CET
-     ordre dans le chapitre. Déplacer une section sans toucher au texte fait
-     tomber cette ligne, et c'est exactement ce qu'on veut : une liste qui ne
-     correspond plus à ce qu'on a sous les yeux vaut moins que pas de liste. */
-  const railEtTexte = await page.evaluate(() => {
-    const groupes = [...document.querySelectorAll('#rail .rail-groupe')]
-      .map((h) => h.textContent.trim()).filter(Boolean);
-    /* LE CHAPITRE SE DÉSIGNE PAR SON CONTENU, pas par son rang : il est le
-       seul à nommer les SIX intitulés. Le numéroter ici obligerait à revenir
-       dans ce fichier au prochain remaniement de l'ordre des chapitres, ce
-       qui est exactement la dette que ce scénario existe pour éviter. */
-    const chap = [...document.querySelectorAll('#guide .guide-chapitre')]
-      .find((c) => groupes.length && groupes.every((g) => c.textContent.includes(g)));
-    return { groupes, texte: chap ? chap.textContent : '' };
-  });
-  const places = railEtTexte.groupes.map((g) => railEtTexte.texte.indexOf(g));
-  ok('le chapitre du panneau nomme les six groupes du rail, et dans l\'ordre du rail',
-     railEtTexte.groupes.length === 6 && places.every((i) => i >= 0)
-     && places.every((v, i) => i === 0 || v > places[i - 1]),
-     JSON.stringify({ groupes: railEtTexte.groupes, places }));
-
-  /* ── 5 ter. LE RENVOI D'UN CHAPITRE À L'AUTRE DÉSIGNE LE BON ────────────
-     MÊME ESPÈCE DE DÉFAUT QUE CI-DESSUS, ET TROUVÉ DE LA MÊME FAÇON : le
-     chapitre des co-streams renvoie aux tris par son NUMÉRO. Le numéro était
-     recopié dans les douze fiches, et le remaniement de l'ordre l'a laissé
-     pointer deux chapitres trop haut — dans les douze langues à la fois.
-     Depuis, il se calcule (`renvoi` dans panneau.js).
-
-     LA SECTION DIT CE QU'ELLE EST (4.25.0.11) : sa clé (`data-cle`) et les
-     rangs qu'elle vise (`data-renvois`). Ce relevé ne lisait jusqu'ici que
-     les chiffres entre parenthèses, et deux renvois sur six n'en ont plus —
-     « présentés au chapitre 14 », « chapitres 16 et 17 ». La clé, elle, se
-     lie au titre affiché : sans quoi elle pourrait mentir sans que rien ne
-     le voie. */
-  const sections = await page.evaluate(() =>
-    [...document.querySelectorAll('#guide .guide-chapitre')].map((c) => ({
-      cle: c.dataset.cle || '',
-      renvois: c.dataset.renvois ? c.dataset.renvois.split(',').map(Number) : [],
-      titre: c.querySelector('.guide-titre').textContent.replace(/^\d+/, '').trim(),
-      corps: [...c.querySelectorAll('.guide-p, .guide-liste li')].map((e) => e.textContent).join('\n'),
-    })));
-  const rangDe = (cle) => sections.findIndex((x) => x.cle === cle) + 1;
-  ok('chaque chapitre porte sa clé, et c\'est celle du titre affiché',
-     sections.length === 18 && new Set(sections.map((x) => x.cle)).size === 18
-     && sections.every((x) => en[x.cle] && x.titre === en[x.cle].message),
-     JSON.stringify(sections.map((x) => [x.cle, x.titre])));
-  /* LA TABLE DES RENVOIS, ÉCRITE ICI ET NON RELUE DANS LE CODE : chacun, sa
-     cible et son SENS. Un renvoi en avant annonce (« présentés au chapitre
-     14 ») ; un renvoi en arrière rappelle. Celui de la vitesse est en
-     arrière, et c'est le signalement de la 4.25.0.11 : il parlait des badges
-     de l'aperçu sept chapitres avant qu'on les ait vus. */
-  const RENVOIS = {
-    guideRoueTitre: [['guidePanneauTitre', 'avant']],
-    guideHoverTitre: [['guideBadgesTitre', 'avant']],
-    guideCostreamTitre: [['guideTriTitre', 'avant']],
-    guideViteTitre: [['guideBadgesTitre', 'arriere']],
-    guidePanneauTitre: [['guideAgendaTitre', 'avant'], ['guideHorsLigneTitre', 'avant']],
-  };
+  /* ── 6. LES RENVOIS SONT DES LIENS, ET DÉSIGNENT LE BON CHAPITRE ──────────
+     Le guide renvoie d'un chapitre à l'autre par des liens (#chap-N) : chacun
+     doit viser un chapitre du guide — pas une ancre perdue, pas une page —, et
+     afficher le numéro qu'il vise. Un renvoi « chapitre 12 » qui mène au 11
+     est pire qu'un renvoi sans lien. */
   const renvoisFaux = [];
-  sections.forEach((x, i) => {
-    const attendus = RENVOIS[x.cle] || [];
-    const vises = attendus.map(([cle]) => rangDe(cle));
-    if (x.renvois.join(',') !== vises.join(',')) renvoisFaux.push(`${x.cle} vise ${x.renvois} au lieu de ${vises}`);
-    attendus.forEach(([cle, sens], k) => {
-      if (vises[k] < 1) renvoisFaux.push(`${x.cle} → ${cle} : chapitre absent`);
-      else if ((sens === 'avant') !== (vises[k] > i + 1)) renvoisFaux.push(`${x.cle} → ${cle} : pas ${sens === 'avant' ? 'en avant' : 'en arrière'}`);
-    });
-    /* LE NUMÉRO EST DANS LE TEXTE, en chiffres isolés : un renvoi calculé que
-       la phrase oublierait d'afficher ne renverrait à rien. */
-    for (const n of x.renvois) {
-      if (!new RegExp(`(^|\\D)${n}(\\D|$)`).test(x.corps)) renvoisFaux.push(`${x.cle} n'affiche pas ${n}`);
-    }
-  });
-  ok('chaque renvoi vise le chapitre attendu, dans le sens attendu, et son numéro s\'affiche',
-     renvoisFaux.length === 0 && Object.keys(RENVOIS).every((c) => rangDe(c) >= 1),
-     renvoisFaux.join(' · '));
-  /* DANS LES DOUZE FICHES, LE NUMÉRO EST UNE SUBSTITUTION, jamais un chiffre
-     recopié : autant de « $n » que de renvois, et aucun ailleurs. Une
-     traduction qui écrirait « chapitre 14 » en toutes lettres serait juste
-     aujourd'hui et fausse au prochain remaniement. */
-  const substFausses = [];
-  for (const loc of readdirSync(join(ICI, '..', '_locales'))) {
-    const f = fiche(loc);
-    for (const x of sections) {
-      const texte = f[x.cle.replace(/Titre$/, 'Texte')].message;
-      const n = (RENVOIS[x.cle] || []).length;
-      const vus = [...new Set([...texte.matchAll(/\$(\d)/g)].map((m) => Number(m[1])))].sort();
-      if (vus.join(',') !== Array.from({ length: n }, (_, k) => k + 1).join(',')) {
-        substFausses.push(`${loc} ${x.cle} : ${vus.map((v) => '$' + v).join(',') || '—'}`);
-      }
+  for (const loc of LOCALES) {
+    const r = releves[loc];
+    if (r.liensPerdus.length) renvoisFaux.push(`${loc} perdus ${r.liensPerdus.join(',')}`);
+    if (r.refs.length < 20) renvoisFaux.push(`${loc} ${r.refs.length} renvois`);
+    for (const x of r.refs) {
+      const n = (/^#chap-(\d+)$/.exec(x.href) || [])[1];
+      if (!n || !new RegExp(`(^|\\D)${n}(\\D|$)`).test(x.texte)) renvoisFaux.push(`${loc} ${x.href} « ${x.texte} »`);
     }
   }
-  ok('…et dans les douze fiches, chaque renvoi est un « $n », sans chiffre recopié',
-     substFausses.length === 0, substFausses.slice(0, 10).join(' · '));
+  ok('chaque lien du guide vise un de ses chapitres, et chaque renvoi affiche le numéro qu\'il vise',
+     renvoisFaux.length === 0, renvoisFaux.slice(0, 10).join(' · '));
 
-  /* ── 5 ter A. ON NE LIT JAMAIS UN MOT AVANT SON SENS (4.25.0.11) ─────────
-     LE SIGNALEMENT : « Plus rapide que Twitch » parlait de Hype Trains et du
-     « badge dans l'aperçu » au deuxième chapitre ; « Les débuts » d'un
-     aperçu, d'un badge et d'une frise au quatrième — expliqués au neuvième,
-     au dixième, au onzième. Chaque chapitre, pris seul, était juste ; c'est
-     leur ORDRE qui ne l'était pas, et aucune relecture d'un chapitre ne le
-     voit.
-
-     LA TABLE DES NOTIONS : chacune, le motif qui la nomme dans la fiche
-     française — la langue d'écriture du guide, que les onze autres suivent
-     chapitre pour chapitre — et le chapitre qui l'explique. Un chapitre qui
-     la nomme AVANT celui-là doit y renvoyer par son numéro, ou dire
-     « chapitre suivant » s'il le précède immédiatement. Le chapitre qui
-     l'explique doit la nommer, sans quoi la table mentirait. « Réglages »
-     est situé par l'introduction (rang 0). */
-  const fr = fiche('fr');
-  const NOTIONS = [
-    ['ce panneau', /\bpanneau\b/i, 'guideRoueTitre'],
-    ['la carte', /\bcartes?\b/i, 'guideDureeTitre'],
-    ['la durée', /\bdurée\b/i, 'guideDureeTitre'],
-    ['l\'aperçu', /\baperçu\b/i, 'guideHoverTitre'],
-    ['les badges', /\bbadges?\b/i, 'guideHoverTitre'],
-    ['la frise', /\bfrise\b/i, 'guideFriseTitre'],
-    ['la reprise après coupure', /\breprise après coupure|coupe et revient/i, 'guideDebutTitre'],
-    ['l\'or des abonnements', /\bor\b/i, 'guideAboTitre'],
-    ['le subathon', /\bsubathons?\b/i, 'guideSubathonTitre'],
-    ['le co-stream', /\bco-streams?\b/i, 'guideCostreamTitre'],
-    ['la salle multistream', /\bsalles?\b/i, 'guideSalleTitre'],
-    ['le calage', /\bcal(age|ée?s?)\b/i, 'guideSalleTitre'],
-    ['les tris et les filtres', /\btri(s|er)?\b|\bfiltres?\b/i, 'guideTriTitre'],
-    ['le Hype Train', /\bhype trains?\b/i, 'guideBadgesTitre'],
-    ['l\'abonnement à prix réduit', /\bprix réduit|\bréduction/i, 'guideBadgesTitre'],
-    ['Top Chaînes', /\bTop Chaînes\b/, 'guideTopTitre'],
-    ['l\'agenda', /\bagenda\b/i, 'guideAgendaTitre'],
-    ['« Réglages »', new RegExp(fr.grpOptions.message), 'guideIntro'],
-  ];
-  const texteFr = sections.map((x) => fr[x.cle.replace(/Titre$/, 'Texte')].message
-    .replace(/\$(\d)/g, (_, k) => String(x.renvois[k - 1])));
-  const avantSonSens = [];
-  for (const [nom, motif, cle] of NOTIONS) {
-    const r = cle === 'guideIntro' ? 0 : rangDe(cle);
-    if (cle !== 'guideIntro' && r < 1) { avantSonSens.push(`${nom} : ${cle} absent`); continue; }
-    if (!motif.test(r === 0 ? fr.guideIntro.message : texteFr[r - 1])) avantSonSens.push(`${nom} : pas nommée au chapitre ${r}`);
-    texteFr.forEach((t, i) => {
-      if (i + 1 >= r || !motif.test(t)) return;
-      const annoncee = sections[i].renvois.includes(r) || (r === i + 2 && /chapitre suivant/i.test(t));
-      if (!annoncee) avantSonSens.push(`${nom} : nommée au chapitre ${i + 1}, expliquée au ${r}`);
-    });
-  }
-  ok('aucun chapitre ne nomme une notion expliquée plus loin sans renvoyer à son chapitre',
-     avantSonSens.length === 0, avantSonSens.join(' · '));
-  /* « CHAPITRE SUIVANT » N'EST VRAI QUE S'IL SUIT, dans les douze langues à
-     la fois puisque l'ordre est le même : l'aperçu avant sa frise, les
-     co-streams avant la salle qu'ils ouvrent, ce panneau avant ses réglages
-     — et les deux vues de l'agenda l'une après l'autre. Le français ne dit
-     « chapitre suivant » que là. */
-  const SUIVANTS = [['guideHoverTitre', 'guideFriseTitre'], ['guideCostreamTitre', 'guideSalleTitre'],
-                    ['guidePanneauTitre', 'guideReglagesTitre'], ['guideAgendaTitre', 'guideHorsLigneTitre']];
-  const disentSuivant = sections.filter((x, i) => /chapitre suivant/i.test(texteFr[i])).map((x) => x.cle);
-  ok('…et chaque « chapitre suivant » précède bien le chapitre qu\'il annonce',
-     SUIVANTS.every(([a, b]) => rangDe(a) >= 1 && rangDe(b) === rangDe(a) + 1)
-     && disentSuivant.join(',') === SUIVANTS.slice(0, 3).map(([a]) => a).join(','),
-     JSON.stringify({ rangs: SUIVANTS.map(([a, b]) => [rangDe(a), rangDe(b)]), disentSuivant }));
-  /* LA MAQUETTE DU CO-STREAM porte le badge bleu, celui de l'hôte, et non le
-     violet : « En live avec Korbek » sur la carte de Korbek serait un
-     streamer en direct avec lui-même. */
-  const coBadges = await page.evaluate(() => {
-    const c = document.querySelector('#guide .guide-chapitre[data-cle="guideCostreamTitre"]');
-    return { bleu: !!c?.querySelector('.d-cadre .d-badge--costream'), violet: !!c?.querySelector('.d-cadre .d-badge--squad') };
+  /* ── 6 bis. UN CLIC SUR UN RENVOI MÈNE AU CHAPITRE, DANS LE GUIDE ─────────
+     L'ancre fait défiler le conteneur du guide — et lui seul. Une ancre
+     défile aussi les ancêtres qui coupent ce qui dépasse : si la vue ou la
+     page bougeait, le titre et le rail glisseraient hors du panneau, sans
+     barre pour les ramener. On mesure donc la cible ET le décor. */
+  const decor = () => page.evaluate(() => {
+    const g = document.getElementById('guide');
+    const anc = [];
+    for (let e = g.parentElement; e; e = e.parentElement) if (e.scrollTop || e.scrollLeft) anc.push(`${e.localName}#${e.id}`);
+    return { titre: Math.round(document.getElementById('vue-titre').getBoundingClientRect().top),
+             rail: Math.round(document.getElementById('rail').getBoundingClientRect().top),
+             fenetre: [scrollX, scrollY], ancetres: anc };
   });
-  ok('…et la maquette du co-stream porte le badge bleu, plus « En live avec » sur la carte du même streamer',
-     coBadges.bleu && !coBadges.violet, JSON.stringify(coBadges));
+  const enTete = (id) => page.evaluate((i) => {
+    const g = document.getElementById('guide'), c = document.getElementById(i);
+    return Math.round(c.getBoundingClientRect().top - g.getBoundingClientRect().top);
+  }, id);
+  const decorAvant = await decor();
+  await page.click('#guide .guide-sommaire a[href="#chap-12"]');
+  await attendre(page, () => {
+    const g = document.getElementById('guide'), c = document.getElementById('chap-12');
+    return Math.abs(c.getBoundingClientRect().top - g.getBoundingClientRect().top - 8) <= 2;
+  }, 5000).catch(() => {});
+  const sommaireVers12 = await enTete('chap-12');
+  const decorApres = await decor();
+  /* Un renvoi du corps, vers un chapitre plus haut : le défilement remonte. */
+  const ref = await page.evaluate(() => {
+    const a = [...document.querySelectorAll('#chap-12 a.guide-ref, #chap-13 a.guide-ref, #chap-14 a.guide-ref')]
+      .find((x) => Number(x.getAttribute('href').slice(6)) < 12);
+    return a ? a.getAttribute('href') : null;
+  });
+  let refVers = null;
+  if (ref) {
+    await page.click(`#guide :is(#chap-12, #chap-13, #chap-14) a.guide-ref[href="${ref}"] >> nth=0`);
+    await attendre(page, (h) => {
+      const g = document.getElementById('guide'), c = document.querySelector(h);
+      return Math.abs(c.getBoundingClientRect().top - g.getBoundingClientRect().top - 8) <= 2;
+    }, 5000, ref).catch(() => {});
+    refVers = await enTete(ref.slice(1));
+  }
+  const decorFin = await decor();
+  ok('un clic au sommaire ou sur un renvoi amène le chapitre en haut du guide, sans bouger ni le titre ni le rail',
+     Math.abs(sommaireVers12 - 8) <= 2 && !!ref && Math.abs(refVers - 8) <= 2
+     && JSON.stringify(decorApres) === JSON.stringify(decorAvant)
+     && JSON.stringify(decorFin) === JSON.stringify(decorAvant) && decorAvant.ancetres.length === 0,
+     JSON.stringify({ sommaireVers12, ref, refVers, decorAvant, decorApres, decorFin }));
+  await page.evaluate(() => document.getElementById('guide').scrollTo({ top: 0, behavior: 'instant' }));
 
-  /* ── 5 quater. LE GUIDE NOMME CE QU'ON VOIT, AU MOT PRÈS (4.24.0.37) ──────
-     TROUVÉ EN RELISANT LES DOUZE FICHES : le chapitre du panneau disait
-     « Clear history » à côté d'un bouton « Erase history », « Limpar o
-     histórico » à côté d'« Apagar o histórico », « Esporta un rapporto » à
-     côté d'« Esporta un report » ; le portugais d'Europe renvoyait à des
-     « Configurações » que son rail appelle « Definições ». Une traduction
-     juste d'un libellé qu'on ne trouve pas à l'écran n'aide personne.
-     Les libellés sont désormais repris des fiches elles-mêmes, et chaque
-     chapitre qui cite un bouton, un groupe ou un tri doit le citer tel quel. */
-  /* L'AGENDA (4.25.0) entre au contrat par les deux bouts : le chapitre du
-     panneau nomme son groupe, et le sien cite ses deux vues, le retour à
-     aujourd'hui, « Sa semaine » ; depuis la 4.25.0.2, la chaîne indisponible
-     et le direct sans rediffusion — tels que chaque langue les affiche. La
-     pastille « Abonnés » de la 4.25.0.1 en est sortie à la 4.25.0.4 : le
-     cadenas s'affiche seul, sans mot à citer. Depuis la 4.25.0.11, chaque
-     vue a son chapitre et sa maquette : la semaine cite ses trois marques
-     (« En direct », « Prévu », « Sans rediffusion ») telles que la maquette
-     les montre, « Hors ligne » ses deux boutons et ce qu'il dit d'une chaîne
-     disparue — et renvoie à « Semaine », la vue que « Sa semaine » ouvre. */
-  const CITES = {
-    guidePanneauTexte: ['grpGuide', 'grpOptions', 'grpAgenda', 'grpData', 'grpDiag', 'grpGlobal', 'btnReport', 'btnReset'],
-    guideAgendaTexte: ['grpAgenda', 'navSemaine', 'btnToday', 'valNoReplay', 'valLive', 'valPlanned'],
-    guideHorsLigneTexte: ['navHorsLigne', 'navSemaine', 'btnReplay', 'btnSeeWeek', 'valUnavailable'],
-    guideAboTexte: ['btnRefreshSubs', 'grpData', 'navSubs'],
-    guideSalleTexte: ['optSalleAuto', 'grpOptions'],
-    guideReglagesTexte: ['grpOptions', 'optValDiscret'],
-    guideTriTexte: ['optTriViewers', 'optTriSubs', 'optTriPopular', 'optTriUptime', 'optTriAlpha', 'optTriCostream'],
-    guideTopTexte: ['grpGlobal', 'guideDemoSuivies'],
-    guideIntro: ['grpOptions'],
-  };
+  /* ── 7. LE GUIDE NOMME CE QU'ON VOIT, AU MOT PRÈS ─────────────────────────
+     Une traduction juste d'un libellé qu'on ne trouve pas à l'écran n'aide
+     personne. Le guide est livré tel quel et ne lit plus les fiches : ce lien
+     n'est plus garanti par construction, il se VÉRIFIE. Chaque groupe du
+     rail, chaque bouton et chaque tri que le guide cite doit l'être tel que
+     le panneau l'affiche — dans sa prose, hors des maquettes, dans chaque
+     langue. */
+  const CITES = ['grpGuide', 'grpOptions', 'grpAgenda', 'grpData', 'grpDiag', 'grpGlobal', 'btnReport', 'btnReset',
+    'navSemaine', 'navHorsLigne', 'navSubs', 'btnToday', 'btnReplay', 'btnSeeWeek', 'btnRefreshSubs',
+    'valNoReplay', 'valLive', 'valPlanned', 'valUnavailable', 'optSalleAuto', 'optZapping', 'optValDiscret',
+    'optTriViewers', 'optTriSubs', 'optTriPopular', 'optTriUptime', 'optTriAlpha', 'optTriCostream',
+    'optGrpAccueil', 'optValTwitch', 'optValRien'];
   const absents = [];
-  for (const loc of readdirSync(join(ICI, '..', '_locales'))) {
+  for (const loc of LOCALES) {
     const f = fiche(loc);
-    for (const [cle, libelles] of Object.entries(CITES)) {
-      for (const l of libelles) {
-        if (!f[cle].message.includes(f[l].message)) absents.push(`${loc} ${cle} → « ${f[l].message} »`);
-      }
-    }
+    for (const k of CITES) if (!releves[loc].prose.includes(f[k].message)) absents.push(`${loc} ${k} « ${f[k].message} »`);
   }
-  ok('dans les douze fiches, le guide cite chaque groupe, bouton et tri par son libellé exact',
+  ok('dans les douze langues, le guide cite chaque groupe, bouton et tri par son libellé exact',
      absents.length === 0, absents.slice(0, 12).join(' · '));
+  /* LE CHAPITRE DU PANNEAU DÉCRIT LE RAIL QUI EST À CÔTÉ : il annonce six
+     groupes « dans cet ordre » et les énumère. Les intitulés sont lus dans le
+     rail, dans leur ordre d'affichage, et le chapitre — désigné par son
+     contenu, le seul à les nommer tous — doit les citer dans CET ordre,
+     titre exclu. Déplacer une section sans toucher au texte fait tomber
+     cette ligne : une liste qui ne correspond plus à l'écran vaut moins que
+     pas de liste. */
+  const railFaux = [];
+  for (const loc of LOCALES) {
+    const r = releves[loc];
+    const chap = r.chapitres.find((c) => r.groupes.length && r.groupes.every((x) => c.corps.includes(x)));
+    let pos = -1;
+    const places = chap ? r.groupes.map((x) => (pos = chap.corps.indexOf(x, pos + 1))) : [];
+    if (r.groupes.length !== 6 || !chap || places.some((x) => x < 0)) railFaux.push(`${loc} ${chap ? chap.id : 'aucun chapitre'} ${JSON.stringify(places)}`);
+  }
+  ok('le chapitre du panneau nomme les six groupes du rail, et dans l\'ordre du rail, dans chaque langue',
+     railFaux.length === 0, railFaux.join(' · '));
 
-  /* LA SALLE CITE SON EN-TÊTE AU MOT PRÈS (4.25.0.11, revu en 4.25.0.12) :
-     son chapitre situe l'état du calage à gauche du bouton du chat, et
-     recopie quatre de ses états tels que la salle les écrit en deux lignes —
-     « à l'écoute 2/6 », « retard 0,30 s, à confirmer », « vérification »,
-     « Tout est calé ». Ceux-là vivent dans content.js, dans la langue de
-     Twitch, et non dans les fiches : la citation pourrait dériver sans que
-     la parité le voie. On les rend donc ici avec les fonctions mêmes de
-     content.js, pour la langue que chaque fiche sert (« es_419 » → « es »,
-     « pt_PT » → « pt »), nombre compris — 0,30 ou 0.30 selon la locale. */
+  /* LA SALLE, LE ZAPPING ET L'ACCUEIL CITENT LA PAGE. Leurs libellés vivent
+     dans content.js, dans la langue de Twitch, et non dans les fiches : la
+     citation pourrait dériver sans que la parité le voie. On les rend donc
+     avec les fonctions mêmes de content.js, pour la langue que chaque fiche
+     sert (« es_419 » → « es », « pt_PT » → « pt »), nombre compris — 0,30 ou
+     0.30 selon la locale. Le bouton du chat et quatre états du calage, dans
+     UN chapitre, celui de la salle ; les rayons, les boutons et « Nouveau »
+     de l'accueil, dans la prose du guide — il les répartit entre ses deux
+     chapitres de l'accueil. Le zapping est éprouvé avec lui (scénario 231,
+     s).
+
+     UN ÉCART CONNU, CONSIGNÉ ET NON CORRIGÉ : le guide livré en portugais
+     d'Europe nomme deux rayons à sa façon (« canal n.º 1 », « Enquanto
+     estiveste fora ») là où la page, qui n'a qu'un portugais, écrit
+     « Seu canal nº 1 ao vivo » et « Enquanto você esteve fora ». Le contenu
+     du guide n'est pas retouché par le banc : l'écart est exigé tel quel,
+     ni plus ni moins, et le jour où il disparaît, cette ligne demande qu'on
+     retire l'exception. */
   const blocStrings = readFileSync(join(ICI, '..', 'content.js'), 'utf8')
     .match(/const STRINGS = Object\.freeze\(\{[\s\S]*?\n {2}\}\);/)[0];
   const STRINGS_CJ = new Function(`${blocStrings}; return STRINGS;`)();
-  const citesCalage = [];
-  for (const loc of readdirSync(join(ICI, '..', '_locales'))) {
+  const ECARTS_CONNUS = { pt_PT: ['uiAccHeros', 'uiAbsTitre'] };
+  const citesPage = [];
+  for (const loc of LOCALES) {
     const s = STRINGS_CJ[loc.split('_')[0]];
-    if (!s) { citesCalage.push(`${loc} : pas de langue dans content.js`); continue; }
+    if (!s) { citesPage.push(`${loc} : pas de langue dans content.js`); continue; }
     const nb = new Intl.NumberFormat(s.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(0.3);
-    const texte = fiche(loc).guideSalleTexte.message;
-    const cites = [s.uiSalleChatMasquer, s.uiCalCourt({ cause: 'ecoute', x: 2, m: 6 }),
-                   s.uiCalCourt({ cause: 'confirmer', s: nb, avance: false }), s.uiCalCourt({ cause: 'verif' }), s.uiCalToutCourt];
-    for (const c of cites) if (!c || !texte.includes(c)) citesCalage.push(`${loc} « ${c} »`);
+    const groupes = {
+      salle: { uiSalleChatMasquer: s.uiSalleChatMasquer, ecoute: s.uiCalCourt({ cause: 'ecoute', x: 2, m: 6 }),
+               confirmer: s.uiCalCourt({ cause: 'confirmer', s: nb, avance: false }),
+               verif: s.uiCalCourt({ cause: 'verif' }), uiCalToutCourt: s.uiCalToutCourt },
+      accueil: Object.fromEntries(['uiAccHeros', 'uiAccUne', 'uiAccTop', 'uiAccDebut', 'uiAccNouveau', 'uiAccAfficherTout',
+                                   'uiAbsTitre', 'uiAbsRevoir', 'uiRangerMasquer', 'uiRangerReafficher'].map((k) => [k, s[k]])),
+    };
+    for (const [nom, cites] of Object.entries(groupes)) {
+      const chaps = releves[loc].chapitres;
+      const manquants = (c) => Object.keys(cites).filter((k) => !cites[k] || !c.corps.includes(cites[k]));
+      const meilleur = nom === 'salle'
+        ? chaps.map(manquants).sort((a, b) => a.length - b.length)[0] || Object.keys(cites)
+        : manquants({ corps: releves[loc].prose });
+      const attendus = nom === 'accueil' ? (ECARTS_CONNUS[loc] || []) : [];
+      if (meilleur.join(',') !== attendus.join(',')) citesPage.push(`${loc} ${nom} : ${meilleur.map((k) => `« ${cites[k]} »`).join(' ') || 'rien ne manque, retirer l\'exception'}`);
+    }
   }
-  ok('…et le chapitre de la salle cite le bouton du chat et les états du calage tels que la salle les écrit, dans chaque langue',
-     citesCalage.length === 0, citesCalage.join(' · '));
+  ok('…et les chapitres de la salle et de l\'accueil citent la page telle qu\'elle s\'écrit, dans chaque langue (écart pt_PT consigné)',
+     citesPage.length === 0, citesPage.join(' · '));
 
-  /* ── 5 quinquies. L'AGENDA SE MONTRE, DESSINÉ PAR SON PROPRE CODE ────────
-     (4.25.0.11) Le chapitre de l'agenda était un paragraphe de dix-sept
-     lignes, sans une image, quand tous ceux d'avant en ont une. Ses deux vues
-     sont désormais dessinées par les fonctions mêmes de la vue
-     (`entreeAgenda`, `ligneHorsLigne`) en mode maquette : mêmes classes, même
-     feuille, donc même aspect — ce qui change dans la vue change ici. On
-     vérifie ce que le texte promet de montrer, et qu'une image ne se clique
-     pas : un vrai « Sa semaine » dans une maquette mènerait la vue à la
-     semaine d'une chaîne inventée. */
-  const agenda = await page.evaluate(() => {
-    const cadre = (cle) => document.querySelector(`#guide .guide-chapitre[data-cle="${cle}"] .d-cadre`);
-    const cs = cadre('guideAgendaTitre'), ch = cadre('guideHorsLigneTitre');
-    const lire = (c) => (c ? {
-      plein: c.classList.contains('d-cadre--plein'),
-      focusables: c.querySelectorAll('a, button, select, input, textarea, [tabindex], [href]').length,
-      infobulles: c.querySelectorAll('[title]').length,
-      deborde: c.scrollWidth > c.clientWidth + 1,
-    } : null);
-    const jours = cs ? [...cs.querySelectorAll('.ag-jour')].map((j) => ({
-      auj: j.classList.contains('ag-jour--auj'),
-      pastille: j.querySelector('.ag-jour-titre .ag-auj')?.textContent ?? null,
-      entrees: [...j.querySelectorAll('.ag-ent')].map((e) => ({
-        type: (e.className.match(/ag-ent--(\S+)/) || [])[1],
-        nom: e.querySelector('.ag-nom')?.textContent,
-        duree: e.querySelector('.ag-duree')?.textContent ?? null,
-        marque: e.querySelector('.ag-marque')?.textContent ?? null,
-        cadenas: !!e.querySelector('.ag-abo .ag-cadenas'),
-        point: !!e.querySelector('.ag-meta .ag-point'),
-      })),
-    })) : [];
-    const lignes = ch ? [...ch.querySelectorAll('.hl-ligne')].map((l) => ({
-      nom: l.querySelector('.hl-nom')?.textContent,
-      quand: l.querySelector('.hl-quand')?.textContent,
-      suite: l.classList.contains('hl-ligne--suite'),
-      indispo: l.classList.contains('hl-ligne--indisponible'),
-      prochain: !!l.querySelector('.hl-prochain'),
-      boutons: [...l.querySelectorAll('.hl-actions .bouton')].map((b) => b.textContent),
-      cadenas: !!l.querySelector('.ag-abo .ag-cadenas'),
-    })) : [];
-    return { semaine: lire(cs), horsLigne: lire(ch), jours, lignes,
-             barre: cs ? [...cs.querySelectorAll('.ag-barre > *')].map((b) => b.textContent) : [] };
+  /* ── 8. LES MAQUETTES NE SE LISENT NI NE SE CLIQUENT ──────────────────────
+     Même règle que la frise et la grille du rythme : la forme pour l'œil, le
+     texte pour l'information. Une maquette lue par une synthèse vocale ne
+     donnerait qu'une bouillie de pseudos inventés et de durées, et le
+     chapitre dit déjà tout en toutes lettres. Une image ne se clique pas non
+     plus : un vrai bouton dans une maquette mènerait quelque part. */
+  const muettes = await page.evaluate(() => {
+    const cadres = [...document.querySelectorAll('#guide .d-cadre')];
+    return { n: cadres.length,
+             nues: cadres.filter(c => c.getAttribute('aria-hidden') !== 'true').length,
+             focusables: cadres.reduce((s, c) => s + c.querySelectorAll('a, button, select, input, textarea, [tabindex], [href], [contenteditable]').length, 0),
+             infobulles: cadres.reduce((s, c) => s + c.querySelectorAll('[title]').length, 0),
+             texteDedans: cadres.some(c => c.querySelector('.guide-p, .guide-liste')) };
   });
-  const entrees = agenda.jours.flatMap((j, i) => j.entrees.map((e) => ({ ...e, jour: i })));
-  const de = (nom, type) => entrees.find((e) => e.nom === nom && e.type === type);
-  const nyx = de('Nyxaria', 'rediffusion'), vel = de('Velmoria', 'rediffusion');
-  const sans = de('Aeltris', 'sansRediffusion'), direct = de('Korbek', 'direct'), prevu = de('Aeltris', 'prevu');
-  ok('la semaine en maquette : pleine largeur, rien à cliquer ni à survoler, sa barre comme la vraie',
-     !!agenda.semaine && agenda.semaine.plein && agenda.semaine.focusables === 0
-     && agenda.semaine.infobulles === 0 && !agenda.semaine.deborde
-     && agenda.barre.join('|') === [en.btnToday.message, '‹', '›', en.valAllChannels.message].join('|'),
-     JSON.stringify({ semaine: agenda.semaine, barre: agenda.barre }));
-  /* LES QUATRE ESPÈCES D'ENTRÉES, chacune avec ce qui la distingue : la
-     rediffusion sa durée (H:MM:SS) et pas de marque, les trois autres leur
-     marque et pas de durée ; le cadenas sur la seule rediffusion réservée aux
-     abonnés ; le point rouge des spectateurs sur le seul direct. */
-  ok('…ses quatre espèces d\'entrées, chacune avec sa marque, sa durée, son cadenas ou ses spectateurs',
-     entrees.length === 5 && !!nyx && !!vel && !!sans && !!direct && !!prevu
-     && [nyx, vel].every((e) => /^\d+:\d\d:\d\d$/.test(e.duree || '') && e.marque === null)
-     && sans.marque === en.valNoReplay.message && direct.marque === en.valLive.message
-     && prevu.marque === en.valPlanned.message
-     && [sans, direct, prevu].every((e) => e.duree === null)
-     && entrees.filter((e) => e.cadenas).length === 1 && vel.cadenas
-     && entrees.filter((e) => e.point).length === 1 && direct.point,
-     JSON.stringify(entrees));
-  /* AUJOURD'HUI A SA PASTILLE, ET LUI SEUL ; LES JOURS SE SUIVENT. Le direct
-     de Korbek a commencé il y a 1 h 47 et le prévu d'Aeltris est dans deux
-     heures au moins : l'un des deux tombe aujourd'hui à toute heure du jour,
-     et c'est le jour qui porte la pastille. Le direct de Nyxaria, parti à
-     20 h 02 et fini à 0 h 14, reste au jour où il a COMMENCÉ — avant-hier,
-     donc avant celui d'Aeltris et de Velmoria, qui est hier. */
-  const jourAuj = agenda.jours.findIndex((j) => j.auj);
-  ok('…aujourd\'hui porte la pastille, lui seul, et le direct passé minuit reste au jour où il a commencé',
-     agenda.jours.filter((j) => j.auj).length === 1
-     && agenda.jours.every((j) => (j.pastille === null) === !j.auj)
-     && agenda.jours[jourAuj].pastille === en.btnToday.message
-     && (direct.jour === jourAuj || prevu.jour === jourAuj)
-     && nyx.jour + 1 === sans.jour && sans.jour === vel.jour && vel.jour < jourAuj,
-     JSON.stringify(agenda.jours.map((j) => ({ auj: j.auj, noms: j.entrees.map((e) => e.nom) }))));
-  /* HORS LIGNE : les mêmes chaînes, vues d'ailleurs. Korbek, en direct, n'y
-     est pas ; les groupes dans l'ordre de la vue — la programmée, les
-     parties, l'indisponible — séparés d'un filet ; « Revoir » seulement là
-     où le dernier direct a sa rediffusion, et le cadenas avec lui. */
-  const [hlA, hlV, hlN, hlB] = agenda.lignes;
-  ok('« Hors ligne » en maquette : les mêmes chaînes, ses trois groupes et leurs filets, ses boutons dessinés',
-     !!agenda.horsLigne && agenda.horsLigne.plein && agenda.horsLigne.focusables === 0
-     && agenda.horsLigne.infobulles === 0
-     && agenda.lignes.length === 4 && !agenda.lignes.some((l) => l.nom === 'Korbek')
-     && hlA.nom === 'Aeltris' && hlA.prochain && !hlA.suite && hlA.boutons.join('|') === en.btnSeeWeek.message
-     && hlV.nom === 'Velmoria' && hlV.suite && hlV.cadenas
-     && hlV.boutons.join('|') === [en.btnReplay.message, en.btnSeeWeek.message].join('|')
-     && hlN.nom === 'Nyxaria' && !hlN.suite && !hlN.cadenas
-     && hlN.boutons.join('|') === [en.btnReplay.message, en.btnSeeWeek.message].join('|')
-     && hlB.nom === 'Brenvik' && hlB.indispo && hlB.suite && hlB.quand === en.valUnavailable.message
-     && hlB.boutons.length === 0,
-     JSON.stringify(agenda.lignes));
+  ok('les maquettes sont masquées à la synthèse vocale, sans rien à cliquer ni à survoler, et ne portent aucun texte du guide',
+     muettes.n === 21 && muettes.nues === 0 && muettes.focusables === 0 && muettes.infobulles === 0
+     && muettes.texteDedans === false,
+     JSON.stringify(muettes));
 
-  /* ── 6. LA PALETTE DES BADGES ─────────────────────────────────────────────
+  /* ── 9. LA PALETTE DES BADGES ─────────────────────────────────────────────
      Treize badges, DOUZE modificateurs, ONZE couleurs, et les deux exceptions
      sont le sujet de l'assertion. Le treizième (4.24.0.37) est le gris de ceux
      qui sont de la session sans diffuser : il manquait au chapitre qui
@@ -13653,30 +13940,36 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
      && rougeMaquette.lavis.includes('rgba(235, 4, 0, 0.06) 40%'),
      JSON.stringify(rougeMaquette));
   /* LE CO-STREAM COMME LE PRODUIT (4.24.0.33) : plus de pastille sur
-     l'avatar ; la barre de la carte et, au milieu, son curseur — depuis la
-     4.24.0.34, la gélule au repos de la barre latérale, sa forme, sa couleur
-     et son ▶ découpé. Une maquette qui garderait la pastille, ou la
-     languette, expliquerait ce qui n'est plus. */
+     l'avatar ; la barre et, au milieu, son curseur — depuis la 4.24.0.34, la
+     gélule au repos de la barre latérale, sa forme, sa couleur et son ▶
+     découpé. Une maquette qui garderait la pastille, ou la languette,
+     expliquerait ce qui n'est plus. Le guide de la 4.33.0.16 montre le
+     groupe : deux cartes soudées par UNE barre, la leur effacée, et la
+     gélule posée au milieu du bloc. */
   const coMaquette = await page.evaluate(() => {
-    const e = document.querySelector('#guide .d-carte--costream');
-    const n = e?.querySelector('.d-noeud');
-    if (!e || !n) return { carte: !!e, noeud: !!n, pastilles: document.querySelectorAll('#guide .d-collab').length };
-    const rc = e.getBoundingClientRect(), rn = n.getBoundingClientRect(), cs = getComputedStyle(n);
-    return { carte: true, noeud: true, pastilles: document.querySelectorAll('#guide .d-collab').length,
-             barre: getComputedStyle(e, '::before').backgroundColor, fond: cs.backgroundColor,
+    const b = document.querySelector('#guide .d-cs-bloc');
+    const n = b?.querySelector(':scope > .d-noeud'), barre = b?.querySelector(':scope > .d-cs-barre');
+    const cartes = b ? [...b.querySelectorAll(':scope > .d-carte--costream')] : [];
+    const pastilles = document.querySelectorAll('#guide .d-collab').length;
+    if (!b || !n || !barre) return { bloc: !!b, noeud: !!n, barre: !!barre, pastilles };
+    const rb = b.getBoundingClientRect(), rn = n.getBoundingClientRect(), cs = getComputedStyle(n);
+    return { bloc: true, noeud: true, pastilles, cartes: cartes.length,
+             barresCartes: cartes.map((c) => getComputedStyle(c, '::before').display),
+             barre: getComputedStyle(barre).backgroundColor, fond: cs.backgroundColor,
              forme: `${rn.width}×${rn.height} ${cs.borderTopLeftRadius} ${cs.borderTopRightRadius}`,
-             gauche: rn.left - rc.left, milieu: (rn.top + rn.bottom) / 2 - (rc.top + rc.bottom) / 2,
+             gauche: rn.left - rb.left, milieu: (rn.top + rn.bottom) / 2 - (rb.top + rb.bottom) / 2,
              triangle: n.firstElementChild ? getComputedStyle(n.firstElementChild).clipPath : null };
   });
-  ok('…et le co-stream s\'y montre comme dans la barre : sa barre, la gélule « ▶ » au milieu, plus de pastille',
-     coMaquette.carte && coMaquette.noeud && coMaquette.pastilles === 0
+  ok('…et le co-stream s\'y montre comme dans la barre : deux cartes, une seule barre, la gélule « ▶ » au milieu, plus de pastille',
+     coMaquette.bloc && coMaquette.noeud && coMaquette.pastilles === 0
+     && coMaquette.cartes === 2 && coMaquette.barresCartes.every((d) => d === 'none')
      && coMaquette.barre === 'rgb(245, 197, 24)' && coMaquette.fond === coMaquette.barre
      && coMaquette.forme === '9×18 4.5px 4.5px' && Math.abs(coMaquette.gauche) <= 0.5
      && Math.abs(coMaquette.milieu) <= 0.5 && coMaquette.triangle === 'polygon(16% 6%, 96% 50%, 96% 50%, 16% 94%)',
      JSON.stringify(coMaquette));
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  /* ── 7. L'ARC-EN-CIEL COURT VRAIMENT ──────────────────────────────────────
+  /* ── 10. L'ARC-EN-CIEL COURT VRAIMENT ─────────────────────────────────────
      Le badge de subathon est le seul qui n'ait pas de couleur : il les
      traverse toutes. Au repos — mouvement refusé — il vaut le cyan qu'on vient
      de compter ; mouvement autorisé, il doit CHANGER. Sans cette assertion, une
@@ -13691,22 +13984,7 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
      t1 !== t2, `${t1} → ${t2}`);
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  /* ── 8. LES MAQUETTES NE SE LISENT PAS À VOIX HAUTE ───────────────────────
-     Même règle que la frise et la grille du rythme : la forme pour l'œil, le
-     texte pour l'information. Une maquette lue par une synthèse vocale ne
-     donnerait qu'une bouillie de pseudos inventés et de durées, et le chapitre
-     dit déjà tout en toutes lettres. */
-  const muettes = await page.evaluate(() => {
-    const cadres = [...document.querySelectorAll('#guide .d-cadre')];
-    return { n: cadres.length,
-             nues: cadres.filter(c => c.getAttribute('aria-hidden') !== 'true').length,
-             texteDedans: cadres.some(c => c.querySelector('.guide-p, .guide-liste')) };
-  });
-  ok('les maquettes sont masquées à la synthèse vocale, et ne portent aucun texte du guide',
-     muettes.n >= 8 && muettes.nues === 0 && muettes.texteDedans === false,
-     JSON.stringify(muettes));
-
-  /* ── 9. ÇA DÉFILE DEDANS, PAS DEHORS ──────────────────────────────────────
+  /* ── 11. ÇA DÉFILE DEDANS, PAS DEHORS ─────────────────────────────────────
      Une popup de barre d'outils ne défile pas : elle est bornée par le
      navigateur, et ce qui dépasse est simplement coupé — sans barre, sans
      erreur, sans rien. Un guide de trois mille pixels de haut dans un conteneur
@@ -13723,11 +14001,17 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
      && defile.largeurPage <= 760 && defile.largeurGuide[0] <= defile.largeurGuide[1] + 1,
      JSON.stringify(defile));
 
-  /* ── 10. IL SE RANGE, ET IL REVIENT ───────────────────────────────────────
+  /* ── 12. IL SE RANGE, ET IL REVIENT ───────────────────────────────────────
      Le guide est posé dans la même vue que les tableaux. S'il ne se range pas
      en partant, il resterait affiché SOUS la section suivante — et comme
      celle-ci échoue faute d'onglet, on aurait un message d'erreur posé sur un
-     mode d'emploi. */
+     mode d'emploi. Revenir ne relit pas le fichier : il a été lu une fois,
+     et le repose en haut — on le quitte descendu à mi-hauteur. */
+  const descendu = await page.evaluate(() => {
+    const g = document.getElementById('guide');
+    g.scrollTo({ top: g.scrollHeight / 2, behavior: 'instant' });
+    return g.scrollTop;
+  });
   await page.click('.rail-item[data-id="scores"]');
   await attendre(page, () => document.getElementById('guide').hidden, 5000);
   const parti = await page.evaluate(() => ({
@@ -13741,39 +14025,87 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
     guide: !document.getElementById('guide').hidden,
     chapitres: document.querySelectorAll('#guide .guide-chapitre').length,
     message: !document.getElementById('message').hidden,
+    haut: document.getElementById('guide').scrollTop,
+    demandes: window.__guideDemandes.length,
   }));
-  ok('une autre section le range et demande la page ; y revenir le repose intact',
+  ok('une autre section le range et demande la page ; y revenir le repose intact, en haut, sans relire le fichier',
      parti.guide === true && parti.message === true && parti.queries > 0
-     && revenu.guide === true && revenu.chapitres === 18 && revenu.message === false,
-     JSON.stringify({ parti, revenu }));
+     && revenu.guide === true && revenu.chapitres === 21 && revenu.message === false
+     && descendu > 0 && revenu.haut === 0 && revenu.demandes === 1,
+     JSON.stringify({ descendu, parti, revenu }));
   await page.close();
 
-  /* ── 11. LES DOUZE FICHES, ET PAS SEULEMENT L'ANGLAISE ────────────────────
-     La parité garantit que les douze fiches portent les mêmes clés, non
-     vides ; elle ne peut pas dire si le RENDU tient dans une autre langue. Le
-     japonais est le cas le plus éloigné de l'anglais qu'on ait : pas d'espaces
-     entre les mots, des chiffres à chasse pleine, et des puces écrites de la
-     même main que le reste. S'il passe, la grammaire du corps ne dépend pas de
-     la langue. */
-  const pageJa = await ouvrirPanneau('ja');
-  const ja = fiche('ja');
-  const rendJa = await pageJa.evaluate(() => {
-    const g = document.getElementById('guide');
-    return { titre: document.getElementById('vue-titre').textContent,
-             chapitres: g.querySelectorAll('.guide-chapitre').length,
-             items: g.querySelectorAll('.guide-liste li').length,
-             puces: [...g.querySelectorAll('.guide-p, .guide-liste li')]
-               .filter(e => e.textContent.trim().startsWith('•')).length,
-             texte: g.textContent,
-             largeur: document.documentElement.scrollWidth };
-  });
-  ok('le mode d\'emploi se rend aussi en japonais, sans clé nue ni débordement',
-     rendJa.titre === ja.navGuide.message && rendJa.chapitres === 18
-     && rendJa.items >= 20 && rendJa.puces === 0 && rendJa.largeur <= 760
-     && !Object.keys(ja).some(k => rendJa.texte.includes(k)),
-     JSON.stringify({ titre: rendJa.titre, chapitres: rendJa.chapitres,
-                      items: rendJa.items, puces: rendJa.puces, largeur: rendJa.largeur }));
-  await pageJa.close();
+
+  /* ── 13. UN FICHIER QUI NE VIENT PAS SE DIT, ET SE REDEMANDE ──────────────
+     Le guide est le seul texte du panneau qui ne soit pas dans les fiches :
+     s'il ne se charge pas, la première vue serait une page blanche, sans
+     erreur ni console. Le panneau dit donc ce qui manque — le message de la
+     fiche, suivi du motif du navigateur, mot pour mot — et ne garde pas
+     l'échec en mémoire : y revenir redemande le fichier. Sans exception qui
+     remonte : le compteur de `pageerror` est celui du scénario. */
+  const pe = await ouvrirPanneau('en', { echecs: 1, attendreGuide: false });
+  await attendre(pe, () => !document.getElementById('message').hidden, 5000).catch(() => {});
+  const echoue = await pe.evaluate(() => ({
+    message: document.getElementById('message').hidden ? null : document.getElementById('message-texte').textContent,
+    bouton: !document.getElementById('message-bouton').hidden,
+    guide: !document.getElementById('guide').hidden,
+    enfants: document.getElementById('guide').childElementCount,
+    courant: document.querySelector('.rail-item[aria-current="true"]')?.dataset.id,
+    queries: window.__queries,
+  }));
+  ok('le guide qui ne se charge pas le dit, avec le motif, sans exception ni demande à la page',
+     echoue.message === `${en.stateGuideMissing.message} (guide/en.json : 404)` && !echoue.bouton
+     && !echoue.guide && echoue.enfants === 0 && echoue.courant === 'guide' && echoue.queries === 0,
+     JSON.stringify(echoue));
+  await pe.click('.rail-item[data-id="scores"]');
+  await attendre(pe, () => document.getElementById('message-texte').textContent !== '' && document.querySelector('.rail-item[aria-current="true"]')?.dataset.id === 'scores', 5000);
+  await pe.click('.rail-item[data-id="guide"]');
+  await attendre(pe, () => !document.getElementById('guide').hidden, 5000).catch(() => {});
+  const repris = await pe.evaluate(() => ({
+    guide: !document.getElementById('guide').hidden,
+    chapitres: document.querySelectorAll('#guide .guide-chapitre').length,
+    message: !document.getElementById('message').hidden,
+    demandes: window.__guideDemandes,
+  }));
+  ok('…et y revenir le redemande, et l\'affiche',
+     repris.guide && repris.chapitres === 21 && !repris.message
+     && JSON.stringify(repris.demandes) === '["guide/en.json","guide/en.json"]',
+     JSON.stringify(repris));
+  await pe.close();
+
+  /* ── 14. PARTI AVANT QU'IL ARRIVE, IL NE S'IMPOSE PAS ─────────────────────
+     Le fichier arrive après coup. Qui a cliqué une autre section entre-temps
+     doit la garder : un guide qui se poserait par-dessus une section choisie
+     — ou un « mode d'emploi introuvable » sur la mauvaise vue — serait une
+     vue qui change sous les yeux. Les deux issues sont jouées : un échec
+     arrivé après le départ, puis, revenu et reparti aussitôt, un succès
+     arrivé après le départ. Revenir enfin l'affiche sans le relire. */
+  const pr = await ouvrirPanneau('en', { delai: 700, echecs: 1, attendreGuide: false });
+  const vue = () => pr.evaluate(() => ({
+    guide: !document.getElementById('guide').hidden,
+    enfants: document.getElementById('guide').childElementCount,
+    courant: document.querySelector('.rail-item[aria-current="true"]')?.dataset.id,
+    titre: document.getElementById('vue-titre').textContent,
+    message: document.getElementById('message-texte').textContent,
+    demandes: window.__guideDemandes.length,
+  }));
+  await pr.click('.rail-item[data-id="scores"]');
+  await wait(pr, 1200);
+  const apresEchec = await vue();
+  await pr.click('.rail-item[data-id="guide"]');
+  await pr.click('.rail-item[data-id="scores"]');
+  await wait(pr, 1200);
+  const apresSucces = await vue();
+  await pr.click('.rail-item[data-id="guide"]');
+  await attendre(pr, () => !document.getElementById('guide').hidden, 5000).catch(() => {});
+  const ensuite = await vue();
+  const resteSurScores = (v, n) => !v.guide && v.enfants === 0 && v.courant === 'scores'
+    && v.titre === en.navScores.message && !v.message.includes(en.stateGuideMissing.message) && v.demandes === n;
+  ok('un guide arrivé après qu\'on est parti — en échec ou en succès — ne se pose pas sur la section choisie ; y revenir l\'affiche sans le relire',
+     resteSurScores(apresEchec, 1) && resteSurScores(apresSucces, 2)
+     && ensuite.guide && ensuite.enfants > 0 && ensuite.courant === 'guide' && ensuite.demandes === 2,
+     JSON.stringify({ apresEchec, apresSucces, ensuite }));
+  await pr.close();
 }
 
 titre('97. Le passé d\'avant la coupure, et le basculement qu\'on n\'a pas vu passer');
@@ -14098,7 +14430,7 @@ titre('98. Les tags de langue empilés — dix langues n\'en font parler aucune'
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === 'Français');
     if (!opt) throw new Error('langue absente du menu');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await attendre(page,
     () => window.tse.global.top(30).some(r => r.login === 'tagPropre'), 9000);
@@ -15911,7 +16243,6 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     const d = [...document.querySelectorAll('.side-nav-card')]
       .find(c => c.querySelector('a[href="/apres"]'));
     const boite = d.querySelector('[data-a-target="side-nav-card-metadata"]');
-    const groupe = d.querySelector('.side-nav-card__metadata');
     const nom = d.querySelector('p[data-a-target="side-nav-title"]');
     nom.removeAttribute('data-a-target');
     // Le pseudo SORT du groupe, et se pose APRÈS lui — l'ordre inverse de
@@ -16594,7 +16925,7 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     return { n: Object.keys(defs).length, horsListe, jeuxNonVides,
              cle: localStorage.getItem('tse:options') };
   });
-  ok('la table porte ses vingt et un réglages', table.n === 21, String(table.n));
+  ok('la table porte ses trente-sept réglages', table.n === 37, String(table.n));
   /* CELUI-CI A UNE CIBLE PRÉCISE : trois défauts sont lus dans CFG plutôt que
      recopiés — apercuQualite, abosPeriode et topN. Changer une de ces trois
      constantes sans toucher à la liste des valeurs permises rendrait le
@@ -16618,19 +16949,31 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
      polonais, le nom s'accorde au nombre — « одна настройка », « jeden
      ustawień » — et la phrase est tournée pour que le même mot se lise dans
      les deux. */
-  const VINGT_ET_UN = { de: 'einundzwanzig Einstellungen', en: 'twenty-one settings',
-                        es: 'veintiún ajustes', es_419: 'veintiún ajustes', fr: 'vingt et un réglages',
-                        it: 'ventuno impostazioni', ja: '21 個の設定', pl: 'dwadzieścia jeden ustawień',
-                        pt_BR: 'vinte e uma configurações', pt_PT: 'vinte e uma definições',
-                        ru: 'двадцать одна настройка', zh_CN: '二十一项设置' };
-  const muettes = Object.entries(VINGT_ET_UN).flatMap(([loc, mot]) => [
+  /* Vingt-huit depuis la 4.26.0 : les sept réglages de la page d'accueil ;
+     vingt-neuf depuis la 4.26.0.2 : la vidéo de la tête de l'accueil ;
+     trente depuis la 4.27.0 : « Vos rendez-vous » ; trente et un depuis la
+     4.28.0 : « Une étiquette par carte » ; trente-deux depuis la 4.30.0 :
+     « Pendant votre absence » ; trente-trois depuis la 4.31.0 : « Parce que
+     vous regardez souvent… » ; trente-quatre depuis la 4.32.0 : « Ranger
+     l'accueil de Twitch » ; trente-cinq depuis la 4.32.0.4 : « Chaînes
+     écartées du Top 10 » ; trente-six depuis la 4.33.0 : « Zapping » ;
+     trente-sept depuis la 4.33.0.6 : « Les étiquettes rebondissent », qui
+     pulsent depuis la 4.33.0.7. En
+     polonais et en russe, à partir de cinq, le génitif pluriel — et, en
+     polonais, le verbe au singulier. */
+  const TRENTE_SEPT = { de: 'siebenunddreißig Einstellungen', en: 'thirty-seven settings',
+                        es: 'treinta y siete ajustes', es_419: 'treinta y siete ajustes', fr: 'trente-sept réglages',
+                        it: 'trentasette impostazioni', ja: '37 個の設定', pl: 'trzydzieści siedem ustawień',
+                        pt_BR: 'trinta e sete configurações', pt_PT: 'trinta e sete definições',
+                        ru: 'тридцать семь настроек', zh_CN: '三十七项设置' };
+  const muettes = Object.entries(TRENTE_SEPT).flatMap(([loc, mot]) => [
     JSON.parse(readFileSync(join(ICI, '..', '_locales', loc, 'messages.json'), 'utf8'))
       .optResetText.message.includes(mot) ? null : `panneau ${loc}`,
     readFileSync(join(ICI, '..', 'store', `description-${loc.replace('_', '-')}.txt`), 'utf8')
       .includes(mot) ? null : `fiche ${loc}`,
   ]).filter(Boolean);
   ok('…et le panneau comme la fiche du Store en annoncent autant, dans les douze langues',
-     table.n === 21 && muettes.length === 0, muettes.join(', ') || String(table.n));
+     table.n === 37 && muettes.length === 0, muettes.join(', ') || String(table.n));
   /* CELLE-CI SE LIT SUR LE FICHIER SOURCE, et c'est le fond du sujet : la
      constante de production vaut six heures, mais tests/build.mjs la réécrit à
      quatre secondes pour que le relevé des abonnements soit éprouvable. La
@@ -17132,6 +17475,17 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
       fresh: { defaut: true, type: 'bool' },
       salle: { defaut: true, type: 'bool' },
       salleAuto: { defaut: true, type: 'bool' },
+      accueil: { defaut: true, type: 'bool' },
+      accueilTete: { defaut: 'heros', type: 'choix', valeurs: ['twitch', 'heros', 'rien'],
+                     sous: ['accueil'] },
+      accueilVideo: { defaut: true, type: 'bool', sous: ['accueil'] },
+      accueilUne: { defaut: true, type: 'bool', sous: ['accueil'] },
+      accueilTop: { defaut: true, type: 'bool', sous: ['accueil'] },
+      accueilTopLangue: { defaut: 'interface', type: 'choix', valeurs: ['interface', 'toutes'],
+                          sous: ['accueil', 'accueilTop'] },
+      accueilTopEcartees: { defaut: [], type: 'liste', max: 20, sous: ['accueil', 'accueilTop'] },
+      accueilApercu: { defaut: true, type: 'bool', sous: ['accueil', 'apercu'] },
+      accueilDebut: { defaut: true, type: 'bool', sous: ['accueil'] },
       abonnes: { defaut: 'plein', type: 'choix', valeurs: ['plein', 'discret', 'aucun'] },
       subathonJour: { defaut: true, type: 'bool' },
       stories: { defaut: 'integree', type: 'choix', valeurs: ['twitch', 'integree', 'masquee'] },
@@ -17227,7 +17581,7 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
              fantomes: peints.filter((id) => !table.includes(id)) };
   }, vue.peints);
 
-  ok('les vingt et un réglages de la page ont chacun leur ligne',
+  ok('les réglages de la page ont chacun leur ligne',
      contrat.oublies.length === 0, contrat.oublies.join(', '));
   ok('…et aucune ligne fantôme : l\'ordre du panneau couvre exactement la table',
      contrat.fantomes.length === 0, contrat.fantomes.join(', '));
@@ -17252,7 +17606,7 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
      vue.voisine === 'stories' && vue.serie.join('|') === 'Comme Twitch|Intégrée|Masquée',
      JSON.stringify({ voisine: vue.voisine, menu: vue.serie }));
   ok('les cartouches disent le compte, et zéro modifié au départ',
-     vue.tuiles[0] === '21' && vue.tuiles[1] === '0', JSON.stringify(vue.tuiles));
+     vue.tuiles[0] === '30' && vue.tuiles[1] === '0', JSON.stringify(vue.tuiles));
 
   /* ── CE QUI PART VERS LA PAGE ───────────────────────────────────────── */
   await page.evaluate(() => document.querySelector(
@@ -17322,7 +17676,7 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
        plus haut aurait fait cliquer sur autre chose, et l'assertion aurait
        échoué en accusant le mauvais coupable. */
     document.querySelector('#reglages [data-grp="panneau"]')
-      .querySelectorAll('.reg-bascule input')[0].click();
+      .querySelectorAll('input.reg-bascule')[0].click();
     return { avant, apres: { items: visible(), titre: titres() } };
   });
   ok('les cinq chapitres de diagnostic sont masqués d\'emblée, titre compris',
@@ -17363,6 +17717,147 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
      debord.hauteur <= 580, JSON.stringify(debord.hauteur));
   ok('…et aucun élément posé en absolu ne se rapporte au document lui-même',
      debord.orphelins.length === 0, JSON.stringify(debord.orphelins.slice(0, 4)));
+
+  /* UNE LIGNE QUI DÉPEND D'UN RÉGLAGE COUPÉ SE GRISE, ET DIT POURQUOI (4.26.0).
+     Le panneau ne tient aucune liste : il lit `sous` dans la table de la page.
+     « Enrichir l'accueil » coupé grise ses huit réglages, et eux seuls ; « Top
+     10 » coupé, accueil rallumé, ne grise que la langue du Top et ses chaînes
+     écartées (4.32.0.4). Mutants — la
+     ligne grisée par le seul premier parent de `sous` (la langue du Top reste
+     vive sous « Top 15 » coupé) ; le titre qui nomme l'identifiant au lieu du
+     libellé (« accueil »). */
+  const grises = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#reglages .reg-ligne--sans-effet')]
+    .map((l) => [l.dataset.reg, l.title])));
+  await page.evaluate(() => document.querySelector('#reglages [data-reg="accueil"] input').click());
+  await attendre(page, () => document.querySelectorAll('#reglages .reg-ligne--sans-effet').length > 0, 4000);
+  const g1 = await grises();
+  const motif = 'Sans effet tant que « Enrichir l\'accueil de Twitch » est coupé';
+  ok('« Enrichir l\'accueil » coupé : ses huit réglages se grisent, et eux seuls, en disant pourquoi',
+     JSON.stringify(Object.keys(g1).sort()) === JSON.stringify(['accueilApercu', 'accueilDebut',
+       'accueilTete', 'accueilTop', 'accueilTopEcartees', 'accueilTopLangue', 'accueilUne', 'accueilVideo']) && Object.values(g1).every((t) => t === motif), JSON.stringify(g1));
+  const encore = await page.evaluate(() => {
+    const l = document.querySelector('#reglages [data-reg="accueilUne"]');
+    return { actif: !l.querySelector('input').disabled, opacite: getComputedStyle(l.querySelector('.reg-ctrl')).opacity };
+  });
+  ok('…une ligne grisée reste modifiable : on prépare un réglage avant d\'allumer celui qui le gouverne',
+     encore.actif && encore.opacite === '0.5', JSON.stringify(encore));
+  await page.evaluate(() => {
+    document.querySelector('#reglages [data-reg="accueil"] input').click();
+  });
+  await attendre(page, () => document.querySelectorAll('#reglages .reg-ligne--sans-effet').length === 0, 4000);
+  await page.evaluate(() => document.querySelector('#reglages [data-reg="accueilTop"] input').click());
+  await attendre(page, () => document.querySelectorAll('#reglages .reg-ligne--sans-effet').length > 0, 4000);
+  const g2 = await grises();
+  ok('« Top 15 » coupé, accueil allumé : seules la langue du Top et ses chaînes écartées se grisent',
+     JSON.stringify(g2) === JSON.stringify({ accueilTopLangue: 'Sans effet tant que « Top 15 » est coupé',
+                                             accueilTopEcartees: 'Sans effet tant que « Top 15 » est coupé' }), JSON.stringify(g2));
+  await page.evaluate(() => document.querySelector('#reglages [data-reg="accueilTop"] input').click());
+  await attendre(page, () => document.querySelectorAll('#reglages .reg-ligne--sans-effet').length === 0, 4000);
+
+  /* LA LISTE DE PSEUDOS (4.32.0.4) : un champ, « Ajouter » ou Entrée, une
+     puce par pseudo et sa croix. On y tape un pseudo, « @pseudo » ou
+     l'adresse de la chaîne, plusieurs à la fois ; ce qui n'en est pas un est
+     dit, et rendu au champ ; un doublon est dit ; le focus reste au champ.
+     La page revoit tout (cf. 227 g) : ici, ce que le panneau lui envoie.
+     Mutants — l'adresse prise telle quelle ; le refus muet ; le doublon
+     renvoyé ; la croix qui retire tout. */
+  const liste = () => page.evaluate(() => {
+    const l = document.querySelector('#reglages [data-reg="accueilTopEcartees"]');
+    return { champ: l.querySelector('.reg-liste-champ')?.value, actif: !l.querySelector('.reg-liste-champ')?.disabled,
+             bouton: l.querySelector('.reg-liste-ajouter')?.textContent, puces: [...l.querySelectorAll('.reg-liste-nom')].map((x) => x.textContent),
+             croix: [...l.querySelectorAll('.reg-liste-retirer')].map((x) => x.getAttribute('aria-label')),
+             messages: [...l.querySelectorAll('.reg-liste-message')].map((x) => x.textContent),
+             modifie: l.classList.contains('reg-ligne--modifie'), focus: document.activeElement?.className,
+             nom: l.querySelector('.reg-nom')?.textContent, poses: window.__poses.filter((x) => x.id === 'accueilTopEcartees') };
+  });
+  const l0 = await liste();
+  ok('la liste des chaînes écartées : un champ, « Ajouter », aucune puce, la ligne non modifiée',
+     l0.champ === '' && l0.actif && l0.bouton === 'Ajouter' && l0.puces.length === 0 && !l0.modifie
+     && l0.nom === 'Chaînes écartées du Top 15', JSON.stringify(l0));
+  /* L'IME (4.33.0.10) : Entrée qui CONFIRME une composition — japonais,
+     chinois — n'ajoute rien ; c'est `isComposing` qui le dit (Modern Web
+     Guidance, « ime-safe-enter-submit »). Mutant — le test ôté : « kestrel »
+     ajouté en pleine composition. */
+  await page.fill('#reglages [data-reg="accueilTopEcartees"] .reg-liste-champ', 'kestrel');
+  await page.evaluate(() => document.querySelector('#reglages [data-reg="accueilTopEcartees"] .reg-liste-champ')
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })));
+  await wait(page, 400);
+  const lIme = await liste();
+  ok('…Entrée qui confirme une composition (IME) n\'ajoute rien : « kestrel » reste au champ, rien n\'est envoyé',
+     lIme.champ === 'kestrel' && lIme.puces.length === 0 && lIme.poses.length === 0, JSON.stringify(lIme));
+  await page.fill('#reglages [data-reg="accueilTopEcartees"] .reg-liste-champ', '@Tavor, https://www.twitch.tv/Brune/videos zéphyr! tavor');
+  await page.press('#reglages [data-reg="accueilTopEcartees"] .reg-liste-champ', 'Enter');
+  await attendre(page, () => document.querySelectorAll('#reglages [data-reg="accueilTopEcartees"] .reg-liste-nom').length === 2, 4000);
+  const l1 = await liste();
+  ok('…Entrée : « @pseudo » et l\'adresse de la chaîne lus comme des pseudos, en minuscules ; le reste dit, et rendu au champ ; le focus au champ',
+     JSON.stringify(l1.poses.map((x) => x.valeur)) === '[["tavor","brune"]]' && JSON.stringify(l1.puces) === '["tavor","brune"]'
+     && l1.champ === 'zéphyr!' && l1.focus === 'reg-liste-champ' && l1.modifie
+     && JSON.stringify(l1.messages) === JSON.stringify(['Pas un pseudo Twitch : zéphyr! — des lettres, des chiffres et _, comme dans l\'adresse de la chaîne.',
+                                                        'Déjà dans la liste : tavor'])
+     && JSON.stringify(l1.croix) === '["Retirer tavor","Retirer brune"]', JSON.stringify(l1));
+  await page.fill('#reglages [data-reg="accueilTopEcartees"] .reg-liste-champ', 'brune');
+  await page.click('#reglages [data-reg="accueilTopEcartees"] .reg-liste-ajouter');
+  await attendre(page, () => document.querySelectorAll('#reglages [data-reg="accueilTopEcartees"] .reg-liste-message').length === 1, 4000);
+  const l2 = await liste();
+  ok('…« Ajouter » un pseudo déjà là : dit, rien d\'envoyé', l2.poses.length === 1
+     && JSON.stringify(l2.messages) === '["Déjà dans la liste : brune"]', JSON.stringify(l2));
+  await page.click('#reglages [data-reg="accueilTopEcartees"] .reg-liste-retirer');
+  await attendre(page, () => document.querySelectorAll('#reglages [data-reg="accueilTopEcartees"] .reg-liste-nom').length === 1, 4000);
+  const l3 = await liste();
+  ok('…sa croix retire une puce, et elle seule', JSON.stringify(l3.poses[l3.poses.length - 1].valeur) === '["brune"]'
+     && JSON.stringify(l3.puces) === '["brune"]', JSON.stringify(l3));
+  /* PLEINE : vingt — la borne que la page donne (`max`) — et le champ se
+     ferme, en le disant. Mutant — le champ ouvert à la borne. */
+  await page.evaluate(() => {
+    const v = Array.from({ length: 20 }, (_, i) => 'plein' + i);
+    window.chrome.runtime.sendMessage({ action: 'setOption', arg: { id: 'accueilTopEcartees', valeur: v } });
+  });
+  await page.evaluate(() => document.querySelector('.rail-item[data-id="options"]').click());
+  await attendre(page, () => document.querySelectorAll('#reglages [data-reg="accueilTopEcartees"] .reg-liste-nom').length === 20, 4000);
+  const l4 = await liste();
+  ok('…vingt au plus : le champ se ferme, et le dit', !l4.actif && JSON.stringify(l4.messages) === '["20 au plus : retirez-en une pour en ajouter une autre."]',
+     JSON.stringify({ actif: l4.actif, messages: l4.messages }));
+
+  /* ── LES RÉGLAGES, LUS PAR UN LECTEUR D'ÉCRAN (4.33.0.14) ─────────────────
+     Chaque réglage est nommé par son libellé et décrit par sa phrase ; les
+     interrupteurs sont des « switch », visibles en couleurs forcées.
+     Mutants — le nom ôté d'un interrupteur ; le rôle « switch » ôté ; la
+     règle des couleurs forcées ôtée. */
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.evaluate(() => document.querySelector('.rail-item[data-id="options"]').click());
+  await attendre(page, () => document.querySelectorAll('#reglages .reg-ligne').length > 10, 4000);
+  const reglages = await page.evaluate(() => {
+    const texte = (ids) => (ids || '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.textContent.trim() || '').join(' ').trim();
+    const ctrls = [...document.querySelectorAll('.reg-ligne input, .reg-ligne select, .reg-ligne [role="group"]')]
+      .filter((c) => !c.closest('[role="group"]') || c.getAttribute('role') === 'group');
+    return { n: ctrls.length,
+             sansNom: ctrls.filter((c) => !texte(c.getAttribute('aria-labelledby'))).map((c) => c.outerHTML.slice(0, 80)),
+             sansDesc: ctrls.filter((c) => c.hasAttribute('aria-describedby') && !texte(c.getAttribute('aria-describedby'))).length,
+             bascules: document.querySelectorAll('input.reg-bascule').length };
+  });
+  const interrupteurs = await page.getByRole('switch').count();
+  const nommes = await page.evaluate(() => [...document.querySelectorAll('input.reg-bascule')]
+    .every((i) => i.getAttribute('role') === 'switch' || 'switch' in i));
+  ok('chaque réglage est nommé par son libellé, décrit par sa phrase ; les interrupteurs sont des « switch »',
+     reglages.n >= 20 && reglages.sansNom.length === 0 && reglages.sansDesc === 0
+     && reglages.bascules >= 10 && interrupteurs === reglages.bascules && nommes,
+     JSON.stringify({ ...reglages, interrupteurs }));
+  /* En couleurs forcées, le navigateur repeint fonds et cadres aux couleurs
+     du système — et le curseur, un pseudo-élément, prendrait le fond de la
+     piste : invisible. Il doit se distinguer de la piste, et une case cochée
+     d'une case qui ne l'est pas. */
+  await page.emulateMedia({ forcedColors: 'active' });
+  const force = await page.evaluate(() => {
+    const lire = (i) => ({ piste: getComputedStyle(i).backgroundColor, cadre: getComputedStyle(i).borderTopColor,
+                           curseur: getComputedStyle(i, '::after').backgroundColor });
+    const toutes = [...document.querySelectorAll('input.reg-bascule')];
+    const oui = toutes.find((i) => i.checked), non = toutes.find((i) => !i.checked);
+    return { oui: oui && lire(oui), non: non && lire(non) };
+  });
+  await page.emulateMedia({ forcedColors: 'none' });
+  ok('…et en couleurs forcées, le curseur de l\'interrupteur se voit sur sa piste, et coché se distingue de non coché',
+     !!force.oui && !!force.non && force.oui.curseur !== force.oui.piste && force.non.curseur !== force.non.piste
+     && force.oui.piste !== force.non.piste && force.non.cadre !== force.non.piste, JSON.stringify(force));
   await page.close();
 }
 
@@ -17570,8 +18065,8 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     const st = cadre && getComputedStyle(cadre);
     return { ouvert: !!v, src: f && f.getAttribute('src'),
              largeur: st && st.width, hauteur: st && st.height,
-             role: v && v.getAttribute('role'),
-             modal: v && v.getAttribute('aria-modal'),
+             role: v && v.localName,
+             modal: v && v.matches(':modal'),
              nomme: !!(v && v.getAttribute('aria-label')),
              croix: !!(v && v.querySelector('.tse-incruste-croix')),
              /* Le bac à sable retirerait au cadre son origine d'extension,
@@ -17597,7 +18092,7 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
      /html\[data-vue="incruste"\][\s\S]{0,120}width: 100%; height: 100%/
        .test(readFileSync(join(ICI, '..', 'panneau.css'), 'utf8')));
   ok('…annoncé comme fenêtre modale et nommé, et sans croix',
-     ouvert.role === 'dialog' && ouvert.modal === 'true'
+     ouvert.role === 'dialog' && ouvert.modal === true
      && ouvert.nomme === true && ouvert.croix === false, JSON.stringify(ouvert));
   ok('…et sans bac à sable, qui lui retirerait son origine d\'extension',
      ouvert.bacASable === false, JSON.stringify(ouvert));
@@ -17628,7 +18123,13 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     const v = document.getElementById('tse-incruste');
     const f = v.querySelector('iframe');
     if (g === 'echap') {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      /* Une VRAIE touche (4.33.0.14) : c'est le navigateur qui ferme un
+         <dialog> sur Échap, et un événement fabriqué ne le fait pas. Le focus
+         est posé sur le dialogue lui-même — dans le cadre, la touche irait au
+         panneau, qui a son propre chemin (« message », plus bas). */
+      v.tabIndex = -1;
+      v.focus();
+      return 'touche';
     } else if (g === 'voile') {
       v.click();
     } else if (g === 'cadre') {
@@ -17657,7 +18158,12 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     }
     await new Promise((r) => setTimeout(r, 80));
     return !document.getElementById('tse-incruste');
-  }, geste);
+  }, geste).then(async (r) => {
+    if (r !== 'touche') return r;
+    await page.keyboard.press('Escape');
+    await wait(page, 120);
+    return page.evaluate(() => !document.getElementById('tse-incruste'));
+  });
 
   ok('le clic DANS le cadre ne ferme pas', (await sortir('cadre')) === false);
   ok('un message de fermeture venu de la page est ignoré',
@@ -17685,7 +18191,8 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     for (let i = 0; i < 4; i++) {
       document.getElementById('tse-roue').click();
       await new Promise((r) => setTimeout(r, 40));
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      // Fermé comme Échap le ferme : par le <dialog> lui-même, qui prévient (« close »).
+      document.getElementById('tse-incruste')?.close();
       await new Promise((r) => setTimeout(r, 40));
     }
     return { voiles: document.querySelectorAll('.tse-incruste').length,
@@ -17716,11 +18223,16 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
       await new Promise((r) => setTimeout(r, 60));
     }
     const f = document.querySelector('.tse-incruste-frame');
-    /* Le cadre n'a pas pu charger l'adresse d'extension de ce décor : il porte
-       donc encore son « about:blank », de même origine. Or la réponse ne part
-       plus que vers l'origine du panneau (4.25.0.9), et un « about:blank » ne
-       la recevrait pas : on lit ce que la page POSTE au cadre, cible comprise. */
-    const w = f.contentWindow;
+    /* Le cadre ne peut pas charger l'adresse d'extension de ce décor, et la
+       réponse ne part que vers l'origine du panneau (4.25.0.9) : on lit donc
+       ce que la page POSTE au cadre, cible comprise. Il gardait son
+       « about:blank », de même origine ; Chromium 159 y met une page
+       d'erreur, d'une autre, où rien ne s'espionne. Une doublure — un cadre à
+       nous — tient sa fenêtre (4.33.0.17). */
+    const doublure = document.body.appendChild(document.createElement('iframe'));
+    doublure.hidden = true;
+    const w = doublure.contentWindow;
+    Object.defineProperty(f, 'contentWindow', { get: () => w });
     const recues = [];
     w.postMessage = (data, cible) => { if (data && data.tse === 'tse-incruste-res') recues.push({ ...data, cible }); };
     const demander = (id, origin, source = w) => window.dispatchEvent(new MessageEvent('message', {
@@ -18287,7 +18799,7 @@ addEventListener('message', (e) => {
   await page.evaluate(() => {
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find(o => (o.dataset.value || '') === 'Français');
-    if (opt) opt.click();
+    if (opt) { opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true })); }
   });
   await wait(page, 3500);
 
@@ -19765,7 +20277,7 @@ addEventListener('message', (e) => {
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find((o) => (o.dataset.value || '') === 'Français');
     if (!opt) return false;
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   });
   ok('le menu offre bien la langue, et le clic porte',
@@ -21665,7 +22177,7 @@ async function sousLeVoileDuDemarrage(poser) {
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find((o) => (o.dataset.value || '') === 'Français');
     if (!opt) throw new Error('« Français » absent de la liste des langues');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await attendre(page, () => !!document.querySelector('.tse-lang-mark'), 10_000);
   await wait(page, 800);
@@ -21676,6 +22188,8 @@ async function sousLeVoileDuDemarrage(poser) {
       .find((c) => c.dataset.tseLogin === 'muet'),
     drapeaux: [...document.querySelectorAll('.tse-lang-mark')]
       .map((m) => m.closest('.side-nav-card')?.dataset.tseLogin + ':' + m.dataset.langue),
+    lus: [...document.querySelectorAll('.tse-lang-mark')].map((m) => [m.getAttribute('role'), m.getAttribute('aria-label') === m.dataset.langue,
+      m.firstElementChild?.getAttribute('aria-hidden')].join(' ')),
     ordre: (() => {
       const c = [...document.querySelectorAll('.side-nav-card')]
         .find((x) => x.dataset.tseLogin === 'ru');
@@ -21702,10 +22216,12 @@ async function sousLeVoileDuDemarrage(poser) {
      && !vu.visibles.includes('muet'), JSON.stringify(vu.visibles));
   /* L'ASSERTION QUI PORTE LA PREMIÈRE DEMANDE. Mutant — la complétion
      abstenue sous filtre, comme en 4.18.1 — « ru » disparaît et le co-stream
-     se montre amputé. */
+     se montre amputé. Seul sur la carte, le drapeau se dit aussi : une image
+     nommée par sa langue, son dessin tu (4.33.0.17). Mutant — la marque sans
+     nom. */
   ok('…mais le membre d\'une autre langue reste là, avec le drapeau de la sienne',
      vu.visibles.includes('ru') && vu.drapeaux.length === 1
-     && vu.drapeaux[0] === 'ru:Русский', JSON.stringify(vu.drapeaux));
+     && vu.drapeaux[0] === 'ru:Русский' && vu.lus[0] === 'img true true', JSON.stringify([vu.drapeaux, vu.lus]));
   /* LA POSITION DEMANDÉE, AU MOT PRÈS : « à droite du pseudo ; si subathon,
      entre le pseudo et le logo subathon ». Mutant — le drapeau ajouté en fin
      de <p> sans égard pour la pastille — l'ordre devient nom · jour · drapeau. */
@@ -23056,7 +23572,7 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')]
       .find((o) => (o.dataset.value || '') === 'Français');
     if (!opt) throw new Error('« Français » absent de la liste des langues');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await attendre(page, () => !!document.querySelector('.tse-lang-mark'), 10_000);
   await wait(page, 500);
@@ -23309,7 +23825,7 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const opt = [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
       .find((o) => (o.dataset.value || '') === 'Rust');
     if (!opt) throw new Error('« Rust » absent de la liste des catégories');
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await attendre(page, (n) => (window.tse.panneau.rapport().global.scoped || 0) >= n + 2
     && window.tse.global.top(10).some((r) => r.login === 'voisin1' && r.viewers === 4800), 15_000, avantScope);
@@ -27860,7 +28376,8 @@ const S_LECTEUR_SONDE = () => {
 {
   titre('179. La console partout, et la commande du calage par le son');
   const page = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
-    localStorage.setItem('tse:roue', 'vu');
+    // Joué dans chaque cadre, la page d'erreur du panneau comprise : elle n'a pas de stockage (cf. 122).
+    if (window.top === window) localStorage.setItem('tse:roue', 'vu');
     document.addEventListener('DOMContentLoaded', () => {
       const st = document.createElement('style');
       st.textContent = '#side-nav { width: 240px; }';
@@ -27876,7 +28393,6 @@ const S_LECTEUR_SONDE = () => {
   });
   const rapport = () => page.evaluate(() => window.tse.salle.rapport());
   const cadre = (ch) => page.frames().find((f) => f.url().includes('channel=' + ch) && !f.isDetached());
-  const nombre = (texte, avant) => Number((new RegExp(`${avant} ([+-]\\d+\\.\\d+) s`).exec(texte || '') || [])[1]);
   await page.evaluate(() => window.tse.salle.ouvrir('alpha', 'bravo', 'charlie'));
   await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 9, 20_000);
   const r0 = await rapport();
@@ -27963,8 +28479,12 @@ const S_LECTEUR_SONDE = () => {
       await new Promise((r) => setTimeout(r, 80));
     }
     const f = document.querySelector('.tse-incruste-frame');
-    const w = f && f.contentWindow;
-    if (!w) return 'pas de cadre';
+    if (!f) return 'pas de cadre';
+    // Sa fenêtre, tenue par une doublure de même origine (cf. 122).
+    const doublure = document.body.appendChild(document.createElement('iframe'));
+    doublure.hidden = true;
+    const w = doublure.contentWindow;
+    Object.defineProperty(f, 'contentWindow', { get: () => w });
     /* Ce que la page poste au cadre, lu à sa place : la réponse ne part que
        vers l'origine du panneau (cf. 122), que ce décor n'a pas chargé. */
     const recues = [];
@@ -28510,7 +29030,8 @@ const S_LECTEUR_SONDE = () => {
     const r = window.tse.salle.rapport();
     return r.tuiles.quebec?.serie?.chutes === 1 && /^en attente : [0-2] calculs nets sur 3$/.test(r.calage?.mesures?.quebec || '');
   }, 40_000);
-  const deux = await caleeVraiment(300_000, g1.length);
+  // Le même budget que la première fois : la plus haute voix peut rester quatre minutes sans être entendue.
+  const deux = await caleeVraiment(450_000, g1.length);
   const r3 = await rapport();
   const g3 = gestes(r3).slice(g1.length);
   const h3 = await vraieHaute();
@@ -30957,7 +31478,6 @@ const S_LECTEUR_SONDE = () => {
   const v1 = await vraie();
   const b1 = await lecteur('xray', () => window.__lecteur.B);
   await apresReleve();
-  const t1 = Date.now();
   await lecteur('xray', (b) => window.__retomber(4.6, b + 3.8), b1);
   await lecteur('omega', () => window.__retomber(2.4));
   const fait1 = await tant((n) => Object.values(window.tse.salle.rapport().calage?.journal || {}).slice(n)
@@ -31366,8 +31886,25 @@ const S_LECTEUR_SONDE = () => {
      && e3b.noeud?.pilule && !e3b.noeud.soudee && !e3b.bulle?.soudee && e3b.noeud.a?.vu === '1'
      && e3b.bulle.gauche - e3b.noeud.droite >= 3,
      JSON.stringify({ avant: e2.bulle?.droite, soudee: e3.bulle?.droite, tenue, retour: [e3b.noeud, e3b.bulle] }));
+  /* L'anneau ne tourne que 400 ms : sous charge, une lecture prise après le
+     clic arrivait la salle déjà prête. Chaque état du curseur est donc noté
+     au moment où il se peint ; le premier après le clic est celui qu'on juge. */
+  await page.evaluate(() => {
+    window.__etats = [];
+    const relever = () => {
+      const n = document.querySelector('#tse-noeuds .tse-noeud--choix');
+      if (!n) return;
+      const a = (c) => n.classList.contains(`tse-noeud--${c}`);
+      window.__etats.push({ presse: n.getAttribute('aria-pressed'), charge: a('charge'), arret: a('arret'), pilule: a('intention'),
+                            bulle: n.nextElementSibling?.getAttribute('aria-pressed') ?? null });
+    };
+    window.__etatsObs = new MutationObserver(relever);
+    window.__etatsObs.observe(document.getElementById('tse-noeuds'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+  });
   await clic(e2.bulle);
   const o1 = await salle();
+  await attendre(page, () => window.__etats.some((x) => x.arret), 5_000);
+  const ouvre = await page.evaluate(() => { window.__etatsObs.disconnect(); return window.__etats.find((x) => x.presse === 'true' && !x.pilule) || {}; });
   const e4 = await lire();
   await prete();
   const e4p = await lire();
@@ -31379,9 +31916,9 @@ const S_LECTEUR_SONDE = () => {
      l'anneau absent ; le ■ avant la salle prête. */
   ok('« Tous les 6 » ouvre les six, la barre d\'abord : l\'anneau tourne, ▶ ; prête, ■ — le curseur et la bulle enfoncés',
      o1.ouverte && o1.chaines === 'aube,brume,cime,dune,ecume,flot' && o1.origine === 'noeud' && o1.chemin === '/directory'
-     && e4.noeud?.presse === 'true' && e4.bulle?.presse === 'true' && e4.noeud.charge && !e4.noeud.arret && !e4.noeud.pilule
+     && ouvre.presse === 'true' && ouvre.bulle === 'true' && ouvre.charge && !ouvre.arret
      && e4p.noeud?.arret && !e4p.noeud.charge,
-     JSON.stringify({ o1, e4: [e4.noeud, e4.bulle?.presse], e4p: e4p.noeud }));
+     JSON.stringify({ o1, ouvre, e4p: e4p.noeud }));
   /* ET LE CLIC DE SOURIS NE GARDE PAS LE FOCUS, la souris partie, tout se
      replie. Mutant — le focus laissé (la pilule resterait, :focus-visible
      à la première touche). */
@@ -32001,12 +32538,12 @@ const S_LECTEUR_SONDE = () => {
      JSON.stringify({ o1, o2 }));
 
   // ── Un filtre de catégorie masque « Chaînes live » : rien n'y reste ───────
-  await page.evaluate(() => [...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
-    .find((x) => x.dataset.value === 'Rust')?.click());
+  await page.evaluate(() => ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })([...document.querySelectorAll('#tse-cat-dd .tse-dd-opt')]
+    .find((x) => x.dataset.value === 'Rust')));
   await attendre(page, () => getComputedStyle(document.querySelector('.side-nav-section[aria-label="Chaînes live"]')).display === 'none', 6000);
   await wait(page, 600);
   const f1 = await lire();
-  await page.evaluate(() => document.querySelector('#tse-cat-dd .tse-dd-opt[data-value=""]')?.click());
+  await page.evaluate(() => ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })(document.querySelector('#tse-cat-dd .tse-dd-opt[data-value=""]')));
   await wait(page, 600);
   /* Mutant — les sections masquées parcourues : des nœuds et des barres
      seules posés pour des cartes qu'on ne voit pas. */
@@ -33121,7 +33658,7 @@ const S_LECTEUR_SONDE = () => {
     await page.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
     await attendre(page, () => !!document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="SILENT HILL 2"]'), 8000);
     const avant = await page.evaluate(() => window.tse.global.report().homonymes);
-    await page.evaluate(() => document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="SILENT HILL 2"]').click());
+    await page.evaluate(() => ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })(document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="SILENT HILL 2"]')));
     await attendre(page, () => (window.tse.global.report().scope || '').startsWith('SILENT HILL 2')
       && window.tse.global.top(30).length > 0, 8000);
     await wait(page, 1500);
@@ -33170,13 +33707,13 @@ const S_LECTEUR_SONDE = () => {
   const choisirLangue = (page, v) => page.evaluate((x) => {
     const opt = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].find((o) => (o.dataset.value || '') === x);
     if (!opt) return false;
-    opt.click();
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }, v);
   const menu = (page) => page.evaluate(() => {
     const opts = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')];
     return { offertes: opts.map((o) => o.dataset.value).filter(Boolean),
-             choisie: opts.find((o) => o.getAttribute('aria-selected') === 'true')?.dataset.value || '' };
+             choisie: opts.find((o) => o.selected)?.dataset.value || '' };
   });
   const cartes = (page) => page.evaluate(() =>
     [...document.querySelectorAll('.side-nav-card[data-tse-global="true"]')].map((c) => c.dataset.tseLogin));
@@ -33925,11 +34462,6 @@ const S_LECTEUR_SONDE = () => {
    (cf. 64 : l'ICU de Node n'écrit pas toujours comme celle du navigateur). */
 {
   titre('206. Un Twitch dans une langue que l\'extension ne parle pas — ses compteurs, son texte accessible, ses co-streams, ses titres');
-  const secouer = (page) => page.evaluate(() => {
-    const t = document.createElement('div');
-    document.getElementById('cards').appendChild(t);
-    t.remove();
-  });
   const monter = async (lang, poser) => {
     const page = await browser.newPage();
     page.on('pageerror', e => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
@@ -34269,7 +34801,7 @@ const S_LECTEUR_SONDE = () => {
     window.__addCard('deux', 'H', '800');
   });
   await attendre(p4, () => !!document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="G"]'), 10_000);
-  await p4.evaluate(() => document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="G"]').click());
+  await p4.evaluate(() => ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })(document.querySelector('#tse-cat-dd .tse-dd-opt[data-value="G"]')));
   await wait(p4, 800);
   const section = await p4.evaluate(() => {
     const s = document.querySelector('#cards').closest('.side-nav-section');
@@ -34510,7 +35042,6 @@ const S_LECTEUR_SONDE = () => {
   const ops = (log, nom) => log.flatMap((e) => e.ops.filter((x) => x.nom === nom));
   const parType = (entrees) => entrees.reduce((m, e) => ({ ...m, [e.type]: (m[e.type] || 0) + 1 }), {});
   const parLogin = (entrees) => entrees.reduce((m, e) => ({ ...m, [e.login]: (m[e.login] || 0) + 1 }), {});
-  const H = 3_600_000;
 
   const page = await monter({ retard: { TseAgendaChaines: 120 } });
 
@@ -35580,8 +36111,16 @@ const S_LECTEUR_SONDE = () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'tse:roster', newValue: JSON.stringify(o) }));
   });
   await finir(pd, () => window.tse.panneau('horsLigne'));
-  await wait(pd, 600);
-  const cles4 = await cles(pd);
+  /* La base se purge en écrivant, après la lecture : attendue jusqu'à cinq
+     secondes, et non six cents millisecondes — sous la charge du banc
+     complet, l'écriture venait après (4.32.0.1). Une purge qui ne vient
+     jamais laisse ether dans la base, et l'assertion le dit. */
+  let cles4 = null;
+  for (let i = 0; i < 25; i++) {
+    await wait(pd, 200);
+    cles4 = await cles(pd);
+    if (Array.isArray(cles4) && !cles4.includes('ether')) break;
+  }
   await pd.evaluate(() => window.tse.reset());
   await wait(pd, 400);
   const cles5 = await cles(pd);
@@ -36884,6 +37423,73 @@ addEventListener('message', (e) => {
      sGb.lang === 'en-GB' && sGb.titres[0] === 'Monday 26 October' && sGb.titres[6] === 'Sunday 1 November',
      JSON.stringify(sGb));
   await qGb.close();
+
+  /* ── r) LES SEMAINES D'UN CHANGEMENT D'HEURE, PAR TEMPORAL (4.33.0.14) ───
+     Les bornes d'une semaine, ses jours, la semaine suivante : des jours de
+     calendrier, plus des millisecondes. Deux fuseaux, deux pièges. À Paris,
+     la nuit du 28 au 29 mars 2026 perd une heure : la semaine du lundi 23
+     dure 167 heures, et la suivante commence le lundi 30 à minuit — pas à
+     1 h. À Santiago, le dimanche 6 septembre 2026 n'a pas de minuit : il
+     commence à 1 h, et c'est encore un dimanche. Les instants attendus
+     sont écrits à la main, en UTC, d'après les règles des deux fuseaux.
+     Et une semaine qui commence le DIMANCHE (en-US), à New York, celle où
+     l'heure d'hiver revient : le dimanche 1er novembre 2026 dure 25 heures,
+     et des jours comptés en millisecondes feraient commencer « lundi » le
+     dimanche à 23 h — deux dimanches dans la semaine. Les semaines de
+     Paris et de Santiago commencent le lundi, et ne pouvaient pas le voir.
+     Mutants — la fin de semaine comptée en millisecondes (début + 7 × 24 h) ;
+     les jours de la semaine comptés de même. */
+  const ouvrirFuseau = async (fuseau, instant, loc = 'fr', ui = 'fr') => {
+    const ctx = await browser.newContext({ viewport: { width: 760, height: 580 }, timezoneId: fuseau });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+    await p.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
+    await p.route('http://insecure.example/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
+    await p.clock.setFixedTime(new Date(instant));
+    await p.addInitScript(stub, [fiche(loc), ui]);
+    await p.goto(pathToFileURL(join(ICI, '..', 'panneau.html')).href);
+    await attendre(p, () => document.querySelectorAll('.rail-item').length > 0);
+    return { p, ctx };
+  };
+  const semaineIci = async (p, suivante = false) => {
+    if (suivante) {
+      const avant = await p.evaluate(() => window.__envois.length);
+      await p.click(`#agenda button[aria-label="${Tfr('btnWeekNext')}"]`);
+      await attendre(p, (n) => window.__envois.length > n, 5000, avant);
+    } else {
+      await p.click('.rail-item[data-id="semaine"]');
+    }
+    await attendre(p, () => document.querySelectorAll('#agenda .ag-jour').length === 7, 5000);
+    await wait(p, 300);
+    return p.evaluate(() => {
+      const arg = window.__envois.filter((m) => m.section === 'semaine').pop().arg;
+      return { debut: new Date(arg.debut).toISOString(), fin: new Date(arg.fin).toISOString(),
+               titres: [...document.querySelectorAll('#agenda .ag-jour-titre')].map((h) => h.firstChild.textContent) };
+    });
+  };
+  const paris = await ouvrirFuseau('Europe/Paris', '2026-03-25T12:00:00+01:00');
+  const rP1 = await semaineIci(paris.p);
+  const rP2 = await semaineIci(paris.p, true);
+  await paris.ctx.close();
+  ok('r) Paris : la semaine du changement d\'heure va du lundi 23 à minuit au lundi 30 à minuit — 167 heures',
+     rP1.debut === '2026-03-22T23:00:00.000Z' && rP1.fin === '2026-03-29T22:00:00.000Z'
+     && rP1.titres[0] === 'lundi 23 mars' && rP1.titres[6] === 'dimanche 29 mars', JSON.stringify(rP1));
+  ok('r) …et la suivante commence le lundi 30 à minuit, à l\'heure d\'été',
+     rP2.debut === '2026-03-29T22:00:00.000Z' && rP2.fin === '2026-04-05T22:00:00.000Z'
+     && rP2.titres[0] === 'lundi 30 mars' && rP2.titres[6] === 'dimanche 5 avril', JSON.stringify(rP2));
+  const santiago = await ouvrirFuseau('America/Santiago', '2026-09-04T12:00:00-04:00');
+  const rS = await semaineIci(santiago.p);
+  await santiago.ctx.close();
+  ok('r) Santiago : le dimanche sans minuit est un dimanche — la semaine finit le lundi 7 à minuit, heure d\'été',
+     rS.debut === '2026-08-31T04:00:00.000Z' && rS.fin === '2026-09-07T03:00:00.000Z'
+     && rS.titres[5] === 'samedi 5 septembre' && rS.titres[6] === 'dimanche 6 septembre', JSON.stringify(rS));
+  const newYork = await ouvrirFuseau('America/New_York', '2026-11-04T12:00:00-05:00', 'en', 'en');
+  const rN = await semaineIci(newYork.p);
+  await newYork.ctx.close();
+  ok('r) New York, semaine du dimanche : le jour de 25 heures n\'en fait pas deux — dimanche 1er, puis lundi 2, jusqu\'au dimanche 8 à minuit',
+     rN.debut === '2026-11-01T04:00:00.000Z' && rN.fin === '2026-11-08T05:00:00.000Z' && new Set(rN.titres).size === 7
+     && /Sunday/.test(rN.titres[0]) && /November 1\b/.test(rN.titres[0])
+     && /Monday/.test(rN.titres[1]) && /November 2\b/.test(rN.titres[1]) && /Saturday/.test(rN.titres[6]), JSON.stringify(rN));
 }
 
 /* ═════════ LE RELEVÉ DES CHAÎNES SUIVIES (4.25.0.3) ════════════════════════
@@ -37303,7 +37909,11 @@ addEventListener('message', (e) => {
   const eclairs = await pd.evaluate(() => window.__eclairs);
   ok('d) un rendu qui tarde : la rafale attend chaque pas, s\'arrête à trente-six cartes, et aucune hors-ligne ne paraît jamais',
      d.clics === 2 && d.rendues === 36 && eclairs === 0 && d.horsLigneVisibles === 0 && d.directsVisibles === 24 && d.depliage.rafales === 1
-     && d.depliage.rendus?.observes === 2 && d.depliage.attenteMs >= 590,
+     /* Au moins deux fois 300 ms, moins le temps du clic lui-même : la mesure
+        part APRÈS `click()`, quand le minuteur du faux Twitch, lui, est armé
+        PENDANT. Sous la charge du banc complet, ce clic a pris plus de cinq
+        millisecondes (589 mesurées) : la marge est de vingt-cinq par pas. */
+     && d.depliage.rendus?.observes === 2 && d.depliage.attenteMs >= 550,
      JSON.stringify({ clics: d.clics, rendues: d.rendues, eclairs, depliage: d.depliage }));
   await pd.close();
 
@@ -37410,11 +38020,12 @@ addEventListener('message', (e) => {
   const dossier = mkdtempSync(join(tmpdir(), 'tse-extension-'));
   const ext = join(dossier, 'extension');
   mkdirSync(ext);
-  // La liste blanche du paquet (cf. tests/addon.mjs) : ce qui part, et rien d'autre.
-  for (const f of ['manifest.json', 'content.js', 'cadres.js', 'adblock.js', 'icons', '_locales',
-                   'bridge.js', 'background.js', 'panneau.html', 'panneau.css', 'panneau.js']) {
-    cpSync(join(RACINE, f), join(ext, f), { recursive: true });
-  }
+  /* La liste blanche du paquet : ce qui part, et rien d'autre. LUE DANS
+     tests/addon.mjs, ET NON RECOPIÉE (4.33.0.16) : la copie avait oublié le
+     mode d'emploi, et l'extension montée ici le cherchait en vain. */
+  const LIVRE = new Function(`return ${readFileSync(join(ICI, 'addon.mjs'), 'utf8')
+    .match(/const LIVRE = (\[[\s\S]*?\]);/)[1]};`)();
+  for (const f of LIVRE) cpSync(join(RACINE, f), join(ext, f), { recursive: true });
   const man = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'));
   if (man.background?.scripts) man.background = { service_worker: man.background.scripts[0] };
   delete man.browser_specific_settings;
@@ -37425,6 +38036,7 @@ addEventListener('message', (e) => {
      !/\.test\.js/.test(decor) && decor.includes('__addCard'), String(decor.length));
 
   const ctx = await chromium.launchPersistentContext(join(dossier, 'profil'), {
+    ...SANS_RESEAU,
     ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : { channel: 'chromium' }),
     headless: true,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
@@ -37494,6 +38106,31 @@ addEventListener('message', (e) => {
         if (e.data?.tse === 'tse-incruste-req') window.__demandes.push({ id: e.data.id, origin: e.origin });
       });
     });
+    /* ── LE MODE D'EMPLOI, DANS LES DEUX CADRES RÉELS (4.33.0.16) ────────
+       Le guide se lit par fetch dans guide/<locale>.json et se construit
+       nœud par nœud, sa feuille à part : ceci n'est éprouvé nulle part
+       ailleurs sous la vraie politique des pages de l'extension — Trusted
+       Types sans politique, script-src 'self'. Le cadre incrusté s'ouvre sur
+       lui, et seule panneau.html est accessible au web : ses sous-ressources
+       sont demandées par la page de l'extension elle-même, rien de plus n'a
+       à être ouvert. Le SVG doit être dans son espace de noms — un <path>
+       créé en HTML ne se dessine pas, et ne lève rien. Mutants — le guide
+       posé par innerHTML ; la feuille du guide retirée de panneau.html. */
+    const guideDans = (f) => f.evaluate(async () => {
+      for (let i = 0; i < 100 && document.getElementById('guide')?.hidden !== false; i++) await new Promise((r) => setTimeout(r, 50));
+      const g = document.getElementById('guide');
+      const trace = g.querySelector('svg path');
+      return { visible: g.hidden === false, chapitres: g.querySelectorAll('.guide-chapitre').length,
+               feuille: getComputedStyle(g.querySelector('.guide-chapitre') || g).scrollMarginTop,
+               svg: !!trace && trace.namespaceURI === 'http://www.w3.org/2000/svg' && trace.getBBox().width > 0,
+               message: document.getElementById('message').hidden ? null : document.getElementById('message-texte').textContent,
+               violations: window.__violations || null };
+    });
+    const guideIncruste = panneau ? await guideDans(panneau) : null;
+    ok('le mode d\'emploi se charge et se construit dans le vrai cadre incrusté : vingt et un chapitres, sa feuille, ses tracés',
+       !!guideIncruste && guideIncruste.visible && guideIncruste.chapitres === 21 && guideIncruste.feuille === '8px'
+       && guideIncruste.svg && guideIncruste.message === null,
+       JSON.stringify(guideIncruste));
     const recu = panneau ? await panneau.evaluate(async () => {
       const recus = [];
       addEventListener('message', (e) => { if (e.data?.tse === 'tse-incruste-res') recus.push({ origin: e.origin, ok: e.data.ok }); });
@@ -37527,11 +38164,27 @@ addEventListener('message', (e) => {
        page de l'extension tient le rôle de la popup. Mutants — l'un ou
        l'autre envoi visant une origine qui n'est pas celle de la page. */
     const popup = await ctx.newPage();
+    const erreursPopup = [];
+    popup.on('pageerror', (e) => erreursPopup.push(e.message));
+    await popup.addInitScript(() => {
+      window.__violations = [];
+      addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
     await popup.goto(`chrome-extension://${new URL(panneau.url()).host}/panneau.html`);
+    const guidePopup = await guideDans(popup);
+    ok('…et dans la popup, sous la même politique, sans une violation ni une erreur',
+       guidePopup.visible && guidePopup.chapitres === 21 && guidePopup.feuille === '8px' && guidePopup.svg
+       && guidePopup.message === null && Array.isArray(guidePopup.violations) && guidePopup.violations.length === 0
+       && erreursPopup.length === 0,
+       JSON.stringify({ guidePopup, erreursPopup }));
     const viaPont = await popup.evaluate(async () => {
-      const etat = await chrome.runtime.sendMessage({ type: 'tse-panneau-etat' });
+      /* UNE RÉPONSE QUI NE VIENT PAS FAIT TOMBER L'ASSERTION (4.33.0.10), au
+         lieu de tenir le banc jusqu'à son délai : un worker dont la promesse
+         ne se tient jamais laissait sendMessage attendre sans fin. */
+      const borne = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r({ erreur: 'pas de réponse en 10 s' }), 10_000))]);
+      const etat = await borne(chrome.runtime.sendMessage({ type: 'tse-panneau-etat' }));
       const tabId = etat?.ponts?.[0];
-      const r = await chrome.runtime.sendMessage({ type: 'tse-panneau', tabId, section: 'scores' });
+      const r = await borne(chrome.runtime.sendMessage({ type: 'tse-panneau', tabId, section: 'scores' }));
       return { ponts: etat?.ponts, ok: r?.ok, erreur: r?.erreur, donnees: !!r?.data };
     });
     await popup.close();
@@ -37645,23 +38298,40 @@ addEventListener('message', (e) => {
      JSON.stringify(console212) === JSON.stringify(['inconnue', 'inconnue', 'servi']), JSON.stringify(console212));
   await pb.close();
 
-  /* ── LA REQUÊTE DES JETONS CITE SES IDENTIFIANTS ───────────────────────
-     Lue dans la source et exécutée telle quelle : pour des chiffres, le
+  /* ── LES REQUÊTES DES JETONS CITENT LEURS IDENTIFIANTS ─────────────────
+     Lues dans la source et exécutées telles quelles : pour des chiffres, le
      texte est celui d'avant, au caractère près ; pour autre chose, ce n'est
      qu'une chaîne — hors des littéraux, la requête ne nomme que des jetons.
-     Mutant — l'identifiant collé entre guillemets. */
+     Deux requêtes depuis la 4.26.0 : celle de l'agenda, et celle de
+     l'accueil (« Depuis le début »), qui partagent PARAMS_JETON, sorti au
+     niveau du module. Mutant — l'identifiant collé entre guillemets, dans
+     l'une ou l'autre. */
   const srcContenu = readFileSync(join(RACINE, 'content.js'), 'utf8');
-  const debutQ = srcContenu.indexOf('    const PARAMS_JETON = ');
-  const finQ = srcContenu.indexOf(".join('') + ' }';", srcContenu.indexOf('    const qAcces = ')) + ".join('') + ' }';".length;
-  let qAcces = null;
-  try { qAcces = new Function(srcContenu.slice(debutQ, finQ) + '\nreturn qAcces;')(); } catch { /* lue plus bas */ }
+  const ligneParams = (srcContenu.match(/^ {2}const PARAMS_JETON = .*;$/m) || [''])[0];
+  const FIN_Q = ".join('') + ' }';";
+  const tranche = (debut) => {
+    const i = srcContenu.indexOf(debut);
+    return i < 0 ? '' : srcContenu.slice(i, srcContenu.indexOf(FIN_Q, i) + FIN_Q.length);
+  };
+  let qAcces = null, qAccueil = null;
+  try { qAcces = new Function(ligneParams + '\n' + tranche('    const qAcces = ') + '\nreturn qAcces;')(); } catch { /* lue plus bas */ }
+  try {
+    qAccueil = new Function(ligneParams + '\nreturn (ids) => { '
+      + tranche("      const q = 'query TseAccueilAcces {") + ' return q; };')();
+  } catch { /* lue plus bas */ }
   const PARAMS = '{ platform: "web", playerBackend: "mediaplayer", playerType: "site" }';
-  const forge = qAcces ? qAcces(['1", params: {}) { value } x: user(login: "y']) : '';
-  ok('la requête des jetons : des chiffres comme avant, au caractère près ; un identifiant forgé n\'en sort pas',
-     !!qAcces && qAcces(['123', '45']) === `query TseAgendaAcces { a0: videoPlaybackAccessToken(id: "123", params: ${PARAMS}) { value }`
-       + ` a1: videoPlaybackAccessToken(id: "45", params: ${PARAMS}) { value } }`
-     && !/\buser\(/.test(forge.replace(/"(?:[^"\\]|\\.)*"/g, '""')),
-     forge);
+  const FORGE = '1", params: {}) { value } x: user(login: "y';
+  const forge = qAcces ? qAcces([FORGE]) : '';
+  const forgeAccueil = qAccueil ? qAccueil([['l', FORGE]]) : '';
+  const sansLitteraux = (q) => q.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  const attendu = (op) => `query ${op} { a0: videoPlaybackAccessToken(id: "123", params: ${PARAMS}) { value }`
+    + ` a1: videoPlaybackAccessToken(id: "45", params: ${PARAMS}) { value } }`;
+  ok('les requêtes des jetons, agenda et accueil : des chiffres comme avant, au caractère près ; un identifiant forgé n\'en sort pas',
+     ligneParams !== '' && !!qAcces && !!qAccueil
+     && qAcces(['123', '45']) === attendu('TseAgendaAcces')
+     && qAccueil([['a', '123'], ['b', '45']]) === attendu('TseAccueilAcces')
+     && !/\buser\(/.test(sansLitteraux(forge)) && !/\buser\(/.test(sansLitteraux(forgeAccueil)),
+     JSON.stringify({ params: !!ligneParams, agenda: forge, accueil: forgeAccueil }));
 
   /* ── TOUTES NOS EXPRESSIONS, EN TEMPS LINÉAIRE ─────────────────────────
      Chaque expression littérale de nos fichiers — l'anti-pub, code tiers
@@ -37757,7 +38427,7 @@ addEventListener('message', (e) => {
    frais coûtaient 295 ms de travail par seconde. La 4.25.0.9 les fait
    passer au compositeur, qui n'anime seul que la transformation et
    l'opacité. Ce scénario fige les trois choses qui le garantissent :
-     a) dans la FEUILLE, aucune image-clé n'anime autre chose — hors trois
+     a) dans la FEUILLE, aucune image-clé n'anime autre chose — hors des
         exceptions NOMMÉES, chacune avec sa raison, et qui doivent rester ce
         qu'elles disent ;
      b) dans une PAGE où tout décore — dix abonnés dont deux frais, deux
@@ -37782,6 +38452,17 @@ addEventListener('message', (e) => {
     // Le badge de l'aperçu : le temps d'un survol, à côté d'une vidéo qui joue.
     'tse-subathon-badge': ['background-color', 'color'],
     'tse-subathon-badge-clair': ['background-color', 'color'],
+    // L'ordre des plans du ruban de l'accueil (4.32.0.4) : sans z-index, la
+    // voisine de droite couvre la carte du centre, et un z-index ne passe pas
+    // au compositeur — l'assombrissement, animé avec lui, reste avec lui. Sa
+    // ligne de temps est le défilement : ses valeurs ne changent que quand le
+    // ruban défile. La rotation, elle, est à part (tse-acc-ruban).
+    'tse-acc-ruban-plan': ['filter', 'z-index'],
+    // L'étiquette Subathon de l'accueil (4.32.0.4) : un pseudo-élément, qui ne
+    // porte pas les huit calques de la pastille de la barre ; une couleur
+    // animée se repeint, sur une pastille, le temps qu'un subathon est à
+    // l'écran.
+    'tse-acc-etiq-subathon': ['color'],
   };
   const images = {};
   for (const m of src.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
@@ -38057,7 +38738,7 @@ addEventListener('message', (e) => {
      prend : la question est celle du compositeur de Chromium, et le banc
      garde le même nombre d'assertions sous les deux moteurs. */
   const chrome = MOTEUR === 'chromium' ? browser
-    : await chromium.launch(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {});
+    : await chromium.launch({ ...SANS_RESEAU, ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {}) });
   const pt = await chrome.newPage();
   await pt.goto(URL_PAGE);
   await pt.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
@@ -38080,21 +38761,43 @@ addEventListener('message', (e) => {
   await fini;
   await pt.close();
   if (chrome !== browser) await chrome.close();
+  /* LE VERDICT, ANIMATION PAR ANIMATION (revu en 4.32.0.4, sous Chromium
+     153). Deux choses ont changé dans la trace. Elle RECYCLE ses
+     identifiants : une transition finie — « border-top-color » sur le bouton
+     de tri, refusée à bon droit — rend le sien, qu'une de nos animations
+     reprend ensuite ; lu dans une table par identifiant, le refus de l'une
+     était imputé à l'autre, et la liste des « refusées » changeait d'un banc
+     à l'autre. On suit donc les INSTANCES, dans l'ordre du temps, de leur
+     début (b) à leur fin (e). Et elle ne dit plus « 0 » d'une animation prise :
+     elle ne signale que les refus. Une instance qui tourne sans refus est
+     prise ; un « 0 », sous les Chromium d'avant, aussi. Le témoin, qui doit
+     être refusé, prouve que la trace sait encore le dire. */
   const cle = (e) => e.id2?.local || e.id2?.global || e.id;
-  const noms = new Map(), verdicts = new Map();
-  for (const e of evts) {
-    if (e.name !== 'Animation') continue;
+  const instances = [], courantes = new Map();
+  for (const e of evts.filter((x) => x.name === 'Animation').sort((a, b) => (a.ts || 0) - (b.ts || 0))) {
     const d = e.args?.data || {};
-    if (e.ph === 'b') noms.set(cle(e), d.displayName || d.name || '');
-    if (e.ph === 'n' && d.compositeFailed !== undefined) verdicts.set(cle(e), d.compositeFailed);
+    const k = cle(e);
+    if (e.ph === 'b') {
+      const i = { nom: d.displayName || d.name || '', verdict: undefined, tourne: false };
+      instances.push(i);
+      courantes.set(k, i);
+      continue;
+    }
+    const i = courantes.get(k);
+    if (!i) continue;
+    if (e.ph === 'n') {
+      if (d.compositeFailed !== undefined) i.verdict = d.compositeFailed;
+      if (d.state === 'running') i.tourne = true;
+    }
+    if (e.ph === 'e') courantes.delete(k);
   }
   const bilan = { prises: 0, refusees: [], sansVerdict: 0, temoin: null };
-  for (const [id, nom] of noms) {
-    if (nom === 'tse-temoin') { bilan.temoin = verdicts.get(id) ?? null; continue; }
-    if (!nom.startsWith('tse-') || nom === 'tse-spin') continue;
-    if (!verdicts.has(id)) bilan.sansVerdict++;
-    else if (verdicts.get(id) === 0) bilan.prises++;
-    else bilan.refusees.push(nom);
+  for (const i of instances) {
+    if (i.nom === 'tse-temoin') { bilan.temoin = i.verdict ?? null; continue; }
+    if (!i.nom.startsWith('tse-') || i.nom === 'tse-spin') continue;
+    if (i.verdict === undefined && !i.tourne) bilan.sansVerdict++;
+    else if (!i.verdict) bilan.prises++;
+    else bilan.refusees.push(i.nom);
   }
   ok('c) la trace de Chromium refuse le témoin animé à l\'ancienne — elle sait donc le dire',
      typeof bilan.temoin === 'number' && bilan.temoin !== 0, JSON.stringify(bilan));
@@ -38422,6 +39125,3617 @@ addEventListener('message', (e) => {
   await page.close();
 }
 
+/* ═════════ LA PAGE D'ACCUEIL (4.26.0) ═══════════════════════════════════════
+   Le faux accueil de page.html suit un échantillon du DOM réel (cf. son
+   en-tête) : défileur, carrousel, colonne centrale, contenu principal, rayons
+   de cartes. Les visites, les abonnements et les réglages sont écrits AVANT
+   que l'extension ne démarre — par un script d'amorce —, les chaînes en
+   direct juste après : ce qu'elle trouve en arrivant est ce qu'un utilisateur
+   trouve en ouvrant Twitch.
+
+   Les chaînes sont inventées. Les suivies portent `__fx` (la barre les
+   interroge) ; le Top 15 vient de `__tagTop` (la voie du tag de Top
+   Chaînes) ; les archives du direct en cours, de `__accueilArchives`. */
+const RAYONS_ACCUEIL = [['Chaînes live qui pourraient vous plaire', ['aeltris', 'brenvik', 'xray', 'quebec']],
+                        ['Juste à côté', ['lima', 'mike', 'oscar']]];
+const SUIVIES_ACCUEIL = {
+  nyxaria:  { id: '11', depuis: 185, v: 18234, jeu: 'Elden Ring',    titre: 'Boss final sans mourir' },
+  korbek:   { id: '12', depuis: 42,  v: 2310,  jeu: 'Just Chatting', titre: 'On discute de tout' },
+  velmoria: { id: '13', depuis: 320, v: 960,   jeu: 'Minecraft',     titre: 'Survie hardcore' },
+};
+/* « À la une » (4.32.0.3) : les cinq directs du carrousel du faux accueil,
+   dans l'ordre de la page (left-2, left-1, center, right-1, right-2). Aucun
+   n'est suivi ; ils sont en direct, comme sur le vrai carrousel. */
+const UNE_ACCUEIL = ['solvane', 'orvik', 'tessaly', 'marbek', 'ilyan'];
+/* Le Top : dix-huit chaînes inventées, aucune suivie — leurs compteurs ne
+   bougent donc que par le décor. Quinze places (4.33.0.13), et trois de plus
+   pour celles qu'un scénario écarte (cf. 227). Leurs audiences (cf.
+   plateauAccueil) : 40 000, puis 3 000 de moins à chaque rang jusqu'à la
+   treizième, 4 000 ; puis 1 300, et 100 de moins à chaque rang, jusqu'à 900.
+   Les douze premières sont celles du Top 10 d'avant, aux mêmes audiences. */
+const TOP_ACCUEIL = ['zephyr', 'aldric', 'mirelle', 'tavor', 'solenne', 'brune',
+                     'ildor', 'quill', 'ombre', 'faelan', 'gaspard', 'hestia',
+                     'iliane', 'jorvik', 'kaelis', 'lysandre', 'morwen', 'nolwenn'];
+/* LE LECTEUR DU HÉROS (4.26.0.2), servi à la vraie origine player.twitch.tv
+   comme celui de l'aperçu (cf. 30) : l'anti-pub et le pont chargés dans
+   l'ordre du manifeste, et une vraie vidéo — un canvas capturé — rouge à
+   gauche, bleue à droite, dessinée après un temps : la première image n'est
+   annoncée qu'alors. `porte` : l'interstitielle de classification, qui ne se
+   lève pas, et pas de vidéo. L'INSTANCE DU LECTEUR DE TWITCH (4.32.0.1), là
+   où le pont la cherche (cf. 175) : l'échelle de qualités d'une chaîne, en
+   automatique tant que personne ne pose de qualité. */
+const lecteurAccueil = ({ porte = false, faussee = false } = {}) => `<!doctype html><html><body>
+    <div id="root"></div>
+    <script>
+      window.__clics = 0;
+      (() => {
+        const echelle = [160, 360, 480, 720, 1080].map((h) => ({ name: h + (h >= 720 ? 'p60' : 'p30'), height: h,
+          width: Math.round(h * 16 / 9), framerate: h >= 720 ? 60 : 30 }));
+        let courante = echelle[1], auto = true;
+        window.__lecteur = { poses: [], getQualities: () => echelle, getQuality: () => courante,
+          setQuality: (q) => { courante = q; auto = false; window.__lecteur.poses.push(q.name); },
+          isAutoQualityMode: () => auto, setAutoQualityMode: (b) => { auto = !!b; } };
+        document.getElementById('root').__reactContainer$faux = { stateNode: null, sibling: null,
+          child: { stateNode: { setPlayerActive() {}, props: { mediaPlayerInstance: window.__lecteur } }, child: null, sibling: null } };
+      })();
+    </script>
+    ${porte ? `<div data-a-target="content-classification-gate-overlay">
+      <button data-a-target="content-classification-gate-overlay-start-watching-button"
+              onclick="window.__clics++" style="width:200px;height:40px">Commencer</button></div>` : ''}
+    ${faussee ? `<script>
+      /* La lecture d'une toile falsifiée (4.33.0.5), comme la rend la
+         protection de Firefox contre le pistage par empreinte : des valeurs
+         sans rapport avec ce qui est peint, alpha compris. */
+      const lire = CanvasRenderingContext2D.prototype.getImageData;
+      CanvasRenderingContext2D.prototype.getImageData = function (...a) {
+        const im = lire.apply(this, a);
+        for (let i = 0; i < im.data.length; i++) im.data[i] = (i * 97 + 31) % 256;
+        return im;
+      };
+    </script>` : ''}
+    <script src="/adblock.test.js"></script>
+    <script src="/cadres.test.js"></script>
+    <script>
+      ${porte ? '' : `
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 18;
+      const ctx = c.getContext('2d');
+      const v = document.createElement('video');
+      v.autoplay = true; v.muted = true; v.playsInline = true;
+      v.srcObject = c.captureStream(25);
+      document.body.appendChild(v);
+      v.play().catch(() => {});
+      setTimeout(() => setInterval(() => {
+        ctx.fillStyle = '#d23c3c'; ctx.fillRect(0, 0, 16, 18);
+        ctx.fillStyle = '#3c5ad2'; ctx.fillRect(16, 0, 16, 18);
+      }, 40), 400);`}
+    </script>
+  </body></html>`;
+async function ouvrirAccueil({ decor = {}, options = null, visites = null, abos = null, chemin = '/',
+                               lecteur = '<!doctype html><html><body>x</body></html>' } = {}) {
+  const cfg = { decor: decor === false ? null : { rayons: RAYONS_ACCUEIL, ...decor }, options, visites, abos };
+  /* L'AMORCE NE REMPLIT LE STOCKAGE QUE DANS LA PAGE (4.33.0.5).
+     addInitScript tourne dans chaque cadre, et un cadre about:blank a
+     l'origine de la page : le lecteur du héros, ôté, y est renvoyé. L'amorce
+     y réécrivait les réglages de départ — au 218, « Depuis le début », coupé
+     par le test, se rallumait, une fois sur trois au banc complet. */
+  const init = `(() => { const c = ${JSON.stringify(cfg)}; const n = Date.now();
+    if (window === window.top) try {
+      localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu');
+      if (c.options) localStorage.setItem('tse:options', JSON.stringify(c.options));
+      if (c.visites) localStorage.setItem('tse:visits', JSON.stringify(Object.fromEntries(
+        Object.entries(c.visites).map(([l, h]) => [l, h.map((x) => n - x * 3600e3)]))));
+      if (c.abos) localStorage.setItem('tse:subs', JSON.stringify(Object.fromEntries((Array.isArray(c.abos)
+        ? c.abos.map((l) => [l, 0]) : Object.entries(c.abos)).map(([l, m]) => [l, m ? [1, n, m] : [1, n]]))));
+    } catch { /* stockage refusé */ }
+    window.__accueil = c.decor; })();`;
+  const page = await freshTwitch(lecteur, [], chemin, init);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  return page;
+}
+const plateauAccueil = (page, { suivies = SUIVIES_ACCUEIL, top = TOP_ACCUEIL, archives = {}, une = UNE_ACCUEIL } = {}) =>
+  page.evaluate(([s, t, a, u]) => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    window.__fx = Object.fromEntries(Object.entries(s).map(([l, x]) =>
+      [l, { id: x.id, createdAt: h(x.depuis), viewers: x.v, game: x.jeu, tags: ['Français'], title: x.titre }]));
+    for (const [l, x] of Object.entries(s)) window.__addCard(l, x.jeu, String(x.v));
+    window.__cats = [{ name: 'Just Chatting', viewers: 400000 }, { name: 'VALORANT', viewers: 250000 }];
+    window.__tagTop = { 'Français': t.map((l, i) => ({ login: l, nom: l.charAt(0).toUpperCase() + l.slice(1),
+                                                       viewers: Math.max(40000 - i * 3000, 2600 - i * 100), createdAt: h(30 + i * 7),
+                                                       game: i % 2 ? 'Just Chatting' : 'VALORANT', tags: ['Français'] })) };
+    // Les chaînes des rayons de Twitch sont en direct, comme sur le vrai accueil : l'aperçu a de quoi s'ouvrir.
+    for (const [i, l] of ['aeltris', 'brenvik', 'xray', 'quebec'].entries()) {
+      window.__fx[l] = { id: String(60 + i), createdAt: h(50 + i * 9), viewers: 3000 - i * 400, game: 'VALORANT', tags: ['Français'], title: 'Direct ' + l };
+    }
+    // Les directs du carrousel, en direct eux aussi (cf. UNE_ACCUEIL) ; le centre a sa couleur, pas les autres.
+    for (const [i, l] of u.entries()) {
+      window.__fx[l] = { id: String(70 + i), createdAt: h(25 + i * 11), viewers: 9000 - i * 700, game: 'Just Chatting',
+                         tags: ['Français'], title: 'À la une ' + l, couleur: i === 2 ? '00C8AF' : null };
+    }
+    window.__accueilArchives = a;
+  }, [suivies, top, archives, une]);
+const rapportAccueil = (page) => page.evaluate(() => window.tse.accueil.rapport());
+const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((c) => c.names.some((n) => new RegExp(m).test(n))).length, motif);
+
+{
+  titre('215. L\'accueil — inerte ailleurs, posé dans la colonne de Twitch, reposé, retiré');
+  /* a) À « / » SANS LE DÉFILEUR DE L'ACCUEIL — le faux Twitch de tous les
+     autres scénarios. Rien ne doit s'y poser ni partir : c'est la garantie
+     que les scénarios qui tournent à « / » — la plupart — ne voient pas ce
+     module. Mutant — à défaut du défileur, le <body> — : la section se pose
+     en tête du faux Twitch, et le Top 15 part. */
+  const nu = await ouvrirAccueil({ decor: false });
+  await plateauAccueil(nu);
+  await wait(nu, 2500);
+  const vide = await nu.evaluate(() => ({ section: !!document.getElementById('tse-accueil'),
+    ops: window.__calls.filter((c) => c.names.some((n) => /^TseAccueil|^TseTagTop$|^TseCategories$/.test(n))).length }));
+  const rNu = await rapportAccueil(nu);
+  ok('à « / » sans défileur d\'accueil : aucune section posée', !vide.section && rNu.pose === false, JSON.stringify(rNu.poses));
+  ok('…et aucune requête de l\'accueil — ni archive, ni classement', vide.ops === 0, String(vide.ops));
+  await nu.close();
+
+  /* b) AILLEURS QU'À « / », le décor posé ne réveille rien : ni section, ni
+     observateur. Mutant — `surAccueil` vrai partout — : la section se pose
+     sur la page d'une catégorie. */
+  const ailleurs = await ouvrirAccueil({ chemin: '/directory' });
+  await plateauAccueil(ailleurs);
+  await wait(ailleurs, 1500);
+  const rAil = await rapportAccueil(ailleurs);
+  ok('hors de « / » : ni section, ni observateur', rAil.pose === false && rAil.observe === false && rAil.actif === false,
+     JSON.stringify({ pose: rAil.pose, observe: rAil.observe }));
+  await ailleurs.close();
+
+  // c) L'ACCUEIL : la section se pose dans la colonne centrale, juste avant le contenu de Twitch.
+  const page = await ouvrirAccueil({ visites: { korbek: [1, 2] } });
+  await plateauAccueil(page);
+  await attendre(page, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 6000);
+  const place = await page.evaluate(() => {
+    const s = document.getElementById('tse-accueil');
+    const c = document.querySelector('[data-a-target="front-page-main-content"]');
+    const h = c.querySelector('h2');
+    // Le premier bloc QUI SE VOIT : un bloc caché mesure 0 et ne prouve rien.
+    const b = s && [...s.querySelectorAll('.tse-acc-titre, .tse-acc-heros')].find((x) => x.getClientRects().length);
+    return { avant: !!s && s.nextElementSibling === c, colonne: !!s && s.parentElement.classList.contains('common-centered-column'),
+             ecart: b ? Math.round(h.getBoundingClientRect().left - b.getBoundingClientRect().left) : null,
+             bloc: b && b.className, pad: s && s.style.paddingInline };
+  });
+  const r = await rapportAccueil(page);
+  ok('la section se pose juste avant le contenu principal de Twitch', place.avant, JSON.stringify(place));
+  ok('…dans sa colonne centrale, d\'où elle prend la largeur', place.colonne);
+  /* LE HÉROS, LUI, EST EN TÊTE DU DÉFILEUR (4.26.0.3), hors de la colonne :
+     « je ne veux aucune marge pour le héros ». Mutant — le héros rendu à la
+     section — : il retombe dans la colonne. */
+  const tete = await page.evaluate(() => {
+    const d = document.querySelector('main .root-scrollable__content'), b = document.getElementById('tse-accueil-heros');
+    return { premier: d.firstElementChild === b, horsSection: !!b && !document.getElementById('tse-accueil').contains(b),
+             horsColonne: !!b && !b.closest('.common-centered-column') };
+  });
+  ok('…et le héros en tête du défileur de la page, hors de la section et de la colonne',
+     tete.premier && tete.horsSection && tete.horsColonne, JSON.stringify(tete));
+  ok('…et le rapport dit l\'ancre et la voie du carrousel : contenu, par repère',
+     r.ancre === 'contenu' && r.carrousel.voie === 'repere'
+     && r.carrousel.signature === 'div[data-a-target="front-page-carousel"].front-page-carousel',
+     JSON.stringify({ ancre: r.ancre, voie: r.carrousel.voie, sig: r.carrousel.signature }));
+  /* L'ALIGNEMENT SE MESURE AU PIXEL : le premier titre de Twitch et notre
+     premier bloc commencent au même endroit. Mutant — le sélecteur « SEL h2 »
+     d'avant le correctif, qui rendait le conteneur lui-même — : écart 24. */
+  ok('nos rayons s\'alignent au pixel sur le premier titre de Twitch', place.ecart === 0 && place.pad === '24px',
+     JSON.stringify(place));
+  /* NOS PROPRES MUTATIONS NE RÉVEILLENT PAS L'OBSERVATEUR — celles du héros
+     non plus, qui vit hors de la section (4.26.0.3). Dix retouches dans le
+     héros, dix dans la section : aucun réveil de plus, à deux près (la barre
+     vit à côté) ; quatre retouches dans les rayons de Twitch : quatre réveils
+     — le compteur compte. Mutant — les mutations du héros prises pour celles
+     de Twitch — : un réveil par retouche. */
+  const retoucher = (sel, n) => page.evaluate(async ([sel, n]) => {
+    const avant = window.tse.accueil.rapport().reveils;
+    const cible = document.querySelector(sel);
+    for (let i = 0; i < n; i++) {
+      const x = document.createElement('i');
+      cible.append(x);
+      await new Promise((r) => setTimeout(r, 220));
+      x.remove();
+      await new Promise((r) => setTimeout(r, 220));
+    }
+    return window.tse.accueil.rapport().reveils - avant;
+  }, [sel, n]);
+  const verifs = { heros: await retoucher('#tse-accueil-heros .tse-acc-heros', 5), section: await retoucher('#tse-accueil', 5),
+                   twitch: await retoucher('[data-a-target="front-page-main-content"] .find-me', 2) };
+  ok('nos retouches, dans le héros comme dans la section, ne réveillent pas l\'observateur ; celles de Twitch, si',
+     verifs.heros <= 2 && verifs.section <= 2 && verifs.twitch >= 4, JSON.stringify(verifs));
+
+  // d) React redessine l'accueil : la section revient d'elle-même.
+  await page.evaluate(() => window.__accueilRemonter());
+  await attendre(page, () => !!document.getElementById('tse-accueil')
+    && document.getElementById('tse-accueil').nextElementSibling
+       === document.querySelector('[data-a-target="front-page-main-content"]'), 4000);
+  await attendre(page, () => document.querySelector('main .root-scrollable__content').firstElementChild
+    === document.getElementById('tse-accueil-heros'), 4000);
+  const r2 = await rapportAccueil(page);
+  const tete2 = await page.evaluate(() => document.querySelectorAll('#tse-accueil-heros').length);
+  ok('l\'accueil redessiné par React : la section est reposée à sa place, et le héros, seul, en tête du défileur',
+     r2.pose && r2.reposes >= 1 && tete2 === 1, JSON.stringify({ pose: r2.pose, reposes: r2.reposes, heros: tete2 }));
+
+  /* e) ON QUITTE L'ACCUEIL : la section part, le carrousel revient avec sa
+     vidéo, l'observateur s'éteint. Mutant — `retirer` sans `demasquer` — :
+     le carrousel reste masqué sous une adresse qui n'est plus l'accueil. */
+  await attendre(page, () => !!document.querySelector('.tse-acc-masque'), 3000);
+  await page.evaluate(() => history.pushState({}, '', '/korbek'));
+  await attendre(page, () => !document.getElementById('tse-accueil'), 3000);
+  const parti = await page.evaluate(() => ({ section: !!document.getElementById('tse-accueil'),
+    heros: !!document.getElementById('tse-accueil-heros'),
+    masque: !!document.querySelector('.tse-acc-masque'), lit: !window.__accueilVideo.paused }));
+  const r3 = await rapportAccueil(page);
+  ok('en quittant l\'accueil, la section et le héros sont retirés, et l\'observateur éteint',
+     !parti.section && !parti.heros && r3.retraits >= 1 && r3.observe === false, JSON.stringify({ ...parti, observe: r3.observe }));
+  ok('…et le carrousel est rendu, sa vidéo relancée', !parti.masque && parti.lit && r3.carrousel.reprises >= 1,
+     JSON.stringify({ masque: parti.masque, lit: parti.lit, reprises: r3.carrousel.reprises }));
+  await page.evaluate(() => history.pushState({}, '', '/'));
+  await attendre(page, () => !!document.getElementById('tse-accueil'), 3000);
+  ok('de retour sur « / », la section revient', (await rapportAccueil(page)).pose);
+
+  // f) Le réglage maître : coupé, l'accueil est celui de Twitch ; rallumé, tout revient.
+  await page.evaluate(() => window.tse.options.poser('accueil', false));
+  await attendre(page, () => !document.getElementById('tse-accueil'), 3000);
+  const coupe = await page.evaluate(() => ({ section: !!document.getElementById('tse-accueil'),
+    heros: !!document.getElementById('tse-accueil-heros'), masque: !!document.querySelector('.tse-acc-masque') }));
+  ok('« Enrichir l\'accueil » coupé : plus de section, plus de héros, plus de carrousel masqué',
+     !coupe.section && !coupe.heros && !coupe.masque, JSON.stringify(coupe));
+  await page.evaluate(() => window.tse.options.poser('accueil', true));
+  await attendre(page, () => !!document.getElementById('tse-accueil') && !!document.querySelector('.tse-acc-masque'), 3000);
+  ok('…rallumé : la section et le héros reviennent', (await rapportAccueil(page)).pose);
+  await page.close();
+
+  /* g) SANS LE REPÈRE DU CONTENU, l'ancre retombe sur le carrousel : la
+     section le suit immédiatement. */
+  const sansContenu = await ouvrirAccueil({ decor: { contenu: false }, options: { accueilTete: 'twitch' } });
+  await plateauAccueil(sansContenu);
+  await attendre(sansContenu, () => !!document.getElementById('tse-accueil'), 6000);
+  const gp = await sansContenu.evaluate(() => document.getElementById('tse-accueil')?.previousElementSibling
+    ?.getAttribute('data-a-target'));
+  const rg = await rapportAccueil(sansContenu);
+  ok('sans repère du contenu, la section suit le carrousel', gp === 'front-page-carousel' && rg.ancre === 'carrousel',
+     JSON.stringify({ avant: gp, ancre: rg.ancre }));
+  await sansContenu.close();
+
+  /* NI REPÈRE DU CONTENU, NI CARROUSEL : la section descend les enveloppes à
+     enfant unique et se pose en tête du conteneur des rayons ; le héros, en
+     tête du défileur, n'y compte pas (4.26.0.3). La page bouge ensuite : la
+     section reste où elle est. Mutant — le héros compté dans le conteneur — :
+     à la vérification suivante, la section remonte en tête du défileur, hors
+     de la colonne. */
+  const nue = await ouvrirAccueil({ decor: { contenu: false, carrousel: 'aucun' }, visites: { korbek: [1, 2] } });
+  await plateauAccueil(nue);
+  await attendre(nue, () => !!document.getElementById('tse-accueil')
+    && !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 6000);
+  const lireNue = () => nue.evaluate(() => {
+    const s = document.getElementById('tse-accueil'), r = window.tse.accueil.rapport();
+    return { colonne: !!s.closest('.common-centered-column'), premier: s.parentElement.firstElementChild === s,
+             heros: document.querySelector('main .root-scrollable__content').firstElementChild?.id,
+             ancre: r.ancre, reveils: r.reveils };
+  });
+  const n1 = await lireNue();
+  await nue.evaluate(() => document.querySelector('.find-me').append(document.createElement('i')));
+  await attendre(nue, (v) => window.tse.accueil.rapport().reveils > v, 3000, n1.reveils);
+  await wait(nue, 400);   // la vérification suit le réveil de 150 ms
+  const n2 = await lireNue();
+  ok('ni repère du contenu, ni carrousel : la section en tête du conteneur des rayons, dans la colonne, et elle y reste quand la page bouge ; le héros en tête du défileur',
+     [n1, n2].every((n) => n.colonne && n.premier && n.heros === 'tse-accueil-heros' && n.ancre === 'conteneur')
+     && n2.reveils > n1.reveils, JSON.stringify({ n1, n2 }));
+  await nue.close();
+
+  /* h) LA LANGUE DE TWITCH ARRIVE APRÈS LA SECTION : elle se réécrit entière.
+     SIGNALÉ, CAPTURE À L'APPUI : un accueil français portait « Your followed
+     channels, live » au-dessus d'un héros qui disait « Votre chaîne n°1 en
+     direct ». La section était écrite avant que la langue ne soit établie
+     (cf. refreshLanguage) ; ses titres ne suivaient pas, le héros si —
+     reconstruit. Ici, Twitch passe à l'allemand sous nos yeux, puis revient ;
+     le titre lu est celui du premier rayon, « À la une » depuis la 4.32.0.3.
+     Mutant — la section qui ne se réécrit pas — : le titre reste français. */
+  const langue = await ouvrirAccueil({ visites: { korbek: [1] } });
+  await plateauAccueil(langue);
+  await attendre(langue, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])')
+    && !document.querySelector('#tse-accueil .tse-acc-rayon--une').hidden, 6000);
+  const lireLangue = () => langue.evaluate(() => {
+    const s = document.getElementById('tse-accueil');
+    return { aria: s.getAttribute('aria-label'), suivis: s.querySelector('.tse-acc-rayon--une .tse-acc-titre span').textContent,
+             surtitre: document.querySelector('#tse-accueil-heros .tse-acc-surtitre')?.textContent, direct: s.querySelector('.tse-acc-carte .tse-acc-direct')?.textContent,
+             avant: s.nextElementSibling === document.querySelector('[data-a-target="front-page-main-content"]'),
+             // Le héros, hors de la section, se réécrit avec elle : un seul, toujours en tête du défileur.
+             heros: document.querySelectorAll('#tse-accueil-heros').length,
+             herosTete: document.querySelector('main .root-scrollable__content').firstElementChild?.id === 'tse-accueil-heros',
+             relangues: window.tse.accueil.rapport().relangues };
+  });
+  const fr = await lireLangue();
+  await langue.evaluate(() => {
+    document.documentElement.lang = 'de';
+    document.querySelector('[aria-label="Chaînes suivies"]').setAttribute('aria-label', 'Kanäle, denen du folgst');
+  });
+  await attendre(langue, () => document.querySelector('#tse-accueil .tse-acc-rayon--une .tse-acc-titre span')?.textContent
+    === 'Empfohlen', 8000);
+  const de = await lireLangue();
+  ok('Twitch change de langue : la section se réécrit entière dans la nouvelle, à sa place',
+     fr.suivis === 'À la une' && de.suivis === 'Empfohlen'
+     && de.surtitre === 'Dein Kanal Nr. 1, live' && de.aria === 'Ergänzungen von Cowlor\'s Sidebar auf der Startseite' && de.avant
+     && de.heros === 1 && de.herosTete && de.relangues === fr.relangues + 1, JSON.stringify({ fr, de }));
+  await langue.evaluate(() => {
+    document.documentElement.lang = 'fr';
+    document.querySelector('[aria-label="Kanäle, denen du folgst"]').setAttribute('aria-label', 'Chaînes suivies');
+  });
+  await attendre(langue, () => document.querySelector('#tse-accueil .tse-acc-rayon--une .tse-acc-titre span')?.textContent
+    === 'À la une', 8000);
+  ok('…et revient au français avec elle', (await lireLangue()).surtitre === 'Votre chaîne n°1 en direct');
+  await langue.close();
+}
+
+{
+  titre('216. Le héros et le carrousel — la chaîne que vous regardez le plus, une vidéo arrêtée, trois réglages');
+  /* a) LE HÉROS EST LA PLUS REGARDÉE, PAS LA PLUS VUE. Korbek a trois visites
+     récentes et 2 310 spectateurs ; Nyxaria une visite de deux jours et
+     18 234. Mutant — l'ordre par audience — : Nyxaria en tête. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1, 3, 5], nyxaria: [48] } });
+  await plateauAccueil(page);
+  await attendre(page, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 6000);
+  const vue = () => page.evaluate(() => {
+    const h = document.querySelector('#tse-accueil-heros .tse-acc-heros');
+    const car = document.querySelector('[data-a-target="front-page-carousel"]');
+    return { heros: h && !h.hidden ? h.dataset.tseCle : null, nom: h?.querySelector('.tse-acc-heros-nom')?.textContent,
+             surtitre: h?.querySelector('.tse-acc-surtitre')?.textContent,
+             image: h?.querySelector('.tse-acc-heros-img')?.getAttribute('src') || '',
+             carrousel: car ? getComputedStyle(car).display : 'absent', lit: !window.__accueilVideo.paused,
+             pauses: window.__accueilPauses || 0, abo: !!h && !h.querySelector('.tse-acc-heros-abo')?.hidden };
+  });
+  const v1 = await vue();
+  /* Aucun abonnement connu ici : pas de pastille d'ancienneté (cf. i).
+     Mutant — la pastille posée sans ancienneté connue. */
+  ok('en tête : la chaîne suivie que vous regardez le plus, pas la plus regardée de Twitch',
+     v1.heros === 'korbek' && v1.nom === 'Korbek' && v1.surtitre === 'Votre chaîne n°1 en direct' && !v1.abo, JSON.stringify(v1));
+  /* Le carrousel MASQUÉ ET ARRÊTÉ : la publicité « headliner » qu'il porte
+     part avec lui. Mutant — masquer sans `pause()` — : la vidéo joue cachée. */
+  ok('le carrousel de Twitch est masqué, et sa vidéo arrêtée', v1.carrousel === 'none' && !v1.lit && v1.pauses >= 1,
+     JSON.stringify(v1));
+  // b) Twitch relance sa vidéo : elle est arrêtée aussitôt. Mutant — l'écoute de `play` sans capture.
+  await page.evaluate(() => window.__accueilVideo.play());
+  const v2 = await vue();
+  ok('une vidéo du carrousel masqué que Twitch relance est arrêtée aussitôt', !v2.lit && v2.pauses === v1.pauses + 1,
+     JSON.stringify({ avant: v1.pauses, apres: v2.pauses, lit: v2.lit }));
+  /* c) L'IMAGE SE RELIT : une adresse qui change de tranche (1,5 s au banc, la
+     minute au vrai), et la nouvelle ne remplace l'ancienne qu'une fois
+     chargée. C'est elle qui tient l'écran avant la vidéo, et sans elle. */
+  const t0 = v1.image;
+  await attendre(page, (a) => document.querySelector('#tse-accueil-heros .tse-acc-heros-img')?.getAttribute('src') !== a, 5000, t0);
+  const v3 = await vue();
+  ok('l\'image du héros se relit — 1280 × 720, une autre tranche', /live_user_korbek-1280x720\.jpg\?_=\d+$/.test(v3.image)
+     && v3.image !== t0, JSON.stringify({ avant: t0, apres: v3.image }));
+  /* LA VIDÉO, PAR LE FILET : ce lecteur-ci n'a pas de pont (la page « x » du
+     faux Twitch), aucune première image ne s'annonce — il se dévoile donc un
+     instant après son `load`, comme l'aperçu. Le cas du pont est en j). */
+  await attendre(page, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video[data-tse-loaded="true"]'), 8000);
+  const rc = (await rapportAccueil(page)).heros.video;
+  ok('…et sa vidéo, sans pont dans le lecteur, se dévoile par le filet, après le chargement',
+     rc.poses === 1 && rc.filets === 1 && rc.premieres === 0 && rc.devoilee, JSON.stringify(rc));
+  // d) Korbek coupe : le suivant par les visites prend la tête.
+  await page.evaluate(() => { window.__fx.korbek = null; });
+  await attendre(page, () => document.querySelector('#tse-accueil-heros .tse-acc-heros')?.dataset.tseCle === 'nyxaria', 8000);
+  ok('la chaîne en tête coupe : la suivante par les visites prend sa place', (await vue()).heros === 'nyxaria');
+  /* e) PLUS AUCUNE CHAÎNE VISITÉE EN DIRECT (4.32.0.1) : la bannière prend la
+     première de « Vos chaînes suivies en direct » — Velmoria, jamais
+     visitée —, et le rapport dit qu'elle la tient du repli. Jusqu'à la
+     4.32.0, le carrousel revenait ici, et la bannière manquait : signalé,
+     rapport à l'appui (« heros.sansVisite true »). Mutant — l'ancienne
+     règle, une visite exigée — : pas de héros, le carrousel revient. */
+  await page.evaluate(() => { window.__fx.nyxaria = null; });
+  await attendre(page, () => document.querySelector('#tse-accueil-heros .tse-acc-heros')?.dataset.tseCle === 'velmoria', 8000);
+  const v4 = await vue();
+  const r4 = await rapportAccueil(page);
+  ok('aucune suivie visitée en direct : la bannière prend la première du rayon, et le carrousel reste masqué',
+     v4.heros === 'velmoria' && v4.carrousel === 'none' && !v4.lit && r4.heros.sansVisite === true,
+     JSON.stringify({ ...v4, r: r4.heros }));
+  /* …et plus AUCUNE suivie en direct : alors seulement le carrousel revient,
+     et sa vidéo avec lui. */
+  await page.evaluate(() => { window.__fx.velmoria = null; });
+  await attendre(page, () => getComputedStyle(document.querySelector('[data-a-target="front-page-carousel"]')).display !== 'none', 8000);
+  const v4b = await vue();
+  const r4b = await rapportAccueil(page);
+  ok('…plus aucune suivie en direct : pas de héros, le carrousel revient et rejoue',
+     v4b.heros === null && v4b.carrousel !== 'none' && v4b.lit && r4b.heros.sansVisite === false,
+     JSON.stringify({ ...v4b, r: r4b.heros }));
+  // f) « Rien » : ni héros ni carrousel ; « Comme Twitch » : le carrousel, toujours.
+  await page.evaluate(() => window.tse.options.poser('accueilTete', 'rien'));
+  await attendre(page, () => getComputedStyle(document.querySelector('[data-a-target="front-page-carousel"]')).display === 'none', 3000);
+  const v5 = await vue();
+  ok('« Rien » : le carrousel est retiré et sa vidéo arrêtée, sans héros', v5.carrousel === 'none' && !v5.lit && v5.heros === null,
+     JSON.stringify(v5));
+  await page.evaluate(() => { window.__fx.korbek = { id: '12', createdAt: new Date(Date.now() - 42 * 60_000).toISOString(),
+    viewers: 2310, game: 'Just Chatting', tags: ['Français'], title: 'On discute de tout' };
+    window.tse.options.poser('accueilTete', 'twitch'); });
+  await wait(page, 1500);
+  const v6 = await vue();
+  ok('« Comme Twitch » : le carrousel reste, même avec une suivie visitée en direct', v6.carrousel !== 'none' && v6.lit && v6.heros === null,
+     JSON.stringify(v6));
+  await page.close();
+
+  /* g) LE CARROUSEL SANS REPÈRE se reconnaît à sa forme : le bloc qui porte la
+     vidéo, avec plus de six cartes de rayon hors de lui. Mutant — remonter de
+     la vidéo à la première carte rencontrée — : on ne masque que le lecteur. */
+  const forme = await ouvrirAccueil({ decor: { carrousel: 'forme' }, visites: { korbek: [1] } });
+  await plateauAccueil(forme);
+  await attendre(forme, () => !!document.querySelector('.tse-acc-masque'), 6000);
+  const rf = await rapportAccueil(forme);
+  const masque = await forme.evaluate(() => document.querySelector('.tse-acc-masque')?.className);
+  ok('sans repère, le carrousel est reconnu à sa forme — et masqué en entier', rf.carrousel.voie === 'forme'
+     && rf.carrousel.signature === 'div.bloc-sans-nom' && /bloc-sans-nom/.test(masque || ''), JSON.stringify({ ...rf.carrousel, masque }));
+  await forme.close();
+  /* h) SANS PREUVE, RIEN N'EST MASQUÉ : un seul rayon de trois cartes, et un
+     bloc vidéo sans repère. Mutant — le seuil à trois cartes — : la vidéo
+     s'arrête sur une page dont rien ne dit que c'est l'accueil complet. */
+  const maigre = await ouvrirAccueil({ decor: { carrousel: 'forme', rayons: [['Seul', ['lima', 'mike', 'oscar']]] },
+                                      visites: { korbek: [1] } });
+  await plateauAccueil(maigre);
+  await attendre(maigre, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 6000);
+  const rm = await rapportAccueil(maigre);
+  const vm = await maigre.evaluate(() => ({ masque: !!document.querySelector('.tse-acc-masque'), lit: !window.__accueilVideo.paused }));
+  ok('sans preuve de forme : la voie dit « introuvable », rien n\'est masqué, la vidéo joue',
+     rm.carrousel.voie === 'introuvable' && !vm.masque && vm.lit, JSON.stringify({ voie: rm.carrousel.voie, ...vm }));
+  await maigre.close();
+
+  /* i) LE PANNEAU, SUR TOUTE LA LARGEUR (4.26.0.2, bord à bord en 4.26.0.3). Signalé, captures à
+     l'appui : à 1920 × 1080 le héros prenait toute la largeur, « mais en
+     2560 × 1440 il y a des marges ». Il tenait son format, 18:5, et sa hauteur
+     plafonnée à 440 px lui imposait donc une largeur — 1 584 px. Il prend
+     désormais la largeur de la colonne, et sa hauteur suit cette largeur. Ce
+     qu'il garde de la maquette : la vidéo à droite, à hauteur du panneau et à
+     son format, la même scène floutée derrière — en miroir à gauche —, le
+     texte à gauche, blanc. Mutants — l'ancien format rendu au cadre (des
+     marges à 2560) ; l'image étirée sur toute la largeur.
+     PUIS : « en 1440, il y a encore des marges ». Le panneau prenait la
+     colonne de Twitch, centrée et bornée à grande largeur : il est
+     désormais en tête du défileur, de la barre latérale au bord de la
+     fenêtre, collé sous la barre du haut, sans coin arrondi. La colonne du
+     faux accueil est donc bornée ici, comme la vraie (1 800 px, centrée) :
+     à 2560, ce qui s'y pose a des marges, le héros non — et les rayons, eux,
+     restent alignés dans la colonne. Mutant — le héros rendu à la section. */
+  const pano = await ouvrirAccueil({ decor: { colonneMax: 1800 }, visites: { korbek: [1, 3] }, abos: { korbek: 14 } });
+  /* KORBEK À LA PLACE QUE SES SPECTATEURS LUI DONNENT (4.33.0.13). Il était
+     troisième du classement à 34 000, et 2 310 en direct : la lecture en
+     direct, plus fraîche, l'en faisait tomber quelques secondes plus tard —
+     onzième, hors du Top 10 —, et le banc lisait la place dans l'instant
+     d'avant. Ici, treizième à 4 000 dans le classement, et toujours
+     treizième à 2 310 : la place ne dépend plus de qui répond le premier. */
+  await plateauAccueil(pano, { top: ['zephyr', 'aldric', 'mirelle', 'tavor', 'solenne', 'brune', 'ildor', 'quill', 'ombre', 'faelan',
+                                     'gaspard', 'hestia', 'korbek', 'iliane', 'jorvik', 'kaelis'] });
+  await attendre(pano, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden]) .tse-acc-heros-rang:not([hidden])'), 10_000);
+  const mesurer = () => pano.evaluate(() => {
+    const q = (sel) => document.querySelector('#tse-accueil-heros ' + sel);
+    const d = document.querySelector('main .root-scrollable__content'), rd = d.getBoundingClientRect();
+    const h = q('.tse-acc-heros-cadre').getBoundingClientRect(), m = q('.tse-acc-heros-media').getBoundingClientRect();
+    const t = q('.tse-acc-heros-infos').getBoundingClientRect();
+    const reflet = [...document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-reflet img')];
+    return { plein: d.clientWidth, gauche: Math.round(h.left - rd.left - d.clientLeft),
+             dessus: Math.round(h.top - rd.top - d.clientTop + d.scrollTop),
+             rayon: getComputedStyle(q('.tse-acc-heros-cadre')).borderTopLeftRadius,
+             l: Math.round(h.width), h: Math.round(h.height), vh: innerHeight,
+             ml: Math.round(m.width), mh: Math.round(m.height), droite: Math.round(h.right - m.right), haut: Math.round(m.top - h.top),
+             texte: Math.round(t.left - h.left), texteFin: Math.round(t.right - h.left),
+             reflet: reflet.map((x) => (x.getAttribute('src') || '').replace(/\?.*$/, '')),
+             miroir: reflet.map((x) => getComputedStyle(x).transform),
+             flou: getComputedStyle(q('.tse-acc-heros-fond')).filter, nom: getComputedStyle(q('.tse-acc-heros-nom')).color,
+             choix: !!q('.tse-acc-heros-choix, .tse-acc-seg'),
+             colonne: Math.round(document.querySelector('.common-centered-column').getBoundingClientRect().width),
+             section: (() => { const c = document.querySelector('.common-centered-column').getBoundingClientRect();
+               const s = document.getElementById('tse-accueil').getBoundingClientRect();
+               return Math.round(s.left - c.left) === 0 && Math.round(c.right - s.right) === 0; })() };
+  });
+  // La hauteur que la feuille promet : 18:5 de la largeur, entre 320 et 720 px, trois cinquièmes de la fenêtre au plus.
+  const hauteurDue = (g) => Math.max(320, Math.min(g.l * 0.2778, g.vh * 0.6, 720));
+  const geo = await mesurer();
+  ok('le panneau prend toute la largeur de la page, bord à bord et collé en haut, et sa hauteur la suit (18:5, de 320 à 720 px)',
+     geo.l === geo.plein && geo.gauche === 0 && geo.dessus === 0 && geo.rayon === '0px'
+     && Math.abs(geo.h - hauteurDue(geo)) <= 1, JSON.stringify(geo));
+  ok('…la vidéo à droite, à hauteur du panneau et à son format 16:9',
+     geo.mh === geo.h && Math.abs(geo.ml - geo.mh * 16 / 9) <= 2 && geo.droite === 0 && geo.haut === 0 && geo.ml < geo.l,
+     JSON.stringify(geo));
+  ok('…le même direct, flouté, derrière tout le cadre et en miroir vers le texte ; le texte à gauche, en blanc, avant la vidéo',
+     geo.reflet.length === 2 && geo.reflet.every((u) => u === 'https://static-cdn.jtvnw.net/previews-ttv/live_user_korbek-320x180.jpg')
+     && geo.miroir[0] === 'matrix(-1, 0, 0, 1, 0, 0)' && geo.miroir[1] === 'none' && /blur\(/.test(geo.flou)
+     && geo.texte >= 24 && geo.texte <= 56 && geo.texteFin <= geo.l - geo.ml * 0.76 && geo.nom === 'rgb(255, 255, 255)',
+     JSON.stringify(geo));
+  /* Le choix de la tête posé en haut à droite en 4.26.0.1 est retiré, à la
+     demande : il se fait dans « Réglages » (cf. f). */
+  ok('…et plus de choix de la tête dans le bandeau', !geo.choix);
+  await pano.setViewportSize({ width: 2560, height: 1440 });
+  await attendre(pano, (l) => document.querySelector('#tse-accueil-heros .tse-acc-heros-cadre').getBoundingClientRect().width > l + 600, 4000, geo.l);
+  const geo2 = await mesurer();
+  ok('à 2560 × 1440, aucune marge : toute la largeur encore, et plus haut — la colonne bornée, les rayons dedans',
+     geo2.l === geo2.plein && geo2.gauche === 0 && geo2.colonne === 1800 && geo2.plein > geo2.colonne + 400 && geo2.section
+     && geo2.dessus === 0 && geo2.l > 2000
+     && Math.abs(geo2.h - hauteurDue(geo2)) <= 1 && geo2.h > geo.h && geo2.mh === geo2.h && geo2.droite === 0, JSON.stringify(geo2));
+  await pano.setViewportSize({ width: 1600, height: 1000 });
+  /* CE QUE DIT LA LIGNE DU DESSOUS : la catégorie, l'audience, depuis quand,
+     et la place au Top 15 — que le classement exact de l'accueil donne, ici
+     la treizième. Mutant — la place lue avant que le Top 15 ne soit peint —
+     ne change rien qu'on voie : on éprouve la place, pas l'ordre. */
+  const ligne = await pano.evaluate(() => ({
+    meta: [...document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-meta > span')].map((x) => (x.hidden ? null : x.textContent)),
+    l1: [...document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-l1 > span')].map((x) => x.textContent),
+    abo: (() => { const a = document.querySelector('#tse-accueil-heros .tse-acc-heros-abo'); return a.hidden ? null : a.textContent; })(),
+  }));
+  ok('…la ligne du direct, la catégorie dans la langue de Twitch : « Discussions · 2,3 k spectateurs · en direct depuis 42m · N°13 du Top 15 »',
+     ligne.meta[0] === 'Discussions' && nz(ligne.meta[1] || '') === '2,3 k spectateurs'
+     && /^en direct depuis 4\dm$/.test(ligne.meta[2] || '') && ligne.meta[3] === 'N°13 du Top 15'
+     && JSON.stringify(ligne.l1) === '["Live","Votre chaîne n°1 en direct"]', JSON.stringify(ligne));
+  /* L'ANCIENNETÉ D'ABONNEMENT, connue, dans l'or de l'aperçu ; et elle suit
+     le réglage du badge d'abonnement. Mutant — la règle CSS du badge
+     éteint oubliée — : la pastille reste quand le badge est coupé. */
+  const sansBadge = await pano.evaluate(async () => {
+    window.tse.options.poser('badges', ['sub']);
+    await new Promise((r) => setTimeout(r, 50));
+    return getComputedStyle(document.querySelector('#tse-accueil-heros .tse-acc-heros-abo')).display;
+  });
+  await pano.evaluate(() => window.tse.options.poser('badges', []));
+  ok('…l\'ancienneté d\'abonnement, « Abonné • 14 MOIS », qui suit le réglage du badge d\'abonnement',
+     ligne.abo === 'Abonné • 14 MOIS' && sansBadge === 'none', JSON.stringify({ abo: ligne.abo, sansBadge }));
+  await pano.close();
+
+  /* j) LA VIDÉO DU HÉROS (4.26.0.2) : « d'abord une image, ensuite la vidéo,
+     avec l'antipub » — le comportement de l'aperçu au survol, demandé tel
+     quel. Le lecteur porte le nom de l'aperçu : l'anti-pub et le pont s'y
+     éveillent ; il reste invisible jusqu'à la première image ; puis il
+     relève ses couleurs, et le fond les reprend, en miroir — « comme si il y
+     avait une continuité du live sur l'ensemble du héros ». Mutants — le nom
+     jamais posé (ni anti-pub ni pont, le filet dévoile) ; la vidéo dévoilée
+     dès sa pose ; l'ambiance jamais demandée ; le miroir oublié. */
+  const film = await ouvrirAccueil({ visites: { korbek: [1, 3] }, options: { accueilTop: false, accueilDebut: false },
+                                     lecteur: lecteurAccueil() });
+  await film.evaluate(() => {
+    window.__pontHeros = [];
+    addEventListener('message', (e) => { if (typeof e.data?.tse === 'string' && e.origin === 'https://player.twitch.tv') window.__pontHeros.push(e.data.tse); });
+  });
+  await plateauAccueil(film);
+  await attendre(film, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 8000);
+  const pose = await film.evaluate(() => {
+    const f = document.querySelector('#tse-accueil-heros .tse-acc-heros-video');
+    const u = new URL(f.src);
+    return { nom: f.name, dans: f.parentElement.className, avantLien: f.nextElementSibling?.className,
+             p: Object.fromEntries(u.searchParams), hote: u.host, allow: f.getAttribute('allow'),
+             cache: f.getAttribute('aria-hidden'), tab: f.tabIndex, charge: f.dataset.tseLoaded ?? null,
+             opacite: getComputedStyle(f).opacity, clics: getComputedStyle(f).pointerEvents,
+             image: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-img')?.getAttribute('src') };
+  });
+  ok('le héros pose le lecteur de l\'aperçu : son nom, muet, sans contrôles, en lecture automatique, en 720p60',
+     pose.nom === 'tse-apercu' && pose.hote === 'player.twitch.tv' && pose.p.channel === 'korbek' && pose.p.parent === 'twitch.tv'
+     && pose.p.muted === 'true' && pose.p.controls === 'false' && pose.p.autoplay === 'true' && pose.p.quality === '720p60'
+     && pose.allow === 'autoplay; encrypted-media' && pose.dans === 'tse-acc-heros-media' && pose.avantLien === 'tse-acc-heros-lien',
+     JSON.stringify(pose));
+  ok('…d\'abord l\'image : la vidéo est posée invisible, sans prendre ni clic ni focus',
+     pose.image && pose.charge === null && pose.opacite === '0' && pose.clics === 'none' && pose.cache === 'true' && pose.tab === -1,
+     JSON.stringify(pose));
+  await attendre(film, () => document.querySelector('#tse-accueil-heros .tse-acc-heros-video')?.dataset.tseLoaded === 'true', 8000);
+  const cadreHeros = () => film.frames().find((x) => x.url().includes('channel=korbek'));
+  const anti = await cadreHeros()?.evaluate(() => ({ nom: window.name, anti: typeof window.twitchAdSolutionsVersion,
+    worker: /\[native code\]/.test(String(window.Worker)) })).catch(() => null);
+  const rj = (await rapportAccueil(film)).heros;
+  ok('…ensuite la vidéo, à sa première image annoncée par le pont, et l\'anti-pub actif dans son lecteur',
+     rj.video.premieres === 1 && rj.video.filets === 0 && !!anti && anti.nom === 'tse-apercu' && anti.anti === 'number'
+     && anti.worker === false, JSON.stringify({ video: rj.video, anti }));
+  await attendre(film, () => window.tse.accueil.rapport().heros.ambiance.images >= 2, 8000);
+  const amb = await film.evaluate(() => {
+    const t = document.querySelector('#tse-accueil-heros .tse-acc-heros-ambiance--dessus');
+    if (!t) return null;
+    const d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
+    const teinte = (x, y) => { const i = (y * t.width + x) * 4; return d[i] > d[i + 2] + 60 ? 'rouge' : d[i + 2] > d[i] + 60 ? 'bleu' : 'autre'; };
+    return { w: t.width, h: t.height, vues: document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-ambiance--vue').length,
+             x0: teinte(0, 4), x15: teinte(15, 4), x16: teinte(16, 4), x31: teinte(31, 4),
+             opaque: [...Array(t.width * t.height)].every((_, k) => d[k * 4 + 3] === 255) };
+  });
+  const ra = (await rapportAccueil(film)).heros.ambiance;
+  /* LE MIROIR : la moitié droite de la toile tombe sous la vidéo, la moitié
+     gauche s'étend vers le texte. Au bord de la vidéo (x = 15 | 16), la même
+     colonne de pixels des deux côtés — le rouge de la gauche du direct. */
+  ok('…l\'ambiance : le lecteur relève ses couleurs chaque seconde, et le fond les reprend en miroir, sans couture',
+     ra.demandes === 1 && ra.images >= 2 && ra.rejets === 0 && !!amb && amb.w === 32 && amb.h === 9 && amb.vues >= 1 && amb.opaque
+     && amb.x0 === 'bleu' && amb.x15 === 'rouge' && amb.x16 === 'rouge' && amb.x31 === 'bleu'
+     && (await film.evaluate(() => window.__pontHeros.filter((m) => m === 'tse:ambiance-px').length)) >= 2,
+     JSON.stringify({ ra, amb }));
+  /* CE QUI ARRIVE EST VÉRIFIÉ AVANT D'ÊTRE LU. Du lecteur, une image aux
+     dimensions hors bornes est écartée et comptée ; d'un AUTRE lecteur de
+     Twitch posé dans la page — même origine, autre fenêtre —, une image bien
+     formée, toute verte, n'est même pas lue. Mutants — les bornes ôtées ; la
+     source non vérifiée. */
+  const avantFaux = (await rapportAccueil(film)).heros.ambiance;
+  await cadreHeros().evaluate(() => parent.postMessage({ tse: 'tse:ambiance-px', w: 99, h: 9, px: new Uint8ClampedArray(12) }, '*'));
+  await film.evaluate(() => new Promise((r) => {
+    const f = document.createElement('iframe');
+    f.src = 'https://player.twitch.tv/?channel=intrus&parent=twitch.tv';
+    f.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:120px';
+    f.onload = r;
+    document.body.appendChild(f);
+  }));
+  await film.frames().find((x) => x.url().includes('channel=intrus')).evaluate(() => {
+    const px = new Uint8ClampedArray(16 * 9 * 4);
+    for (let i = 0; i < px.length; i += 4) { px[i + 1] = 255; px[i + 3] = 255; }
+    parent.postMessage({ tse: 'tse:ambiance-px', w: 16, h: 9, px }, '*');
+  });
+  await wait(film, 300);
+  const faux = await film.evaluate(() => {
+    const vert = [...document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-ambiance')].some((t) => {
+      const d = t.getContext('2d').getImageData(0, 0, t.width || 1, t.height || 1).data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 200 && d[i] < 60 && d[i + 2] < 60) return true;
+      return false;
+    });
+    return { vert, ...window.tse.accueil.rapport().heros.ambiance };
+  });
+  ok('…une image hors bornes du lecteur est écartée ; celle d\'un autre lecteur n\'est pas lue',
+     faux.rejets === avantFaux.rejets + 1 && !faux.vert, JSON.stringify({ avant: avantFaux, faux }));
+  /* UNE LECTURE FALSIFIÉE SE TAIT (4.33.0.5). « La couleur de fond à gauche
+     sur le héros bug — seulement sur Firefox » : sa protection contre le
+     pistage par empreinte falsifie la lecture d'une toile, et le fond peignait
+     des couleurs au hasard. Le lecteur relit d'abord un motif connu : faux,
+     il le dit une fois et se tait ; rien n'est peint, l'image floutée du
+     direct reste. Mutants — le motif jamais relu (des bandes au hasard) ; le
+     pont qui continue après l'avoir dit. */
+  const faussee = await ouvrirAccueil({ visites: { korbek: [1, 3] }, options: { accueilTop: false, accueilDebut: false },
+                                        lecteur: lecteurAccueil({ faussee: true }) });
+  await faussee.evaluate(() => {
+    window.__pontHeros = [];
+    addEventListener('message', (e) => { if (typeof e.data?.tse === 'string' && e.origin === 'https://player.twitch.tv') window.__pontHeros.push(e.data.tse); });
+  });
+  await plateauAccueil(faussee);
+  await attendre(faussee, () => window.tse.accueil.rapport().heros.ambiance.faussees >= 1, 8000);
+  await wait(faussee, 2500);
+  const fa = await faussee.evaluate(() => ({ ...window.tse.accueil.rapport().heros.ambiance,
+    px: window.__pontHeros.filter((m) => m === 'tse:ambiance-px').length,
+    vues: document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-ambiance--vue').length,
+    image: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-reflet img')?.getAttribute('src') }));
+  ok('…une lecture de toile falsifiée (la protection de Firefox contre le pistage) : le lecteur le dit une fois et se tait, le fond garde l\'image du direct',
+     fa.demandes === 1 && fa.faussees === 1 && fa.images === 0 && fa.rejets === 0 && fa.px === 1 && fa.vues === 0 && fa.image,
+     JSON.stringify(fa));
+  await faussee.close();
+  /* j') LA QUALITÉ DU DIRECT (4.32.0.1, « augmente la qualité du stream
+     présenté sur la bannière »). L'URL n'est qu'une préférence que
+     l'adaptation de débit passe : le héros dit à son lecteur la hauteur que
+     la vidéo remplit, en pixels d'écran, et le pont y pose la qualité par
+     l'instance du lecteur — la plus proche, un cran au-dessus, jamais sous
+     720p. À 1600 × 1000 : 720p60, hors de l'automatique. À 1280 × 800, la
+     bannière fait 320 pixels de haut — 360p au plus proche, 480p d'un cran :
+     c'est le plancher qui donne 720p60, à l'URL du lecteur reposé comme au
+     pont. À 2560 × 1440, plus de 600 pixels : 1080p60, sans repose. Le
+     rapport dit la hauteur et ce que le lecteur joue. Mutants — aucune
+     qualité posée (l'automatique reste) ; le plancher oublié, au pont ou à
+     l'URL ; la taille jamais relue ; la hauteur mal comptée. */
+  const qualiteVue = () => film.evaluate(() => {
+    const f = document.querySelector('#tse-accueil-heros .tse-acc-heros-video');
+    const r = f.parentElement.getBoundingClientRect();
+    return { h: Math.round(Math.min(r.height, r.width * 9 / 16) * devicePixelRatio), url: new URL(f.src).searchParams.get('quality'),
+             ...window.tse.accueil.rapport().heros.video };
+  });
+  await attendre(film, () => window.tse.accueil.rapport().heros.video.qualite === '720p60', 10_000);
+  const q1 = await qualiteVue();
+  const poses1 = await cadreHeros().evaluate(() => window.__lecteur.poses);
+  ok('j\') la bannière dit sa hauteur à son lecteur, qui joue 720p60, hors de l\'automatique',
+     q1.h > 300 && q1.hauteur === q1.h && q1.qualite === '720p60' && q1.auto === false
+     && poses1.length >= 1 && poses1.every((n) => n === '720p60'), JSON.stringify({ q1, poses1 }));
+  // Plus petite, et le lecteur reposé — l'onglet caché puis revenu (cf. k) : son URL se fait à cette taille.
+  await film.setViewportSize({ width: 1280, height: 800 });
+  const basculer = (cache) => film.evaluate((c) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => c });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (c ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, cache);
+  await basculer(true);
+  await attendre(film, () => !document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 5000);
+  await basculer(false);
+  await attendre(film, () => document.querySelector('#tse-accueil-heros .tse-acc-heros-video')?.dataset.tseLoaded === 'true', 10_000);
+  const cadre2 = () => film.frames().find((x) => x.url().includes('channel=korbek'));
+  await attendre(film, () => window.tse.accueil.rapport().heros.video.hauteur < 416, 10_000);
+  await wait(film, 2500);
+  const q3 = await qualiteVue();
+  const poses3 = await cadre2()?.evaluate(() => window.__lecteur.poses).catch(() => null);
+  ok('…plus petite (320 pixels : 480p d\'un cran) : le plancher donne 720p60, à l\'URL du lecteur comme au pont',
+     q3.h < 416 && q3.hauteur === q3.h && q3.url === '720p60' && q3.qualite === '720p60' && q3.auto === false
+     && Array.isArray(poses3) && poses3.length >= 1 && poses3.every((n) => n === '720p60'), JSON.stringify({ q3, poses3 }));
+  await film.setViewportSize({ width: 2560, height: 1440 });
+  await attendre(film, () => window.tse.accueil.rapport().heros.video.qualite === '1080p60', 10_000);
+  const q2 = await qualiteVue();
+  ok('…plus grande, elle le redit, et le lecteur passe en 1080p60',
+     q2.h > 600 && q2.hauteur === q2.h && q2.qualite === '1080p60' && q2.auto === false, JSON.stringify(q2));
+  /* Au rapport aussi (4.32.0.2) : l'échelle que la chaîne sert au lecteur —
+     un plafond s'y lirait d'un coup d'œil — et la hauteur réellement
+     décodée, ici celle de la toile du faux lecteur, 18. */
+  ok('…et le rapport dit l\'échelle servie et la hauteur décodée', q2.echelle === '160/360/480/720/1080' && q2.decodee === 18,
+     JSON.stringify({ echelle: q2.echelle, decodee: q2.decodee }));
+  await film.setViewportSize({ width: 1600, height: 1000 });
+  /* k) IL NE JOUE QUE S'IL SE VOIT. Onglet caché : retiré, le fond revient à
+     l'image ; revenu, il se repose. Héros sorti de la vue : de même. Réglage
+     coupé : l'image seule. Mutants — l'onglet caché ignoré ; le guetteur
+     jamais posé ; le réglage ignoré. */
+  const cacherFilm = (c) => film.evaluate((cache) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => cache });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (cache ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, c);
+  const etatFilm = () => film.evaluate(() => ({ video: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video'),
+    vues: document.querySelectorAll('#tse-accueil-heros .tse-acc-heros-ambiance--vue').length,
+    image: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-img')?.getAttribute('src'),
+    ...window.tse.accueil.rapport().heros.video }));
+  // Compté depuis ici : j') a déjà reposé le lecteur une fois.
+  const k0 = await etatFilm();
+  await cacherFilm(true);
+  const k1 = await etatFilm();
+  await cacherFilm(false);
+  await attendre(film, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 4000);
+  const k2 = await etatFilm();
+  ok('onglet caché : le lecteur est retiré et le fond revient à l\'image ; revenu, il se repose',
+     !k1.video && k1.vues === 0 && k1.image && k1.retraits === k0.retraits + 1 && k2.video && k2.poses === k0.poses + 1, JSON.stringify({ k0, k1, k2 }));
+  // Le faux accueil défile avec le document : une cale sous les rayons, et l'on descend.
+  await film.evaluate(() => {
+    const cale = document.createElement('div');
+    cale.id = 'cale-film';
+    cale.style.height = '5000px';
+    document.querySelector('main .root-scrollable__content').appendChild(cale);
+    document.scrollingElement.scrollTop = 4000;
+  });
+  await attendre(film, () => !document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 4000);
+  const k3 = await etatFilm();
+  await film.evaluate(() => { document.scrollingElement.scrollTop = 0; });
+  await attendre(film, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 4000);
+  const k4 = await etatFilm();
+  ok('héros sorti de la vue : le lecteur part ; revenu à l\'écran, il revient', !k3.video && k3.retraits === k0.retraits + 2
+     && k4.video && k4.poses === k0.poses + 2, JSON.stringify({ k3, k4 }));
+  await film.evaluate(() => window.tse.options.poser('accueilVideo', false));
+  await attendre(film, () => !document.querySelector('#tse-accueil-heros .tse-acc-heros-video'), 3000);
+  await wait(film, 800);
+  const k5 = await etatFilm();
+  ok('« Vidéo de votre chaîne n°1 » coupée : l\'image seule, et aucun lecteur ne revient', !k5.video && k5.image
+     && k5.poses === k0.poses + 2 && k5.vues === 0, JSON.stringify(k5));
+  await film.close();
+
+  /* l) L'INTERSTITIELLE QUI NE SE LÈVE PAS : le pont la signale, le lecteur
+     a le temps de l'aperçu pour partir, puis l'image reprend la main — et ne
+     la rend pas à chaque peinture. Mutants — le dévoilement à l'aveugle
+     malgré la modale ; le lecteur reposé aussitôt retiré. */
+  const porte = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilTop: false, accueilDebut: false },
+                                      lecteur: lecteurAccueil({ porte: true }) });
+  await plateauAccueil(porte);
+  await attendre(porte, () => window.tse.accueil.rapport().heros.video.modales === 1, 8000);
+  const l1 = await porte.evaluate(() => document.querySelector('#tse-accueil-heros .tse-acc-heros-video')?.dataset.tseLoaded ?? null);
+  await attendre(porte, () => window.tse.accueil.rapport().heros.video.retours === 1, 6000);
+  await wait(porte, 1500);
+  const l2 = await porte.evaluate(() => ({ video: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-video'),
+    image: !!document.querySelector('#tse-accueil-heros .tse-acc-heros-img')?.getAttribute('src'),
+    ...window.tse.accueil.rapport().heros.video }));
+  ok('une interstitielle qui reste : jamais dévoilée, le lecteur part, l\'image reste, et il ne revient pas à la peinture suivante',
+     l1 === null && !l2.video && l2.image && l2.poses === 1 && l2.retours === 1 && l2.filets === 0 && l2.premieres === 0,
+     JSON.stringify({ l1, l2 }));
+  await porte.close();
+
+  /* m) SA PLACE, VÉRIFIÉE À L'ÉCRAN (4.26.0.4). Signalé, capture de la vraie
+     page à l'appui : « y'a aucun héros » — le carrousel masqué, la chaîne
+     retirée du rayon, et rien en tête. La 4.26.0.3 le posait en tête du
+     défileur de Twitch sans savoir comment celui-ci range ses enfants : sa
+     feuille ne se lit pas d'ici. Le faux accueil en prend donc chacune des
+     façons de le cacher (cf. `mise` dans page.html), et le héros doit,
+     chaque fois, se voir — en essayant les places dans l'ordre, et en disant
+     au rapport laquelle a tenu et pourquoi les autres non.
+     Mutants — la place jamais vérifiée (la 4.26.0.3) ; chacun des quatre
+     défauts oublié ; « hors de la vue » pris pour un refus ; la dernière
+     place quittée ; la place reposée sans être revue. */
+  const lirePlace = (p) => p.evaluate(() => {
+    const b = document.getElementById('tse-accueil-heros');
+    const d = document.querySelector('main .root-scrollable__content'), rd = d.getBoundingClientRect();
+    const c = b.querySelector('.tse-acc-heros-cadre'), rc = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+    const y = rc.top + Math.min(rc.height, innerHeight - rc.top) / 2;
+    const centre = rc.width && y > 0 ? document.elementFromPoint(rc.left + rc.width / 2, y) : null;
+    const s = document.getElementById('tse-accueil'), ss = getComputedStyle(s);
+    const h = window.tse.accueil.rapport().heros;
+    return { place: h.place, vue: h.vue, attentes: h.attentes, rejets: h.rejets.map((x) => x.place + ':' + x.raison),
+             parentRejet: h.rejets[0] ? h.rejets[0].parent : null, attr: b.dataset.tsePlace || null,
+             l: Math.round(rc.width), plein: d.clientWidth,
+             gauche: Math.round(rc.left - rd.left - d.clientLeft), dessus: Math.round(rc.top - rd.top - d.clientTop),
+             vu: !!centre && b.contains(centre), rayon: c ? getComputedStyle(c).borderTopLeftRadius : null,
+             premierSection: s.firstElementChild === b,
+             interieur: Math.round(s.getBoundingClientRect().width - parseFloat(ss.paddingLeft) - parseFloat(ss.paddingRight)),
+             avantCarrousel: b.nextElementSibling === document.querySelector('[data-a-target="front-page-carousel"]'),
+             masque: !!document.querySelector('.tse-acc-masque') };
+  });
+  const placeVue = (p) => attendre(p, () => {
+    const h = window.tse.accueil.rapport().heros;
+    return h.montre && h.vue && !!document.querySelector('#tse-accueil-heros:not([hidden]) .tse-acc-heros:not([hidden])');
+  }, 10_000);
+  const ouvrirMise = async (mise, decor = {}) => {
+    const p = await ouvrirAccueil({ decor: { mise, ...decor }, visites: { korbek: [1, 3] },
+                                    options: { accueilTop: false, accueilDebut: false, accueilVideo: false } });
+    await plateauAccueil(p);
+    await placeVue(p);
+    return p;
+  };
+
+  // La page pas encore dessinée, puis le héros hors de la vue : ce ne sont pas des refus, on attend de le voir.
+  const m0 = await ouvrirAccueil({ visites: { korbek: [1, 3] }, options: { accueilTop: false, accueilDebut: false, accueilVideo: false } });
+  await attendre(m0, () => !!document.querySelector('main .root-scrollable__content'), 6000);
+  await m0.evaluate(() => { document.querySelector('main').style.display = 'none'; });
+  await plateauAccueil(m0);
+  await attendre(m0, () => window.tse.accueil.rapport().heros.attentes >= 3, 8000);
+  const m9 = await lirePlace(m0);
+  await m0.evaluate(() => {
+    const cale = document.createElement('div');
+    cale.style.height = '4000px';
+    document.querySelector('main').after(cale);
+    document.querySelector('main').style.display = '';
+    window.scrollTo(0, 3000);
+  });
+  await attendre(m0, (n) => window.tse.accueil.rapport().heros.attentes >= n + 3, 8000, m9.attentes);
+  const ma = await lirePlace(m0);
+  ok('la page pas encore dessinée, puis le héros hors de la vue : la place attend d\'être vue, sans refus',
+     m9.place === 'defileur' && !m9.vue && m9.attentes >= 3 && m9.rejets.length === 0
+     && ma.place === 'defileur' && !ma.vue && ma.attentes >= m9.attentes + 3 && ma.rejets.length === 0, JSON.stringify({ m9, ma }));
+  await m0.evaluate(() => window.scrollTo(0, 0));
+  await placeVue(m0);
+  const mb = await lirePlace(m0);
+  ok('…revenu à l\'écran, vu en tête du défileur : toute la largeur, collé en haut, sans coin arrondi, aucun refus',
+     mb.place === 'defileur' && mb.attr === 'defileur' && mb.vue && mb.rejets.length === 0 && mb.vu
+     && mb.l === mb.plein && mb.gauche === 0 && mb.dessus === 0 && mb.rayon === '0px', JSON.stringify(mb));
+  // La page qui se redessine autrement : le héros reposé est revu, et quitte une place qui ne tient plus.
+  await m0.evaluate(() => { window.__accueil.mise = 'grille'; window.__accueilRemonter(); });
+  await attendre(m0, () => window.tse.accueil.rapport().heros.place === 'enveloppe' && window.tse.accueil.rapport().heros.vue, 6000);
+  const mc = await lirePlace(m0);
+  ok('…la page redessinée en grille, où il passerait sous la page : revu, refusé (« recouvert »), posé dans l\'enveloppe',
+     mc.place === 'enveloppe' && JSON.stringify(mc.rejets) === '["defileur:recouvert"]' && mc.vu
+     && mc.l === mc.plein && mc.gauche === 0 && mc.dessus === 0, JSON.stringify(mc));
+  await m0.close();
+
+  const cas = [
+    ['colonne', 'le défileur rangé en colonne, qui centre ses enfants, et sa piste posée en absolu : en tête du défileur, toute la largeur, aucun refus',
+     (g) => g.place === 'defileur' && g.rejets.length === 0 && g.l === g.plein && g.gauche === 0 && g.dessus === 0],
+    ['rangee', 'le défileur rangé en ligne, qui le réduit à rien : refusé (« vide »), posé dans l\'enveloppe, toute la largeur',
+     (g) => g.place === 'enveloppe' && JSON.stringify(g.rejets) === '["defileur:vide"]' && g.parentRejet === 'flex row'
+       && g.l === g.plein && g.gauche === 0 && g.dessus === 0 && g.rayon === '0px'],
+    ['dessus', 'l\'enveloppe posée par-dessus : refusé (« couvert »), posé dans l\'enveloppe, toute la largeur',
+     (g) => g.place === 'enveloppe' && JSON.stringify(g.rejets) === '["defileur:couvert"]'
+       && g.l === g.plein && g.gauche === 0 && g.dessus === 0],
+    ['marge', 'ni le défileur ni l\'enveloppe ne donnent la largeur : deux refus (« etroit »), posé à la place du carrousel, masqué',
+     (g) => g.place === 'carrousel' && JSON.stringify(g.rejets) === '["defileur:etroit","enveloppe:etroit"]'
+       && g.avantCarrousel && g.masque && g.l === g.plein - 160 && g.dessus === 0],
+    ['rangees', 'tout rangé en ligne, et pas de carrousel : deux refus, sa place sautée sans refus, posé en haut de notre section, comme en 4.26.0.2, coins arrondis',
+     (g) => g.place === 'section' && JSON.stringify(g.rejets) === '["defileur:vide","enveloppe:vide"]'
+       && g.premierSection && g.l === g.interieur && g.rayon === '10px', { carrousel: 'aucun' }],
+  ];
+  for (const [mise, quoi, juge, decor] of cas) {
+    const p = await ouvrirMise(mise, decor);
+    const g = await lirePlace(p);
+    ok(quoi + ' — et il se voit', juge(g) && g.vue && g.vu && g.attr === g.place, JSON.stringify(g));
+    await p.close();
+  }
+  // Rien ne se voit nulle part : la dernière place est gardée, et son défaut noté.
+  const mv = await ouvrirMise('voile');
+  const gv = await lirePlace(mv);
+  ok('un voile de Twitch sur tout le haut : quatre refus (« couvert »), la dernière place gardée, sans boucle',
+     gv.place === 'section' && gv.vue && gv.premierSection && !gv.vu
+     && JSON.stringify(gv.rejets) === '["defileur:couvert","enveloppe:couvert","carrousel:couvert","section:couvert"]', JSON.stringify(gv));
+  await wait(mv, 600);
+  const gv2 = await lirePlace(mv);
+  ok('…et rien ne bouge plus aux peintures suivantes', gv2.rejets.length === 4 && gv2.place === 'section', JSON.stringify(gv2));
+  await mv.close();
+
+  /* n) LE BAS DU HÉROS SE FOND DANS LA PAGE (4.26.0.6). Demandé : « la
+     partie basse du héros en fondu progressif transparent avec le fond du
+     site ». On lit l'écran lui-même — une bande de pixels au bord gauche du
+     cadre, là où il n'y a pas de texte —, dans les deux thèmes : au pied du
+     cadre, la couleur de la page ; au-dessus du quart du bas, l'image ; entre
+     les deux, une montée sans retour, et douce à ses deux bouts (une rampe
+     droite y change d'un dixième de son écart, la courbe en S de moins de
+     trois centièmes). Le texte, lui, n'est pas dans ce qui s'efface : au
+     milieu du cadre quand il a la place, comme avant ; plus haut quand il ne
+     l'a pas ; et le bouton « Regarder » garde sa couleur exacte, même posé
+     sur le haut du fondu. Mutants — le masque retiré ; une rampe droite ; le
+     masque posé sur tout le cadre, texte compris ; un fondu de hauteur fixe ;
+     la cale du bas oubliée ; la cale du haut oubliée ; les lignes qui
+     rétrécissent. */
+  const lireFondu = async (page) => {
+    const g = await page.evaluate(() => {
+      const c = document.querySelector('#tse-accueil-heros .tse-acc-heros-cadre');
+      const r = c.getBoundingClientRect();
+      const inf = c.querySelector('.tse-acc-heros-infos');
+      const kids = [...inf.children];
+      const titre = c.querySelector('.tse-acc-heros-titre'), bouton = c.querySelector('.tse-acc-bouton--principal');
+      const rb = bouton.getBoundingClientRect();
+      const fond = getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
+      return { x: Math.round(r.left), y: Math.round(r.top), l: Math.round(r.width), h: Math.round(r.height),
+               dansVue: r.top >= 0 && r.bottom <= innerHeight,
+               F: parseFloat(getComputedStyle(inf, '::after').minHeight) / 0.8, page: fond,
+               haut: kids[0].getBoundingClientRect().top - r.top, bas: kids[kids.length - 1].getBoundingClientRect().bottom - r.top,
+               horsScene: inf.parentElement === c && !inf.closest('.tse-acc-heros-scene'),
+               titreH: titre.getBoundingClientRect().height, titreLigne: parseFloat(getComputedStyle(titre).lineHeight),
+               bouton: { x: Math.round(rb.left + 6), y: Math.round(rb.bottom - 3) } };
+    });
+    const lire = async (clip) => {
+      const png = await page.screenshot({ clip });
+      return page.evaluate(async ([b64, n]) => {
+        const im = new Image();
+        im.src = 'data:image/png;base64,' + b64;
+        await im.decode();
+        const cv = document.createElement('canvas');
+        cv.width = im.width; cv.height = im.height;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(im, 0, 0);
+        const d = ctx.getImageData(0, 0, im.width, im.height).data, k = im.height / n;
+        return Array.from({ length: n }, (_, y) => {
+          const i = (Math.floor((y + 0.5) * k) * im.width + Math.floor(im.width / 2)) * 4;
+          return [d[i], d[i + 1], d[i + 2]];
+        });
+      }, [png.toString('base64'), clip.height]);
+    };
+    g.col = await lire({ x: g.x + 4, y: g.y, width: 4, height: g.h });
+    g.btn = (await lire({ x: g.bouton.x, y: g.bouton.y, width: 2, height: 1 }))[0];
+    return g;
+  };
+  const lum = ([r, v, b]) => 0.2126 * r + 0.7152 * v + 0.0722 * b;
+  const proche = (a, b, t) => a.every((x, i) => Math.abs(x - b[i]) <= t);
+  const fonduJuge = (g) => {
+    const L = g.col.map(lum), h = g.h, F = g.F;
+    const at = (y) => L[Math.min(h - 1, Math.max(0, Math.round(y)))];
+    const debut = Math.round(h - F), ecart = at(h - 1) - at(debut);
+    let monte = true;
+    for (let y = debut; y < h - 1; y++) if (L[y + 1] < L[y] - 1.5) monte = false;
+    return { F: Math.round(F * 10) / 10, quart: Math.abs(F - h / 4) <= 1, dansVue: g.dansVue, pied: g.col[h - 1], page: g.page,
+             piedEstPage: proche(g.col[h - 1], g.page, 4), image: Math.round(at(debut - 2)), ecart: Math.round(ecart), monte,
+             entree: Math.round(Math.abs(at(h - 0.9 * F) - at(debut)) / Math.abs(ecart || 1) * 1000) / 1000,
+             sortie: Math.round(Math.abs(at(h - 1) - at(h - 0.1 * F)) / Math.abs(ecart || 1) * 1000) / 1000,
+             centre: Math.round((g.haut + g.bas) / 2), milieu: h / 2, haut: Math.round(g.haut), bas: Math.round(g.bas),
+             limite: Math.round(h - 0.8 * F), horsScene: g.horsScene, btn: g.btn,
+             titreLignes: Math.round(g.titreH / g.titreLigne * 100) / 100 };
+  };
+  const fo = await ouvrirAccueil({ visites: { korbek: [1, 3] } });
+  await plateauAccueil(fo);
+  await attendre(fo, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden]) .tse-acc-heros-nom'), 10_000);
+  await wait(fo, 400);
+  const fs = fonduJuge(await lireFondu(fo));
+  await fo.evaluate(() => { document.documentElement.dataset.aTheme = 'light'; });
+  await wait(fo, 300);
+  const fc = fonduJuge(await lireFondu(fo));
+  ok('le bas du héros se fond dans la page : au pied du cadre, la couleur de la page, dans le thème sombre comme dans le clair ; le fondu prend le quart du cadre',
+     fs.dansVue && fc.dansVue && fs.piedEstPage && fc.piedEstPage && fs.quart && fc.quart && fc.image < 90, JSON.stringify({ sombre: fs, clair: fc }));
+  ok('…une montée sans retour, douce à ses deux bouts (la courbe en S, pas une rampe)',
+     fc.monte && fc.ecart > 150 && fc.entree < 0.06 && fc.sortie < 0.06, JSON.stringify(fc));
+  ok('…et le texte hors de ce qui s\'efface, au milieu du cadre comme avant, au-dessus du fondu',
+     fs.horsScene && Math.abs(fs.centre - fs.milieu) <= 1 && fs.bas <= fs.limite, JSON.stringify(fs));
+  await fo.close();
+  /* La place qui manque : 1024 px de large, 320 de haut, un titre sur deux
+     lignes, une ligne du direct sur deux. La fenêtre est haute : à cette
+     largeur, la barre du faux Twitch passe au-dessus de la page, et le
+     héros doit être tout entier à l'écran pour qu'on le lise. */
+  const fe = await ouvrirAccueil({ visites: { korbek: [1, 3] } });
+  await fe.setViewportSize({ width: 1024, height: 1100 });
+  await plateauAccueil(fe, { suivies: { ...SUIVIES_ACCUEIL, korbek: { ...SUIVIES_ACCUEIL.korbek,
+    jeu: 'Simulateur de gestion de ferme et de village médiéval en coopération',
+    titre: 'Grande soirée discussion avec la communauté, on parle de tout et de rien jusqu\'au bout de la nuit et même un peu plus' } } });
+  await attendre(fe, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden]) .tse-acc-heros-nom'), 10_000);
+  await fe.evaluate(() => { document.documentElement.dataset.aTheme = 'light'; });
+  await wait(fe, 400);
+  const fp = fonduJuge(await lireFondu(fe));
+  ok('la place qui manque (1024 px, un titre et une ligne du direct sur deux lignes) : le texte remonte, jusqu\'à seize pixels du haut, sans perdre de ligne',
+     fp.dansVue && fp.piedEstPage && fp.haut >= 15 && fp.bas <= fp.limite + 12 && fp.bas < fp.milieu + (fp.bas - fp.haut) / 2 - 8
+     && Math.abs(fp.titreLignes - 2) < 0.05, JSON.stringify(fp));
+  ok('…et « Regarder », posé sur le haut du fondu, garde sa couleur exacte',
+     fp.bas > fp.limite && proche(fp.btn, [0x91, 0x47, 0xff], 3), JSON.stringify(fp));
+  await fe.close();
+}
+
+{
+  titre('217. « À la une » et le Top 15 — les directs du carrousel, la langue de Twitch, un classement partagé, l\'évolution');
+  /* a) « À LA UNE » (4.32.0.3) — « retire "Vos chaînes suivies en direct",
+     elle est de trop avec la barre sur le côté ; à la place, ajoute les
+     streamers du carrousel ». Le faux carrousel pose ses cinq directs dans
+     l'ordre de la vraie page — left-2, left-1, center, right-1, right-2 — :
+     solvane, orvik, tessaly, korbek, marbek. Le rayon prend l'ordre du
+     carrousel : le centre, ce qui vient à sa droite, puis, en bout de
+     boucle, ce qui est à sa gauche. Korbek, la bannière, n'y est pas deux
+     fois — ET SA PLACE N'EST PAS UN TROU (4.33.0.13, « il faut à tout prix un
+     live s'il en manque un et que ce n'est pas symétrique ») : un autre
+     direct la prend, le Top étant coupé ici, la première suivie en direct
+     après lui — nyxaria. Mutants — l'ordre de la page ; la bannière gardée
+     dans le rayon ; la place laissée vide. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1, 2, 3] },
+                                    decor: { carrouselChaines: ['solvane', 'orvik', 'tessaly', 'korbek', 'marbek'] },
+                                    options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(page);
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 6000);
+  /* L'ORDRE SE LIT DEPUIS LA CARTE DE TÊTE, vers la droite, en bouclant
+     (4.33.0.1) : le ruban tourne pour garder sa carte du centre entourée,
+     et sa ligne commence où le tour l'a laissée. */
+  const rayon = () => page.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--une');
+    const cles = [...z.querySelectorAll('.tse-acc-carte')].map((c) => c.dataset.tseCle);
+    const t = cles.indexOf(window.tse.accueil.rapport().une.tete);
+    return { ordre: t < 0 ? cles : [...cles.slice(t), ...cles.slice(0, t)], cache: z.hidden,
+             premier: z.parentElement.firstElementChild === z,
+             titre: z.querySelector('.tse-acc-titre span').textContent,
+             heros: document.querySelector('#tse-accueil-heros .tse-acc-heros')?.dataset.tseCle,
+             suivis: document.querySelectorAll('#tse-accueil .tse-acc-rayon--suivis').length,
+             carte: (() => { const c = z.querySelector('.tse-acc-carte[data-tse-cle="tessaly"]');
+               return c && { href: c.querySelector('.tse-acc-vignette').getAttribute('href'), nom: c.querySelector('.tse-acc-nom').textContent,
+                 titre: c.querySelector('.tse-acc-titre-carte').textContent, jeu: c.querySelector('.tse-acc-jeu').textContent,
+                 spect: c.querySelector('.tse-acc-spect').textContent, duree: c.querySelector('.tse-acc-duree').textContent,
+                 direct: c.querySelector('.tse-acc-direct').textContent }; })(),
+             rapport: window.tse.accueil.rapport().une };
+  });
+  const r1 = await rayon();
+  ok('« À la une » : les directs du carrousel, dans son ordre — le centre, sa droite, puis sa gauche —, sans la chaîne de la bannière, dont la place est comblée',
+     JSON.stringify(r1.ordre) === '["tessaly","nyxaria","marbek","solvane","orvik"]' && r1.heros === 'korbek' && !r1.cache
+     && r1.titre === 'À la une' && r1.rapport.voie === 'places' && r1.rapport.lues === 5 && r1.rapport.montrees === 5
+     && r1.rapport.trous === 1 && r1.rapport.comblees === 1
+     && JSON.stringify(r1.rapport.raisons) === '{"banniere":1,"horsLigne":0,"sansReponse":0,"pair":0}', JSON.stringify(r1));
+  ok('…en tête de nos rayons, à la place de « Vos chaînes suivies en direct », qui n\'est plus',
+     r1.premier && r1.suivis === 0, JSON.stringify({ premier: r1.premier, suivis: r1.suivis }));
+  ok('…chaque carte dit le nom, le titre, la catégorie, l\'audience et la durée, comme la barre',
+     r1.carte && r1.carte.href === '/tessaly' && r1.carte.nom === 'Tessaly' && r1.carte.titre === 'À la une tessaly'
+     && r1.carte.jeu === 'Discussions' && nz(r1.carte.spect) === '7,6 k' && r1.carte.duree === '47m' && r1.carte.direct === 'Live',
+     JSON.stringify(r1.carte));
+  /* CE QUE LA VIGNETTE DIT À UN LECTEUR D'ÉCRAN (4.33.0.17) : la chaîne, puis
+     ce qu'on y lit. Le nom est celui que le navigateur compose — l'arbre
+     d'accessibilité, pas nos attributs. Mutants — la chaîne seule, comme
+     avant ; le contenu sans la chaîne. */
+  const arbre = await page.locator('.tse-acc-rayon--une .tse-acc-carte[data-tse-cle="tessaly"] .tse-acc-vignette').ariaSnapshot();
+  ok('…et la vignette se nomme par la chaîne et ce qu\'elle affiche : le direct, sa durée, son audience',
+     /^- link "Tessaly .*Live.*47m.*7,6 k/.test(nz(arbre)), arbre);
+  /* b) CE QU'IL COÛTE : rien qu'une place dans le lot commun. Top 15 et
+     « Depuis le début » coupés, l'accueil ne demande rien d'autre ; les
+     chaînes du carrousel, que la barre ne suit pas, sont entrées dans
+     TseChannels. Mutant — une opération à part pour le rayon. */
+  await wait(page, 1500);
+  const cout = await page.evaluate(() => ({
+    autres: window.__calls.filter((c) => c.names.some((n) => /^TseAccueil|^TseTagTop$|^TseCategories$|^TseUne/.test(n))).length,
+    lot: ['tessaly', 'marbek', 'solvane', 'orvik'].every((l) => window.__calls.some((c) => c.op === 'TseChannels'
+      && JSON.stringify(c.ops).includes('"' + l + '"'))),
+    demandes: window.tse.accueil.rapport().une.demandes }));
+  ok('…sans requête de plus : ses chaînes passent par le lot de TseChannels, et rien d\'autre ne part',
+     cout.autres === 0 && cout.lot && cout.demandes >= 4, JSON.stringify(cout));
+  // La carte survolée reste la même carte quand le rayon se repeint (aperçu ouvert).
+  const meme = await page.evaluate(async () => {
+    const c = document.querySelector('#tse-accueil .tse-acc-carte[data-tse-cle="marbek"]');
+    window.__fx.marbek.viewers = 1500;
+    await new Promise((r) => setTimeout(r, 1500));
+    const d = document.querySelector('#tse-accueil .tse-acc-carte[data-tse-cle="marbek"]');
+    return { meme: c === d, spect: d.querySelector('.tse-acc-spect').textContent };
+  });
+  ok('le rayon se met à jour sans recréer ses cartes', meme.meme && nz(meme.spect) === '1,5 k', JSON.stringify(meme));
+  /* UN DIRECT DU CARROUSEL QUI S'ARRÊTE quitte le rayon ; les autres restent,
+     dans leur ordre — et sa place se comble à son tour, de la suivie en
+     direct suivante, velmoria ; nyxaria garde la sienne. Mutants — le cache
+     lu sans regarder s'il y a un direct ; le direct qui comble changé à
+     chaque peinture. */
+  await page.evaluate(() => { window.__fx.solvane = null; });
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="solvane"]'), 4000);
+  await wait(page, 600);
+  const r2 = await rayon();
+  ok('…un direct qui s\'arrête quitte le rayon, les autres gardent leur ordre, et sa place se comble à son tour',
+     JSON.stringify(r2.ordre) === '["tessaly","nyxaria","marbek","velmoria","orvik"]'
+     && JSON.stringify(r2.rapport.raisons) === '{"banniere":1,"horsLigne":1,"sansReponse":0,"pair":0}', JSON.stringify(r2));
+  /* c) LE CARROUSEL MONTRÉ, LE RAYON CACHÉ : « Comme Twitch », ce serait deux
+     fois les mêmes directs, l'un sous l'autre. « Rien » masque le carrousel :
+     le rayon revient — korbek avec lui, puisqu'il n'y a plus de bannière.
+     Mutant — le rayon montré quel que soit le carrousel. */
+  await page.evaluate(() => window.tse.options.poser('accueilTete', 'twitch'));
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-rayon--une')?.hidden
+    && !document.querySelector('[data-a-target="front-page-carousel"]').closest('.tse-acc-masque')
+    && getComputedStyle(document.querySelector('[data-a-target="front-page-carousel"]')).display !== 'none', 4000);
+  const c1 = await rayon();
+  ok('« Comme Twitch » : le carrousel est là, le rayon se cache — pas deux fois les mêmes directs', c1.cache && c1.rapport.lues === 0,
+     JSON.stringify(c1.rapport));
+  await page.evaluate(() => window.tse.options.poser('accueilTete', 'rien'));
+  await attendre(page, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une .tse-acc-carte[data-tse-cle="korbek"]'), 4000);
+  ok('« Rien » : le carrousel masqué, le rayon revient, la chaîne de la bannière à sa place dans l\'ordre du carrousel, et le direct qui comblait reste à la place de celui qui s\'est arrêté',
+     JSON.stringify((await rayon()).ordre) === '["tessaly","korbek","marbek","nyxaria","orvik"]'
+     && await page.evaluate(() => document.getElementById('tse-accueil-heros')?.hidden === true));
+  // Rayon coupé : il disparaît, le reste demeure.
+  await page.evaluate(() => window.tse.options.poser('accueilUne', false));
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-rayon--une')?.hidden, 3000);
+  ok('« À la une » coupé : le rayon disparaît', await page.evaluate(() =>
+    document.querySelector('#tse-accueil .tse-acc-rayon--une').hidden));
+  await page.close();
+
+  /* d) SANS LES CLASSES DE PLACE, L'ORDRE DE LA PAGE, et le rapport le dit.
+     Mutant — rien de lu quand les places manquent. */
+  const sans = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselPlaces: false },
+                                     options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(sans);
+  await attendre(sans, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 6000);
+  const d1 = await sans.evaluate(() => {
+    const cles = [...document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte')].map((c) => c.dataset.tseCle);
+    const t = cles.indexOf(window.tse.accueil.rapport().une.tete);
+    return { ordre: t < 0 ? cles : [...cles.slice(t), ...cles.slice(0, t)], voie: window.tse.accueil.rapport().une.voie };
+  });
+  ok('sans les classes de place : l\'ordre de la page, et le rapport dit « ordre »',
+     JSON.stringify(d1.ordre) === JSON.stringify(UNE_ACCUEIL) && d1.voie === 'ordre', JSON.stringify(d1));
+  await sans.close();
+
+  /* e) LE CARROUSEL ARRIVE APRÈS NOUS, comme sur la vraie page : le rayon se
+     peint dès que ses chaînes sont lues, à la mutation même, sans attendre
+     le réveil — cinq secondes sur la vraie page, cent millisecondes au banc,
+     où l'on compte donc ces relectures plutôt que de mesurer un délai.
+     Mutant — la relecture sur mutation retirée : aucune. */
+  const tard = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselApres: 1500 },
+                                     options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(tard);
+  await attendre(tard, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 8000);
+  const e1 = await rapportAccueil(tard);
+  ok('le carrousel posé après nous : ses chaînes relues à son arrivée, et le rayon peint', e1.une.relectures >= 1 && e1.une.montrees === 5,
+     JSON.stringify(e1.une));
+  await tard.close();
+  /* e') EN L'ATTENDANT, SA PLACE : une rangée de cartes vides, à la hauteur
+     des vraies — le Top 15 ne descend pas quand le rayon arrive. Mais pas
+     indéfiniment : sans carrousel, au bout du délai (quatre secondes au
+     banc, huit en vrai), elle s'en va. Mutants — la place jamais gardée ; la
+     place gardée sans fin. */
+  const att = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselApres: 2500 }, options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(att);
+  await attendre(att, () => window.tse.accueil.rapport().une?.reserve === true
+    && document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte-attente').length === 5, 6000);
+  const hauteur = () => att.evaluate(() => Math.round(document.querySelector('#tse-accueil .tse-acc-rayon--une').getBoundingClientRect().height));
+  const avantUne = { h: await hauteur(), bouton: await att.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--une .tse-acc-plus').hidden) };
+  await attendre(att, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 8000);
+  const apresUne = await hauteur();
+  ok('en attendant le carrousel : une rangée de places vides, sans « Afficher tout », à la hauteur exacte du rayon qui la remplace',
+     avantUne.h > 100 && avantUne.h === apresUne && avantUne.bouton === true, JSON.stringify({ avantUne, apresUne }));
+  await att.close();
+  const sansCar = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrousel: 'aucun' }, options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(sansCar);
+  await attendre(sansCar, () => window.tse.accueil.rapport().une?.reserve === true, 6000);
+  await attendre(sansCar, () => document.querySelector('#tse-accueil .tse-acc-rayon--une')?.hidden === true, 8000);
+  const fin = await sansCar.evaluate(() => ({ cache: document.querySelector('#tse-accueil .tse-acc-rayon--une').hidden, r: window.tse.accueil.rapport().une }));
+  ok('…et sans carrousel, la place s\'en va au bout du délai', fin.cache && fin.r.reserve === false, JSON.stringify(fin));
+  await sansCar.close();
+
+  /* f) LE TOP 15 DANS LA LANGUE DE TWITCH : <html lang="fr">, donc le tag
+     « Français », la voie du tag, quinze places sur dix-sept, en grands
+     chiffres. */
+  const top = await ouvrirAccueil({ options: { accueilDebut: false, accueilUne: false, accueilTete: 'twitch' } });
+  await plateauAccueil(top, { suivies: {} });
+  await attendre(top, () => document.querySelectorAll('#tse-accueil .tse-acc-place').length === 15, 10_000);
+  const lireTop = () => top.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    return { titre: z.querySelector('.tse-acc-titre span').textContent, langue: z.querySelector('.tse-acc-langue').textContent,
+             drapeau: !!z.querySelector('.tse-acc-langue .tse-flag[aria-hidden="true"] svg'),
+             places: [...z.querySelectorAll('.tse-acc-place')].map((p) => p.dataset.tseCle),
+             rangs: [...z.querySelectorAll('.tse-acc-rang')].map((x) => x.textContent),
+             evol: [...z.querySelectorAll('.tse-acc-place')].map((p) => { const e = p.querySelector('.tse-acc-evol');
+               return e.hidden ? null : { t: e.textContent, c: e.className.replace('tse-acc-evol tse-acc-evol--', ''), titre: e.title }; }),
+             note: z.querySelector('.tse-acc-note').hidden ? null : z.querySelector('.tse-acc-note').textContent,
+             aria: z.querySelector('.tse-acc-place')?.getAttribute('aria-label') };
+  });
+  const t1 = await lireTop();
+  const rt = await rapportAccueil(top);
+  ok('le Top 15 suit la langue de Twitch : « Français », drapeau compris', t1.titre === 'Top 15' && t1.langue === 'Français'
+     && t1.drapeau && rt.top.langue === 'Français' && rt.top.classement.worldLang === 'Français', JSON.stringify({ t1, lang: rt.top }));
+  ok('…quinze places sur dix-sept, dans l\'ordre du classement, numérotées en grand',
+     JSON.stringify(t1.places) === JSON.stringify(TOP_ACCUEIL.slice(0, 15))
+     && t1.rangs.join(',') === '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15' && t1.aria === 'Place 1 : Zephyr', JSON.stringify(t1));
+  ok('…servi par son propre classement, par la voie du tag', rt.top.source === 'accueil' && rt.top.classement.tags.servis >= 1,
+     JSON.stringify({ source: rt.top.source, tags: rt.top.classement.tags }));
+  // Avant deux minutes (1,5 s au banc) : aucune flèche, rien à comparer.
+  ok('…et pas encore de flèche : la référence est trop jeune', t1.evol.every((e) => e === null), JSON.stringify(t1.evol));
+
+  /* g) L'ÉVOLUTION : Tavor passe de la 4e à la 2e place, Morwen (17e) entre
+     dans le Top 15, Zephyr ne bouge pas. Mutants — une flèche sur un rang
+     inconnu (Morwen comptée seizième : « ▲ 11 »), le sens inversé. */
+  await wait(top, 1800);
+  await top.evaluate(() => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    const ordre = ['zephyr', 'tavor', 'aldric', 'mirelle', 'morwen', 'solenne', 'brune', 'ildor', 'quill', 'ombre', 'faelan', 'gaspard',
+                   'hestia', 'iliane', 'jorvik', 'kaelis', 'lysandre'];
+    window.__tagTop['Français'] = ordre.map((l, i) => ({ login: l, nom: l.charAt(0).toUpperCase() + l.slice(1),
+                                                       viewers: Math.max(40000 - i * 3000, 2600 - i * 100), createdAt: h(30 + i * 7),
+                                                       game: 'VALORANT', tags: ['Français'] }));
+  });
+  await attendre(top, () => document.querySelector('#tse-accueil .tse-acc-place:nth-child(2)')?.dataset.tseCle === 'tavor'
+    && !document.querySelector('#tse-accueil .tse-acc-place .tse-acc-evol').hidden, 12_000);
+  const t2 = await lireTop();
+  const ev = (l) => t2.evol[t2.places.indexOf(l)];
+  ok('l\'évolution sur la période : Tavor ▲ 2, Zephyr à sa place', ev('tavor')?.t === '▲ 2' && ev('tavor')?.c === 'hausse'
+     && /^2 places gagnées en \d+ min$/.test(ev('tavor')?.titre || '') && ev('zephyr')?.t === '=' && ev('zephyr')?.c === 'stable',
+     JSON.stringify({ tavor: ev('tavor'), zephyr: ev('zephyr') }));
+  ok('…Aldric ▼ 1, et Morwen, absente du Top 15, « Nouveau » plutôt qu\'un rang inventé',
+     ev('aldric')?.t === '▼ 1' && ev('aldric')?.c === 'baisse' && ev('morwen')?.t === 'Nouveau' && ev('morwen')?.c === 'nouveau'
+     && /^Hors du Top 15 il y a \d+ min$/.test(ev('morwen')?.titre || ''), JSON.stringify({ aldric: ev('aldric'), morwen: ev('morwen') }));
+  ok('…les cartes ont suivi leur chaîne, et rien n\'a été recréé pour rien', t2.places.length === 15 && t2.places[4] === 'morwen');
+  /* « JUSTE À DROITE DU PSEUDO » (4.26.0.2) : l'évolution, et « Nouveau »
+     avec elle, était posée sous le chiffre, dans la marge de la carte —
+     « mal placée ». Elle partage maintenant la ligne du nom. Mutant —
+     l'évolution rendue au pied du chiffre. */
+  const placeEvol = await top.evaluate(() => Object.fromEntries(['tavor', 'morwen'].map((l) => {
+    const p = document.querySelector(`#tse-accueil .tse-acc-place[data-tse-cle="${l}"]`);
+    const e = p.querySelector('.tse-acc-evol'), n = p.querySelector('.tse-acc-nom');
+    const re = e.getBoundingClientRect(), rn = n.getBoundingClientRect(), rc = p.querySelector('.tse-acc-carte').getBoundingClientRect();
+    return [l, { ligne: e.parentElement.className, avant: e.previousElementSibling === n,
+      vu: re.width > 0, ecart: Math.round(re.left - rn.right), dy: Math.round((re.top + re.bottom - rn.top - rn.bottom) / 2),
+      dedans: re.right <= rc.right + 0.5 }];
+  })));
+  ok('…l\'évolution et « Nouveau » se lisent juste à droite du nom, sur sa ligne',
+     ['tavor', 'morwen'].every((l) => placeEvol[l].ligne === 'tse-acc-nom-ligne' && placeEvol[l].avant)
+     && placeEvol.tavor.vu && placeEvol.tavor.ecart >= 4 && placeEvol.tavor.ecart <= 12 && Math.abs(placeEvol.tavor.dy) <= 2
+     && placeEvol.tavor.dedans, JSON.stringify(placeEvol));
+
+  /* h) « TOUTES LES LANGUES » : le globe, et le moteur sans langue. */
+  await top.evaluate(() => window.tse.options.poser('accueilTopLangue', 'toutes'));
+  await attendre(top, () => document.querySelector('#tse-accueil .tse-acc-langue')?.textContent === 'Toutes les langues', 3000);
+  const rt2 = await rapportAccueil(top);
+  ok('« Toutes les langues » : l\'en-tête le dit, et le classement ne filtre plus', rt2.top.langue === 'toutes'
+     && rt2.top.classement.language === null, JSON.stringify(rt2.top.langue));
+
+  /* i) LA BARRE SERT DÉJÀ LA MÊME QUESTION : Top Chaînes ouvert, sans
+     catégorie, toutes langues. L'accueil lit son classement, et le sien se
+     tait — aucune marche de plus. Mutant — `partage` jamais vrai — : deux
+     moteurs pour une question. */
+  await top.evaluate(() => window.tse.global.on());
+  await attendre(top, () => window.tse.accueil.rapport().top.source === 'barre', 4000);
+  const marchesAvant = (await rapportAccueil(top)).top.classement.walks;
+  await wait(top, 4000);
+  const rt3 = await rapportAccueil(top);
+  ok('la barre sert déjà le même classement : l\'accueil le lit, et le sien ne marche plus',
+     rt3.top.source === 'barre' && rt3.top.classement.walks === marchesAvant,
+     JSON.stringify({ source: rt3.top.source, avant: marchesAvant, apres: rt3.top.classement.walks }));
+  await top.evaluate(() => window.tse.options.poser('accueilTop', false));
+  await attendre(top, () => document.querySelector('#tse-accueil .tse-acc-rayon--top')?.hidden, 3000);
+  ok('Top 15 coupé : le rayon disparaît', await top.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top').hidden
+    || !document.getElementById('tse-accueil') || document.getElementById('tse-accueil').hidden));
+  await top.close();
+
+  /* j) UN CLASSEMENT PARTIEL NE SERT JAMAIS DE RÉFÉRENCE. Cent catégories
+     toutes au-dessus du seuil : la fenêtre est trop courte, le classement est
+     servi mais ne se dit pas complet (cf. 26 e bis). L'accueil le montre et
+     le dit, sans en garder d'instantané : sinon, le classement redevenu
+     exact, il le comparerait à un ordre faux et afficherait des flèches
+     inventées. Mutant — l'instantané pris sans la garde `complet` — : des
+     flèches dès le premier classement exact. */
+  const partiel = await ouvrirAccueil({ options: { accueilTopLangue: 'toutes', accueilDebut: false, accueilUne: false,
+                                                   accueilTete: 'twitch' } });
+  await plateauAccueil(partiel, { suivies: {} });
+  await partiel.evaluate(() => {
+    window.__cats = [...Array(100)].map((_, i) => ({ name: 'w' + i, viewers: 6000,
+      streams: [5000, 4900, 4800, 4700].map((v, k) => ({ login: `w${i}_${k}`, viewers: v })) }));
+  });
+  await attendre(partiel, () => document.querySelectorAll('#tse-accueil .tse-acc-place').length === 10
+    && !document.querySelector('#tse-accueil .tse-acc-note').hidden, 15_000);
+  await wait(partiel, 2500);   // plus que l'âge minimal d'une référence (1,5 s au banc)
+  const lirePartiel = () => partiel.evaluate(() => ({
+    note: document.querySelector('#tse-accueil .tse-acc-note').hidden ? null : document.querySelector('#tse-accueil .tse-acc-note').textContent,
+    fleches: document.querySelectorAll('#tse-accueil .tse-acc-evol:not([hidden])').length,
+    instantanes: window.tse.accueil.rapport().top.instantanes }));
+  const p1 = await lirePartiel();
+  ok('un classement partiel : servi, dit partiel, et aucun instantané n\'en est gardé',
+     /^Classement partiel/.test(p1.note || '') && p1.fleches === 0 && p1.instantanes === 0, JSON.stringify(p1));
+  await partiel.evaluate((t) => {
+    window.__cats = [{ name: 'Just Chatting', viewers: 900000,
+                       streams: t.map((l, i) => ({ login: l, viewers: Math.max(40000 - i * 3000, 2600 - i * 100) })) }];
+  }, TOP_ACCUEIL);
+  await attendre(partiel, () => document.querySelector('#tse-accueil .tse-acc-note').hidden, 15_000);
+  const p2 = await lirePartiel();
+  ok('…redevenu exact, il prend son premier instantané, et ne montre encore aucune flèche',
+     p2.note === null && p2.fleches === 0 && p2.instantanes >= 1, JSON.stringify(p2));
+  await partiel.close();
+
+  /* k) LES RAYONS, À LA MANIÈRE DE TWITCH (4.26.0.2). Signalé : « le 7 est
+     croppé » — la ligne défilait de côté, et la carte du bord tombait à
+     moitié dehors — ; et demandé : « le même système natif de Twitch, des
+     <hr> en haut et en bas ; celui du bas possède "Afficher tout", qui fait
+     apparaître une deuxième liste en dessous ». Une rangée de places
+     entières, autant que la largeur en tient ; le reste sous un bouton, au
+     milieu du filet. Mutants — la ligne qui défile (une place coupée au
+     bord) ; « Afficher tout » qui ne déplie rien ; le libellé qui ne
+     change pas. */
+  const rang = await ouvrirAccueil({ options: { accueilDebut: false, accueilUne: false, accueilTete: 'twitch' } });
+  await plateauAccueil(rang, { suivies: {} });
+  await attendre(rang, () => document.querySelectorAll('#tse-accueil .tse-acc-place').length === 15
+    && !document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').hidden, 10_000);
+  const lireRang = () => rang.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    const liste = z.querySelector('.tse-acc-liste');
+    const lr = liste.getBoundingClientRect();
+    const cols = getComputedStyle(liste).gridTemplateColumns.split(/\s+/).filter((t) => /px$/.test(t)).length;
+    const places = [...liste.children];
+    const vues = places.filter((p) => !p.hidden);
+    const b = z.querySelector('.tse-acc-plus');
+    const pied = z.querySelector('.tse-acc-pied');
+    return { cols, lw: lr.width, vues: vues.map((p) => p.dataset.tseCle), cachees: places.filter((p) => p.hidden).length,
+             coupees: vues.filter((p) => { const r = p.getBoundingClientRect(); return r.left < lr.left - 0.5 || r.right > lr.right + 0.5; }).length,
+             deborde: liste.scrollWidth > liste.clientWidth + 1,
+             lignes: [...new Set(vues.map((p) => Math.round(p.getBoundingClientRect().top)))].length,
+             bouton: b.hidden ? null : { texte: b.textContent, ouvert: b.getAttribute('aria-expanded') },
+             pied: [...pied.children].map((x) => x.localName + (x.hidden ? '[hidden]' : '')),
+             premier: z.firstElementChild?.localName,
+             filets: [...document.querySelectorAll('#tse-accueil hr')].filter((x) => x.getClientRects().length).length,
+             violet: getComputedStyle(b).color,
+             chiffres: vues.map((p) => { const c = p.querySelector('.tse-acc-rang').getBoundingClientRect();
+               const v = p.querySelector('.tse-acc-vignette').getBoundingClientRect();
+               return Math.abs(c.height - v.height) <= 1 && Math.abs(c.bottom - v.bottom) <= 1; }).every(Boolean),
+             double: [9, 14].every((i) => places[i]?.querySelector('.tse-acc-rang').classList.contains('tse-acc-rang--double')),
+             // Ce que le chiffre dessine au-delà du bord gauche de sa place (px) : rien, ou il mord sur la voisine.
+             mord: Math.max(0, ...vues.map((p) => { const rg = document.createRange();
+               rg.selectNodeContents(p.querySelector('.tse-acc-rang'));
+               return Math.round((p.getBoundingClientRect().left - rg.getBoundingClientRect().left) * 10) / 10; })) };
+  });
+  /* CINQ PLACES PAR RANGÉE AU PLUS (4.26.0.3) : « la taille de liste de
+     base doit être de 5 » — à 2560, la grille en alignait six ; ET MOINS
+     QUAND LA LARGEUR NE LES TIENT PAS (4.33.0.13, « le top 10 n'est pas
+     responsive ») : la grille des autres rayons, une place de 290 pixels au
+     moins (cf. plus bas). À 1600, cinq. Mutants — six ou sept à 2560 ;
+     cinq à toutes les largeurs (cf. plus bas). */
+  const h1 = await lireRang();
+  ok('le Top 15 tient dans la largeur : une rangée de cinq places entières, aucune coupée au bord',
+     h1.cols === 5 && h1.vues.length === 5 && h1.cachees === 10 && h1.coupees === 0
+     && !h1.deborde && h1.lignes === 1 && JSON.stringify(h1.vues) === JSON.stringify(TOP_ACCUEIL.slice(0, 5)), JSON.stringify(h1));
+  /* LE PIED DE TWITCH, ET LUI SEUL : pas de filet au-dessus du premier rayon
+     (4.26.0.3, « retire-le » — sous le héros, il le coupait de la liste) ;
+     « Afficher tout » dans le violet des liens de Twitch, comme le sien.
+     Mutants — le filet du haut remis ; le bouton dans la couleur du texte. */
+  ok('…pas de filet au-dessus ; dessous, filet, « Afficher tout » en violet, filet — le pied des rayons de Twitch',
+     h1.premier === 'h2' && h1.filets === 2 && JSON.stringify(h1.pied) === '["hr","button","hr"]'
+     && h1.bouton && h1.bouton.texte === 'Afficher tout' && h1.bouton.ouvert === 'false'
+     && h1.violet === 'rgb(191, 148, 255)', JSON.stringify(h1));
+  /* LE VIOLET DE TWITCH QUAND LA PAGE LE DONNE : sa variable des liens,
+     posée sur la racine comme le fait son thème, l'emporte sur le nôtre.
+     Mutant — la variable de Twitch ignorée. */
+  const violetTwitch = await rang.evaluate(() => {
+    document.documentElement.style.setProperty('--color-text-link', '#a970ff');
+    const c = getComputedStyle(document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus')).color;
+    document.documentElement.style.removeProperty('--color-text-link');
+    return c;
+  });
+  ok('…et le violet des liens de Twitch quand la page le donne', violetTwitch === 'rgb(169, 112, 255)', violetTwitch);
+  ok('…et chaque chiffre a la hauteur de sa vignette, « 10 » à « 15 » resserrés', h1.chiffres && h1.double, JSON.stringify(h1));
+  await rang.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+  const h2 = await lireRang();
+  ok('« Afficher tout » : les quinze places, en rangées sous la première, et « Afficher moins »',
+     h2.vues.length === 15 && h2.cachees === 0 && h2.coupees === 0 && h2.lignes === Math.ceil(15 / h2.cols)
+     && h2.bouton?.texte === 'Afficher moins' && h2.bouton?.ouvert === 'true', JSON.stringify(h2));
+  await wait(rang, 600);   // plusieurs peintures : le rayon reste déplié
+  ok('…et le rayon reste déplié d\'une peinture à l\'autre', (await lireRang()).vues.length === 15);
+  await rang.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+  const h3 = await lireRang();
+  ok('« Afficher moins » : de nouveau une rangée', h3.vues.length === h3.cols && h3.bouton?.texte === 'Afficher tout',
+     JSON.stringify(h3));
+  /* LA LARGEUR CHANGE, LA RANGÉE AUSSI (4.33.0.13) : à 2560 px, cinq places ;
+     à 1100, ce qu'en tient la liste — des places de 290 pixels au moins,
+     quatorze d'écart, comme les autres rayons —, entières, le chiffre
+     toujours à la hauteur de sa vignette. La rangée de cinq à toutes les
+     largeurs, c'était des places de 179 pixels à 1 024, et des noms coupés. */
+  const largeurTop = () => rang.evaluate(() => Math.round(document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-liste').getBoundingClientRect().width));
+  const l1 = await largeurTop();
+  await rang.setViewportSize({ width: 1100, height: 900 });
+  await attendre(rang, (l) => Math.round(document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-liste').getBoundingClientRect().width) < l - 200, 4000, l1);
+  await wait(rang, 300);
+  // Repliée, puis dépliée — le « 10 » n'est à l'écran que déplié —, puis repliée de nouveau.
+  const deuxEtats = async () => {
+    const replie = await lireRang();
+    await rang.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+    const deplie = await lireRang();
+    await rang.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+    return { replie, deplie };
+  };
+  const h4 = await deuxEtats();
+  await rang.setViewportSize({ width: 2560, height: 1440 });
+  await attendre(rang, (l) => Math.round(document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-liste').getBoundingClientRect().width) > l + 600, 4000, l1);
+  await wait(rang, 300);
+  const h5 = await deuxEtats();
+  /* « 10 » À « 15 » RESSERRÉS, À TOUTES LES TAILLES : deux chiffres à la
+     hauteur de la vignette dépasseraient la place par la gauche et
+     mordraient sur la voisine. Mutant — deux chiffres à la taille d'un seul. */
+  const voulues = (lw) => Math.min(5, Math.max(1, Math.floor((lw + 14) / (290 + 14))));
+  ok('à 1100 px, les places que la largeur tient, à 2560 cinq ; entières, le chiffre à la hauteur de sa vignette, sans mordre sur la voisine',
+     h4.replie.cols === voulues(h4.replie.lw) && h4.replie.cols < 5 && h5.replie.cols === 5
+     && [h4.replie, h5.replie].every((h) => h.vues.length === h.cols && h.coupees === 0 && !h.deborde && h.chiffres)
+     && [h2, h4.deplie, h5.deplie].every((h) => h.vues.length === 15 && h.lignes === Math.ceil(15 / h.cols) && h.coupees === 0
+       && h.chiffres && h.mord === 0),
+     JSON.stringify({ h2: [h2.mord], h4: [h4.replie.lw, h4.replie.cols, h4.replie.vues.length, h4.replie.coupees, h4.replie.chiffres, h4.deplie.lignes, h4.deplie.mord],
+                      h5: [h5.replie.lw, h5.replie.cols, h5.replie.vues.length, h5.replie.coupees, h5.replie.chiffres, h5.deplie.lignes, h5.deplie.mord] }));
+  await rang.close();
+
+  /* l) « À LA UNE » EN RUBAN (4.32.0.4, cf. 229) : ses cinq directs sur une
+     ligne qui défile, sans « Afficher tout » — rien ne se replie. Entre deux
+     rayons, le seul pied du premier : aucun filet au-dessus d'un rayon
+     (4.26.0.3). Et un rayon sans bouton n'a pour pied qu'un filet. Mutant —
+     le rayon replié comme une grille. */
+  const ray = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(ray);
+  await ray.setViewportSize({ width: 1200, height: 900 });
+  await attendre(ray, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelectorAll('#tse-accueil .tse-acc-place').length === 15, 10_000);
+  await wait(ray, 400);
+  const u1 = await ray.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--une'), t = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    const liste = z.querySelector('.tse-acc-liste');
+    const cartes = [...liste.children];
+    const b = z.querySelector('.tse-acc-plus');
+    return { ruban: liste.classList.contains('tse-acc-ruban'), affichage: getComputedStyle(liste).display,
+             vues: cartes.filter((c) => !c.hidden).length, lignes: new Set(cartes.map((c) => c.offsetTop)).size,
+             bouton: b.hidden ? null : b.textContent,
+             premiers: [z.firstElementChild?.localName, t.firstElementChild?.localName],
+             filets: [...document.querySelectorAll('#tse-accueil hr')].filter((x) => x.getClientRects().length).length };
+  });
+  ok('l) cinq directs à la une, en ruban : une seule ligne, les cinq, pas d\'« Afficher tout » ; entre les deux rayons, le seul pied du premier',
+     u1.ruban && u1.affichage === 'flex' && u1.vues === 5 && u1.lignes === 1 && u1.bouton === null
+     && JSON.stringify(u1.premiers) === '["h2","h2"]' && u1.filets === 4, JSON.stringify(u1));
+  await ray.close();
+  const peu = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselChaines: ['solvane', 'orvik', 'tessaly'] },
+                                    options: { accueilDebut: false, accueilTop: false } });
+  await plateauAccueil(peu);
+  await attendre(peu, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 3, 8000);
+  await wait(peu, 400);
+  const pp = await peu.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--une');
+    return { pied: [...z.querySelector('.tse-acc-pied').children].map((x) => x.localName + (x.hidden ? '[hidden]' : '')),
+             vues: [...z.querySelectorAll('.tse-acc-carte')].filter((c) => !c.closest('[hidden]')).length };
+  });
+  ok('trois directs, une rangée qui les tient : pas de bouton, le pied n\'est qu\'un filet',
+     JSON.stringify(pp.pied) === '["hr","button[hidden]","hr"]' && pp.vues === 3, JSON.stringify(pp));
+  await peu.close();
+}
+
+{
+  titre('218. « Depuis le début » — l\'archive du direct en cours, seulement quand on peut la voir, une demande par direct');
+  /* Velmoria et Nyxaria, suivies, sont aussi à la une : c'est sur leurs
+     cartes de ce rayon que se lisent les boutons (4.32.0.3 — elles étaient
+     dans celui des suivies). */
+  const page = await ouvrirAccueil({ visites: { korbek: [1, 2], velmoria: [5] }, decor: { carrouselChaines: ['velmoria', 'nyxaria'] },
+                                     options: { accueilTop: false } });
+  await plateauAccueil(page, { archives: { korbek: { id: '901' }, velmoria: { id: '902', verrouillee: true } } });
+  await attendre(page, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros .tse-acc-debut:not([hidden]):not([data-tse-reserve])')
+    && window.tse.accueil.rapport().debut.fermees === 1, 8000);
+  const boutons = () => page.evaluate(() => Object.fromEntries(['korbek', 'velmoria', 'nyxaria'].map((l) => {
+    const z = document.querySelector(`#tse-accueil-heros [data-tse-cle="${l}"], #tse-accueil [data-tse-cle="${l}"]`);
+    const a = z && z.querySelector('.tse-acc-debut');
+    return [l, a && !a.hidden && !('tseReserve' in a.dataset) ? { href: a.getAttribute('href'), titre: a.title, texte: a.textContent } : null];
+  })));
+  const b1 = await boutons();
+  ok('le héros : un bouton vers l\'archive du direct, à sa première seconde', b1.korbek && b1.korbek.href === '/videos/901?t=1s'
+     && b1.korbek.texte === 'Depuis le début' && b1.korbek.titre === 'Revoir le direct de Korbek depuis sa première seconde',
+     JSON.stringify(b1.korbek));
+  /* SEULEMENT CE QU'ON PEUT VOIR (4.26.0.2). Une archive réservée aux abonnés
+     portait un cadenas : « bouton inutile, car pas abonné ». Sans abonnement
+     connu, plus de bouton du tout — ni cadenas, ni son infobulle. Mutant —
+     le bouton rendu pour une archive réservée. */
+  ok('une archive réservée aux abonnés, sans abonnement connu : pas de bouton, pas de cadenas',
+     b1.velmoria === null && !(await page.evaluate(() => !!document.querySelector('#tse-accueil .tse-acc-debut--abonnes'))),
+     JSON.stringify(b1.velmoria));
+  ok('sans archive : pas de bouton', b1.nyxaria === null, JSON.stringify(b1.nyxaria));
+  /* SA PLACE, GARDÉE (4.26.0.5). Le bouton paraissait une seconde après la
+     carte, et la rangée grandissait d'une ligne : tout ce qui suit
+     descendait. Une carte sans bouton en garde la place — invisible, sans
+     adresse ni infobulle, donc ni cliquable ni atteignable au clavier —, et
+     toutes les cartes du rayon ont la même hauteur. Mutants — la place non
+     gardée ; la place gardée visible. */
+  const garde = await page.evaluate(() => {
+    const carte = (l) => document.querySelector(`#tse-accueil [data-tse-cle="${l}"]`);
+    const a = carte('nyxaria').querySelector('.tse-acc-debut');
+    return { reserve: 'tseReserve' in a.dataset, vis: getComputedStyle(a).visibility, href: a.getAttribute('href'),
+             titre: a.getAttribute('title'), haut: Math.round(a.getBoundingClientRect().height) };
+  });
+  ok('…mais sa place, gardée : invisible, sans adresse ni infobulle, à la hauteur d\'un bouton',
+     garde.reserve && garde.vis === 'hidden' && garde.href === null && garde.titre === null && garde.haut === 24,
+     JSON.stringify(garde));
+  /* UNE DEMANDE PAR DIRECT, et les jetons dans la foulée : trois chaînes, un
+     envoi de chaque, quelle que soit la cadence des peintures. Mutant — la
+     garde de dix minutes ôtée pour une archive absente — : Nyxaria est
+     redemandée à chaque peinture. */
+  await wait(page, 1200);
+  const d1 = await page.evaluate(() => window.__accueilDemandes || []);
+  const acces1 = await opsAccueil(page, '^TseAccueilAcces$');
+  ok('une seule demande pour les trois directs, et un seul lot de jetons', d1.length === 1
+     && JSON.stringify([...d1[0]].sort()) === '["korbek","nyxaria","velmoria"]' && acces1 === 1, JSON.stringify({ d1, acces1 }));
+  /* DE FOND (4.33.0.10) : « Depuis le début » est un complément que rien
+     n'attend à l'écran — ses demandes et ses jetons partent en priorité
+     basse (Modern Web Guidance, « deprioritize-background-fetches ») ; le
+     Top 15 de la même page, non. Mutant — `{ fond: true }` ôté. */
+  const prios218 = await page.evaluate(() => {
+    const de = (re) => window.__calls.filter((c) => c.names.some((n) => re.test(n))).map((c) => c.prio);
+    return { debut: de(/^TseAccueilDebut$/), acces: de(/^TseAccueilAcces$/), cartes: de(/^TseChannels$/) };
+  });
+  ok('…« Depuis le début » part en priorité basse, demandes et jetons ; les durées des cartes, que l\'écran attend, non',
+     prios218.debut.length >= 1 && prios218.acces.length >= 1 && [...prios218.debut, ...prios218.acces].every((x) => x === 'low')
+     && prios218.cartes.length >= 1 && prios218.cartes.every((x) => x === null), JSON.stringify(prios218));
+  /* L'ARCHIVE QUI N'EXISTAIT PAS SE REDEMANDE, ELLE SEULE, au bout de dix
+     minutes (deux secondes au banc) — et si elle a paru, le bouton aussi. */
+  await page.evaluate(() => { window.__accueilArchives.nyxaria = { id: '903' }; });
+  await attendre(page, () => !!document.querySelector('#tse-accueil [data-tse-cle="nyxaria"] .tse-acc-debut:not([hidden]):not([data-tse-reserve])'), 6000);
+  const d2 = await page.evaluate(() => window.__accueilDemandes || []);
+  const b2 = await boutons();
+  ok('l\'archive absente se redemande seule, et le bouton paraît quand elle existe', d2.length === 2
+     && JSON.stringify(d2[1]) === '["nyxaria"]' && b2.nyxaria?.href === '/videos/903?t=1s', JSON.stringify({ d2, b: b2.nyxaria }));
+  const hauteurs = await page.evaluate(() => Object.fromEntries(['nyxaria', 'velmoria'].map((l) =>
+    [l, Math.round(document.querySelector(`#tse-accueil [data-tse-cle="${l}"]`).getBoundingClientRect().height)])));
+  ok('…et la carte qui l\'a reçu n\'a pas grandi : aussi haute que sa voisine, qui garde la place du sien',
+     hauteurs.nyxaria === hauteurs.velmoria && hauteurs.nyxaria > 0, JSON.stringify(hauteurs));
+  /* LA MÉMOIRE SE VIDE DE CE QUI N'EST PLUS À L'ÉCRAN (4.26.0.5). Une réponse
+     par direct affiché, gardée pour ne pas la redemander — mais rien n'en
+     sortait, et le Top 15 change toute la journée. Velmoria s'arrête : sa
+     réponse s'oublie une demi-heure plus tard (trois secondes au banc).
+     Mutant — rien n'est oublié. */
+  const connus0 = (await rapportAccueil(page)).debut.connus;
+  await page.evaluate(() => { window.__fx.velmoria = null; });
+  await attendre(page, () => !document.querySelector('#tse-accueil [data-tse-cle="velmoria"]'), 6000);
+  await attendre(page, (n) => window.tse.accueil.rapport().debut.connus < n, 8000, connus0);
+  const connus1 = (await rapportAccueil(page)).debut.connus;
+  ok('…et la réponse d\'une chaîne qui n\'est plus à l\'écran s\'oublie, celles des autres restent',
+     connus0 === 3 && connus1 === 2, JSON.stringify({ connus0, connus1 }));
+  // Réglage coupé : les boutons disparaissent, et plus rien ne part.
+  await page.evaluate(() => window.tse.options.poser('accueilDebut', false));
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-debut:not([hidden]):not([data-tse-reserve])'), 3000);
+  const n3 = (await page.evaluate(() => window.__accueilDemandes || [])).length;
+  await page.evaluate(() => { window.__fx.korbek.createdAt = new Date().toISOString(); });   // un autre direct
+  await wait(page, 2500);
+  ok('« Depuis le début » coupé : plus de bouton, plus de demande, même pour un direct neuf',
+     !(await page.evaluate(() => !!document.querySelector('#tse-accueil .tse-acc-debut:not([hidden]):not([data-tse-reserve])')))
+     && (await page.evaluate(() => (window.__accueilDemandes || []).length)) === n3);
+  await page.close();
+
+  /* Abonné connu : l'archive réservée s'ouvre, le bouton paraît. Un jeton
+     illisible ne dit pas que l'archive est ouverte : sans abonnement connu,
+     pas de bouton. Mutants — l'abonnement ignoré ; le jeton illisible pris
+     pour une archive ouverte. */
+  const abo = await ouvrirAccueil({ visites: { velmoria: [1], korbek: [3] }, abos: ['velmoria'], decor: { carrouselChaines: ['korbek'] },
+                                    options: { accueilTop: false } });
+  await plateauAccueil(abo, { archives: { velmoria: { id: '902', verrouillee: true }, korbek: { id: '905', illisible: true } } });
+  await attendre(abo, () => !!document.querySelector('#tse-accueil-heros [data-tse-cle="velmoria"] .tse-acc-debut:not([hidden]):not([data-tse-reserve])')
+    && window.tse.accueil.rapport().debut.illisibles === 1, 8000);
+  const ba = await abo.evaluate(() => {
+    const a = document.querySelector('#tse-accueil-heros [data-tse-cle="velmoria"] .tse-acc-debut');
+    const k = document.querySelector('#tse-accueil [data-tse-cle="korbek"] .tse-acc-debut');
+    return { titre: a.title, href: a.getAttribute('href'), korbek: !!k && !k.hidden && !('tseReserve' in k.dataset), d: window.tse.accueil.rapport().debut };
+  });
+  ok('abonné connu à une chaîne qui réserve ses archives : le bouton paraît',
+     ba.titre === 'Revoir le direct de Velmoria depuis sa première seconde' && ba.href === '/videos/902?t=1s', JSON.stringify(ba));
+  ok('…un jeton illisible, sans abonnement connu : pas de bouton', !ba.korbek && ba.d.illisibles === 1 && ba.d.archives === 2,
+     JSON.stringify(ba));
+  await abo.close();
+
+  /* PAR LOTS DE QUINZE : vingt et un directs à l'écran — la bannière, les
+     cinq à la une, les quinze du Top 15 —, et le faux Twitch refuse tout
+     envoi de plus de quinze alias, comme le vrai. Mutant — le lot à
+     vingt-cinq — : tout est refusé, aucun bouton. */
+  const seize = ['korbek', ...UNE_ACCUEIL, ...TOP_ACCUEIL];
+  const lots = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(lots, { archives: Object.fromEntries(seize.map((l, i) => [l, { id: String(500 + i) }])) });
+  // Les seize à l'écran d'abord, « Depuis le début » ensuite : ils sont demandés à la même peinture.
+  await attendre(lots, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15, 10_000);
+  await lots.evaluate(() => window.tse.options.poser('accueilDebut', true));
+  const BOUTONS_VUS = '#tse-accueil .tse-acc-debut:not([hidden]):not([data-tse-reserve]), #tse-accueil-heros .tse-acc-debut:not([hidden]):not([data-tse-reserve])';
+  await attendre(lots, (sel) => document.querySelectorAll(sel).length === 21, 10_000, BOUTONS_VUS);
+  const dl = await lots.evaluate(() => window.__accueilDemandes || []);
+  ok('vingt et un directs : deux envois de quinze au plus, chacun demandé une fois', dl.length === 2 && dl.every((d) => d.length <= 15)
+     && new Set(dl.flat()).size === 21 && dl.flat().length === 21, JSON.stringify(dl.map((d) => d.length)));
+  await lots.close();
+
+  /* TROIS REFUS DE FORME, ET LA VOIE SE TAIT POUR LA SESSION — une pause
+     après chacun des deux premiers. Mutant — se taire au premier refus — :
+     un hoquet du service coupe la fonction jusqu'au rechargement. */
+  const refus = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilTop: false } });
+  await refus.evaluate(() => { window.__accueilSchema = 2; });
+  await plateauAccueil(refus, { archives: { korbek: { id: '901' } } });
+  await attendre(refus, () => !!document.querySelector('#tse-accueil-heros .tse-acc-heros .tse-acc-debut:not([hidden]):not([data-tse-reserve])'), 8000);
+  const rr = await rapportAccueil(refus);
+  ok('deux refus de forme, puis le service répond : le bouton paraît', rr.debut.refus === 2 && !rr.debut.refuse,
+     JSON.stringify(rr.debut));
+  await refus.evaluate(() => { window.__accueilSchema = true; window.__fx.korbek.createdAt = new Date().toISOString(); });
+  await attendre(refus, () => window.tse.accueil.rapport().debut.refuse, 8000);
+  const avant = await opsAccueil(refus, '^TseAccueilDebut$');
+  await wait(refus, 2500);
+  const rr2 = await rapportAccueil(refus);
+  ok('trois refus d\'affilée : la voie se tait pour la session', rr2.debut.refuse && rr2.debut.refus === 5
+     && await opsAccueil(refus, '^TseAccueilDebut$') === avant, JSON.stringify(rr2.debut));
+  await refus.close();
+}
+
+{
+  titre('219. L\'aperçu au survol sur l\'accueil — nos cartes et celles de Twitch, et nulle part ailleurs');
+  const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilTop: false, accueilDebut: false } });
+  await plateauAccueil(page);
+  await attendre(page, () => !!document.querySelector('#tse-accueil .tse-acc-carte[data-tse-cle="tessaly"]'), 6000);
+  const ouvert = () => page.evaluate(() => {
+    const p = document.querySelector('.tse-preview[data-tse-visible="true"]');
+    return p ? (p.querySelector('.tse-preview__thumb')?.getAttribute('src') || '').replace(/^.*live_user_([a-z0-9_]+)-.*$/, '$1') : null;
+  });
+  const survoler = (sel) => page.evaluate((s) => document.querySelector(s).dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })), sel);
+  const quitter = (sel) => page.evaluate((s) => document.querySelector(s).dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })), sel);
+  // a) Une carte de l'extension.
+  await survoler('#tse-accueil .tse-acc-carte[data-tse-cle="tessaly"] .tse-acc-vignette');
+  await attendre(page, () => !!document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  ok('survoler une carte du rayon ouvre l\'aperçu de sa chaîne', await ouvert() === 'tessaly');
+  await quitter('#tse-accueil .tse-acc-carte[data-tse-cle="tessaly"] .tse-acc-vignette');
+  await attendre(page, () => !document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  ok('…et le quitter le referme', await ouvert() === null);
+  /* b) UNE CARTE DE TWITCH, reconnue à sa miniature de direct. Mutant — la
+     carte cherchée par `.side-nav-card` seule — : rien ne s'ouvre. */
+  await survoler('a[data-a-target="preview-card-image-link"][href="/brenvik"]');
+  await attendre(page, () => !!document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  ok('survoler une carte d\'un rayon de Twitch ouvre l\'aperçu de sa chaîne', await ouvert() === 'brenvik'
+     && await page.evaluate(() => document.querySelector('a[href="/brenvik"][data-a-target="preview-card-image-link"]').dataset.tseSurvol === 'brenvik'));
+  await quitter('a[data-a-target="preview-card-image-link"][href="/brenvik"]');
+  await attendre(page, () => !document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  // c) Ni le lien du nom (pas de miniature), ni le héros (il est son propre aperçu).
+  await survoler('a[data-a-target="preview-card-channel-link"][href="/brenvik"]');
+  await survoler('#tse-accueil-heros .tse-acc-heros-lien');
+  await wait(page, 700);
+  ok('ni le lien du nom d\'une carte de Twitch, ni l\'image du héros n\'ouvrent d\'aperçu', await ouvert() === null);
+  // d) Réglage de l'accueil coupé : plus d'aperçu sur l'accueil, celui de la barre demeure.
+  await page.evaluate(() => window.tse.options.poser('accueilApercu', false));
+  await survoler('a[data-a-target="preview-card-image-link"][href="/xray"]');
+  await wait(page, 700);
+  ok('« Aperçu au survol sur l\'accueil » coupé : rien sur les cartes de l\'accueil', await ouvert() === null);
+  await hoverLogin(page, 'nyxaria');
+  await attendre(page, () => !!document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  ok('…mais la barre garde le sien', await ouvert() === 'nyxaria');
+  await page.evaluate(() => document.querySelector('.side-nav-card[data-tse-login="nyxaria"]')
+    .dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })));
+  await attendre(page, () => !document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
+  // e) « Afficher l'aperçu » coupé : l'accueil suit, même son propre réglage rallumé.
+  await page.evaluate(() => { window.tse.options.poser('accueilApercu', true); window.tse.options.poser('apercu', false); });
+  await survoler('#tse-accueil .tse-acc-carte[data-tse-cle="tessaly"] .tse-acc-vignette');
+  await wait(page, 700);
+  ok('« Afficher l\'aperçu » coupé : l\'accueil n\'en ouvre pas non plus', await ouvert() === null);
+  await page.close();
+  /* f) HORS DE L'ACCUEIL, la même carte de Twitch n'ouvre rien : la règle vit
+     à l'adresse « / ». Mutant — `carteSurvolee` sans la garde d'adresse — :
+     tout le site gagne un aperçu que personne n'a réglé. */
+  const ailleurs = await ouvrirAccueil({ chemin: '/directory' });
+  await plateauAccueil(ailleurs);
+  await ailleurs.evaluate(() => {
+    const m = document.createElement('main');
+    const a = document.createElement('a');
+    a.href = '/aeltris';
+    a.setAttribute('data-a-target', 'preview-card-image-link');
+    const img = document.createElement('img');
+    img.src = 'https://static-cdn.jtvnw.net/previews-ttv/live_user_aeltris-640x360.jpg';
+    a.appendChild(img); m.appendChild(a); document.getElementById('root').appendChild(m);
+    a.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+  });
+  await wait(ailleurs, 700);
+  ok('hors de l\'accueil, la même carte de Twitch n\'ouvre pas d\'aperçu',
+     !(await ailleurs.evaluate(() => !!document.querySelector('.tse-preview[data-tse-visible="true"]'))));
+  await ailleurs.close();
+}
+
+/* ── L'ACCUEIL D'EMBLÉE (4.26.0.5) ───────────────────────────────────────────
+   « Il y a un décalage avec la homepage native de Twitch pendant quelques
+   secondes, puis la nouvelle homepage. » Ce qui se voit se mesure à l'image :
+   une sonde, posée avant tout script de la page, relève à chaque image ce qui
+   est À L'ÉCRAN — visible, et pas sous un `visibility: hidden` — : le
+   carrousel de Twitch, ses rayons, notre héros, notre section, le voile. Et
+   les décalages de mise en page, que le navigateur compte lui-même
+   (`layout-shift`). Tout ce qui change la page dans une tâche est fait avant
+   l'image suivante : la sonde voit ce que l'œil voit. */
+const SONDE_IMAGES = `
+  /* La mise en page de Twitch, là où elle compte ici : la barre latérale à
+     côté de la page, et non au-dessus. Sans quoi chaque carte qu'elle gagne
+     ou perd déplace tout l'accueil — un décalage qui n'existe pas chez Twitch. */
+  // documentElement n'existe pas toujours à ce stade (cf. freshTwitch) : on attend qu'il soit là.
+  const st = document.createElement('style');
+  st.textContent = '#side-nav{position:fixed!important;left:0;top:0;width:240px!important;height:100vh;overflow:auto} main{margin-left:240px}';
+  const poserStyle = () => { const r = document.head || document.documentElement; if (r) r.appendChild(st); else setTimeout(poserStyle, 0); };
+  poserStyle();
+  window.__images = [];
+  window.__decalages = [];
+  try {
+    new PerformanceObserver((liste) => {
+      for (const e of liste.getEntries()) {
+        window.__decalages.push({ t: Math.round(e.startTime), v: e.value,
+          sources: (e.sources || []).map((s) => (s.node && s.node.nodeType === 1)
+            ? s.node.localName + (s.node.id ? '#' + s.node.id : '') + (s.node.className && typeof s.node.className === 'string' ? '.' + s.node.className.split(' ')[0] : '')
+            : '?') });
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  } catch (e) { window.__decalages = null; }
+  const vu = (el) => !!el && el.isConnected && el.getClientRects().length > 0
+    && getComputedStyle(el).visibility === 'visible';
+  const regarder = () => {
+    const top = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    window.__images.push({
+      t: Math.round(performance.now()),
+      accueil: !!document.querySelector('main .root-scrollable__content .page-accueil'),
+      car: vu(document.querySelector('[data-a-target="front-page-carousel"]')),
+      rangs: vu(document.querySelector('[data-a-target="front-page-main-content"] h2')),
+      heros: vu(document.querySelector('#tse-accueil-heros .tse-acc-heros-cadre')),
+      // Un titre de rayon à nous qui se voit — le premier n'est pas toujours celui-là (4.32.0.3).
+      sect: [...document.querySelectorAll('#tse-accueil .tse-acc-titre')].some(vu),
+      voile: document.documentElement.hasAttribute('data-tse-accueil-voile'),
+      attente: !!document.querySelector('#tse-accueil .tse-acc-place--attente'),
+      places: document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length,
+      topH: top && !top.hidden ? Math.round(top.getBoundingClientRect().height) : null,
+      // Nos titres de rayon sur ceux de Twitch, au pixel, quand les deux se voient.
+      ecart: (() => {
+        const n = [...document.querySelectorAll('#tse-accueil .tse-acc-titre')].find(vu), t = document.querySelector('[data-a-target="front-page-main-content"] h2');
+        return vu(n) && vu(t) ? Math.round(n.getBoundingClientRect().left - t.getBoundingClientRect().left) : null;
+      })(),
+    });
+    if (window.__images.length < 4000) requestAnimationFrame(regarder);
+  };
+  requestAnimationFrame(regarder);`;
+async function ouvrirDemblee({ decor = {}, visites = { korbek: [1, 3] }, suivies = SUIVIES_ACCUEIL, top = TOP_ACCUEIL,
+                               retard = {}, options = {}, chemin = '/', cache = false, horsLigne = [] } = {}) {
+  const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+  const fx = Object.fromEntries(Object.entries(suivies).map(([l, x]) =>
+    [l, { id: x.id, createdAt: h(x.depuis), viewers: x.v, game: x.jeu, tags: ['Français'], title: x.titre }]));
+  for (const [i, l] of ['aeltris', 'brenvik', 'xray', 'quebec'].entries()) {
+    fx[l] = { id: String(60 + i), createdAt: h(50 + i * 9), viewers: 3000 - i * 400, game: 'VALORANT', tags: ['Français'], title: 'Direct ' + l };
+  }
+  // Les directs du carrousel, « À la une » (4.32.0.3), en direct comme sur le vrai.
+  for (const [i, l] of UNE_ACCUEIL.entries()) {
+    fx[l] = { id: String(70 + i), createdAt: h(25 + i * 11), viewers: 9000 - i * 700, game: 'Just Chatting', tags: ['Français'], title: 'À la une ' + l };
+  }
+  for (const l of horsLigne) fx[l] = null;
+  const cfg = {
+    decor: decor === false ? null : { rayons: RAYONS_ACCUEIL, ...decor }, visites,
+    options: { accueilVideo: false, accueilDebut: false, ...options },
+    roster: Object.fromEntries(Object.keys(suivies).map((l) => [l, Date.now() - 3600e3])),
+    depart: {
+      __fx: fx, __retardOp: retard,
+      __tagTop: { 'Français': top.map((l, i) => ({ login: l, nom: l.charAt(0).toUpperCase() + l.slice(1),
+        viewers: Math.max(40000 - i * 3000, 2600 - i * 100), createdAt: h(30 + i * 7), game: i % 2 ? 'Just Chatting' : 'VALORANT', tags: ['Français'] })) },
+      __cats: [{ name: 'Just Chatting', viewers: 400000 }, { name: 'VALORANT', viewers: 250000 }],
+    },
+  };
+  // Le stockage, dans la page seulement (4.33.0.5, cf. ouvrirAccueil).
+  const init = `(() => { const c = ${JSON.stringify(cfg)}; const n = Date.now();
+    if (window === window.top) try {
+      localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu');
+      localStorage.setItem('tse:options', JSON.stringify(c.options));
+      if (c.visites) localStorage.setItem('tse:visits', JSON.stringify(Object.fromEntries(
+        Object.entries(c.visites).map(([l, h]) => [l, h.map((x) => n - x * 3600e3)]))));
+      localStorage.setItem('tse:roster', JSON.stringify(c.roster));
+    } catch { /* stockage refusé */ }
+    window.__accueil = c.decor; window.__depart = c.depart;
+    // Un onglet ouvert en arrière-plan : caché dès le départ, montré par __montrer().
+    if (${cache ? 'true' : 'false'}) {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !window.__visibleA });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__visibleA ? 'visible' : 'hidden') });
+      window.__montrer = () => { window.__visibleA = performance.now(); document.dispatchEvent(new Event('visibilitychange')); };
+    }
+    ${SONDE_IMAGES}
+  })();`;
+  return freshTwitch('<!doctype html><html><body>x</body></html>', [], chemin, init);
+}
+/* Ce que disent les images, depuis que l'accueil de Twitch est dans la page :
+   combien montrent son carrousel, combien ses rayons sans les nôtres
+   au-dessus, combien le voile — et le décalage cumulé de la mise en page. */
+const lireImages = (page) => page.evaluate(() => {
+  const im = window.__images.filter((x) => x.accueil);
+  const debut = im.length ? im[0].t : null;
+  const leve = im.findIndex((x) => !x.voile);
+  return {
+    images: im.length, debut,
+    carrousel: im.filter((x) => x.car).length,
+    rangsSeuls: im.filter((x) => x.rangs && !(x.sect && x.heros)).length,
+    voilees: im.filter((x) => x.voile).length,
+    premiere: leve >= 0 ? { t: im[leve].t, heros: im[leve].heros, sect: im[leve].sect, car: im[leve].car } : null,
+    attente: im.filter((x) => x.attente).length,
+    hauteursTop: [...new Set(im.filter((x) => x.sect && x.topH !== null).map((x) => x.topH))],
+    places: Math.max(0, ...im.map((x) => x.places)),
+    decalage: window.__decalages === null ? null
+      : Math.round(window.__decalages.filter((d) => debut !== null && d.t >= debut).reduce((s, d) => s + d.v, 0) * 10000) / 10000,
+    sources: window.__decalages ? [...new Set(window.__decalages.filter((d) => debut !== null && d.t >= debut).flatMap((d) => d.sources))] : null,
+    rapport: (() => { const r = window.tse.accueil.rapport(); return { chrono: r.chrono, voile: r.voile, amorce: r.amorce, heros: { montre: r.heros.montre, precharges: r.heros.precharges, place: r.heros.place, vue: r.heros.vue }, synchrones: r.synchrones }; })(),
+  };
+});
+
+{
+  titre('220. L\'accueil d\'emblée — jamais celui de Twitch le temps des données, et rien qui bouge en arrivant');
+  /* a) LES DONNÉES AVANT TWITCH, ET SON CARROUSEL APRÈS NOUS : la panne
+     signalée. L'amorce demande les chaînes suivies au démarrage de la page ;
+     Twitch pose son accueil à 700 ms, et son carrousel une seconde et demie
+     plus tard, quand ses données à lui sont là. La 4.26.0.4 le laissait à
+     l'écran jusqu'à la peinture suivante. Le voile, posé au démarrage, est
+     levé avant que rien ne paraisse ; le héros est peint dans la même image
+     que l'accueil de Twitch ; ses images sont parties avant lui. Mutants —
+     le carrousel masqué à la seule peinture ; la pose regroupée à 150 ms ;
+     l'amorce retirée ; le préchargement oublié. */
+  const a = await ouvrirDemblee({ decor: { delai: 700, carrouselApres: 1500 }, retard: { TseChannels: 120 } });
+  await attendre(a, () => window.__images.filter((x) => x.accueil).length > 150
+    && !!document.querySelector('[data-a-target="front-page-carousel"]'), 12_000);
+  await wait(a, 600);
+  const ia = await lireImages(a);
+  const precharge = await a.evaluate(() => {
+    const debut = window.__images.find((x) => x.accueil)?.t ?? Infinity;
+    const r = performance.getEntriesByType('resource').find((e) => /live_user_korbek-1280x720/.test(e.name));
+    return r ? Math.round(r.startTime) < debut : null;
+  });
+  ok('les données avant Twitch : pas une image du carrousel de Twitch, ni de ses rayons sans les nôtres — le carrousel arrivé après nous compris',
+     ia.images > 100 && ia.carrousel === 0 && ia.rangsSeuls === 0, JSON.stringify(ia));
+  ok('…le voile levé avant que l\'accueil de Twitch ne paraisse, sur la réponse de l\'amorce, et le héros peint dans sa première image',
+     ia.voilees === 0 && ia.rapport.voile.levees.donnees === 1 && ia.rapport.voile.poses === 1
+     && ia.rapport.amorce.demandees >= 3 && ia.rapport.amorce.faites === 1
+     && ia.premiere && ia.premiere.heros && ia.premiere.sect, JSON.stringify(ia));
+  ok('…ses images demandées avant lui, et la page ne bouge pas en arrivant',
+     precharge === true && ia.rapport.heros.precharges === 1 && ia.decalage !== null && ia.decalage < 0.005,
+     JSON.stringify({ precharge, decalage: ia.decalage, sources: ia.sources }));
+  /* L'AMORCE NE DOUBLE PAS LA BARRE : la barre sonde les mêmes chaînes à son
+     premier balayage, pendant que la réponse de l'amorce est en route — elle
+     ne les redemande pas. Mutant — pollRoster qui ignore ce qui est en vol. */
+  const demandes = await a.evaluate(() => {
+    const t = {};
+    for (const c of window.__calls) if (c.op === 'TseChannels') for (const l of c.ops) (t[l] ||= []).push(c.t);
+    // L'écart entre les deux premières demandes : la fraîcheur du cache (0,6 s au banc), jamais moins.
+    return Object.fromEntries(Object.entries(t).map(([l, x]) => [l, x.length > 1 ? x[1] - x[0] : null]));
+  });
+  ok('…et chaque chaîne suivie n\'est pas redemandée tant que sa réponse est en route',
+     ['korbek', 'velmoria', 'nyxaria'].every((l) => demandes[l] === null || demandes[l] >= 500), JSON.stringify(demandes));
+  await a.close();
+
+  /* b) TWITCH AVANT LES DONNÉES : son accueil à 600 ms, la réponse plus d'une
+     seconde après le démarrage. Le voile le couvre, puis se lève sur la réponse — dans la
+     même tâche que la peinture : la première image dévoilée montre le héros
+     et la section, jamais l'accueil de Twitch. Mutants — le voile jamais posé ;
+     levé avant la peinture ; la peinture attendue au réveil. */
+  const b = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 1200 } });
+  await attendre(b, () => window.tse.accueil.rapport().heros.montre && !document.documentElement.hasAttribute('data-tse-accueil-voile'), 10_000);
+  await wait(b, 800);
+  const ib = await lireImages(b);
+  ok('Twitch avant les données : voilé le temps de la réponse, puis notre accueil entier, dans la même image',
+     ib.voilees > 10 && ib.carrousel === 0 && ib.rangsSeuls === 0 && ib.rapport.voile.levees.donnees === 1
+     && ib.premiere && ib.premiere.heros && ib.premiere.sect && !ib.premiere.car, JSON.stringify(ib));
+  ok('…sans décalage de la mise en page', ib.decalage !== null && ib.decalage < 0.005, JSON.stringify({ d: ib.decalage, s: ib.sources }));
+  /* SA PLACE N'A PAS ÉTÉ JUGÉE SOUS LE VOILE, où rien ne se voit : elle l'est
+     au lever, dans la même tâche, et c'est la première. Et c'est la réponse
+     qui l'a levé, pas le réveil d'après. Mutants — la place jugée sous le
+     voile (elle tombe à la dernière) ; la place pas revue au lever ; la
+     réponse ignorée (le réveil lève). */
+  const cb = ib.rapport.chrono;
+  ok('…sa place vue au lever du voile, et c\'est la première ; levé par la réponse, pas par le réveil',
+     ib.rapport.heros.place === 'defileur' && ib.rapport.heros.vue && cb.vue !== null && cb.voile !== null
+     && cb.vue >= cb.voile && ib.premiere && cb.vue <= ib.premiere.t && !ib.rapport.voile.levees.reveil,
+     JSON.stringify({ r: ib.rapport, premiere: ib.premiere }));
+  await b.close();
+
+  /* c) LES DONNÉES QUI NE VIENNENT PAS : la réponse à quatre secondes. Le voile
+     ne tient qu'une seconde et demie une fois l'accueil de Twitch là — au-delà,
+     mieux vaut l'accueil de Twitch qu'une page vide —, puis le héros le
+     remplace à la réponse, sans attendre le réveil. Mutants — le voile sans
+     borne ; levé à la pose. */
+  const c = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 4000 } });
+  await attendre(c, () => window.tse.accueil.rapport().heros.montre, 12_000);
+  await wait(c, 400);
+  const ic = await lireImages(c);
+  const dureeVoile = ic.voilees ? await c.evaluate(() => {
+    const im = window.__images.filter((x) => x.accueil);
+    return im.filter((x) => x.voile).at(-1).t - im[0].t;
+  }) : 0;
+  ok('les données qui tardent : voilé une seconde et demie, puis l\'accueil de Twitch, puis le nôtre à la réponse',
+     ic.rapport.voile.levees.attente === 1 && dureeVoile >= 1300 && dureeVoile <= 2100 && ic.carrousel > 0 && ic.rapport.heros.montre,
+     JSON.stringify({ dureeVoile, voile: ic.rapport.voile, carrousel: ic.carrousel, chrono: ic.rapport.chrono }));
+  const apres = await c.evaluate(() => ({ remplace: window.__images.slice(-20).every((x) => !x.car && x.heros),
+                                          parDonnees: window.tse.accueil.rapport().peinturesDonnees }));
+  ok('…et le héros a remplacé le carrousel, peint par la réponse elle-même et non au réveil suivant',
+     apres.remplace && apres.parDonnees >= 1, JSON.stringify(apres));
+  await c.close();
+
+  /* d) LE TOP 15 EN ATTENTE DE SON CLASSEMENT : ses cinq premières places,
+     vides, à leur taille exacte. Les places arrivent sans que le rayon change
+     de hauteur — le bouton « Afficher tout » compris, que quinze places pour
+     cinq colonnes font paraître —, et les rayons de Twitch, dessous, ne
+     bougent pas. Avec « Depuis le début », qui garde sa place. Mutants — pas
+     de places en attente ; le pied sans sa hauteur. */
+  const d = await ouvrirDemblee({ decor: { delai: 300 }, retard: { TseChannels: 60, TseTagTop: 700 },
+                                  options: { accueilTop: true, accueilDebut: true } });
+  await attendre(d, () => window.__images.some((x) => x.places >= 5), 12_000);
+  await wait(d, 1500);
+  const id = await lireImages(d);
+  ok('le Top 15 en attente : cinq places vides, puis les vraies, et le rayon garde sa hauteur au pixel',
+     id.attente > 5 && id.places >= 5 && id.hauteursTop.length === 1 && id.decalage !== null && id.decalage < 0.005,
+     JSON.stringify({ attente: id.attente, places: id.places, h: id.hauteursTop, d: id.decalage, s: id.sources }));
+  await d.close();
+
+  /* f) OUVERT EN ARRIÈRE-PLAN : un onglet caché ne peint pas. L'accueil y est
+     posé, pas peint ; en y venant, on voyait celui de Twitch jusqu'au réveil
+     suivant. Il se peint à l'instant où l'onglet se montre, avant la première
+     image. Mutant — rien de fait au retour. */
+  const g = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 120 }, cache: true });
+  await attendre(g, () => !!document.getElementById('tse-accueil') && window.tse.accueil.rapport().amorce.faites === 1, 8000);
+  await wait(g, 500);
+  await g.evaluate(() => window.__montrer());
+  await wait(g, 600);
+  const ig = await g.evaluate(() => {
+    const im = window.__images.filter((x) => x.accueil && x.t > window.__visibleA);
+    return { images: im.length, carrousel: im.filter((x) => x.car).length,
+             rangsSeuls: im.filter((x) => x.rangs && !(x.sect && x.heros)).length,
+             premiere: im[0] ? { heros: im[0].heros, sect: im[0].sect } : null };
+  });
+  ok('ouvert en arrière-plan : à l\'instant où l\'onglet se montre, notre accueil, dès la première image',
+     ig.images > 10 && ig.carrousel === 0 && ig.rangsSeuls === 0 && ig.premiere && ig.premiere.heros && ig.premiere.sect,
+     JSON.stringify(ig));
+  await g.close();
+
+  /* g) BIEN APRÈS L'ARRIVÉE, REACT REDESSINE : le carrousel seul, puis tout
+     l'accueil. Le carrousel neuf est masqué dès sa première image — la règle
+     que porte <html> —, l'ancien lâché ; la section emportée est reposée dans
+     la même image. Mutants — le carrousel masqué par la seule classe ; les
+     anciens carrousels gardés ; la section reposée à cent cinquante
+     millisecondes. */
+  const r = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 60 } });
+  await attendre(r, () => window.tse.accueil.rapport().heros.montre, 8000);
+  await wait(r, 2600);   // au-delà des deux secondes où la page est suivie de près (banc)
+  const t0r = await r.evaluate(() => { const t = performance.now(); window.__accueilRecarrousel(); return t; });
+  await wait(r, 700);
+  /* Avant que l'accueil ne se refasse : la peinture qui suivrait, carrousel
+     neuf hors de ses masques, viderait tout et cacherait l'oubli. */
+  const [t1r, masquesRecarrousel] = await r.evaluate(() => {
+    const n = window.tse.accueil.rapport().carrousel.masques;
+    const t = performance.now(); window.__accueilRemonter(); return [t, n];
+  });
+  await wait(r, 700);
+  /* Le héros seul emporté : il revient dans la même image. Quatre fois, à
+     des instants que le réveil du banc (100 ms) ne rattrape pas tous : un
+     réveil tombé par chance entre l'emport et l'image suivante le
+     reposerait aussi, et l'oubli passerait une fois sur six. */
+  const t2r = await r.evaluate(() => performance.now());
+  for (let i = 0; i < 4; i++) {
+    await r.evaluate(() => document.getElementById('tse-accueil-heros').remove());
+    await wait(r, 230);
+  }
+  await wait(r, 300);
+  const ir = await r.evaluate(([a, b, c]) => {
+    const im = window.__images.filter((x) => x.t > a);
+    const apresRemontee = im.filter((x) => x.t > b);
+    return { images: im.length, carrousel: im.filter((x) => x.car).length,
+             rangsSeuls: apresRemontee.filter((x) => x.rangs && !(x.sect && x.heros)).length,
+             sansHeros: im.filter((x) => x.t > c && !x.heros).length,
+             masques: window.tse.accueil.rapport().carrousel.masques };
+  }, [t0r, t1r, t2r]);
+  ir.masquesRecarrousel = masquesRecarrousel;
+  ok('bien après l\'arrivée, React redessine : le carrousel neuf masqué dès sa première image, l\'ancien lâché, la section et le héros reposés dans la même image',
+     ir.images > 20 && ir.carrousel === 0 && ir.rangsSeuls === 0 && ir.sansHeros === 0
+     && ir.masquesRecarrousel === 1 && ir.masques === 1, JSON.stringify(ir));
+  await r.close();
+
+  /* i) LES RAYONS DE TWITCH APRÈS SA COLONNE : nos titres se calent sur les
+     siens dans l'image même où ils paraissent, et non à la peinture suivante.
+     Mutant — l'alignement laissé à la seule peinture. */
+  const al = await ouvrirDemblee({ decor: { delai: 600, rayonsApres: 900 }, retard: { TseChannels: 60 } });
+  await attendre(al, () => window.__images.some((x) => x.rangs), 8000);
+  await wait(al, 500);
+  const ial = await al.evaluate(() => {
+    const im = window.__images.filter((x) => x.rangs);
+    return { images: im.length, ecarts: [...new Set(im.map((x) => x.ecart))] };
+  });
+  ok('les rayons de Twitch après sa colonne : nos titres sur les siens, au pixel, dès qu\'ils paraissent',
+     ial.images > 10 && ial.ecarts.length === 1 && ial.ecarts[0] === 0, JSON.stringify(ial));
+  await al.close();
+
+  /* h) SANS L'ACCUEIL DE TWITCH, ET SANS RÉPONSE : le voile, posé au
+     démarrage sur un défileur qui n'existe pas, ne reste pas sur <html> — il
+     part à son plafond (six secondes ; trois au banc). Mutant — le voile
+     sans plafond. */
+  const v = await ouvrirDemblee({ decor: false, retard: { TseChannels: 9000 } });
+  await attendre(v, () => !document.documentElement.hasAttribute('data-tse-accueil-voile'), 6000);
+  const rv = await v.evaluate(() => ({ attr: document.documentElement.hasAttribute('data-tse-accueil-voile'),
+                                       voile: window.tse.accueil.rapport().voile }));
+  ok('sans accueil de Twitch ni réponse : le voile part à son plafond',
+     !rv.attr && rv.voile.levees.plafond === 1 && rv.voile.dureeMs >= 2900, JSON.stringify(rv));
+  await v.close();
+
+  /* j) UNE CHAÎNE QUI PASSE EN DIRECT, L'ACCUEIL DÉJÀ À L'ÉCRAN : la barre
+     l'apprend à son relevé suivant, et l'accueil la peint au lot même qui la
+     lui apprend, pas au réveil d'après (cinq secondes sur la vraie page).
+     Korbek, la seule visitée : jusque-là, la bannière tenait la première du
+     rayon (4.32.0.1) ; elle lui revient. Mutant — la réponse ignorée. */
+  const j = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 40 }, horsLigne: ['korbek'] });
+  await attendre(j, () => !!document.getElementById('tse-accueil') && window.tse.accueil.rapport().amorce.faites === 1, 8000);
+  await wait(j, 800);
+  const tete = () => j.evaluate(() => ({ cle: document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])')?.dataset.tseCle ?? null,
+                                         sansVisite: window.tse.accueil.rapport().heros.sansVisite, n: window.tse.accueil.rapport().peinturesDonnees }));
+  const j0 = await tete();
+  await j.evaluate(() => { window.__fx.korbek = { id: '12', createdAt: new Date(Date.now() - 42 * 60_000).toISOString(), viewers: 2310,
+                                                  game: 'Just Chatting', tags: ['Français'], title: 'On discute de tout' }; });
+  await attendre(j, () => document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])')?.dataset.tseCle === 'korbek', 8000);
+  const j1 = await tete();
+  ok('une chaîne qui passe en direct, l\'accueil déjà là : le héros peint au lot même qui l\'apprend',
+     j0.cle !== null && j0.cle !== 'korbek' && j0.sansVisite && j1.cle === 'korbek' && !j1.sansVisite && j1.n > j0.n,
+     JSON.stringify({ j0, j1 }));
+  await j.close();
+
+  /* e) RIEN À ATTENDRE : pas de bannière — « Comme Twitch ». Rien ne se
+     demande, aucun voile ne se pose, et l'accueil de Twitch se montre tel
+     quel. (Jusqu'à la 4.32.0, « aucune chaîne visitée » suffisait : la
+     bannière n'en prenait pas d'autre. Elle prend maintenant la plus
+     regardée des suivies en direct, et attend donc les chaînes suivies.
+     Depuis la 4.32.0.3, plus de rayon des suivies pour attendre quoi que ce
+     soit ; « À la une » lit le carrousel, qui n'existe pas avant Twitch.)
+     Et l'accueil coupé : il ne se pose même pas. */
+  const e = await ouvrirDemblee({ visites: null, options: { accueilTete: 'twitch' } });
+  await attendre(e, () => window.__images.filter((x) => x.accueil).length > 30, 8000);
+  const ie = await lireImages(e);
+  ok('rien à attendre : ni voile ni amorce, et l\'accueil de Twitch montré tel quel',
+     ie.voilees === 0 && ie.rapport.voile.poses === 0 && ie.rapport.amorce.demandees === 0 && ie.carrousel > 0,
+     JSON.stringify(ie.rapport));
+  await e.close();
+  /* e') SANS VISITE, LA BANNIÈRE (4.32.0.1) : elle prendra la plus regardée
+     des suivies en direct, et l'amorce les demande donc — le voile ne se
+     lève qu'une fois la bannière peinte, pas sur le carrousel de Twitch
+     qu'elle remplacerait sous vos yeux. Mutant — l'amorce qui ne demande que
+     les chaînes visitées.
+     L'ACCUEIL DE TWITCH D'ABORD, LES DONNÉES ENSUITE (4.32.0.4) : sans
+     retard, la réponse et le décor (200 ms) se croisaient à quelques
+     millisecondes près ; quand la réponse gagnait, le voile se levait sur un
+     défileur qui n'existait pas encore — le cas a), juste lui aussi —, et
+     l'assertion tombait. Quatre cents millisecondes : le défileur est là
+     bien avant, la borne du voile (1,5 s) bien après. */
+  const e2 = await ouvrirDemblee({ visites: null, retard: { TseChannels: 400 } });
+  await attendre(e2, () => window.tse.accueil.rapport().chrono.voile !== null && window.tse.accueil.rapport().heros.montre, 8000);
+  const re2 = await e2.evaluate(() => { const r = window.tse.accueil.rapport();
+    return { amorce: r.amorce, chrono: r.chrono, levees: r.voile.levees, heros: r.heros.montre, sansVisite: r.heros.sansVisite,
+             cle: document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])')?.dataset.tseCle ?? null }; });
+  ok('e\') sans visite : l\'amorce demande les suivies, et la bannière — la première d\'entre elles — est peinte quand le voile se lève',
+     re2.amorce.demandees > 0 && re2.levees.donnees === 1 && re2.heros && re2.sansVisite && re2.cle === 'nyxaria'
+     && re2.chrono.defileur !== null && re2.chrono.defileur < re2.chrono.voile
+     && re2.chrono.heros !== null && re2.chrono.heros <= re2.chrono.voile, JSON.stringify(re2));
+  await e2.close();
+  const f = await ouvrirDemblee({ options: { accueil: false } });
+  await attendre(f, () => window.__images.filter((x) => x.accueil).length > 30, 8000);
+  const vf = await f.evaluate(() => ({ jamais: window.__images.every((x) => !x.voile), r: window.tse.accueil.rapport().voile }));
+  ok('…l\'accueil coupé : pas de voile, jamais', vf.jamais && vf.r.poses === 0, JSON.stringify(vf));
+  await f.close();
+}
+
+/* ═════════ 221. VOS RENDEZ-VOUS (4.27.0) ═════════
+   « Vos rendez-vous sport » de Canal+, « Me le rappeler » de Netflix : les
+   créneaux que vos chaînes suivies ont programmés aujourd'hui et demain, avec
+   le temps qui reste ; « Me prévenir », une alerte dans les onglets Twitch
+   ouverts quand la chaîne passe en direct ; et, à part, l'heure où les
+   derniers directs d'une chaîne sans planning ont commencé — dite au passé
+   (choix de l'auteur), seulement quand elle se répète. L'agenda part de
+   l'accueil, sans que le panneau s'ouvre. Deux onglets d'un même navigateur
+   partagent leur stockage : c'est par lui que l'alerte passe de l'un à
+   l'autre. */
+{
+  titre('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers directs, et l\'alerte dans les onglets ouverts');
+  /* MIDI, OÙ QUE TOURNE LE BANC (4.32.0.4). L'ordre de « Sans planning »
+     dépend de l'heure qu'il est : vers 22 h, toutes les habitudes du décor
+     (18:00, 20:00, 21:00, 00:00) sont passées, et l'ordre juste coïncide
+     avec celui des heures du jour — le mutant « minuit oublié » survivait
+     les soirs. Le fuseau de l'onglet met l'heure locale vers midi : 00:00
+     passée, les trois autres à venir. Le décor et les oracles lisent tous
+     l'heure de la page, rien d'autre ne bouge. */
+  const decalage = 12 - new Date().getUTCHours();
+  const fuseauMidi = decalage === 0 ? 'Etc/UTC' : decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
+  const ctxRdv = await browser.newContext({ viewport: { width: 1600, height: 1000 }, timezoneId: fuseauMidi });
+  await ctxRdv.addInitScript((rayons) => {
+    const n = Date.now(), h = 3600e3;
+    try {
+      localStorage.setItem('tse:roue', 'vu');
+      localStorage.setItem('tse:indice', 'vu');
+      if (!localStorage.getItem('tse:visits')) {
+        localStorage.setItem('tse:visits', JSON.stringify({ korbek: [n - h, n - 3 * h], ombre: [n - 2 * h, n - 26 * h, n - 50 * h],
+          lune: [n - 7 * h, n - 30 * h], givre: [n - 5 * h], houle: [n - 9 * h], pluie: [n - 11 * h] }));
+      }
+    } catch { /* stockage refusé */ }
+    window.__accueil = { rayons };
+  }, RAYONS_ACCUEIL);
+  const ongletRdv = async () => {
+    const p = await ctxRdv.newPage();
+    p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+    await p.route('https://www.twitch.tv/**', (route) => {
+      const nom = route.request().url().split('/').pop().split('?')[0];
+      if (nom.endsWith('.js')) return route.fulfill({ contentType: 'application/javascript; charset=utf-8', body: fileText(nom) });
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: fileText('page.html') });
+    });
+    await p.route('https://player.twitch.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body>x</body></html>' }));
+    await p.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
+    await p.goto('https://www.twitch.tv/');
+    return p;
+  };
+  /* LE DÉCOR, relatif à maintenant et aux minuits du navigateur. Des chaînes
+     inventées, chacune pour une règle :
+       aurore  — hors ligne, programmée dans 2 h 14 ;
+       bastion — demain à 18:30 ;
+       cendre  — son créneau a commencé il y a dix minutes, pas encore là ;
+       nyxaria — en direct (le créneau en cours EST ce direct, il ne se
+                 montre pas) et programmée demain à 21:00 ;
+       jade    — un créneau annulé ; kelp — après-demain ; vieux — muette
+                 depuis cent vingt jours : rien des trois ;
+       ombre   — sans planning, regardée : ses six derniers directs entre
+                 19:52 et 20:12 ;
+       givre   — quatre des six vers 21:00, deux l'après-midi ;
+       lune    — cinq autour de minuit, de 23:45 à 00:10 ;
+       houle   — regardée, mais des débuts épars : rien ;
+       pluie   — quatre directs à 18:00, chacun coupé et repris à 19:05 :
+                 huit archives, quatre directs — l'habitude est 18:00 ;
+       iris    — régulière, mais jamais regardée : rien. */
+  const decorRdv = (p) => p.evaluate(() => {
+    const H = 3_600_000, M = 60_000, now = Date.now();
+    const iso = (t) => new Date(t).toISOString();
+    const j0 = new Date(); j0.setHours(0, 0, 0, 0);
+    const jour = (j, h, m = 0) => new Date(j0.getFullYear(), j0.getMonth(), j0.getDate() + j, h, m).getTime();
+    const archives = (debuts, duree = 3 * H) => debuts.map((t, i) => ({ id: String(91000 + Math.round(t / 60000) % 100000 + i),
+      titre: 'Archive', debut: iso(t), duree: duree / 1000, vues: 10, jeu: 'Just Chatting' }));
+    const dernier = (videos) => ({ id: '1', fin: iso(Math.max(...videos.map((v) => Date.parse(v.debut) + v.duree * 1000)) + 3000) });
+    const A = {};
+    const avec = (l, o) => { A[l] = { nom: l.charAt(0).toUpperCase() + l.slice(1), titre: '', videos: [], ...o }; };
+    avec('aurore', { dernier: { id: '2', fin: iso(now - 50 * H) },
+      creneaux: [{ id: 'a1', debut: iso(now + 134 * M - 5000), fin: iso(now + 5 * H), titre: 'Soirée quiz', jeu: 'Just Chatting' }] });
+    avec('bastion', { dernier: { id: '3', fin: iso(now - 30 * H) },
+      creneaux: [{ id: 'b1', debut: iso(jour(1, 18, 30)), fin: iso(jour(1, 21, 0)), titre: 'Course du dimanche', jeu: 'Trackmania' }] });
+    avec('cendre', { dernier: { id: '4', fin: iso(now - 20 * H) },
+      creneaux: [{ id: 'c1', debut: iso(Math.max(now - 10 * M, j0.getTime() + 30_000)), fin: iso(now + 2 * H), titre: 'En retard' }] });
+    avec('nyxaria', { creneaux: [{ id: 'n0', debut: iso(now - 2 * H), fin: iso(now + H), titre: 'Le direct en cours' },
+                                 { id: 'n2', debut: iso(jour(1, 21, 0)), fin: iso(jour(1, 23, 0)), titre: 'La suite', jeu: 'Elden Ring' }] });
+    avec('jade', { dernier: { id: '5', fin: iso(now - 20 * H) },
+      creneaux: [{ id: 'j1', debut: iso(now + 3 * H), fin: iso(now + 4 * H), titre: 'Annulé', annule: true }] });
+    avec('kelp', { dernier: { id: '6', fin: iso(now - 20 * H) },
+      creneaux: [{ id: 'k1', debut: iso(jour(2, 10, 0)), fin: iso(jour(2, 12, 0)), titre: 'Après-demain' }] });
+    avec('vieux', { dernier: { id: '7', fin: iso(now - 120 * 24 * H) },
+      creneaux: [{ id: 'v1', debut: iso(now + 4 * H), fin: iso(now + 5 * H), titre: 'Le planning d\'une chaîne partie' }] });
+    A.ombre = { nom: 'Ombre', titre: '', videos: archives([-8, 5, 0, 12, -3, 7].map((d, i) => jour(-1 - i, 20, 0) + d * M)) };
+    A.givre = { nom: 'Givre', titre: '', videos: archives([jour(-1, 21, 0), jour(-2, 14, 0), jour(-3, 21, 10), jour(-4, 15, 30),
+                                                           jour(-5, 20, 55), jour(-6, 21, 15)]) };
+    A.lune = { nom: 'Lune', titre: '', videos: archives([jour(-1, 23, 50), jour(-1, 0, 5), jour(-3, 23, 55), jour(-3, 0, 10),
+                                                         jour(-5, 23, 45)], 2 * H) };
+    A.houle = { nom: 'Houle', titre: '', videos: archives([10, 13, 16, 19, 22, 7].map((h, i) => jour(-1 - i, h, 0))) };
+    // Une heure d'archive, cinq minutes de coupure, la reprise : un seul direct.
+    A.pluie = { nom: 'Pluie', titre: '', videos: [1, 2, 3, 4].flatMap((i) => [
+      ...archives([jour(-i, 18, 0)], H), ...archives([jour(-i, 19, 5)], 2 * H)]) };
+    A.iris = { nom: 'Iris', titre: '', videos: archives([1, 2, 3, 4, 5, 6].map((i) => jour(-i, 18, 0))) };
+    for (const l of ['ombre', 'givre', 'lune', 'houle', 'pluie', 'iris']) A[l].dernier = dernier(A[l].videos);
+    window.__agenda = A;
+    for (const l of Object.keys(A)) if (l !== 'nyxaria') window.__addCard(l, '', '', false);
+    return { tomorrow: jour(1, 0, 0) };
+  });
+  const lireRdv = (p) => p.evaluate(() => {
+    const cartes = (sel) => [...document.querySelectorAll(sel + ' .tse-acc-rdv:not(.tse-acc-rdv--attente)')].map((c) => ({
+      cle: c.dataset.tseCle, nom: c.querySelector('.tse-acc-nom')?.textContent,
+      quand: c.querySelector('.tse-acc-rdv-quand')?.textContent, reste: c.querySelector('.tse-acc-rdv-reste')?.textContent,
+      titre: c.querySelector('.tse-acc-titre-carte')?.textContent, jeu: c.querySelector('.tse-acc-jeu')?.textContent,
+      habitude: c.querySelector('.tse-acc-rdv-habitude')?.textContent,
+      rappel: c.querySelector('.tse-acc-rappel') ? { presse: c.querySelector('.tse-acc-rappel').getAttribute('aria-pressed'),
+                                                    texte: c.querySelector('.tse-acc-rappel').textContent } : null }));
+    const r = document.querySelector('.tse-acc-rayon--rdv'), h = document.querySelector('.tse-acc-rayon--habitudes');
+    return { rdv: r && !r.hidden ? cartes('.tse-acc-rayon--rdv') : null, hab: h && !h.hidden ? cartes('.tse-acc-rayon--habitudes') : null,
+             titres: [r, h].map((x) => x && x.querySelector('.tse-acc-titre')?.textContent),
+             ordre: [...document.querySelectorAll('#tse-accueil > .tse-acc-rayon')].map((x) => x.dataset.tseRayon),
+             rapport: window.tse.accueil.rapport().rdv };
+  });
+  const pa = await ongletRdv();
+  await plateauAccueil(pa);
+  const { tomorrow } = await decorRdv(pa);
+  /* L'AGENDA FINI, et pas seulement quatre cartes : les rediffusions viennent
+     par lots de dix, et une chaîne du second lot — iris, jamais regardée —
+     arriverait après une lecture faite au premier. */
+  await attendre(pa, () => {
+    const h = document.querySelector('.tse-acc-rayon--habitudes');
+    return window.tse.accueil.rapport().rdv.enCours === false
+      && !!h && !h.hidden && h.querySelectorAll('.tse-acc-rdv:not(.tse-acc-rdv--attente)').length === 4
+      && document.querySelectorAll('.tse-acc-rayon--rdv .tse-acc-rdv:not(.tse-acc-rdv--attente)').length === 4;
+  }, 20_000);
+  const ra = await lireRdv(pa);
+  /* Les heures attendues, écrites comme la page les écrit : à la locale de
+     l'interface, et « Aujourd'hui » / « Demain » d'après les minuits. */
+  const attendu = await pa.evaluate((demain) => {
+    const fmt = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const A = window.__agenda;
+    const t = (l, id) => Date.parse(A[l].creneaux.find((c) => c.id === id).debut);
+    const jourDe = (x) => (x < demain ? 'Aujourd\'hui' : 'Demain');
+    return ['cendre|c1', 'aurore|a1', 'bastion|b1', 'nyxaria|n2'].map((k) => {
+      const [l, id] = k.split('|');
+      return { cle: k, quand: `${jourDe(t(l, id))} · ${fmt(t(l, id))}`, debut: t(l, id) };
+    });
+  }, tomorrow);
+  const resteAurore = Math.ceil((attendu[1].debut - Date.now()) / 60_000);
+  ok('a) les créneaux d\'aujourd\'hui et de demain, dans l\'ordre des heures : ni le direct en cours, ni l\'annulé, ni l\'après-demain, ni la chaîne muette',
+     JSON.stringify((ra.rdv || []).map((c) => c.cle)) === JSON.stringify(attendu.map((x) => x.cle))
+     && ra.rdv.every((c, i) => c.quand === attendu[i].quand) && ra.titres[0] === 'Vos rendez-vous'
+     && JSON.stringify(ra.ordre.slice(-3)) === '["rdv","habitudes","absence"]',
+     JSON.stringify({ vu: ra.rdv, attendu }));
+  ok('…le temps qui reste, à la minute supérieure ; « pas encore en direct » pour un créneau commencé ; le titre et la catégorie du créneau',
+     ra.rdv[0].reste === 'pas encore en direct' && [resteAurore, resteAurore + 1].some((m) => ra.rdv[1].reste === `dans ${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`)
+     && ra.rdv[1].titre === 'Soirée quiz' && ra.rdv[1].jeu === 'Discussions' && ra.rdv[2].jeu === 'Trackmania'
+     && ra.rdv.every((c) => c.rappel && c.rappel.presse === 'false' && c.rappel.texte === 'Me prévenir'),
+     JSON.stringify(ra.rdv));
+  /* L'ORDRE DES CHAÎNES SANS PLANNING (4.32.0.4) : celui de leur heure à
+     venir — « du plus proche dans le futur ». Calculé ici sur les instants,
+     pas sur des minutes du jour : la prochaine fois de « vers 20:00 » est
+     aujourd'hui à 20:00 si la minute n'est pas passée, demain sinon. Midi à
+     l'onglet (cf. son contexte) : 00:00 vient en dernier. Mutants — l'ordre
+     des visites gardé ; minuit oublié (00:00 rangé avant tout). */
+  const ordreHab = await pa.evaluate(() => {
+    const vers = { ombre: [20, 0], givre: [21, 0], lune: [0, 0], pluie: [18, 0] };
+    const now = Date.now();
+    const prochaine = ([h, m]) => {
+      const d = new Date(now); d.setHours(h, m, 0, 0);
+      if (d.getTime() + 60_000 <= now) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    };
+    return Object.keys(vers).sort((a, b) => prochaine(vers[a]) - prochaine(vers[b]));
+  });
+  ok('b) sans planning, à part : l\'heure où leurs derniers directs ont commencé, dite au passé — minuit compris, un direct coupé compté une fois —, et rien pour des débuts épars ni pour une chaîne jamais regardée ; dans l\'ordre de leur heure à venir',
+     JSON.stringify((ra.hab || []).map((c) => c.cle)) === JSON.stringify(ordreHab) && ordreHab.at(-1) === 'lune'
+     && ra.hab.find((c) => c.cle === 'ombre').habitude === 'Ses 6 derniers directs ont commencé vers 20:00'
+     && ra.hab.find((c) => c.cle === 'givre').habitude === '4 de ses 6 derniers directs ont commencé vers 21:00'
+     && ra.hab.find((c) => c.cle === 'lune').habitude === 'Ses 5 derniers directs ont commencé vers 00:00'
+     && ra.hab.find((c) => c.cle === 'pluie').habitude === 'Ses 4 derniers directs ont commencé vers 18:00'
+     && ra.titres[1] === 'Sans planningL\'heure à laquelle leurs derniers directs ont commencé',
+     JSON.stringify({ hab: ra.hab, ordreHab, titre: ra.titres[1] }));
+  const opsAgenda = await pa.evaluate(() => window.__calls.filter((c) => (c.names || [c.op]).some((n) => /^TseAgenda/.test(n || ''))).length);
+  ok('…et l\'agenda est parti de l\'accueil, sans que le panneau ne l\'ouvre', opsAgenda > 0 && ra.rapport.lectures > 0, JSON.stringify({ opsAgenda, r: ra.rapport }));
+
+  /* c) « ME PRÉVENIR ». Posé dans un onglet, il se voit dans l'autre. Deux
+     chaînes passent en direct : cendre, dont le créneau a commencé — c'est
+     son rendez-vous ; aurore, deux heures avant le sien — ce n'est pas lui,
+     rien ne se pose (un direct compte à partir d'une demi-heure avant le
+     créneau). L'alerte de cendre paraît dans les DEUX onglets ; la fermer
+     dans l'un la ferme dans l'autre. Mutants — l'alerte qui ne passe pas
+     d'un onglet à l'autre ; la fermeture locale ; un direct sans rapport
+     pris pour le rendez-vous. */
+  await pa.click('.tse-acc-rayon--rdv [data-tse-cle="cendre|c1"] .tse-acc-rappel');
+  await pa.click('.tse-acc-rayon--rdv [data-tse-cle="aurore|a1"] .tse-acc-rappel');
+  const pb = await ongletRdv();
+  await plateauAccueil(pb);
+  await decorRdv(pb);
+  await attendre(pb, () => document.querySelectorAll('.tse-acc-rayon--rdv .tse-acc-rappel[aria-pressed="true"]').length === 2, 20_000);
+  const stocke = await pa.evaluate(() => JSON.parse(localStorage.getItem('tse:rappels') || '{}'));
+  const btnA = await pa.evaluate(() => document.querySelector('[data-tse-cle="aurore|a1"] .tse-acc-rappel').textContent);
+  const vusB = await pb.evaluate(() => [...document.querySelectorAll('.tse-acc-rayon--rdv .tse-acc-rappel[aria-pressed="true"]')]
+    .map((b) => b.closest('.tse-acc-rdv').dataset.tseCle));
+  ok('c) « Me prévenir » : posé dans un onglet, vu dans l\'autre — le login, le créneau, le nom ; rien d\'autre',
+     btnA === 'Rappel activé' && JSON.stringify(Object.keys(stocke)) === '["cendre|c1","aurore|a1"]'
+     && JSON.stringify(vusB.sort()) === '["aurore|a1","cendre|c1"]'
+     && JSON.stringify(Object.keys(stocke['aurore|a1']).sort()) === JSON.stringify(['alerte', 'avatar', 'debut', 'ferme', 'fin', 'id', 'login', 'nom'])
+     && stocke['aurore|a1'].nom === 'Aurore', JSON.stringify({ stocke, vusB }));
+  await pb.goto('https://www.twitch.tv/korbek');   // l'autre onglet est ailleurs que sur l'accueil
+  await pb.evaluate(() => { window.__fx = {}; window.__addCard('aurore', '', '', false); window.__addCard('cendre', '', '', false); });
+  const enDirect = (p) => p.evaluate(() => {
+    const t = new Date(Date.now() - 60_000).toISOString();
+    window.__fx.aurore = { id: '99', createdAt: t, viewers: 120, game: 'Just Chatting', tags: ['Français'], title: 'Soirée quiz' };
+    window.__fx.cendre = { id: '98', createdAt: t, viewers: 40, game: 'Just Chatting', tags: ['Français'], title: 'En retard' };
+  });
+  // En direct pour le premier onglet seulement : le second ne l'apprend que par le stockage partagé.
+  await enDirect(pa);
+  await attendre(pa, () => !!document.querySelector('#tse-rappels .tse-rappel'), 10_000);
+  await attendre(pb, () => !!document.querySelector('#tse-rappels .tse-rappel'), 10_000);
+  const alerte = (p) => p.evaluate(() => {
+    const n = document.querySelector('#tse-rappels .tse-rappel');
+    return n ? { texte: n.querySelector('.tse-rappel-textes').textContent, voir: n.querySelector('.tse-rappel-voir').getAttribute('href'),
+                 fort: n.querySelector('strong')?.textContent, box: (() => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerHeight - r.bottom)]; })() } : null;
+  });
+  await wait(pa, 600);   // le temps qu'une alerte de trop paraisse, s'il y en avait une
+  const aa = await alerte(pa), ab = await alerte(pb);
+  const nAlertes = await pa.evaluate(() => document.querySelectorAll('#tse-rappels .tse-rappel').length);
+  const auroreEnDirect = await pa.evaluate(() => !!window.tse.accueil && JSON.parse(localStorage.getItem('tse:rappels'))['aurore|a1'].alerte === null);
+  const heureC = await pa.evaluate((t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), attendu[0].debut);
+  ok('…la chaîne passe en direct à son rendez-vous : l\'alerte dans les deux onglets — l\'accueil et une page de chaîne —, en bas à gauche',
+     aa && ab && aa.texte === `Cendre est en directVotre rendez-vous de ${heureC}` && ab.texte === aa.texte
+     && aa.fort === 'Cendre' && aa.voir === '/cendre' && aa.box[0] === 16 && aa.box[1] === 16,
+     JSON.stringify({ aa, ab }));
+  ok('…et pas pour une chaîne en direct deux heures avant son créneau : ce n\'est pas le rendez-vous',
+     nAlertes === 1 && auroreEnDirect, JSON.stringify({ nAlertes, auroreEnDirect }));
+  /* PAR L'ÉVÉNEMENT `storage`, et pas au réveil suivant : au banc, le réveil
+     revient toutes les 100 ms et ferait passer l'alerte sans lui ; en
+     production, il attend cinq secondes. On compte donc la relecture. */
+  /* ET PAR LA CROIX, pas par la fermeture d'elle-même : au banc, une alerte
+     se ferme seule au bout de trois secondes. Elle doit être partie bien
+     avant — la croix écrit la fermeture, l'autre onglet la lit. */
+  const synchros0 = await pa.evaluate(() => window.tse.accueil.rapport().rappels.synchros);
+  await pb.click('#tse-rappels .tse-rappel-fermer');
+  await attendre(pa, () => !document.querySelector('#tse-rappels .tse-rappel'), 5_000);
+  const fermes = await pa.evaluate(() => {
+    const r = JSON.parse(localStorage.getItem('tse:rappels'))['cendre|c1'];
+    return { dom: document.querySelectorAll('#tse-rappels .tse-rappel').length, r, age: Date.now() - r.alerte,
+             synchros: window.tse.accueil.rapport().rappels.synchros };
+  });
+  await wait(pa, 400);
+  const plusRien = await pa.evaluate(() => document.querySelectorAll('#tse-rappels .tse-rappel').length);
+  ok('…fermée dans l\'un, fermée dans l\'autre, par l\'événement du stockage — et elle ne revient pas, la chaîne toujours en direct',
+     fermes.dom === 0 && fermes.r.ferme === true && fermes.age < 2_500 && fermes.synchros > synchros0 && plusRien === 0,
+     JSON.stringify({ fermes, synchros0, plusRien }));
+  await pb.close();
+
+  /* d) CE QUE LE STOCKAGE NE DOIT PAS FAIRE ENTRER. Une page de twitch.tv
+     peut y écrire : un login hors de sa forme, un avatar qui n'est pas en
+     https, une clé qui ne correspond pas à son rappel ne passent pas. Et un
+     rappel dont l'heure est passée depuis plus d'une heure s'oublie. */
+  const filtre = await pa.evaluate(async () => {
+    const now = Date.now();
+    localStorage.setItem('tse:rappels', JSON.stringify({
+      'x"><b|1': { login: 'x"><b', id: '1', debut: now - 1000, fin: null, nom: 'X', avatar: null, alerte: now, ferme: false },
+      'zeta|2': { login: 'zeta', id: '2', debut: now - 1000, fin: null, nom: 'Zeta', avatar: 'javascript:alert(1)', alerte: now, ferme: false },
+      'autre|9': { login: 'zeta', id: '3', debut: now - 1000, fin: null, nom: 'Z', avatar: null, alerte: now, ferme: false },
+      'passe|4': { login: 'passe', id: '4', debut: now - 5 * 3600e3, fin: now - 3 * 3600e3, nom: 'Passé', avatar: null, alerte: null, ferme: false },
+    }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tse:rappels' }));
+    await new Promise((r) => setTimeout(r, 400));
+    const n = [...document.querySelectorAll('#tse-rappels .tse-rappel')];
+    return { cles: n.map((x) => x.dataset.tseCle), avatars: n.map((x) => x.querySelector('img').getAttribute('src')),
+             reste: Object.keys(JSON.parse(localStorage.getItem('tse:rappels') || '{}')) };
+  });
+  ok('d) une mémoire forgée : ni login hors forme, ni avatar hors https, ni clé qui ment ; un rappel passé s\'oublie',
+     JSON.stringify(filtre.cles) === '["zeta|2"]' && filtre.avatars[0] === null && !filtre.reste.includes('passe|4'),
+     JSON.stringify(filtre));
+  await wait(pa, 3_300);
+  const seule = await pa.evaluate(() => ({ dom: document.querySelectorAll('#tse-rappels .tse-rappel').length,
+                                           r: JSON.parse(localStorage.getItem('tse:rappels') || '{}')['zeta|2'] }));
+  ok('…et une alerte se ferme d\'elle-même, au bout de son temps (un quart d\'heure ; trois secondes au banc)',
+     seule.dom === 0 && seule.r && seule.r.ferme === true, JSON.stringify(seule));
+  /* CE QU'UN RAPPEL COÛTE : une chaîne que la barre ne suit pas n'est
+     demandée qu'à partir d'une demi-heure avant son créneau — gel, dans dix
+     minutes, l'est ; brume, dans trois heures, pas encore. */
+  const cout = await pa.evaluate(async () => {
+    const now = Date.now(), t0 = now;
+    localStorage.setItem('tse:rappels', JSON.stringify({
+      'brume|b9': { login: 'brume', id: 'b9', debut: now + 3 * 3600e3, fin: null, nom: 'Brume', avatar: null, alerte: null, ferme: false },
+      'gel|g9': { login: 'gel', id: 'g9', debut: now + 10 * 60e3, fin: null, nom: 'Gel', avatar: null, alerte: null, ferme: false },
+    }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tse:rappels' }));
+    await new Promise((r) => setTimeout(r, 1_200));
+    const demandes = window.__calls.filter((c) => c.t >= t0).flatMap((c) => c.ops || []);
+    return { gel: demandes.filter((l) => l === 'gel').length, brume: demandes.filter((l) => l === 'brume').length };
+  });
+  ok('…et une chaîne que la barre ne suit pas n\'est demandée qu\'une demi-heure avant son créneau',
+     cout.gel > 0 && cout.brume === 0, JSON.stringify(cout));
+
+  /* e) RIEN NE BOUGE EN REVENANT. La mémoire de l'agenda se relit après la
+     première peinture : autant de places vides que la dernière fois tiennent
+     les deux rayons à leur hauteur, et les vraies cartes les remplacent au
+     pixel. Mutant — sans les places d'attente. */
+  await pa.evaluate(() => localStorage.removeItem('tse:rappels'));
+  await pa.addInitScript(() => {
+    /* Le décor se pose APRÈS le rechargement : les réponses de l'agenda
+       attendent qu'il soit là. Sans cela, une collecte lancée avant lui lisait
+       un Twitch sans archive — ce que le vrai ne fait pas — et le rayon des
+       habitudes s'éteignait le temps de la suivante. (`__depart` : la page
+       remet `__retardOp` à zéro en se chargeant, cf. page.html.) */
+    window.__depart = { ...(window.__depart || {}),
+      __retardOp: { TseAgendaChaines: 1_200, TseAgendaDiffusions: 1_200, TseAgendaProgramme: 1_200, TseAgendaAcces: 1_200 } };
+    window.__rdvImages = [];
+    let vraies = 0;
+    const regarder = () => {
+      const r = document.querySelector('.tse-acc-rayon--rdv'), h = document.querySelector('.tse-acc-rayon--habitudes');
+      const s = document.getElementById('tse-accueil');
+      if (s && !s.hidden) {
+        const x = { r: r && !r.hidden ? Math.round(r.getBoundingClientRect().height) : 0,
+          h: h && !h.hidden ? Math.round(h.getBoundingClientRect().height) : 0,
+          attente: !!document.querySelector('.tse-acc-rdv--attente') };
+        window.__rdvImages.push(x);
+        if (!x.attente && x.r > 0) vraies++;
+      }
+      /* Jusqu'à ce que les vraies cartes aient tenu quarante images, et non un
+         nombre d'images fixé : sous la charge du banc complet, l'agenda peut
+         mettre plus de dix secondes à répondre. */
+      if (vraies < 40 && window.__rdvImages.length < 6000) requestAnimationFrame(regarder);
+    };
+    requestAnimationFrame(regarder);
+  });
+  await pa.reload();
+  await plateauAccueil(pa);
+  await decorRdv(pa);
+  await attendre(pa, () => (window.__rdvImages || []).filter((x) => !x.attente && x.r > 0).length > 20, 40_000);
+  const img = await pa.evaluate(() => window.__rdvImages);
+  const premiere = img[0], vraies = img.filter((x) => !x.attente && x.r > 0);
+  ok('e) en revenant : les deux rayons à leur hauteur dès la première image — places vides le temps de relire la mémoire —, et pas un pixel quand les vraies cartes arrivent',
+     !!premiere && premiere.r > 0 && premiere.h > 0 && img.some((x) => x.attente) && vraies.length > 0
+     && img.every((x) => x.r === vraies[0].r && x.h === vraies[0].h),
+     JSON.stringify({ premiere, vraie: vraies[0], hauteurs: [...new Set(img.map((x) => x.r + '/' + x.h))],
+       suite: img.reduce((o, x, i) => { const k = x.r + '/' + x.h + (x.attente ? ' attente' : ''); if (!o.length || o[o.length - 1].k !== k) o.push({ k, i }); return o; }, []) }));
+  await pa.close();
+
+  // f) Le réglage coupé : ni rayon, ni agenda demandé.
+  const pf = await ouvrirAccueil({ options: { accueilRdv: false }, visites: { korbek: [1, 3], ombre: [2] } });
+  await plateauAccueil(pf);
+  await decorRdv(pf);
+  await attendre(pf, () => !!document.getElementById('tse-accueil') && window.tse.accueil.rapport().heros.montre, 10_000);
+  await wait(pf, 1_500);
+  const vf2 = await pf.evaluate(() => ({ rdv: document.querySelector('.tse-acc-rayon--rdv')?.hidden, hab: document.querySelector('.tse-acc-rayon--habitudes')?.hidden,
+    agenda: window.__calls.filter((c) => (c.names || [c.op]).some((n) => /^TseAgenda/.test(n || ''))).length }));
+  ok('f) « Vos rendez-vous » coupé : ni rayon, ni agenda demandé depuis l\'accueil', vf2.rdv === true && vf2.hab === true && vf2.agenda === 0,
+     JSON.stringify(vf2));
+  await pf.close();
+  await ctxRdv.close();
+}
+
+{
+  titre('222. Une étiquette par carte — un fait, un seul, dans l\'ordre ; sur nos cartes et sur celles de Twitch ; ce qu\'elle coûte');
+  /* LE DÉCOR. Des chaînes suivies inventées, chacune pour une règle — et
+     deux qui en portent deux, pour l'ordre :
+       nyx     — la plus regardée : le héros, sans étiquette ;
+       aurore  — partie il y a trois minutes, ET son dernier direct d'avant a
+                 fini il y a quarante et un jours : « De retour » passe devant
+                 « Vient de commencer » ;
+       brisa   — partie il y a quatre minutes, en subathon au jour 9 : le
+                 subathon passe devant ;
+       cendre  — partie il y a cinq minutes : « Vient de commencer » ;
+       dune    — passe de VALORANT à Elden Ring sous nos yeux ;
+       eole    — 100 puis 140 : +40 % ; fjord — 100 puis 120, +20 % : rien ;
+       gale    — 30 puis 60 : sous les cinquante, rien ;
+       houle   — un co-stream à trois ;
+       ilot    — rien à dire : pas d'étiquette ;
+       lys     — Twitch dit que son dernier direct est CELUI EN COURS : rien
+                 ne dit quand il était là avant — pas de « De retour » ;
+       mica    — son direct d'avant a fini il y a trois jours : pas assez.
+     Nos cartes (4.32.0.3) : les huit premières à la une — le carrousel les
+     porte —, ilot, lys et mica au Top 15, septième, huitième et neuvième :
+     leur audience, que TseChannels verse au classement, les y tient.
+     Les rayons de Twitch : aeltris est troisième du Top 15, xray et quebec
+     viennent de commencer — sur quebec, une autre extension a déjà posé son
+     badge en bas à droite —, brenvik n'a rien, et zulu, tout en bas, n'est
+     jamais à l'écran. */
+  const SUIV = {
+    nyx:    { id: '7000', depuis: 60,  v: 5000, jeu: 'Just Chatting', titre: 'Le héros' },
+    aurore: { id: '7001', depuis: 3,   v: 900,  jeu: 'Just Chatting', titre: 'Le retour' },
+    brisa:  { id: '7002', depuis: 4,   v: 1200, jeu: 'Just Chatting', titre: 'Subathon jour 9 !' },
+    cendre: { id: '7003', depuis: 5,   v: 400,  jeu: 'VALORANT',      titre: 'Début' },
+    dune:   { id: '7004', depuis: 90,  v: 700,  jeu: 'VALORANT',      titre: 'Changement' },
+    eole:   { id: '7005', depuis: 120, v: 100,  jeu: 'Minecraft',     titre: 'Ça monte' },
+    fjord:  { id: '7006', depuis: 120, v: 100,  jeu: 'Minecraft',     titre: 'Ça monte un peu' },
+    gale:   { id: '7007', depuis: 120, v: 30,   jeu: 'Minecraft',     titre: 'Petit' },
+    houle:  { id: '7008', depuis: 200, v: 2000, jeu: 'Just Chatting', titre: 'Ensemble' },
+    ilot:   { id: '7009', depuis: 200, v: 22000, jeu: 'Just Chatting', titre: 'Rien' },
+    lys:    { id: '7012', depuis: 180, v: 19000, jeu: 'Just Chatting', titre: 'Toujours là' },
+    mica:   { id: '7013', depuis: 150, v: 16000, jeu: 'Just Chatting', titre: 'Retour rapide' },
+  };
+  const TOP = ['zephyr', 'aldric', 'aeltris', 'tavor', 'solenne', 'brune', 'ilot', 'lys', 'mica', 'gaspard', 'hestia', 'mirelle'];
+  const UNE = ['aurore', 'brisa', 'cendre', 'dune', 'eole', 'fjord', 'gale', 'houle'];
+  const RAYONS = [['Chaînes live qui pourraient vous plaire', ['aeltris', 'brenvik', 'xray', 'quebec']], ['Loin', ['zulu']]];
+  /* Les rayons de Twitch se montent deux cents millisecondes après le
+     chargement (cf. page.html) : le décor les attend, au lieu de parier qu'ils
+     sont déjà là — sur une machine au repos, ils ne l'étaient pas. */
+  const decorEtiq = async (p) => {
+    await attendre(p, () => [...document.querySelectorAll('h2')].some((h) => h.textContent === 'Loin'), 6_000);
+    return decorEtiqPose(p);
+  };
+  const decorEtiqPose = (p) => p.evaluate(() => {
+    const H = 3_600_000, M = 60_000, now = Date.now();
+    const iso = (t) => new Date(t).toISOString();
+    // aurore : un direct dont Twitch dit que le précédent a fini il y a 41 jours.
+    window.__fx.aurore.sid = '9901';
+    window.__fx.lys.sid = '9902';
+    window.__fx.mica.sid = '9904';
+    const avant = (l, j) => iso(Date.parse(window.__fx[l].createdAt) - j * 24 * H - H);
+    window.__agenda = {
+      aurore: { nom: 'Aurore', titre: '', videos: [], dernier: { id: '9800', fin: avant('aurore', 41) } },
+      lys: { nom: 'Lys', titre: '', videos: [], dernier: { id: '9902', fin: avant('lys', 40) } },
+      mica: { nom: 'Mica', titre: '', videos: [], dernier: { id: '9805', fin: avant('mica', 3) } },
+    };
+    window.__gs = { '7008': { hostId: '7008', hostLogin: 'houle', guests: [
+      { id: '7008', login: 'houle', viewers: 2000, combined: 2600 },
+      { id: '7010', login: 'iode', viewers: 400, combined: 2600 },
+      { id: '7011', login: 'jais', viewers: 200, combined: 2600 }] } };
+    /* aeltris, troisième du Top 15 : sa carte de Twitch dit la même audience
+       que le classement — le lot commun la lui verse (cf. flushQueue). */
+    window.__fx.aeltris = { ...window.__fx.aeltris, viewers: 34000 };
+    window.__fx.xray = { ...window.__fx.xray, createdAt: iso(now - 2 * M) };
+    window.__fx.quebec = { ...window.__fx.quebec, createdAt: iso(now - M) };
+    window.__fx.zulu = { id: '69', createdAt: iso(now - 2 * M), viewers: 500, game: 'VALORANT', tags: ['Français'], title: 'Tout en bas' };
+    // zulu, loin sous la ligne de flottaison.
+    const loin = [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Loin');
+    const cale = document.createElement('div');
+    cale.style.height = '4000px';
+    loin.parentNode.parentNode.insertBefore(cale, loin.parentNode);
+    // Le badge d'une autre extension, dans le coin du bas de quebec.
+    const q = document.querySelector('a[data-a-target="preview-card-image-link"][href="/quebec"]');
+    q.style.position = 'relative';
+    const autre = document.createElement('div');
+    autre.className = 'autre-extension';
+    autre.textContent = '0:01:12';
+    autre.style.cssText = 'position:absolute;right:4px;bottom:4px;font:12px/16px sans-serif;color:#fff;background:#000';
+    q.appendChild(autre);
+  });
+  const lireEtiq = (p) => p.evaluate(() => {
+    const nos = Object.fromEntries([...document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte, #tse-accueil .tse-acc-rayon--top .tse-acc-place .tse-acc-carte')]
+      .map((c) => [c.dataset.tseCle, c.querySelector('.tse-acc-vignette').getAttribute('data-tse-etiquette')]));
+    const top = Object.fromEntries([...document.querySelectorAll('#tse-accueil .tse-acc-place')]
+      .map((c) => [c.dataset.tseCle, c.querySelector('.tse-acc-vignette')?.getAttribute('data-tse-etiquette') ?? null]));
+    const twitch = Object.fromEntries([...document.querySelectorAll('main a[data-a-target="preview-card-image-link"]')]
+      .filter((a) => !a.closest('#tse-accueil, #tse-accueil-heros'))
+      .map((a) => {
+        const st = getComputedStyle(a, '::after');
+        return [a.getAttribute('href').slice(1), { texte: a.getAttribute('data-tse-etiquette'), coin: a.getAttribute('data-tse-etiq-coin'),
+          contenu: st.content, haut: st.top, bas: st.bottom, montre: st.display !== 'none' }];
+      }));
+    return { nos, top, twitch, rapport: window.tse.accueil.rapport().etiquettes };
+  });
+  const demandes = (p, l) => p.evaluate((x) => window.__calls.filter((c) => (c.ops || []).includes(x)).length, l);
+
+  const pe = await ouvrirAccueil({ decor: { rayons: RAYONS, carrouselChaines: UNE }, visites: { nyx: [1, 2, 3, 4, 5, 6], aurore: [7], houle: [8] } });
+  /* L'agenda répond d'après le décor posé APRÈS le plateau : une lecture
+     partie entre les deux ne sait rien du direct d'avant d'aurore, et la
+     suivante attend la fin de la mémoire (trente secondes au banc). Ses
+     réponses sont donc retenues deux secondes — elles se composent après. */
+  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000 }; });
+  await plateauAccueil(pe, { suivies: SUIV, top: TOP });
+  await decorEtiq(pe);
+  /* Nos rayons poussent ceux de Twitch sous la ligne de flottaison : on
+     descend jusqu'au premier, comme on le ferait. zulu reste loin dessous. */
+  await attendre(pe, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="cendre"]'), 10_000);
+  await pe.evaluate(() => document.querySelector('a[data-a-target="preview-card-image-link"][href="/xray"]').scrollIntoView({ block: 'center' }));
+  /* Le retour d'aurore attend que l'agenda ait lu son direct d'avant :
+     jusque-là, « Vient de commencer » est le premier fait vrai. Sous la
+     charge du banc complet, ce relevé peut venir après les autres. */
+  await attendre(pe, () => {
+    const v = (l) => document.querySelector(`#tse-accueil .tse-acc-rayon--une [data-tse-cle="${l}"] .tse-acc-vignette`)?.getAttribute('data-tse-etiquette');
+    const t = (l) => document.querySelector(`main a[data-a-target="preview-card-image-link"][href="/${l}"]`)?.getAttribute('data-tse-etiquette');
+    return /De retour/.test(v('aurore') || '') && /Subathon/.test(v('brisa') || '') && !!v('houle') && !!t('xray') && !!t('aeltris') && !!t('quebec');
+  }, 20_000);
+  const e1 = await lireEtiq(pe);
+  await pe.evaluate(() => { window.__retardOp = {}; });
+  ok('a) une étiquette par carte, dans l\'ordre : le retour avant le début, le subathon avant le début ; un début ; un co-stream ; et rien pour une chaîne sans fait',
+     e1.nos.aurore === 'De retour après 41 jours' && e1.nos.brisa === 'Subathon • JOUR 9' && e1.nos.cendre === 'Vient de commencer'
+     && e1.nos.houle === 'Co-stream à 3' && e1.nos.ilot === null && !('nyx' in e1.nos)
+     && e1.nos.lys === null && e1.nos.mica === null,
+     JSON.stringify(e1.nos));
+  /* a') LA COULEUR DIT LA SORTE DE FAIT (4.32.0.1, « pas colorées comme sur la
+     maquette ») : le texte, le bord et le point de la couleur de la maquette,
+     sur un fond sombre — sur nos cartes comme sur celles de Twitch. Mutants —
+     une seule couleur pour toutes ; le bord ou le point oubliés. */
+  const couleurs = await pe.evaluate(() => {
+    const st = (el) => {
+      const c = getComputedStyle(el, '::after');
+      return { c: c.color, bord: c.borderTopColor, rond: c.borderTopLeftRadius, point: /radial-gradient/.test(c.backgroundImage),
+               anim: c.animationName, duree: c.animationDuration };
+    };
+    const nous = (l) => st(document.querySelector(`#tse-accueil .tse-acc-rayon--une [data-tse-cle="${l}"] .tse-acc-vignette`));
+    const eux = (l) => st(document.querySelector(`main a[data-a-target="preview-card-image-link"][href="/${l}"]`));
+    return { aurore: nous('aurore'), brisa: nous('brisa'), cendre: nous('cendre'), houle: nous('houle'), xray: eux('xray'), aeltris: eux('aeltris') };
+  });
+  /* La pulsation (4.33.0.8, continue, cf. 233) est leur seule animation : aucune autre
+     sorte que le subathon ne change de couleur. */
+  const teinte = (x, rgb) => x.c === rgb && x.bord === rgb && x.rond === '999px' && x.point && x.anim === 'tse-acc-etiq-pulsation';
+  ok('a\') chaque sorte de fait a sa couleur, celle de la maquette — le retour en vert, le début en rouge, le co-stream en bleu, la place en or',
+     teinte(couleurs.aurore, 'rgb(107, 219, 157)') && teinte(couleurs.cendre, 'rgb(255, 107, 98)')
+     && teinte(couleurs.houle, 'rgb(143, 199, 255)') && teinte(couleurs.xray, 'rgb(255, 107, 98)')
+     && teinte(couleurs.aeltris, 'rgb(255, 214, 138)'),
+     JSON.stringify(couleurs));
+  /* a'') LE SUBATHON CLIGNOTE COMME AILLEURS (4.32.0.4) : les huit teintes de
+     la pastille de la barre, au tour d'une seconde et demie ; le bord et le
+     point suivent le texte. Deux relevés à un quart de tour d'écart ne
+     donnent pas la même couleur, et chacune est sur le chemin des huit
+     teintes. Mutants — l'étiquette fixe ; le bord qui ne suit pas.
+     « Sur le chemin » : la position se lit sur la composante qui change le
+     plus, et chaque composante doit s'y retrouver à l'arrondi près. Lue sur
+     chacune, elle ne vaut rien quand l'une ne bouge que de deux unités
+     (#8fffb4 → #8ffdff) : rgb(143, 255, 188) y était refusé au banc
+     complet. */
+  const TEINTES = [[255, 143, 143], [255, 227, 143], [199, 255, 143], [143, 255, 180], [143, 253, 255], [143, 171, 255], [199, 143, 255], [255, 143, 227]];
+  const surLeChemin = (rgb) => {
+    const v = (rgb.match(/\d+/g) || []).map(Number);
+    return v.length === 3 && TEINTES.some((a, i) => {
+      const b = TEINTES[(i + 1) % 8];
+      const k = [0, 1, 2].reduce((m, j) => (Math.abs(b[j] - a[j]) > Math.abs(b[m] - a[m]) ? j : m), 0);
+      const t = (v[k] - a[k]) / (b[k] - a[k]);
+      return t >= -0.01 && t <= 1.01 && [0, 1, 2].every((j) => Math.abs(a[j] + t * (b[j] - a[j]) - v[j]) <= 1.5);
+    });
+  };
+  const brisa2 = await pe.evaluate(async () => {
+    const el = document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="brisa"] .tse-acc-vignette');
+    const lu = () => { const c = getComputedStyle(el, '::after'); return { c: c.color, bord: c.borderTopColor }; };
+    const a = lu();
+    await new Promise((r) => setTimeout(r, 375));
+    return [a, lu()];
+  });
+  ok('a\'\') le subathon clignote comme ailleurs : les huit teintes de la pastille, un tour d\'une seconde et demie, le bord et le point avec le texte — et il bat avec les autres',
+     couleurs.brisa.anim === 'tse-acc-etiq-subathon, tse-acc-etiq-pulsation' && couleurs.brisa.duree === '1.5s, 2s' && couleurs.brisa.point
+     && brisa2[0].c !== brisa2[1].c && brisa2.every((x) => x.bord === x.c && surLeChemin(x.c)),
+     JSON.stringify({ brisa: couleurs.brisa, brisa2 }));
+
+  // b) Le basculement, vu entre deux relevés du même direct.
+  await pe.evaluate(() => { window.__fx.dune = { ...window.__fx.dune, game: 'Elden Ring' }; });
+  await attendre(pe, () => !!document.querySelector('#tse-accueil [data-tse-cle="dune"] .tse-acc-vignette[data-tse-etiquette]'), 10_000);
+  const e2 = await lireEtiq(pe);
+  /* « VA SUR », PAS « VIENT DE PASSER SUR » (4.32.0.4) : la pastille tient
+     dans une demi-vignette, et l'ancienne ne laissait au jeu que sa
+     première lettre — « dis plutôt "Va sur VALORANT" ». Le badge de
+     l'aperçu, lui, garde sa phrase. Mutant — l'ancien texte. */
+  ok('b) « Va sur Elden Ring », vu entre deux relevés du même direct',
+     e2.nos.dune === 'Va sur Elden Ring', JSON.stringify(e2.nos.dune));
+
+  /* c) LA HAUSSE : deux relevés du même direct, quatre secondes d'écart au
+     banc (dix minutes en vrai). Le décor tient depuis plus que cela : les
+     relevés d'avant la hausse sont là. */
+  await wait(pe, 5_000);
+  await pe.evaluate(() => {
+    window.__fx.eole = { ...window.__fx.eole, viewers: 140 };
+    window.__fx.fjord = { ...window.__fx.fjord, viewers: 120 };
+    window.__fx.gale = { ...window.__fx.gale, viewers: 60 };
+  });
+  await attendre(pe, () => !!document.querySelector('#tse-accueil [data-tse-cle="eole"] .tse-acc-vignette[data-tse-etiquette]'), 10_000);
+  const e3 = await lireEtiq(pe);
+  ok('c) « ↗ +40 % » sur deux relevés du même direct ; rien pour +20 %, ni sous cinquante spectateurs',
+     /^↗ \+40 % en \d+ min$/.test(e3.nos.eole || '') && e3.nos.fjord === null && e3.nos.gale === null,
+     JSON.stringify({ eole: e3.nos.eole, fjord: e3.nos.fjord, gale: e3.nos.gale }));
+
+  /* d) LES CARTES DE TWITCH. Une chaîne qu'on ne suit pas est demandée, et
+     seulement si sa carte est à l'écran. La place au Top 15 s'écrit sur la
+     carte de Twitch, pas sur celle du Top 15 lui-même. */
+  const e4 = await lireEtiq(pe);
+  ok('d) sur les cartes de Twitch : « Vient de commencer » pour une chaîne qu\'on ne suit pas, « N°3 en français », rien pour une carte sans fait',
+     e4.twitch.xray.texte === 'Vient de commencer' && e4.twitch.aeltris.texte === 'N°3 en français' && e4.twitch.brenvik.texte === null
+     && e4.top.aeltris === null,
+     JSON.stringify({ twitch: e4.twitch, top: e4.top.aeltris }));
+  /* Quand une autre extension tient le coin du bas, l'étiquette monte — sous
+     la durée que « Ranger l'accueil de Twitch » écrit en haut à droite
+     (4.32.0.4, cf. 230) : 8 + 18 + 6 pixels. Mutant — l'étiquette posée sur
+     la durée. */
+  ok('…en bas à droite de la vignette — et en haut, sous notre durée, quand une autre extension tient déjà le coin du bas',
+     e4.twitch.xray.contenu === '"Vient de commencer"' && e4.twitch.xray.bas === '8px' && e4.twitch.xray.montre
+     && e4.twitch.quebec.coin === 'haut' && e4.twitch.quebec.haut === '32px' && e4.twitch.quebec.montre,
+     JSON.stringify({ xray: e4.twitch.xray, quebec: e4.twitch.quebec }));
+  const cout = { xray: await demandes(pe, 'xray'), aeltris: await demandes(pe, 'aeltris'), zulu: await demandes(pe, 'zulu') };
+  ok('…et ce qu\'elles coûtent : les chaînes des cartes à l\'écran entrent dans le lot de TseChannels ; zulu, jamais à l\'écran, n\'est pas demandée',
+     cout.xray > 0 && cout.aeltris > 0 && cout.zulu === 0 && e4.twitch.zulu.texte === null && e4.rapport.demandes > 0
+     && e4.rapport.coins.haut >= 1,
+     JSON.stringify({ cout, rapport: e4.rapport }));
+
+  /* UNE CHAÎNE QUE TWITCH OMET ne laisse rien dans le cache : zephyr, du Top
+     10, n'est pas dans le décor de TseChannels. Elle n'est redemandée qu'une
+     fois par période de relevé (0,6 s au banc), pas à chaque peinture. */
+  const z0 = await demandes(pe, 'zephyr');
+  await wait(pe, 3_000);
+  const z1 = await demandes(pe, 'zephyr');
+  ok('…et une chaîne que Twitch omet n\'est redemandée qu\'une fois par période de relevé, pas à chaque peinture',
+     z1 - z0 <= 7, JSON.stringify({ z0, z1 }));
+  /* UNE REPRISE N'EST PAS UN RETOUR : un autre direct, et la fiche lue
+     pendant le précédent ne dit plus rien de celui-ci. */
+  await pe.evaluate(() => { window.__fx.aurore = { ...window.__fx.aurore, sid: '9903', createdAt: new Date(Date.now() - 30_000).toISOString() }; });
+  const sel = '#tse-accueil [data-tse-cle="aurore"] .tse-acc-vignette';
+  await attendre(pe, (q) => document.querySelector(q)?.getAttribute('data-tse-etiquette') !== 'De retour après 41 jours', 5_000, sel);
+  const repris = await pe.evaluate((q) => document.querySelector(q)?.getAttribute('data-tse-etiquette') ?? null, sel);
+  ok('…et un autre direct n\'est pas « de retour » : la fiche lue pendant le précédent ne dit rien de lui',
+     repris !== 'De retour après 41 jours', String(repris));
+
+  // e) En quittant l'accueil, plus une étiquette nulle part.
+  await pe.evaluate(() => history.pushState({}, '', '/korbek'));
+  await attendre(pe, () => !document.querySelector('[data-tse-etiquette]'), 5_000);
+  const restes = await pe.evaluate(() => document.querySelectorAll('[data-tse-etiquette], [data-tse-etiq]').length);
+  ok('e) en quittant l\'accueil, plus une étiquette, ni sur nos cartes ni sur celles de Twitch', restes === 0, String(restes));
+  await pe.close();
+
+  /* f) LE RÉGLAGE COUPÉ : aucune étiquette. Les cartes de Twitch coûtent
+     encore tant que « Ranger l'accueil de Twitch » écrit leur durée et leur
+     compteur (4.32.0.4, cf. 230) ; les deux coupés, rien. Mutants — une
+     étiquette posée réglage coupé ; une demande sans l'un ni l'autre. */
+  const ouvrirF = async (options) => {
+    const p = await ouvrirAccueil({ decor: { rayons: RAYONS, carrouselChaines: UNE }, options, visites: { nyx: [1, 2, 3] } });
+    await plateauAccueil(p, { suivies: SUIV, top: TOP });
+    await decorEtiq(p);
+    await attendre(p, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="cendre"]'), 10_000);
+    await p.evaluate(() => document.querySelector('a[data-a-target="preview-card-image-link"][href="/xray"]').scrollIntoView({ block: 'center' }));
+    await wait(p, 2_000);
+    return p;
+  };
+  const pf = await ouvrirF({ accueilEtiquettes: false });
+  await attendre(pf, () => !!document.querySelector('a[data-a-target="preview-card-image-link"][href="/xray"][data-tse-duree]'), 8_000);
+  const vf = await pf.evaluate(() => document.querySelectorAll('[data-tse-etiquette]').length);
+  const coutF = await demandes(pf, 'xray');
+  await pf.close();
+  const pg = await ouvrirF({ accueilEtiquettes: false, accueilRanger: false });
+  const vg = await pg.evaluate(() => document.querySelectorAll('[data-tse-etiquette], [data-tse-duree], [data-tse-spect]').length);
+  const coutG = await demandes(pg, 'xray');
+  await pg.close();
+  ok('f) « Une étiquette par carte » coupé : aucune étiquette ; la carte de Twitch est encore lue pour sa durée, et plus du tout sans « Ranger l\'accueil de Twitch »',
+     vf === 0 && coutF > 0 && vg === 0 && coutG === 0, JSON.stringify({ vf, coutF, vg, coutG }));
+}
+
+{
+  titre('223. L\'aperçu sans récap (4.32.0.1) — ni « Depuis … », ni clips du direct, ni demande à Twitch');
+  /* Le récap de la 4.29.0 — « Depuis 18:02 : 1h20 Discussions → 2h40 Elden
+     Ring », puis « 6 clips · le plus vu : … » — est retiré à la demande :
+     « superflu ». Ce qui reste de l'aperçu ne bouge pas : la frise, qu'il
+     lisait, est toujours là, dernière du corps. nyx est partie il y a
+     quatre heures — Discussions, puis Elden Ring, d'après ses chapitres —,
+     et des clips du direct existent : rien ne les demande plus. */
+  const M = 60_000, H = 60 * M;
+  const p = await freshTwitch(undefined, [], '/');
+  await p.evaluate(([M, H]) => {
+    const iso = (t) => new Date(t).toISOString();
+    const now = Date.now();
+    window.__fx = { nyx: { id: 'x', createdAt: iso(now - 4 * H), viewers: 5000, game: 'Elden Ring', tags: [] } };
+    window.__vod = { nyx: { createdAt: iso(now - 4 * H), chapitres: [{ pos: 0, jeu: 'Just Chatting' }, { pos: 80 * M, jeu: 'Elden Ring' }] } };
+    window.__addCard('nyx', 'Elden Ring', '5000');
+  }, [M, H]);
+  await attendre(p, () => document.querySelectorAll('[data-tse-viewers]').length === 1);
+  await hoverLogin(p, 'nyx');
+  await attendre(p, () => !!document.querySelector('.tse-preview[data-tse-visible="true"] .tse-preview__frise'), 8000);
+  await wait(p, 1500);
+  const r = await p.evaluate(() => {
+    const corps = document.querySelector('.tse-preview__body');
+    return { recap: document.querySelectorAll('.tse-preview__recap, .tse-preview__recap-ligne').length,
+             depuis: /Depuis \d/.test(corps.textContent), dernier: corps.lastElementChild?.className.split(' ')[0] || null,
+             appels: window.__calls.filter((c) => (c.names || []).some((n) => /Recap/.test(n))).length,
+             rapport: 'recap' in (window.tse.panneau.rapport().reseau || {}) };
+  });
+  ok('l\'aperçu d\'un direct à deux catégories : sa frise, dernière du corps, et ni « Depuis … » ni ligne de clips',
+     r.recap === 0 && !r.depuis && r.dernier === 'tse-preview__frise', JSON.stringify(r));
+  ok('…ni demande de ses clips à Twitch, ni ligne au rapport', r.appels === 0 && !r.rapport, JSON.stringify(r));
+  await p.close();
+}
+
+{
+  titre('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait les chaînes que vous regardez ; fermé partout d\'un geste');
+  /* LE DÉCOR. Une absence, c'est un jour sans un onglet de Twitch à l'écran :
+     la présence posée trente heures avant le chargement, l'absence va de là
+     à maintenant. Des chaînes suivies inventées, chacune pour une règle :
+       falaise — la plus regardée (six visites) : deux archives séparées d'une
+                 coupure de cinq minutes — un seul direct —, puis un second
+                 direct ; et une archive d'AVANT l'absence, qui n'y entre pas.
+                 Ses clips : deux pendant, un d'avant, plus vu ;
+       grotte  — Twitch dit qu'elle a fini un direct il y a dix heures, sans
+                 archive : « a diffusé », ni compte ni durée ;
+       bruyere — une archive fermée aux abonnés : pas de « Revoir » ;
+       ressac  — un direct, et dix clips pendant : la page est pleine (huit
+                 au banc), mais rangée par vues — son premier est le plus vu ;
+       sillon  — un direct ;
+       dune    — un direct aussi, mais la sixième : au-delà des cinq ;
+       lagon   — la plus visitée de toutes, muette pendant l'absence ;
+       iris    — a diffusé, jamais regardée. */
+  const VISITES = { falaise: 6, grotte: 5, bruyere: 4, ressac: 3, sillon: 2, dune: 1, lagon: 8 };
+  const contexte = async ({ presenceH = 30, absence = null, options = null, largeur = 1600 } = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: largeur, height: 1000 } });
+    await ctx.addInitScript(([rayons, presenceH, absence, options, visites]) => {
+      const n = Date.now(), h = 3600e3;
+      // Le stockage, dans chaque onglet mais pas dans ses cadres (4.33.0.5, cf. ouvrirAccueil).
+      if (window === window.top) try {
+        localStorage.setItem('tse:roue', 'vu');
+        localStorage.setItem('tse:indice', 'vu');
+        if (!localStorage.getItem('tse:visits')) {
+          localStorage.setItem('tse:visits', JSON.stringify(Object.fromEntries(Object.entries(visites).map(([l, k]) =>
+            [l, Array.from({ length: k }, (_, i) => n - ((presenceH ?? 0) + 1 + i) * h)]))));
+        }
+        if (presenceH !== null && !localStorage.getItem('tse:presence')) localStorage.setItem('tse:presence', String(n - presenceH * h));
+        if (absence && !localStorage.getItem('tse:absence')) {
+          localStorage.setItem('tse:absence', JSON.stringify({ debut: n - absence[0] * h, fin: n - absence[1] * h, ferme: false }));
+        }
+        if (options) localStorage.setItem('tse:options', JSON.stringify(options));
+      } catch { /* stockage refusé */ }
+      window.__accueil = { rayons };
+    }, [RAYONS_ACCUEIL, presenceH, absence, options, VISITES]);
+    const onglet = async () => {
+      const p = await ctx.newPage();
+      p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+      await p.route('https://www.twitch.tv/**', (route) => {
+        const nom = route.request().url().split('/').pop().split('?')[0];
+        if (nom.endsWith('.js')) return route.fulfill({ contentType: 'application/javascript; charset=utf-8', body: fileText(nom) });
+        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: fileText('page.html') });
+      });
+      await p.route('https://player.twitch.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body>x</body></html>' }));
+      await p.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
+      await p.goto('https://www.twitch.tv/');
+      return p;
+    };
+    return { ctx, onglet };
+  };
+  const decor = (p, cas = 'a') => p.evaluate((cas) => {
+    const H = 3_600_000, now = Date.now();
+    const iso = (t) => new Date(t).toISOString();
+    let k = 0;
+    const arch = (ilYaH, dureeH, o = {}) => ({ id: String(97000 + (++k)), titre: 'Archive ' + k, debut: iso(now - ilYaH * H),
+                                             duree: Math.round(dureeH * 3600), vues: 10, jeu: 'Just Chatting', ...o });
+    const A = {};
+    const avec = (l, videos, finH = null) => {
+      A[l] = { nom: l.charAt(0).toUpperCase() + l.slice(1), titre: '', videos,
+               dernier: { id: '1', fin: iso(finH !== null ? now - finH * H
+                 : Math.max(...videos.map((v) => Date.parse(v.debut) + v.duree * 1000)) + 3000) } };
+    };
+    if (cas === 'a') {
+      // Une heure d'archive, cinq minutes de coupure, la reprise : un direct, 3h05.
+      avec('falaise', [arch(40, 2), arch(20, 1), arch(20 - 65 / 60, 2), arch(8, 2)]);
+      avec('grotte', [], 10);
+      avec('bruyere', [arch(12, 3, { verrouillee: true })]);
+      avec('ressac', [arch(15, 2)]);
+      avec('sillon', [arch(25, 1.5)]);
+      avec('dune', [arch(5, 1)]);
+      avec('lagon', [arch(50, 2)], 47);
+      avec('iris', [arch(6, 2)]);
+      window.__absClips = { falaise: [{ titre: 'Le saut final', vues: 5200, ilYaH: 7 }, { titre: 'Le fou rire', vues: 1800, ilYaH: 19 },
+                                      { titre: 'Avant tout', vues: 90000, ilYaH: 50 }],
+                            ressac: Array.from({ length: 10 }, (_, i) => ({ titre: 'Vague ' + i, vues: 900 - 10 * i, ilYaH: 2 + i })) };
+    } else if (cas === 'h1') {
+      // La veille de l'absence : falaise a fini un direct, et n'a encore aucune archive.
+      avec('falaise', [], 10);
+    } else {
+      /* Dix jours d'absence : un direct il y a neuf jours, hors de la semaine ;
+         un autre il y a deux, et dix clips — une page pleine, que Twitch rend
+         ici dans l'ordre des dates : rien n'y prouve le plus vu. Et iris, qui
+         a diffusé sans avoir jamais été regardée. */
+      avec('falaise', [arch(9 * 24, 2)]);
+      avec('grotte', [arch(48, 2)]);
+      avec('iris', [arch(30, 1)]);
+      window.__absClipsDesordre = true;
+      // La grande vignette refusée (4.33.0.3) : la petite, et les clips quand même.
+      window.__absVignetteRefus = true;
+      window.__absClips = { grotte: Array.from({ length: 10 }, (_, i) => ({ titre: 'Écho ' + i, vues: 100 + 50 * i, ilYaH: 20 + i })) };
+    }
+    window.__agenda = A;
+    for (const l of Object.keys(A)) window.__addCard(l, '', '', false);
+    return Object.fromEntries(Object.entries(A).map(([l, a]) => [l, a.videos.map((v) => v.id)]));
+  }, cas);
+  const lire = (p) => p.evaluate(() => {
+    const s = document.querySelector('.tse-acc-absence');
+    return {
+      montre: !!s && !s.hidden && !!s.closest('#tse-accueil:not([hidden])'),
+      titre: s?.querySelector('.tse-acc-absence-titre')?.textContent,
+      sous: s?.querySelector('.tse-acc-absence-sous')?.textContent,
+      /* Une carte par chaîne depuis la 4.33.0.3 : `quoi` redit ce que la ligne
+         d'avant disait — « 2 directs · 5h05 », ou « A diffusé, sans
+         rediffusion » —, lu sur ses pastilles et son titre. */
+      lignes: s ? [...s.querySelectorAll('.tse-acc-absence-carte')].map((c) => {
+        const vu = (sel) => { const x = c.querySelector(sel); return x && !x.hidden ? x.textContent : null; };
+        const v = c.querySelector('.tse-acc-vignette');
+        const a = c.querySelector('.tse-acc-absence-revoir');
+        const nb = vu('.tse-acc-direct'), duree = vu('.tse-acc-duree'), titre = vu('.tse-acc-titre-carte');
+        return { login: c.dataset.tseCle, nom: c.querySelector('.tse-acc-nom')?.textContent,
+                 quoi: nb ? `${nb} · ${duree}` : titre, nb, duree, titre, quand: vu('.tse-acc-spect'),
+                 // Son nom accessible (4.33.0.17) : celui de la chaîne, puis ce qu'elle affiche, par renvoi.
+                 etiquette: v.hasAttribute('aria-label') ? 'aria-label'
+                   : (v.getAttribute('aria-labelledby') || '').split(' ').map((id) => document.querySelectorAll(`[id="${id}"]`))
+                     .map((l) => (l.length !== 1 ? `${l.length} exemplaires` : l[0] === v ? 'elle-même' : l[0].textContent)).join(' + '),
+                 lien: v.getAttribute('href'), survol: v.hasAttribute('data-tse-survol'),
+                 image: v.querySelector('img:not([hidden])')?.getAttribute('src') || null,
+                 flou: v.classList.contains('tse-acc-vignette--avatar'),
+                 avatar: c.querySelector('.tse-acc-avatar:not([hidden])')?.getAttribute('src') || null,
+                 clip: vu('.tse-acc-absence-clip'), revoir: a && !a.hidden ? a.getAttribute('href') : null };
+      }) : [],
+      ordre: [...document.querySelectorAll('#tse-accueil > .tse-acc-rayon')].map((x) => x.dataset.tseRayon),
+      rapport: window.tse.accueil.rapport().absence,
+      clips: window.__calls.filter((c) => (c.names || []).includes('TseAbsenceClips')).length,
+      stocke: JSON.parse(localStorage.getItem('tse:absence') || 'null'),
+    };
+  });
+  // L'agenda fini, les cinq lignes, et les clips de la première lus.
+  const pret = (p, n = 5) => attendre(p, (n) => {
+    const r = window.tse.accueil.rapport();
+    const s = document.querySelector('.tse-acc-absence');
+    return r.rdv.enCours === false && r.absence.enCours === false && !!s && !s.hidden && s.querySelectorAll('.tse-acc-absence-carte').length === n
+      && r.absence.clips.demandes > 0 && r.absence.clips.servis + r.absence.clips.refus >= r.absence.clips.demandes;
+  }, 25_000, n);
+  const rien = async (p) => {
+    await attendre(p, () => { const r = window.tse.accueil.rapport(); return r.heros.montre && r.rdv.enCours === false; }, 20_000);
+    await wait(p, 1_500);
+    return lire(p);
+  };
+  const ligne = (v, l) => v.lignes.find((x) => x.login === l) || {};
+
+  // a) Trente heures sans Twitch.
+  const A = await contexte();
+  const pa = await A.onglet();
+  await plateauAccueil(pa);
+  const ids = await decor(pa);
+  await pret(pa);
+  // Chaque grande vignette remplace la petite une fois chargée, à son heure.
+  await attendre(pa, () => ['falaise', 'bruyere', 'ressac', 'sillon'].every((l) =>
+    /-640x360\.jpg$/.test(document.querySelector(`.tse-acc-absence-carte[data-tse-cle="${l}"] .tse-acc-img`)?.src || '')), 8_000);
+  const a = await lire(pa);
+  ok('a) un jour sans Twitch : le bandeau, en dernier dans l\'accueil — « Pendant votre absence », il y a un jour',
+     a.montre && a.titre === 'Pendant votre absence' && a.sous === 'Depuis votre dernière visite, il y a 1 jour' && a.ordre.at(-1) === 'absence',
+     JSON.stringify({ titre: a.titre, sous: a.sous, ordre: a.ordre }));
+  ok('…les cinq chaînes les plus regardées qui ont diffusé, dans l\'ordre de vos visites : ni la sixième, ni la muette, ni celle jamais regardée',
+     JSON.stringify(a.lignes.map((x) => x.login)) === '["falaise","grotte","bruyere","ressac","sillon"]', JSON.stringify(a.lignes.map((x) => x.login)));
+  ok('…deux archives séparées d\'une coupure font un direct, celle d\'avant l\'absence n\'y entre pas : « 2 directs · 5h05 »',
+     ligne(a, 'falaise').quoi === '2 directs · 5h05' && ligne(a, 'ressac').quoi === '1 direct · 2h00' && ligne(a, 'sillon').quoi === '1 direct · 1h30',
+     JSON.stringify(a.lignes.map((x) => x.quoi)));
+  ok('…une chaîne finie sans archive « a diffusé » — sans compte ni durée, qu\'on ne connaît pas —, et rien à revoir',
+     ligne(a, 'grotte').quoi === 'A diffusé, sans rediffusion' && ligne(a, 'grotte').revoir === null && ligne(a, 'grotte').clip === null,
+     JSON.stringify(ligne(a, 'grotte')));
+  ok('…le plus vu de ses clips PENDANT l\'absence : pas celui d\'avant, plus vu',
+     nz(ligne(a, 'falaise').clip || '') === 'Clip le plus vu : « Le saut final » (5,2 k vues)', JSON.stringify(ligne(a, 'falaise')));
+  ok('…une page de clips pleine, rangée par vues : son premier est le plus vu',
+     nz(ligne(a, 'ressac').clip || '') === 'Clip le plus vu : « Vague 0 » (900 vues)', JSON.stringify(ligne(a, 'ressac')));
+  ok('…« Revoir le dernier » ouvre la dernière archive de l\'absence ; fermée aux abonnés, pas de lien',
+     ligne(a, 'falaise').revoir === `/videos/${ids.falaise[3]}` && ligne(a, 'bruyere').revoir === null,
+     JSON.stringify({ falaise: ligne(a, 'falaise').revoir, bruyere: ligne(a, 'bruyere').revoir, ids: ids.falaise }));
+  /* a') LA CARTE (4.33.0.3) — « propose une UX/UI qui correspond bien au
+     reste de la page » : un rayon comme les autres, son titre à leur style,
+     des cartes comme les nôtres. Celle de falaise : la vignette de sa
+     dernière archive EN GRAND — demandée dans le même envoi que ses clips —,
+     « 2 directs » à la place de « Live », dans le gris des pastilles, la
+     durée, « il y a 6 h » ; le titre du direct ; la vignette ouvre la
+     rediffusion, sans aperçu au survol. Grotte, sans archive : l'avatar
+     flouté, ni nombre ni durée, la chaîne pour lien. Bruyère, fermée aux
+     abonnés : sa chaîne pour lien. Repliée à une rangée, comme les autres.
+     Mutants — la petite vignette ; pas de grande ; le rouge du direct ; la
+     fin tue ; la rediffusion fermée pour lien ; pas de repli. */
+  const carte = await pa.evaluate(() => {
+    const s = document.querySelector('.tse-acc-absence');
+    const h = s.querySelector('.tse-acc-titre'), hTop = document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-titre');
+    const st = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.marginTop, c.marginBottom].join(' '); };
+    const v = s.querySelector('.tse-acc-absence-carte .tse-acc-vignette');
+    const r = v.getBoundingClientRect();
+    const liste = s.querySelector('.tse-acc-liste');
+    const cols = getComputedStyle(liste).gridTemplateColumns.trim().split(/\s+/).filter((t) => /^[\d.]+px$/.test(t)).length;
+    const cartes = [...liste.children];
+    const plus = s.querySelector('.tse-acc-plus');
+    return { titre: st(h) === st(hTop), ratio: Math.round(r.width / r.height * 100) / 100,
+             pastille: getComputedStyle(v.querySelector('.tse-acc-direct')).backgroundColor,
+             cols, cachees: cartes.filter((c) => c.hidden).length, plus: !plus.hidden,
+             envois: window.__calls.filter((c) => (c.names || []).includes('TseAbsenceClips') && c.names.includes('TseAbsenceVignette')).length,
+             vignettes: window.tse.accueil.rapport().absence.vignettes };
+  });
+  const fa1 = ligne(a, 'falaise'), gr = ligne(a, 'grotte'), br = ligne(a, 'bruyere');
+  const derniere = ids.falaise[3];
+  ok('a\') une carte par chaîne, au style des nôtres : la grande vignette de la dernière archive, « 2 directs », la durée, « il y a 6 h », le titre ; la rediffusion pour lien, sans aperçu',
+     fa1.image === `https://static-cdn.jtvnw.net/cf_vods/${derniere}/thumb-640x360.jpg` && !fa1.flou && fa1.nb === '2 directs' && fa1.duree === '5h05'
+     && nz(fa1.quand) === 'il y a 6 h' && fa1.titre === 'Archive 4' && fa1.lien === `/videos/${derniere}` && !fa1.survol
+     && fa1.etiquette === 'Falaise + elle-même' && carte.pastille === 'rgba(0, 0, 0, 0.62)' && carte.titre && carte.ratio === 1.78
+     && carte.envois === 4 && carte.vignettes === 4,
+     JSON.stringify({ falaise: fa1, carte }));
+  ok('…sans archive, l\'avatar flouté, ni nombre ni durée, la fin dite et la chaîne pour lien ; fermée aux abonnés, la chaîne pour lien',
+     gr.flou && !!gr.image && gr.image === gr.avatar && gr.nb === null && gr.duree === null && nz(gr.quand) === 'il y a 10 h'
+     && gr.titre === 'A diffusé, sans rediffusion' && gr.lien === '/grotte' && br.lien === '/bruyere' && br.revoir === null
+     && /thumb-640x360\.jpg$/.test(br.image || ''),
+     JSON.stringify({ grotte: gr, bruyere: br }));
+  /* REPLIÉE À UNE RANGÉE, comme les autres rayons. À 1600 pixels, les cinq
+     cartes tiennent sur une rangée : rien à replier — l'assertion ne prouvait
+     rien là. Un onglet de 1000 pixels, ouvert à cette largeur : les cartes y
+     arrivent après la mise en page, et c'est la peinture de l'absence qui
+     doit les replier. Mutant — pas de repli à la peinture. */
+  const Etroit = await contexte({ largeur: 1000 });
+  const pe = await Etroit.onglet();
+  await plateauAccueil(pe);
+  await decor(pe);
+  await pret(pe);
+  const replie = await pe.evaluate(() => {
+    const s = document.querySelector('.tse-acc-absence');
+    const liste = s.querySelector('.tse-acc-liste');
+    const cols = getComputedStyle(liste).gridTemplateColumns.trim().split(/\s+/).filter((t) => /^[\d.]+px$/.test(t)).length;
+    return { cols, cachees: [...liste.children].filter((c) => c.hidden).length, plus: !s.querySelector('.tse-acc-plus').hidden };
+  });
+  await Etroit.ctx.close();
+  ok('…repliée à une rangée, comme les autres rayons : à 1000 pixels, les cartes de trop cachées et « Afficher tout »',
+     replie.cols > 0 && replie.cols < 5 && replie.cachees === 5 - replie.cols && replie.plus && carte.cols === 5 && carte.cachees === 0,
+     JSON.stringify({ large: { cols: carte.cols, cachees: carte.cachees }, etroit: replie }));
+  // Ce qu'il coûte : une demande de clips par chaîne montrée, une fois par absence.
+  await pa.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await wait(pa, 2_000);
+  const a2 = await lire(pa);
+  ok('…une demande de clips par chaîne montrée, et une seule : repeint, le bandeau ne redemande rien',
+     a.clips === 5 && a2.clips === 5 && a2.rapport.lectures > a.rapport.lectures, JSON.stringify({ avant: a.clips, apres: a2.clips, lectures: [a.rapport.lectures, a2.rapport.lectures] }));
+
+  /* b) UN SECOND ONGLET, ouvert après : la présence vient d'être posée par
+     le premier, il n'y a pas d'absence neuve — c'est la même, gardée, qu'il
+     montre. Fermée dans l'un, elle l'est dans l'autre, par l'événement du
+     stockage, et ne revient pas au rechargement. */
+  const pb = await A.onglet();
+  await plateauAccueil(pb);
+  await decor(pb);
+  await pret(pb);
+  const b = await lire(pb);
+  ok('b) un second onglet : le même bandeau — l\'absence gardée, pas recomptée',
+     b.montre && JSON.stringify(b.lignes.map((x) => x.login)) === JSON.stringify(a.lignes.map((x) => x.login))
+     && b.stocke && a.stocke && b.stocke.debut === a.stocke.debut && b.stocke.fin === a.stocke.fin,
+     JSON.stringify({ a: a.stocke, b: b.stocke }));
+  await pa.click('.tse-acc-absence-fermer');
+  const fa = await lire(pa);
+  await attendre(pb, () => document.querySelector('.tse-acc-absence')?.hidden === true, 4_000);
+  const fb = await lire(pb);
+  ok('…fermé dans l\'un : parti sur-le-champ, et dans l\'autre par l\'événement du stockage',
+     !fa.montre && fa.rapport.fermetures === 1 && !fb.montre && fb.rapport.synchros > 0 && fb.stocke?.ferme === true,
+     JSON.stringify({ a: fa.rapport, b: fb.rapport, stocke: fb.stocke }));
+  await pb.reload();
+  await plateauAccueil(pb);
+  await decor(pb);
+  const fb2 = await rien(pb);
+  ok('…et il ne revient pas au rechargement', !fb2.montre && fb2.rapport.gardee === true, JSON.stringify(fb2.rapport));
+  await A.ctx.close();
+
+  // c) Dix jours d'absence : les sept derniers, la portée de l'agenda, et le bandeau le dit.
+  const C = await contexte({ presenceH: 240 });
+  const pc = await C.onglet();
+  await plateauAccueil(pc);
+  await decor(pc, 'c');
+  await pret(pc, 1);
+  const c = await lire(pc);
+  ok('c) dix jours d\'absence : les sept derniers jours seulement, et le bandeau le dit — ni le direct d\'il y a neuf jours, ni la chaîne jamais regardée',
+     c.montre && c.sous === 'Depuis votre dernière visite, il y a 10 jours — les sept derniers'
+     && JSON.stringify(c.lignes.map((x) => x.login)) === '["grotte"]' && ligne(c, 'grotte').quoi === '1 direct · 2h00',
+     JSON.stringify({ sous: c.sous, lignes: c.lignes }));
+  /* Bornée à sept jours, la fenêtre lue glisse avec l'heure : les clips se
+     demandent pour l'absence, pas pour la fenêtre — repeint, rien ne repart. */
+  await pc.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await wait(pc, 1_500);
+  const c2 = await lire(pc);
+  ok('…et une page de clips pleine qui n\'est pas rangée par vues ne nomme aucun « plus vu » ; ses clips ne sont demandés qu\'une fois, repeint ou non',
+     ligne(c, 'grotte').clip === null && c2.rapport.clips.servis === 1 && c2.rapport.lectures > c.rapport.lectures,
+     JSON.stringify({ grotte: ligne(c, 'grotte'), clips: c2.rapport.clips, lectures: [c.rapport.lectures, c2.rapport.lectures] }));
+  /* La grande vignette refusée par le schéma (4.33.0.3) : la carte garde la
+     petite, que l'agenda a lue, et les clips sont servis quand même. Mutant —
+     le refus qui emporte les clips. */
+  ok('…la grande vignette refusée : la petite, celle de l\'agenda, et les clips servis quand même',
+     /\/thumb-160x90\.jpg$/.test(ligne(c2, 'grotte').image || '') && c2.rapport.vignettes === 0 && c2.rapport.clips.servis === 1 && c2.rapport.clips.refus === 0,
+     JSON.stringify({ grotte: ligne(c2, 'grotte'), vignettes: c2.rapport.vignettes, clips: c2.rapport.clips }));
+  await C.ctx.close();
+
+  /* h) LA MÉMOIRE D'AVANT L'ABSENCE NE DIT RIEN D'ELLE. Une première visite :
+     l'agenda lit falaise — un direct fini, aucune archive — et le garde en
+     mémoire. Puis trente heures passent (la présence reculée d'autant), et
+     falaise a diffusé deux fois. Au retour, la mémoire est relue avant le
+     réseau, qui tarde ici : lue telle quelle, elle faisait dire « sans
+     rediffusion » à une chaîne qui en a. Chaque image est regardée. */
+  const Hh = await contexte({ presenceH: null });
+  const ph1 = await Hh.onglet();
+  await plateauAccueil(ph1);
+  await decor(ph1, 'h1');
+  await attendre(ph1, () => window.tse.accueil.rapport().rdv.enCours === false, 20_000);
+  await wait(ph1, 2_000);
+  await ph1.evaluate(() => localStorage.setItem('tse:presence', String(Date.now() - 30 * 3600e3)));
+  await ph1.close();
+  /* Après une vraie absence, la mémoire a plus d'un jour : l'agenda la relit
+     au réseau. Au banc, elle n'a que quelques secondes — on attend la durée
+     de vie de ses lectures (trente secondes au banc, cf. build.mjs). */
+  await new Promise((r) => setTimeout(r, 31_000));
+  await Hh.ctx.addInitScript(() => {
+    window.__depart = { ...(window.__depart || {}), __retardOp: { TseAgendaDiffusions: 2_500 } };
+    window.__absImages = [];
+    const regarder = () => {
+      const li = document.querySelector('.tse-acc-absence:not([hidden]) .tse-acc-absence-carte[data-tse-cle="falaise"]');
+      if (li) window.__absImages.push(['nom', 'direct', 'duree', 'titre-carte'].map((c) => li.querySelector(`.tse-acc-${c}`).textContent).join(' | '));
+      if (window.__absImages.length < 4000) requestAnimationFrame(regarder);
+    };
+    requestAnimationFrame(regarder);
+  });
+  const ph2 = await Hh.onglet();
+  await plateauAccueil(ph2);
+  await decor(ph2);
+  await pret(ph2);
+  const hv = await ph2.evaluate(() => [...new Set(window.__absImages)]);
+  ok('h) au retour, la mémoire d\'avant l\'absence ne fait pas dire « sans rediffusion » : la chaîne attend ses archives relues',
+     JSON.stringify(hv) === '["Falaise | 2 directs | 5h05 | Archive 4"]', JSON.stringify(hv));
+  await Hh.ctx.close();
+
+  // d) Moins d'un jour, e) le réglage décoché, f) une installation neuve, g) une absence de plus de douze heures.
+  const sans = async (titreOk, cfg, attendu) => {
+    const X = await contexte(cfg);
+    const p = await X.onglet();
+    await plateauAccueil(p);
+    await decor(p);
+    const v = await rien(p);
+    ok(titreOk, !v.montre && v.clips === 0 && v.rapport.gardee === attendu.gardee, JSON.stringify({ montre: v.montre, clips: v.clips, rapport: v.rapport }));
+    await X.ctx.close();
+  };
+  await sans('d) vingt heures seulement : pas d\'absence, ni bandeau, ni clips demandés', { presenceH: 20 }, { gardee: false });
+  await sans('e) « Pendant votre absence » décoché : ni bandeau, ni clips demandés', { options: { accueilAbsence: false } }, { gardee: true });
+  await sans('f) une installation neuve, sans présence connue : pas d\'absence — on ne sait pas depuis quand', { presenceH: null }, { gardee: false });
+  await sans('g) une absence finie il y a treize heures : sa garde de douze heures est passée', { presenceH: 1, absence: [40, 13] }, { gardee: false });
+}
+
+{
+  titre('225. Des rayons qui disent pourquoi — la chaîne que vous regardez souvent, sa catégorie habituelle, votre langue, hors de vos suivis');
+  /* LE DÉCOR. Les visites sont les vôtres, posées dans le stockage ; les
+     archives viennent de l'agenda. Des chaînes inventées, une par règle :
+       korbek   — vingt visites, toutes dans les trente jours : la liste est
+                  pleine, « au moins 20 » ; quatre directs en Just Chatting,
+                  un en VALORANT : sa catégorie, Just Chatting ;
+       pivert   — neuf visites, mais vous ne la suivez pas : l'agenda ne lit
+                  pas ses archives, rien n'y désigne une habitude ;
+       ourse    — huit visites, un seul direct : pas une habitude ;
+       nyxaria  — sept visites, mais deux directs en Elden Ring et deux en
+                  Dark Souls : une égalité ne désigne personne ;
+       loutre   — six visites, deux directs en Just Chatting : la catégorie
+                  du premier rayon, pas deux fois ;
+       velmoria — cinq visites dans les trente jours, une sixième d'il y a
+                  quarante jours, qui ne compte pas ; deux directs en
+                  Minecraft, et un en Terraria coupé en deux archives — un
+                  direct, pas deux : le second rayon ;
+       renard   — quatre visites, deux directs en VALORANT : un troisième
+                  rayon, qui n'est pas demandé ;
+       lune     — cinq directs en Just Chatting, deux visites seulement.
+     Dans Just Chatting : falun et gravier, en français, que vous ne suivez
+     pas ; houx, plus regardé, mais en anglais ; korbek et nyxaria, suivies.
+     Dans Minecraft : mousse et ortie, en français. Twitch rend les directs
+     dans l'ordre inverse des spectateurs (cf. page.html) : l'ordre se
+     constate, il ne se suppose pas. */
+  const H = 3_600_000, J = 24 * H;
+  const heures = (n, pas, depuis = 1) => Array.from({ length: n }, (_, i) => depuis + i * pas);
+  const visites = {
+    korbek: heures(20, 24), pivert: heures(9, 20), ourse: heures(8, 20), nyxaria: heures(7, 30),
+    loutre: heures(6, 30), velmoria: [...heures(5, 40), 40 * 24], renard: heures(4, 40), lune: heures(2, 50),
+  };
+  const decor = (p) => p.evaluate(([H, J]) => {
+    const now = Date.now(), iso = (t) => new Date(t).toISOString();
+    let k = 0;
+    const arch = (jours, jeu, decaleMin = 0) => ({ id: String(98000 + (++k)), titre: 'Archive ' + k,
+                                                   debut: iso(now - jours * J - 3 * H + decaleMin * 60_000), duree: 3600, vues: 10, jeu });
+    const A = {};
+    const avec = (l, videos) => {
+      A[l] = { nom: l.charAt(0).toUpperCase() + l.slice(1), titre: '', videos,
+               dernier: { id: '1', fin: iso(Math.max(...videos.map((v) => Date.parse(v.debut) + v.duree * 1000)) + 3000) } };
+    };
+    avec('korbek', [arch(2, 'Just Chatting'), arch(5, 'Just Chatting'), arch(9, 'VALORANT'), arch(14, 'Just Chatting'), arch(20, 'Just Chatting')]);
+    avec('nyxaria', [arch(1, 'Elden Ring'), arch(4, 'Dark Souls'), arch(8, 'Elden Ring'), arch(12, 'Dark Souls')]);
+    // Terraria : une heure d'archive, cinq minutes de coupure, la reprise — un seul direct.
+    avec('velmoria', [arch(3, 'Minecraft'), arch(6, 'Terraria'), arch(6, 'Terraria', 65), arch(10, 'Minecraft')]);
+    avec('ourse', [arch(4, 'Fortnite')]);
+    avec('loutre', [arch(2, 'Just Chatting'), arch(7, 'Just Chatting')]);
+    avec('renard', [arch(5, 'VALORANT'), arch(11, 'VALORANT')]);
+    avec('lune', [1, 3, 5, 7, 9].map((j) => arch(j, 'Just Chatting')));
+    window.__agenda = A;
+    for (const l of ['lune', 'ourse', 'loutre', 'renard']) window.__addCard(l, '', '', false);
+    const fr = ['Français'];
+    window.__cats = [
+      { name: 'Just Chatting', viewers: 400000, streams: [
+        { login: 'falun', viewers: 9000, tags: fr, titre: 'On refait le monde' },
+        { login: 'houx', viewers: 12000, tags: ['English'], titre: 'Morning chat' },
+        { login: 'gravier', viewers: 4000, tags: fr, titre: 'Café et questions' },
+        { login: 'korbek', viewers: 2310, tags: fr },
+        { login: 'nyxaria', viewers: 500, tags: fr } ] },
+      { name: 'Minecraft', viewers: 90000, streams: [
+        { login: 'ortie', viewers: 2000, tags: fr, titre: 'Survie' },
+        { login: 'mousse', viewers: 3000, tags: fr, titre: 'Ferme à golems' } ] },
+      { name: 'VALORANT', viewers: 250000, streams: [] },
+    ];
+  }, [H, J]);
+  const lire = (p) => p.evaluate(() => [...document.querySelectorAll('#tse-accueil > .tse-acc-rayon--pourquoi')].map((r) => ({
+    cle: r.dataset.tseRayon, montre: !r.hidden, graine: r.dataset.tseGraine || null,
+    titre: r.querySelector('.tse-acc-titre > span:first-child')?.textContent,
+    sous: r.querySelector('.tse-acc-sous-titre')?.textContent,
+    cartes: [...r.querySelectorAll('.tse-acc-carte')].map((c) => c.dataset.tseCle),
+    titres: [...r.querySelectorAll('.tse-acc-titre-carte')].map((t) => t.textContent),
+  })));
+  // Les nôtres seulement : Top Chaînes interroge aussi les catégories, sans les titres (cf. page.html).
+  const appels = (p) => p.evaluate(() => window.__calls.filter((c) => c.pourquoi > 0));
+  const page = await ouvrirAccueil({ visites });
+  await plateauAccueil(page);
+  await decor(page);
+  await attendre(page, () => {
+    const r = window.tse.accueil.rapport();
+    return r.rdv.enCours === false && r.pourquoi.rayons.length === 2
+      && document.querySelectorAll('.tse-acc-rayon--pourquoi:not([hidden]) .tse-acc-carte').length === 4;
+  }, 25_000);
+  const v = await lire(page);
+  const ordre = await page.evaluate(() => [...document.querySelectorAll('#tse-accueil > .tse-acc-rayon')].map((x) => x.dataset.tseRayon));
+  ok('a) « Parce que vous regardez souvent Korbek » — et ce qui le prouve : « au moins 20 visites en 30 jours · Discussions, en français »',
+     v[0]?.montre && v[0].titre === 'Parce que vous regardez souvent Korbek'
+     && v[0].sous === 'au moins 20 visites en 30 jours · Discussions, en français', JSON.stringify(v[0]));
+  ok('…ce qui est en direct dans sa catégorie, dans la langue de Twitch, par spectateurs : ni elle, ni une chaîne suivie, ni celle qui parle anglais',
+     JSON.stringify(v[0]?.cartes) === '["falun","gravier"]' && JSON.stringify(v[0]?.titres) === '["On refait le monde","Café et questions"]',
+     JSON.stringify(v[0]));
+  ok('b) le second rayon : ni une chaîne non suivie (pivert), ni un direct unique (ourse), ni une égalité (nyxaria), ni la même catégorie (loutre) — Velmoria, « 5 visites », celle d\'il y a quarante jours hors du compte, et son Terraria coupé compté une fois',
+     v[1]?.montre && v[1].graine === 'velmoria' && v[1].sous === '5 visites en 30 jours · Minecraft, en français'
+     && JSON.stringify(v[1].cartes) === '["mousse","ortie"]', JSON.stringify(v[1]));
+  ok('…et pas plus de deux rayons : renard, troisième, n\'est pas demandé',
+     v.length === 2 && v.filter((x) => x.montre).length === 2, JSON.stringify(v.map((x) => x.graine)));
+  ok('…juste après le Top 15, avant « Vos rendez-vous »',
+     JSON.stringify(ordre.slice(ordre.indexOf('top'), ordre.indexOf('top') + 4)) === '["top","pourquoi-0","pourquoi-1","rdv"]', JSON.stringify(ordre));
+  const c1 = await appels(page);
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await wait(page, 2_000);
+  const c2 = await appels(page);
+  const rap = await page.evaluate(() => window.tse.accueil.rapport().pourquoi);
+  ok('c) une demande par rayon — un TseCategoryTop, dans la langue de Twitch —, et rien de plus en repeignant',
+     c1.length === 2 && c2.length === 2 && c1.every((c) => (c.langs || []).includes('FR')) && rap.demandes === 2 && rap.servis === 2,
+     JSON.stringify({ avant: c1.map((c) => [c.cats, c.langs]), apres: c2.length, rap }));
+  await page.close();
+
+  /* e) LA RÉPONSE DOIT NOMMER LA CATÉGORIE DEMANDÉE (la règle de Top
+     Chaînes, 4.24.0.40). Les archives de korbek disent « just chatting » ;
+     un serveur qui résout les noms sans la casse rend « Just Chatting » —
+     un autre nom, qui ne dit rien de celui demandé : pas de rayon. Et lune,
+     deux visites : pas une chaîne que vous regardez souvent. */
+  const pe = await ouvrirAccueil({ visites: { korbek: visites.korbek, lune: visites.lune } });
+  await plateauAccueil(pe);
+  await decor(pe);
+  await pe.evaluate(() => {
+    window.__nomsSansCasse = true;
+    for (const v of window.__agenda.korbek.videos) if (v.jeu === 'Just Chatting') v.jeu = 'just chatting';
+  });
+  await attendre(pe, () => { const r = window.tse.accueil.rapport(); return r.rdv.enCours === false && r.pourquoi.refus > 0; }, 20_000);
+  await wait(pe, 1_500);
+  const e = { rayons: (await lire(pe)).filter((x) => x.montre).map((x) => x.graine),
+              rap: await pe.evaluate(() => window.tse.accueil.rapport().pourquoi) };
+  ok('e) une réponse qui nomme une autre catégorie ne fait pas de rayon ; ni deux visites',
+     e.rayons.length === 0 && e.rap.refus === 1, JSON.stringify(e));
+  await pe.close();
+
+  // d) Le réglage décoché : ni rayon, ni demande.
+  const pd = await ouvrirAccueil({ visites, options: { accueilPourquoi: false } });
+  await plateauAccueil(pd);
+  await decor(pd);
+  await attendre(pd, () => { const r = window.tse.accueil.rapport(); return r.heros.montre && r.rdv.enCours === false; }, 20_000);
+  await wait(pd, 1_500);
+  const d = { rayons: (await lire(pd)).filter((x) => x.montre).length, appels: (await appels(pd)).length };
+  ok('d) « Parce que vous regardez souvent… » décoché : ni rayon, ni demande', d.rayons === 0 && d.appels === 0, JSON.stringify(d));
+  await pd.close();
+}
+
+{
+  titre('226. Ranger l\'accueil de Twitch — masquer un rayon de catégorie d\'un clic, huit cartes par rangée, les vignettes « ? » remplies ; rien de retiré');
+  /* LE DÉCOR. Deux rayons de Twitch, à sa manière (cf. page.html) :
+       « Chaînes recommandées dans Discussions » — une catégorie : neuf
+       cartes ; givre, suivie, n'a pas encore d'image et l'agenda connaît sa
+       dernière rediffusion ; gravier, pas suivie, n'en a pas non plus : son
+       avatar ; les autres ont la leur ;
+       « Chaînes live qui pourraient vous plaire » — pas de catégorie : rien
+       à masquer, rien sous quoi le retenir. */
+  const ETAGERES = [
+    { id: 'e-cat', avant: 'Chaînes recommandées dans ', slug: 'just-chatting', nom: 'Discussions',
+      cartes: ['falun', 'givre', 'gravier', 'houx', 'ilot', 'jonc', 'kaki', 'lilas', 'mauve'].map((login) => ({ login, sans: login === 'givre' || login === 'gravier' })) },
+    { id: 'e-reco', nom: 'Chaînes live qui pourraient vous plaire', cartes: [{ login: 'mousse' }, { login: 'ortie' }] },
+    // Des catégories : des jaquettes, qui gardent la mise en page de Twitch (4.32.0.2).
+    { id: 'e-jaq', nom: 'Catégories que nous recommandons', jaquettes: true, cartes: [{ login: 'minecraft' }, { login: 'valorant' }] },
+  ];
+  const decor = (p) => p.evaluate(() => {
+    const now = Date.now(), iso = (t) => new Date(t).toISOString();
+    window.__agenda = { givre: { nom: 'Givre', titre: '', videos: [
+      { id: '99101', titre: 'La veille', debut: iso(now - 30 * 3600e3), duree: 7200, vues: 10, jeu: 'Just Chatting' },
+      { id: '99100', titre: 'Avant', debut: iso(now - 80 * 3600e3), duree: 7200, vues: 10, jeu: 'Just Chatting' }],
+      dernier: { id: '1', fin: iso(now - 28 * 3600e3) } } };
+    window.__addCard('givre', '', '', false);
+  });
+  const lire = (p) => p.evaluate(() => {
+    const h = document.getElementById('e-cat'), h2 = document.getElementById('e-reco');
+    const corps = document.querySelector('[aria-labelledby="e-cat"]');
+    const tour = corps.querySelector('.tw-tower');
+    const lien = (l) => [...document.querySelectorAll('main a[data-a-target="preview-card-image-link"]')]
+      .find((a) => a.getAttribute('href') === '/' + l);
+    const vig = (l) => { const a = lien(l); return { sorte: a.getAttribute('data-tse-vignette'), url: a.style.getPropertyValue('--tse-vignette'),
+                                                     opacite: getComputedStyle(a.querySelector('img')).opacity }; };
+    return {
+      ranger: document.documentElement.hasAttribute('data-tse-ranger'),
+      masquable: h.getAttribute('data-tse-masquable'), apres: getComputedStyle(h, '::after').content,
+      autre: h2.getAttribute('data-tse-masquable'), autreApres: getComputedStyle(h2, '::after').content,
+      contenu: getComputedStyle(corps).display, titreVu: h.getClientRects().length > 0,
+      grille: getComputedStyle(tour).display, colonnes: getComputedStyle(tour).gridTemplateColumns.split(/\s+/).filter((x) => /px$/.test(x)).length,
+      // La grille de nos rayons, à comparer (4.32.0.2) : ses colonnes, la largeur de l'une, ses écarts.
+      piste: parseFloat(getComputedStyle(tour).gridTemplateColumns), ecarts: getComputedStyle(tour).gap,
+      /* La grille d'un rayon à nous : « À la une » est un ruban depuis la
+         4.32.0.4, et les autres rayons ne sont pas tous là — une liste
+         témoin, posée dans notre section le temps de la lire. */
+      nous: (() => {
+        const sec = document.querySelector('#tse-accueil');
+        if (!sec) return null;
+        const l = document.createElement('div');
+        l.className = 'tse-acc-liste';
+        for (let i = 0; i < 8; i++) l.append(document.createElement('div'));
+        sec.append(l);
+        const st = getComputedStyle(l);
+        const r = { colonnes: st.gridTemplateColumns.split(/\s+/).filter((x) => /px$/.test(x)).length,
+                    piste: parseFloat(st.gridTemplateColumns), ecarts: st.gap };
+        l.remove();
+        return r;
+      })(),
+      jaquettes: getComputedStyle(document.querySelector('[aria-labelledby="e-jaq"] .tw-tower')).display,
+      // Les nœuds de TWITCH : nos rayons et la bannière, qui vivent dans <main>, ne comptent pas.
+      cartes: corps.querySelectorAll('article').length,
+      noeuds: [...document.querySelector('main').querySelectorAll('*')].filter((n) => !n.closest('#tse-accueil, #tse-accueil-heros')).length,
+      givre: vig('givre'), gravier: vig('gravier'), falun: vig('falun'),
+      retenus: JSON.parse(localStorage.getItem('tse:rayonsMasques') || '[]'),
+      rapport: window.tse.accueil.rapport().ranger,
+    };
+  });
+  const cliquerApres = async (p) => {
+    const r = await p.evaluate(() => { const b = document.getElementById('e-cat').getBoundingClientRect(); return { x: b.right, y: b.top + b.height / 2 }; });
+    await p.mouse.click(r.x + 24, r.y);
+  };
+  const page = await ouvrirAccueil({ decor: { etageres: ETAGERES } });
+  await plateauAccueil(page);
+  await decor(page);
+  await attendre(page, () => {
+    const r = window.tse.accueil.rapport();
+    return r.rdv.enCours === false && r.ranger.masquables === 1 && r.ranger.vignettes.rediffusion === 1;
+  }, 20_000);
+  await page.evaluate(() => document.getElementById('e-cat').scrollIntoView({ block: 'center' }));
+  const a = await lire(page);
+  ok('a) le rayon d\'une catégorie porte « Masquer », juste à droite de son titre ; celui qui n\'en a pas, rien',
+     a.ranger && a.masquable === 'just-chatting' && a.apres === '"Masquer"' && a.autre === null && a.autreApres === 'none',
+     JSON.stringify({ masquable: a.masquable, apres: a.apres, autre: a.autre, autreApres: a.autreApres }));
+  // Un clic sur le titre lui-même reste à Twitch : rien ne se masque.
+  await page.evaluate(() => {
+    const s = document.querySelector('#e-cat > span');
+    const b = s.getBoundingClientRect();
+    s.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: b.left + 4, clientY: b.top + b.height / 2 }));
+  });
+  await wait(page, 300);
+  const a2 = await lire(page);
+  ok('…un clic sur le titre lui-même reste à Twitch', a2.contenu !== 'none' && a2.retenus.length === 0, JSON.stringify({ contenu: a2.contenu, retenus: a2.retenus }));
+
+  await cliquerApres(page);
+  await wait(page, 300);
+  const b = await lire(page);
+  ok('b) un clic sur « Masquer » : le contenu s\'en va, le titre reste avec « Réafficher », la catégorie est retenue',
+     b.contenu === 'none' && b.titreVu && b.apres === '"Réafficher"' && JSON.stringify(b.retenus) === '["just-chatting"]' && b.rapport.clics === 1,
+     JSON.stringify({ contenu: b.contenu, apres: b.apres, retenus: b.retenus, clics: b.rapport.clics }));
+  ok('…et rien n\'est retiré de la page de Twitch : les neuf cartes, et chaque nœud, sont toujours là',
+     b.cartes === 9 && b.noeuds === a.noeuds, JSON.stringify({ cartes: b.cartes, noeuds: [a.noeuds, b.noeuds] }));
+
+  await page.reload();
+  await plateauAccueil(page);
+  await decor(page);
+  await attendre(page, () => window.tse.accueil.rapport().ranger.masques === 1, 15_000);
+  const c = await lire(page);
+  ok('c) en revenant : la catégorie est toujours masquée', c.contenu === 'none' && c.apres === '"Réafficher"', JSON.stringify({ contenu: c.contenu, apres: c.apres }));
+  await page.evaluate(() => document.getElementById('e-cat').scrollIntoView({ block: 'center' }));
+  await cliquerApres(page);
+  await wait(page, 300);
+  const d = await lire(page);
+  ok('d) « Réafficher » : le contenu revient, et plus rien n\'est retenu',
+     d.contenu !== 'none' && d.apres === '"Masquer"' && d.retenus.length === 0, JSON.stringify({ contenu: d.contenu, retenus: d.retenus }));
+
+  await attendre(page, () => window.tse.accueil.rapport().ranger.vignettes.rediffusion === 1, 15_000);
+  const f = await lire(page);
+  /* e) LES RAYONS DE TWITCH À LA TAILLE DES NÔTRES (4.32.0.2, « les listes
+     natives sont plus petites ») : la grille de nos rayons — autant de
+     colonnes, des cartes de même largeur, les mêmes écarts —, et pas sur
+     les jaquettes des catégories. Mutants — huit colonnes (la 4.32.0) ;
+     d'autres écarts ; les jaquettes prises dans la grille. */
+  const memeGrille = (x) => !!x.nous && x.grille === 'grid' && x.colonnes === x.nous.colonnes && x.colonnes >= 3
+    && Math.abs(x.piste - x.nous.piste) <= 1 && x.ecarts === x.nous.ecarts;
+  ok('e) à 1600 pixels de large : la grille de nos rayons — autant de cartes par rangée, de la même taille, aux mêmes écarts',
+     memeGrille(f), JSON.stringify({ grille: f.grille, colonnes: f.colonnes, piste: f.piste, ecarts: f.ecarts, nous: f.nous }));
+  ok('…et les jaquettes des catégories gardent la mise en page de Twitch', f.jaquettes === 'flex', f.jaquettes);
+  ok('f) une vignette « ? » : derrière elle, la dernière rediffusion de la chaîne que l\'agenda connaît — elle-même rendue transparente',
+     f.givre.sorte === 'rediffusion' && /cf_vods\/99101\//.test(f.givre.url) && f.givre.opacite === '0', JSON.stringify(f.givre));
+  ok('…sans rediffusion connue, l\'avatar que la carte porte ; une carte qui a son image, rien',
+     f.gravier.sorte === 'avatar' && /jtv_user_pictures\/gravier-/.test(f.gravier.url) && f.falun.sorte === null && f.falun.opacite === '1',
+     JSON.stringify({ gravier: f.gravier, falun: f.falun }));
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await wait(page, 300);
+  const g = await lire(page);
+  ok('…et à 1400 pixels, toujours la grille de nos rayons', memeGrille(g),
+     JSON.stringify({ grille: g.grille, colonnes: g.colonnes, piste: g.piste, ecarts: g.ecarts, nous: g.nous }));
+  await page.close();
+
+  // g) Le réglage décoché : rien de posé, même une catégorie retenue.
+  const ph = await ouvrirAccueil({ decor: { etageres: ETAGERES }, options: { accueilRanger: false } });
+  await ph.evaluate(() => localStorage.setItem('tse:rayonsMasques', '["just-chatting"]'));
+  await plateauAccueil(ph);
+  await decor(ph);
+  await attendre(ph, () => { const r = window.tse.accueil.rapport(); return r.heros.montre && r.rdv.enCours === false; }, 20_000);
+  await wait(ph, 1_000);
+  const h = await lire(ph);
+  ok('g) « Ranger l\'accueil de Twitch » décoché : ni « Masquer », ni rayon masqué, ni grille, ni vignette',
+     !h.ranger && h.masquable === null && h.contenu !== 'none' && h.grille === 'flex' && h.givre.sorte === null,
+     JSON.stringify({ ranger: h.ranger, masquable: h.masquable, contenu: h.contenu, grille: h.grille, givre: h.givre }));
+  await ph.close();
+}
+
+{
+  titre('227. Les chaînes écartées du Top 15 — une liste de pseudos dans les Réglages, toutes langues, la quinzième place prouvée, d\'un onglet à l\'autre');
+  /* « POUR LE "ÉCARTER", RETIRE-LE ; METS-LE DANS LES OPTIONS, ON MET LE
+     PSEUDO DU STREAMER. SI PLUSIEURS, IL EST AJOUTÉ À LA LISTE. ET LES PSEUDOS
+     DE CETTE LISTE SONT ÉCARTÉS DU TOP 10. » (4.32.0.4) — du Top 15 depuis la 4.33.0.13 — le bouton de la
+     4.32.0.3 s'en va, la liste est un réglage, `accueilTopEcartees`. Tavor et
+     Brune, quatrième et sixième, en font office. */
+  const PLACES = (sans) => TOP_ACCUEIL.filter((l) => !sans.includes(l)).slice(0, 15);
+  /* SANS RÉGLAGES POSÉS PAR L'AMORCE : elle les réécrit dans chaque document
+     de l'origine — un cadre de twitch.tv chargé plus tard aussi —, et c'est
+     un « storage » pour la page : la liste migrée y était effacée par le
+     banc lui-même. Les deux réglages du décor se posent donc à la main. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1] } });
+  /* a) CE QUE LA 4.32.0.3 AVAIT ÉCARTÉ LE RESTE : sa liste par langue passe au
+     réglage, une fois, toutes langues réunies — un login mal formé ignoré —,
+     et sa clé s'en va. Mutant — la migration oubliée. */
+  await page.evaluate(() => localStorage.setItem('tse:ecartees', JSON.stringify({ Français: ['tavor', 'Zéphyr!'], Deutsch: ['Brune'] })));
+  await page.reload();
+  await page.evaluate(() => { window.tse.options.poser('accueilDebut', false); window.tse.options.poser('accueilUne', false); });
+  await plateauAccueil(page);
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15, 10_000);
+  const lire = () => page.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    const r = window.tse.accueil.rapport().top;
+    return { places: [...z.querySelectorAll('.tse-acc-place')].map((p) => p.dataset.tseCle),
+             liste: window.tse.options().accueilTopEcartees, ancienne: localStorage.getItem('tse:ecartees'),
+             boutons: z.querySelectorAll('button:not(.tse-acc-plus)').length, ligne: !!z.querySelector('.tse-acc-ecartees'),
+             note: z.querySelector('.tse-acc-note').hidden ? null : z.querySelector('.tse-acc-note').textContent,
+             evol: [...z.querySelectorAll('.tse-acc-evol')].filter((e) => !e.hidden).map((e) => e.className.split('--')[1]),
+             rapport: { ecartees: r.ecartees, retirees: r.retirees, source: r.source, prouve: r.classement.prouve } };
+  });
+  const a1 = await lire();
+  ok('a) la liste de la 4.32.0.3 passe au réglage, une fois, toutes langues réunies ; un login mal formé ignoré ; l\'ancienne clé s\'en va',
+     JSON.stringify(a1.liste) === '["tavor","brune"]' && a1.ancienne === null, JSON.stringify(a1));
+  /* b) ÉCARTÉES DU TOP 15, AVANT LES PLACES : quinze places, la seizième et
+     la dix-septième montent ; plus de bouton sur les places, plus de ligne
+     sous le Top 15. Le rapport compte, sans nommer. Mutants — le filtre posé
+     après les places (treize places) ; le bouton gardé. */
+  ok('b) écartées du Top 15 : toujours quinze places, les suivantes montent ; ni bouton sur les places, ni ligne dessous ; le rapport compte sans nommer',
+     JSON.stringify(a1.places) === JSON.stringify(PLACES(['tavor', 'brune'])) && a1.boutons === 0 && !a1.ligne
+     && a1.rapport.ecartees === 2 && a1.rapport.retirees === 2 && !JSON.stringify(a1.rapport).includes('tavor'),
+     JSON.stringify(a1));
+  /* c) LA QUINZIÈME PLACE EST PROUVÉE comme les autres : le classement en
+     demande deux de plus, et sa preuve les couvre — le Top 15 ne se dit pas
+     partiel. En toutes langues aussi : la liste n'a pas de langue. Mutants —
+     le classement qui n'en demande que quinze (« partiel ») ; la liste
+     tenue pour la seule langue de Twitch. */
+  ok('c) la quinzième place prouvée : la preuve couvre dix-sept chaînes au moins, et le Top 15 ne se dit pas partiel',
+     a1.rapport.prouve >= 17 && a1.note === null && a1.rapport.source === 'accueil', JSON.stringify(a1.rapport));
+  await page.evaluate((t) => {
+    window.__cats = [{ name: 'Just Chatting', viewers: 900000, streams: t.map((l, i) => ({ login: l, viewers: Math.max(40000 - i * 3000, 2600 - i * 100) })) }];
+    window.tse.options.poser('accueilTopLangue', 'toutes');
+  }, TOP_ACCUEIL);
+  await attendre(page, () => window.tse.accueil.rapport().top.langue === 'toutes'
+    && document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15
+    && window.tse.accueil.rapport().top.classement.prouve >= 17
+    && document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-note').hidden, 12_000);
+  const c1 = await lire();
+  ok('…en toutes langues aussi : la liste n\'a pas de langue, et la preuve suit',
+     JSON.stringify(c1.places) === JSON.stringify(PLACES(['tavor', 'brune'])) && c1.note === null, JSON.stringify(c1));
+  /* d) UNE CHAÎNE DE PLUS, ET LA PREUVE SE REFAIT AUSSITÔT — sans attendre
+     la marche suivante (deux minutes et demie en vrai) : la dix-huitième
+     chaîne n'était pas prouvée. Mutant — la marche attendue (la preuve reste
+     à dix-sept jusqu'à la marche suivante). D'abord, l'évolution a de quoi se
+     dire (1,5 s au banc) : tout est stable.
+     « Sans attendre » se MESURE : le banc mène la marche complète toutes les
+     3 s (GLOBAL_FULL_WALK_MS, tests/build.mjs), assez vite pour qu'une
+     attente de quelques secondes ne distingue rien. La liste est donc posée
+     juste après une marche (`walkAge`), et la preuve doit couvrir dix-huit
+     chaînes AVANT que la suivante soit due : âge de la marche au moment de
+     poser + délai < 3 s. Le mutant ne peut relancer qu'à 3 s révolues. */
+  await wait(page, 2500);
+  const d0 = await lire();
+  await attendre(page, () => {
+    const c = window.tse.accueil.rapport().top.classement;
+    return c.walkAge !== null && c.walkAge < 400 && c.prouve >= 17;
+  }, 8_000);
+  const dT = await page.evaluate(async () => {
+    const age0 = window.tse.accueil.rapport().top.classement.walkAge;
+    const t0 = performance.now();
+    window.tse.options.poser('accueilTopEcartees', ['tavor', 'brune', 'aldric']);
+    while (window.tse.accueil.rapport().top.classement.prouve < 18 && performance.now() - t0 < 8000) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return { age0, delai: Math.round(performance.now() - t0) };
+  });
+  await attendre(page, () => window.tse.accueil.rapport().top.classement.prouve >= 18
+    && !document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="aldric"]')
+    && document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-note').hidden, 8_000);
+  const d1 = await lire();
+  ok('d) une chaîne de plus : elle quitte le Top 15 aussitôt, et la preuve se refait sans attendre la marche suivante',
+     JSON.stringify(d1.places) === JSON.stringify(PLACES(['tavor', 'brune', 'aldric'])) && d1.rapport.prouve >= 18 && d1.note === null
+     && dT.age0 + dT.delai < 3000,
+     JSON.stringify({ ...d1, temps: dT }));
+  /* …ET PERSONNE N'A « GAGNÉ UNE PLACE » : celles d'en dessous sont montées
+     parce qu'une chaîne est sortie, pas parce qu'elles ont pris des
+     spectateurs. Les instantanés de l'évolution portent la liste : changée,
+     elle repart d'une référence neuve. Mutant — la liste hors de la clé
+     (« ▲ 1 » sous Aldric pendant trente minutes). */
+  await wait(page, 3000);
+  const d2 = await lire();
+  ok('…et personne n\'a « gagné une place » : l\'évolution repart d\'une référence prise avec la même liste',
+     d0.evol.length > 0 && d0.evol.every((x) => x === 'stable') && d2.evol.length > 0 && d2.evol.every((x) => x === 'stable'),
+     JSON.stringify({ avant: d0.evol, apres: d2.evol }));
+  await page.evaluate(() => window.tse.options.poser('accueilTopLangue', 'interface'));
+  await attendre(page, () => window.tse.accueil.rapport().top.langue !== 'toutes'
+    && document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15, 8_000);
+  /* e) TOP CHAÎNES, DANS LA BARRE, N'EN SAIT RIEN : la liste vaut pour le Top
+     15 de l'accueil. Et l'accueil qui lit le classement de la barre — même
+     langue, trente places — en écarte toujours les siennes. Mutants — la
+     barre filtrée elle aussi ; l'accueil qui lit la barre sans sa liste. */
+  await page.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
+  await attendre(page, () => document.querySelectorAll('.side-nav-card[data-tse-global="true"]').length > 0, 10_000);
+  await attendre(page, () => [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].some((o) => o.dataset.value === 'Français'), 10_000);
+  await page.evaluate(() => ((o) => { if (o) { o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true })); } })([...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].find((x) => x.dataset.value === 'Français')));
+  await attendre(page, () => window.tse.accueil.rapport().top.source === 'barre'
+    && [...document.querySelectorAll('.side-nav-card[data-tse-global="true"]')].some((x) => x.dataset.tseLogin === 'tavor'), 10_000);
+  await wait(page, 600);
+  const barre = await page.evaluate(() => [...document.querySelectorAll('.side-nav-card[data-tse-global="true"]')].map((x) => x.dataset.tseLogin));
+  const e1 = await lire();
+  ok('e) Top Chaînes, dans la barre, garde tout ; l\'accueil qui lit son classement en écarte toujours les siennes',
+     ['tavor', 'brune', 'aldric'].every((l) => barre.includes(l)) && e1.rapport.source === 'barre'
+     && JSON.stringify(e1.places) === JSON.stringify(PLACES(['tavor', 'brune', 'aldric'])), JSON.stringify({ barre, e1 }));
+  /* f) UN AUTRE ONGLET : la liste changée ailleurs, celui-ci suit ; et vidée
+     ailleurs — le réglage revenu à son défaut quitte le stockage —, celui-ci
+     suit encore. C'était un défaut de tous les réglages, vu à l'audit : un
+     réglage remis à son défaut dans un onglet restait changé dans l'autre.
+     Mutant — la relecture sans les défauts. */
+  await page.evaluate(() => {
+    localStorage.setItem('tse:options', JSON.stringify({ accueilDebut: false, accueilUne: false, accueilTopEcartees: ['zephyr'] }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tse:options' }));
+  });
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="zephyr"]')
+    && !!document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="tavor"]'), 4000);
+  const f1 = await lire();
+  await page.evaluate(() => {
+    localStorage.setItem('tse:options', JSON.stringify({ accueilDebut: false, accueilUne: false }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tse:options' }));
+  });
+  await attendre(page, () => !!document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="zephyr"]'), 4000);
+  const f2 = await lire();
+  /* …ET LE STOCKAGE VIDÉ D'UN COUP (`clear`, une clé nulle) : les réglages
+     reviennent tous à leur défaut. Mutant — la clé nulle ignorée. */
+  await page.evaluate(() => {
+    localStorage.setItem('tse:options', JSON.stringify({ accueilDebut: false, accueilUne: false, accueilTopEcartees: ['zephyr'] }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tse:options' }));
+  });
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="zephyr"]'), 4000);
+  await page.evaluate(() => {
+    localStorage.removeItem('tse:options');
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+  });
+  await attendre(page, () => !!document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="zephyr"]'), 4000);
+  const f3 = await lire();
+  ok('f) changée dans un autre onglet, celui-ci suit ; vidée dans l\'autre — revenue à son défaut —, il suit encore ; et le stockage vidé d\'un coup aussi',
+     JSON.stringify(f1.liste) === '["zephyr"]' && JSON.stringify(f2.liste) === '[]' && f2.places[0] === 'zephyr'
+     && JSON.stringify(f3.liste) === '[]' && f3.places[0] === 'zephyr',
+     JSON.stringify({ f1: f1.liste, f2: f2.liste, f3: f3.liste, places: f3.places }));
+  await page.evaluate(() => { window.tse.options.poser('accueilDebut', false); window.tse.options.poser('accueilUne', false); });
+  /* g) CE QUI ENTRE EST REVU (`propre`) : la casse repliée, les espaces ôtés,
+     un doublon compté une fois, ce qui n'a pas la forme d'un login ignoré ;
+     quinze au plus — quinze places de plus que la réponse du tag n'en porte
+     pas (vingt avant la 4.33.0.13, pour un Top 10).
+     Mutants — la casse gardée ; le doublon gardé ; la borne ignorée. */
+  const g1 = await page.evaluate(() => {
+    window.tse.options.poser('accueilTopEcartees', ['  Zephyr ', 'zephyr', 'Zéphyr', 'mal formé', 42, 'x'.repeat(26), 'aldric']);
+    const a = window.tse.options().accueilTopEcartees;
+    window.tse.options.poser('accueilTopEcartees', Array.from({ length: 25 }, (_, i) => 'plein' + i));
+    const b = window.tse.options().accueilTopEcartees;
+    window.tse.options.poser('accueilTopEcartees', []);
+    return { a, b: b.length, dernier: b[b.length - 1] };
+  });
+  ok('g) ce qui entre est revu : casse repliée, espaces ôtés, doublon compté une fois, forme d\'un login exigée ; quinze au plus, les premiers',
+     JSON.stringify(g1.a) === '["zephyr","aldric"]' && g1.b === 15 && g1.dernier === 'plein14', JSON.stringify(g1));
+  await page.close();
+}
+
+{
+  titre('228. Le relief au survol — celui des cartes de Twitch : l\'image monte en haut à droite, la couleur de la chaîne à gauche et dessous');
+  /* RELEVÉ SUR LA VRAIE PAGE (diag/body-twitch.html) : la vignette d'une carte
+     de Twitch vit dans un `tw-hover-accent-effect`, avec quatre pièces —
+     ScCornerTop, ScCornerBottom, ScEdgeLeft, ScEdgeBottom — et sa couleur
+     change d'une chaîne à l'autre. Ici, une pièce dessine les quatre. Tessaly
+     a sa couleur, 00C8AF ; les autres n'en ont pas : le violet de Twitch. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(page);
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="tessaly"] .tse-acc-relief')?.dataset.tseCouleur === 'chaine', 8000);
+  const etat = (l) => page.evaluate((x) => {
+    const r = document.querySelector(`#tse-accueil .tse-acc-rayon--une [data-tse-cle="${x}"] .tse-acc-relief`);
+    const v = r.querySelector('.tse-acc-vignette'), a = r.querySelector('.tse-acc-accent');
+    const rr = r.getBoundingClientRect(), ra = a.getBoundingClientRect();
+    return { couleur: r.dataset.tseCouleur, fond: getComputedStyle(a).backgroundColor, transform: getComputedStyle(v).transform,
+             zoom: getComputedStyle(v.querySelector('.tse-acc-img')).transform, rayon: getComputedStyle(v).borderTopLeftRadius,
+             clip: getComputedStyle(a).clipPath, deborde: { haut: Math.round(rr.top - ra.top), droite: Math.round(ra.right - rr.right) },
+             boite: { x: Math.round(rr.left), y: Math.round(rr.top), l: Math.round(rr.width), h: Math.round(rr.height) } };
+  }, l);
+  /* a) AU REPOS : rien. La vignette à sa place, le relief replié sans
+     surface et dans la carte — sans quoi la dernière colonne dépasse de la
+     grille —, les angles droits de Twitch. Mutants — le relief déplié au
+     repos ; débordant au repos ; l'arrondi gardé. */
+  const r0 = await etat('tessaly');
+  ok('a) au repos : la vignette à sa place, le relief replié et tenu dans la carte, les angles droits de Twitch',
+     r0.transform === 'none' && r0.deborde.haut === 0 && r0.deborde.droite === 0 && r0.rayon === '0px'
+     && /^polygon\(0px 0px, 0px 0px, 0px 100%, 100% 100%, 100% 100%, 0px 100%\)$/.test(r0.clip), JSON.stringify(r0));
+  /* b) AU SURVOL : la vignette monte de six pixels vers la droite, le relief
+     se déplie de six pixels en haut et à droite, dans la couleur de la
+     chaîne ; l'image ne zoome plus. Mutants — le sens du décalage ; la
+     couleur de la chaîne ignorée ; le zoom gardé. */
+  await page.hover('#tse-accueil .tse-acc-rayon--une [data-tse-cle="tessaly"] .tse-acc-vignette');
+  await wait(page, 400);
+  const r1 = await etat('tessaly');
+  ok('b) au survol : l\'image monte de six pixels vers la droite, le relief se déplie, dans la couleur de la chaîne, sans zoom',
+     r1.transform === 'matrix(1, 0, 0, 1, 6, -6)' && r1.deborde.haut === 6 && r1.deborde.droite === 6 && r1.zoom === 'none'
+     && r1.fond === 'rgb(0, 200, 175)' && r1.couleur === 'chaine'
+     && /^polygon\(0px 6px, 6px 0px, 6px calc\(100% - 6px\), 100% calc\(100% - 6px\), calc\(100% - 6px\) 100%, 0px 100%\)$/.test(r1.clip),
+     JSON.stringify(r1));
+  /* c) CE QUI SE VOIT, AU PIXEL : le flanc gauche, sous la vignette montée,
+     est de la couleur de la chaîne ; au-dessus de la carte au repos, la
+     vignette elle-même. Mutant — le relief sous la vignette, caché par elle. */
+  const pixel = async (x, y) => {
+    const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+    return page.evaluate(async (b64) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+      const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0);
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    }, png.toString('base64'));
+  };
+  const flanc = await pixel(r1.boite.x + 2, r1.boite.y + Math.round(r1.boite.h / 2));
+  const dessous = await pixel(r1.boite.x + Math.round(r1.boite.l / 2), r1.boite.y + r1.boite.h - 2);
+  ok('c) au pixel : le flanc gauche et le dessous, de la couleur de la chaîne',
+     [flanc, dessous].every((p) => Math.abs(p[0] - 0) <= 2 && Math.abs(p[1] - 200) <= 2 && Math.abs(p[2] - 175) <= 2),
+     JSON.stringify({ flanc, dessous }));
+  /* d) SANS COULEUR CONNUE, LE VIOLET DE TWITCH ; et au clavier comme à la
+     souris. Mutant — sans couleur, rien. */
+  await page.mouse.move(5, 5);
+  await page.focus('#tse-accueil .tse-acc-rayon--une [data-tse-cle="marbek"] .tse-acc-vignette');
+  await wait(page, 400);
+  const d1 = await etat('marbek');
+  ok('d) sans couleur de chaîne, le violet de Twitch ; et le relief au clavier aussi',
+     d1.couleur === 'defaut' && d1.fond === 'rgb(145, 71, 255)' && d1.transform === 'matrix(1, 0, 0, 1, 6, -6)', JSON.stringify(d1));
+  /* e) LA COULEUR VIENT DE TSECHANNELS — primaryColorHex, que la requête
+     demande désormais —, et le rapport dit combien de nos cartes la portent.
+     Mutants — le champ oublié dans la requête ; une couleur mal formée prise
+     telle quelle. */
+  const e1 = await page.evaluate(() => ({ rapport: window.tse.accueil.rapport().relief }));
+  ok('e) la couleur demandée à TseChannels, et le rapport compte les cartes à la couleur de leur chaîne, et celles au violet de Twitch',
+     e1.rapport && e1.rapport.chaine >= 1 && e1.rapport.defaut >= 4, JSON.stringify(e1.rapport));
+  await page.evaluate(() => { window.__fx.tessaly = { ...window.__fx.tessaly, couleur: 'url(x)' }; });
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="tessaly"] .tse-acc-relief')?.dataset.tseCouleur === 'defaut', 6000);
+  ok('…une couleur mal formée n\'est pas prise : le violet de Twitch', (await etat('tessaly')).fond === 'rgb(145, 71, 255)');
+  await page.close();
+}
+
 /* ═════════ LE BANC SE COMPTE, ET LES README DOIVENT LE DIRE JUSTE ═════════
    Les deux README annoncent la taille de ce banc. Ils ne peuvent pas la
    connaître : ils la recopient. Résultat, avant cette ligne, un même fichier
@@ -38438,6 +42752,3449 @@ addEventListener('message', (e) => {
    L'assertion se compte ELLE-MÊME : au moment où elle s'évalue elle n'est pas
    encore dans le total, d'où le +1. Sans lui, le banc annoncerait éternellement
    une assertion de moins qu'il n'en a. */
+{
+  titre('229. « À la une » en ruban — la carte du centre droite, ses voisines qui pivotent des deux côtés, un ruban qui boucle, un clic qui centre');
+  /* « QUE "À LA UNE" SOIT EN RUBAN 3D » (4.32.0.4) — la piste B de la
+     maquette. Les cinq directs du carrousel sur une ligne qui défile,
+     aimantée au centre ; le mouvement suit le défilement (animation-timeline),
+     et ce qui pivote, ce sont la vignette et la légende de chaque carte — la
+     carte elle-même reste droite, pour que l'aimant la centre au pixel.
+     CIRCULAIRE (4.33.0.1) : « le ruban semble décalé, quand j'arrive sur la
+     page » — sa dernière carte au centre, rien à droite, relevé sur une
+     capture. Le ruban boucle désormais, comme le carrousel dont il vient :
+     la carte du centre a toujours ses voisines des deux côtés. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(page);
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="tessaly"] .tse-acc-relief')?.dataset.tseCouleur === 'chaine', 8000);
+  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--une').scrollIntoView({ block: 'start' }));
+  await wait(page, 400);
+  const lire = () => page.evaluate(() => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+    const mat = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return { m11: m.m11, m13: m.m13, m41: m.m41 }; };
+    const cartes = [...l.children].map((c) => {
+      const [relief, infos] = c.children;
+      const reflet = getComputedStyle(relief, '::after');
+      return { cle: c.dataset.tseCle, ecart: Math.round(c.offsetLeft + c.offsetWidth / 2 - (l.scrollLeft + l.clientWidth / 2)),
+               z: Number(getComputedStyle(c).zIndex) || 0, filtre: getComputedStyle(c).filter, vig: mat(relief), leg: mat(infos),
+               legOp: Number(getComputedStyle(infos).opacity), legFond: getComputedStyle(infos).backgroundColor,
+               reflet: { contenu: reflet.content, image: reflet.backgroundImage, op: reflet.opacity } };
+    });
+    const centre = cartes.reduce((m, c) => (Math.abs(c.ecart) < Math.abs(m.ecart) ? c : m));
+    const vc = l.querySelector(`[data-tse-cle="${centre.cle}"] .tse-acc-vignette`).getBoundingClientRect();
+    const fl = document.querySelector('#tse-accueil .tse-acc-ruban-fleche--suiv').getBoundingClientRect();
+    const une = window.tse.accueil.rapport().une;
+    return { sl: Math.round(l.scrollLeft), cartes, centre: centre.cle, ordre: cartes.map((c) => c.cle).join(','),
+             ecarts: cartes.map((c) => c.ecart), tete: une.tete, tours: une.tours, aimant: getComputedStyle(l).scrollSnapType,
+             prec: document.querySelector('#tse-accueil .tse-acc-ruban-fleche--prec').disabled,
+             suiv: document.querySelector('#tse-accueil .tse-acc-ruban-fleche--suiv').disabled,
+             alignement: Math.round(fl.top + fl.height / 2 - (vc.top + vc.height / 2)),
+             centrages: une.centrages, chemin: location.pathname };
+  });
+  const droite = (m) => Math.abs(m.m11 - 1) < 1e-3 && Math.abs(m.m13) < 1e-3 && Math.abs(m.m41) < 0.5;
+  /* ENTOURÉE : la carte du centre est au milieu de la ligne — deux voisines
+     à gauche, deux à droite —, au pixel, et les autres à pas égaux. */
+  const entouree = (r, cle) => {
+    const m = r.cartes.findIndex((c) => c.cle === cle);
+    const pas = r.cartes[m + 1] ? r.cartes[m + 1].ecart : 0;
+    return m === 2 && r.centre === cle && pas > 200 && r.cartes.every((c, i) => Math.abs(c.ecart - (i - m) * pas) <= 1);
+  };
+  const r0 = await lire();
+  const [g2, g1, c0, d1, d2] = r0.cartes;
+  /* a) À L'ARRIVÉE : la première carte du carrousel — sa place « center »
+     — au centre, entourée de ses voisines dans l'ordre même du carrousel :
+     left-2, left-1, center, right-1, right-2. Droite et pleine, sa légende
+     lisible ; ses voisines pivotées vers elle, de part et d'autre,
+     assombries, sans légende ; l'ordre des plans décroît avec la distance,
+     des deux côtés. Mutants — le ruban qui ne tourne pas (la première carte
+     au bout gauche, rien à sa gauche) ; la tête qui n'est pas posée ; le
+     ruban droit, sans lignes de temps ; les légendes partout ; les plans
+     dans l'ordre du DOM. */
+  ok('a) à l\'arrivée : la première carte du carrousel au centre, entourée, dans l\'ordre de ses places (left-2, left-1, center, right-1, right-2)',
+     r0.ordre === 'solvane,orvik,tessaly,marbek,ilyan' && entouree(r0, 'tessaly') && r0.tete === 'tessaly',
+     JSON.stringify({ ordre: r0.ordre, ecarts: r0.ecarts, tete: r0.tete }));
+  ok('…droite, sa légende lisible ; ses voisines pivotées vers elle des deux côtés, assombries, sans légende ; les plans selon la distance',
+     droite(c0.vig) && droite(c0.leg) && c0.legOp > 0.99 && /^(none|brightness\((1|0\.99\d*)\))$/.test(c0.filtre)
+     && g1.vig.m13 * d1.vig.m13 < 0 && Math.abs(g1.vig.m13) > 0.1 && Math.abs(d1.vig.m13) > 0.1
+     && /brightness\(0\.\d+\)/.test(g1.filtre) && /brightness\(0\.\d+\)/.test(d1.filtre) && g1.legOp < 0.05 && d1.legOp < 0.05
+     && c0.z > g1.z && c0.z > d1.z && g1.z > g2.z && d1.z > d2.z,
+     JSON.stringify({ c0, g1: { vig: g1.vig, filtre: g1.filtre, legOp: g1.legOp, z: g1.z }, d1: { vig: d1.vig, z: d1.z }, z2: [g2.z, d2.z] }));
+  ok('…les deux flèches allumées — le ruban boucle —, à mi-hauteur de la vignette',
+     !r0.prec && !r0.suiv && Math.abs(r0.alignement) <= 2, JSON.stringify({ prec: r0.prec, suiv: r0.suiv, alignement: r0.alignement }));
+  /* a') LE CARROUSEL DE TWITCH QUI TOURNE — la cause du décalage : ses
+     places changent, l'ordre lu aussi, et l'aimant du navigateur suivait la
+     carte qu'il tenait jusqu'au bout de la ligne (reproduit : la dernière au
+     centre, 1200 pixels de défilement). Le cycle, lui, est le même : rien ne
+     bouge. Mutants — la tête reprise à chaque peinture (le ruban suit le
+     carrousel) ; la tête ni posée ni tournée (l'aimant décide). */
+  for (const ordre of [['orvik', 'tessaly', 'marbek', 'ilyan', 'solvane'], ['tessaly', 'marbek', 'ilyan', 'solvane', 'orvik']]) {
+    await page.evaluate((o) => { window.__accueil.carrouselChaines = o; window.__accueilRecarrousel(); }, ordre);
+    await wait(page, 2000);
+  }
+  const rTourne = await lire();
+  ok('a\') le carrousel de Twitch qui tourne, deux fois : la même carte au centre, entourée, rien n\'a bougé',
+     rTourne.ordre === r0.ordre && entouree(rTourne, 'tessaly') && rTourne.sl === r0.sl && rTourne.tours === 0,
+     JSON.stringify({ ordre: rTourne.ordre, ecarts: rTourne.ecarts, sl: [r0.sl, rTourne.sl], tours: rTourne.tours }));
+  /* b) « SUIVANT » : LE TOUR, PUIS LE DÉFILEMENT. Au clic, rien ne bouge à
+     l'écran — la carte du bout gauche passe au bout droit, au-delà de ce
+     qu'on voit, et y entre en fondu ; puis la suivante vient au centre, au
+     pixel — l'aimant mesure la carte, qui ne pivote pas —, entourée.
+     Mutants — le tour sans compensation (tout saute d'une carte) ; pas de
+     tour (rien à droite de la nouvelle) ; pas de fondu ; la carte entière
+     qui pivote (l'aimant s'arrêtait à 274 pixels au lieu de 300). */
+  const auClic = await page.evaluate(() => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+    const p = () => Object.fromEntries([...l.children].map((c) => [c.dataset.tseCle, Math.round((c.getBoundingClientRect().left - l.getBoundingClientRect().left) * 10) / 10]));
+    const avant = p();
+    document.querySelector('#tse-accueil .tse-acc-ruban-fleche--suiv').click();
+    const apres = p();
+    const passee = l.lastElementChild;
+    return { avant, apres, passee: passee.dataset.tseCle, fondu: passee.classList.contains('tse-acc-carte--arrivee')
+             && passee.getAnimations().some((a) => a.animationName === 'tse-acc-ruban-arrivee'), ordre: [...l.children].map((c) => c.dataset.tseCle).join(',') };
+  });
+  const immobiles = Object.keys(auClic.avant).filter((k) => k !== auClic.passee).every((k) => Math.abs(auClic.avant[k] - auClic.apres[k]) < 0.6);
+  ok('b) « Suivant » : au clic, rien ne bouge à l\'écran ; la carte du bout gauche passe au bout droit, en fondu',
+     immobiles && auClic.passee === 'solvane' && auClic.apres.solvane > auClic.avant.ilyan && auClic.fondu
+     && auClic.ordre === 'orvik,tessaly,marbek,ilyan,solvane', JSON.stringify(auClic));
+  await wait(page, 1200);
+  const r1 = await lire();
+  /* …ET L'AIMANT REVENU : il se tait le temps du chemin (cf. d'')), et
+     revient à son terme. Mutant — l'aimant jamais rendu (la peinture
+     suivante recentre la tête : seul l'aimant lui-même le dit). */
+  ok('…puis la suivante au centre, au pixel, droite, entourée ; l\'aimant revenu',
+     entouree(r1, 'marbek') && droite(r1.cartes[2].vig) && r1.tete === 'marbek' && r1.ordre === 'orvik,tessaly,marbek,ilyan,solvane'
+     && r1.aimant === 'x mandatory', JSON.stringify({ ordre: r1.ordre, ecarts: r1.ecarts, vig: r1.cartes[2].vig, tete: r1.tete, aimant: r1.aimant }));
+  /* c) UN CLIC SUR UNE CARTE DE CÔTÉ l'amène au centre, entourée, sans
+     ouvrir sa chaîne ; sur celle du centre, le lien suit son cours ; avec
+     Ctrl, une carte de côté s'ouvre comme un lien. Mutants — le clic de côté
+     qui ouvre la chaîne ; le clic du centre retenu. */
+  await page.evaluate(() => {
+    window.__clics = [];
+    window.addEventListener('click', (e) => { window.__clics.push({ prevenu: e.defaultPrevented, ctrl: e.ctrlKey }); e.preventDefault(); });
+  });
+  const cle3 = r1.cartes[4].cle;
+  await page.click(`#tse-accueil .tse-acc-ruban [data-tse-cle="${cle3}"] .tse-acc-vignette`, { force: true });
+  await wait(page, 1500);
+  const r2 = await lire();
+  const clics2 = await page.evaluate(() => window.__clics.slice());
+  ok('c) un clic sur une carte de côté, à deux places : au centre, entourée, sans ouvrir sa chaîne ; le rapport le compte',
+     entouree(r2, cle3) && r2.chemin === '/' && clics2.length === 0 && r2.centrages === 1,
+     JSON.stringify({ centre: r2.centre, ordre: r2.ordre, ecarts: r2.ecarts, chemin: r2.chemin, clics2, centrages: r2.centrages }));
+  await page.click(`#tse-accueil .tse-acc-ruban [data-tse-cle="${cle3}"] .tse-acc-nom`);
+  const cle2 = r2.cartes[1].cle;
+  await page.click(`#tse-accueil .tse-acc-ruban [data-tse-cle="${cle2}"] .tse-acc-vignette`, { force: true, modifiers: ['Control'] });
+  await wait(page, 600);
+  const r3 = await lire();
+  const clics3 = await page.evaluate(() => window.__clics.slice());
+  ok('…sur celle du centre, le lien suit son cours ; avec Ctrl, une carte de côté s\'ouvre comme un lien, sans rien centrer',
+     clics3.length === 2 && clics3[0].prevenu === false && !clics3[0].ctrl && clics3[1].prevenu === false && clics3[1].ctrl
+     && r3.centre === cle3 && r3.centrages === 1, JSON.stringify({ clics3, centre: r3.centre }));
+  /* d) LE RUBAN BOUCLE : cinq fois « Suivant », on revient à la même carte,
+     entourée à chaque pas ; « Précédent » repart dans l'autre sens. Mutant
+     — les flèches éteintes au bout. */
+  const pas = [];
+  for (let i = 0; i < 5; i++) {
+    await page.click('#tse-accueil .tse-acc-ruban-fleche--suiv');
+    await wait(page, 1000);
+    const r = await lire();
+    pas.push({ centre: r.centre, entouree: entouree(r, r.centre), suiv: r.suiv });
+  }
+  await page.click('#tse-accueil .tse-acc-ruban-fleche--prec');
+  await wait(page, 1200);
+  const r4 = await lire();
+  const cycle = 'tessaly,marbek,ilyan,solvane,orvik';
+  const suivante = (k) => cycle.split(',')[(cycle.split(',').indexOf(k) + 1) % 5];
+  ok('d) le ruban boucle : cinq fois « Suivant » ramènent la même carte, entourée à chaque pas ; « Précédent » repart dans l\'autre sens',
+     pas[4].centre === cle3 && pas.every((x, i) => x.entouree && !x.suiv && x.centre === suivante(i ? pas[i - 1].centre : cle3))
+     && suivante(r4.centre) === cle3 && entouree(r4, r4.centre) && !r4.prec,
+     JSON.stringify({ pas, retour: r4.centre }));
+  /* d') À LA MAIN : un défilement d'un peu moins de deux cartes, qui
+     s'arrête entre deux — l'aimant le mène à la plus proche, revenu après les
+     chemins menés par nous ; à sa fin, la carte du centre devient la tête,
+     et le ruban tourne pour l'entourer. Mutants — la fin d'un défilement
+     ignorée ; l'aimant jamais rendu. */
+  const departMain = r4.centre;
+  // On part d'un ruban posé, et on attend l'arrivée : la fin du défilement, puis le temps du tour.
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-ruban').classList.contains('tse-acc-ruban--mene'), 5_000);
+  await page.evaluate(() => new Promise((fini) => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+    l.addEventListener('scrollend', fini, { once: true });
+    setTimeout(fini, 6_000);
+    l.scrollBy({ left: 520, behavior: 'smooth' });
+  }));
+  await wait(page, 600);
+  const r5 = await lire();
+  ok('d\') un défilement à la main qui s\'arrête entre deux cartes : l\'aimant le mène à la plus proche, qui devient la tête, entourée',
+     r5.centre === suivante(suivante(departMain)) && entouree(r5, r5.centre) && r5.tete === r5.centre,
+     JSON.stringify({ depart: departMain, centre: r5.centre, ordre: r5.ordre, ecarts: r5.ecarts, tete: r5.tete }));
+  /* UNE PEINTURE AU DÉPART DU GESTE (4.33.0.17). La position change avant que
+     `scroll` ne le dise ; une peinture tombée entre les deux ramenait le ruban
+     à sa tête, et le geste était perdu — trouvé au banc, sous charge, une fois
+     sur quatre. Ici les deux se suivent dans la même tâche : le départ, puis
+     une peinture (le retour sur l'onglet en fait une, sur-le-champ). Mutant —
+     le départ non reconnu. */
+  const auDepart = await page.evaluate(() => new Promise((fini) => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban'), avant = l.scrollLeft;
+    const peintures = window.tse.accueil.rapport().peintures;
+    l.addEventListener('scrollend', () => fini(x), { once: true });
+    l.scrollBy({ left: 300, behavior: 'instant' });
+    const parti = l.scrollLeft;
+    document.dispatchEvent(new Event('visibilitychange'));
+    const x = { parti: Math.round(parti - avant), garde: Math.round(l.scrollLeft - avant), peintures: window.tse.accueil.rapport().peintures - peintures };
+    setTimeout(() => fini({ ...x, sansFin: true }), 5_000);
+  }));
+  await wait(page, 600);
+  const r5b = await lire();
+  ok('…et une peinture tombée au départ d\'un défilement ne l\'annule pas : le ruban garde sa place, et la carte suivante devient la tête',
+     auDepart.peintures === 1 && auDepart.parti > 200 && auDepart.garde === auDepart.parti && !auDepart.sansFin
+     && r5b.centre === suivante(r5.centre) && entouree(r5b, r5b.centre) && r5b.tete === r5b.centre,
+     JSON.stringify({ auDepart, depart: r5.centre, centre: r5b.centre, tete: r5b.tete, ecarts: r5b.ecarts }));
+  /* d'') DEUX CLICS RAPPROCHÉS : le second tombe en plein défilement, quand
+     l'aimant du navigateur ne tient plus aucune carte — c'est alors notre
+     compensation, et elle seule, qui garde l'image : sans elle, tout
+     sautait d'une carte, 300 pixels (mesuré). Et l'aimant du ruban se tait
+     le temps du chemin : il recollait la position compensée à la carte la
+     plus proche, jusqu'à 137 pixels relevés sous charge. Aucun saut, et le
+     ruban s'arrête deux cartes plus loin, entouré. Mutants — le tour sans
+     compensation (ruban arrêté, l'aimant compense à sa place : seul ce cas
+     le voit) ; l'aimant gardé pendant le chemin. */
+  /* À trois écarts — le second clic tôt, au milieu, tard dans le chemin —,
+     le plus grand saut est retenu, et chaque fois le ruban doit finir deux
+     cartes plus loin. */
+  const sauts = [];
+  let departDouble = r5b.centre, rDouble = null, finsJustes = true;
+  for (const ecart of [60, 160, 260]) {
+    sauts.push(await page.evaluate(async (ms) => {
+      const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+      const p = () => Object.fromEntries([...l.children].map((c) => [c.dataset.tseCle, c.getBoundingClientRect().left]));
+      const b = document.querySelector('#tse-accueil .tse-acc-ruban-fleche--suiv');
+      b.click();
+      await new Promise((ok) => setTimeout(ok, ms));
+      const avant = p();
+      b.click();
+      const apres = p();
+      const passee = l.lastElementChild.dataset.tseCle;
+      return Math.max(...Object.keys(avant).filter((k) => k !== passee).map((k) => Math.abs(apres[k] - avant[k])));
+    }, ecart));
+    await wait(page, 1600);
+    rDouble = await lire();
+    if (rDouble.centre !== suivante(suivante(departDouble)) || !entouree(rDouble, rDouble.centre)) finsJustes = false;
+    departDouble = rDouble.centre;
+  }
+  const double = Math.max(...sauts);
+  ok('d\'\') deux clics rapprochés : au second, en plein défilement, rien ne saute ; le ruban s\'arrête deux cartes plus loin, entouré',
+     double < 2 && finsJustes, JSON.stringify({ sauts: sauts.map((x) => Math.round(x * 10) / 10), finsJustes, centre: rDouble.centre, ecarts: rDouble.ecarts }));
+  // Pour e) : une voisine porte le reflet de Tessaly, la seule chaîne qui a sa couleur.
+  if (rDouble.centre === 'tessaly') { await page.click('#tse-accueil .tse-acc-ruban-fleche--suiv'); await wait(page, 1200); }
+  const rFin = await lire();
+  /* e) LE REFLET AU SOL, dans la couleur de la chaîne — Tessaly, 00C8AF —,
+     une nappe à 34 % sous les voisines, éteinte sous la carte du centre ;
+     la légende sans fond (4.32.0.5 : celui de la page, que disait la
+     variable de Twitch, faisait une boîte grise sur un fond plus sombre,
+     relevé sur une capture). Mutants — pas de reflet ; le reflet allumé
+     sous le centre ; la légende sur le fond de la variable. */
+  const tess = rFin.cartes.find((c) => c.cle === 'tessaly');
+  const centreFin = rFin.cartes.find((c) => c.cle === rFin.centre);
+  ok('e) un reflet au sol sous les voisines, dans la couleur de la chaîne, à 34 % ; éteint sous la carte du centre, dont la légende n\'a pas de fond',
+     tess.cle !== centreFin.cle && tess.reflet.contenu === '""' && /rgb\(0, 200, 175\)/.test(tess.reflet.image)
+     && Math.abs(Number(tess.reflet.op) - 0.34) < 0.005
+     && centreFin.reflet.contenu === '""' && Number(centreFin.reflet.op) < 0.02 && centreFin.legFond === 'rgba(0, 0, 0, 0)',
+     JSON.stringify({ reflet: tess.reflet, centre: centreFin.reflet, fond: centreFin.legFond }));
+  /* f) LES BORDS SE FONDENT, LES CARTES ONT LEUR OMBRE (4.32.0.5). Sur un
+     écran étroit, les cartes du bout étaient tranchées net, une flèche sur
+     la coupe : un masque les fond dans la page, sans supposer sa couleur.
+     Une ombre sous chaque vignette sépare les cartes qui se chevauchent.
+     Mutants — pas de masque ; pas d'ombre. */
+  const bords = await page.evaluate(() => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+    const cs = getComputedStyle(l);
+    const masque = cs.maskImage || cs.webkitMaskImage || '';
+    return { masque, ombre: getComputedStyle(l.querySelector('.tse-acc-relief')).boxShadow };
+  });
+  ok('f) les bords du ruban se fondent dans la page (un masque, transparent aux deux bouts) ; chaque vignette porte son ombre',
+     /^linear-gradient\(90deg, (transparent|rgba\(0, 0, 0, 0\)), /.test(bords.masque) && /(transparent|rgba\(0, 0, 0, 0\))\)$/.test(bords.masque)
+     && /rgba\(0, 0, 0, 0\.55\) 0px 12px 30px/.test(bords.ombre), JSON.stringify(bords));
+  await page.close();
+}
+
+{
+  titre('230. Les cartes de Twitch aux marques des nôtres — « Live », le nombre de spectateurs seul, la durée en haut à droite ; le badge de 7TV');
+  /* « UNE COHÉRENCE DANS LES VISUELS : ON VOIT QU'IL A ÉCRIT SPECTATEURS, ET LA
+     DURÉE EST DIFFÉRENTE DE CELLE DE L'EXTENSION. METS TOUT AU MÊME CSS. »
+     (4.32.0.4) — sous « Ranger l'accueil de Twitch ». Relevé sur la page
+     enregistrée : « LIVE » et le compteur vivent chacun dans un coin posé en
+     absolu ; la durée « 38:55 » n'est PAS de Twitch — un
+     `seventv-stream-card-uptime-badge`, posé par l'extension 7TV. Le décor :
+     xray et quebec en direct, que TseChannels décrit ; quebec porte le badge
+     de 7TV et vient de commencer ; zinnia, que TseChannels ne connaît pas.
+     Ombelle, pivoine et rhizome (4.33.0.2), en direct, portent dans leur
+     compteur l'icône d'un co-stream, chacune sous une forme (cf. page.html,
+     `icone`) ; zinnia aussi, sous la première. */
+  const ETAGERE = [{ id: 'e-nat', nom: 'Chaînes live qui pourraient vous plaire', natifs: true,
+                     cartes: [{ login: 'xray', vues: 67 }, { login: 'quebec', vues: 1200, septv: '38:55' }, { login: 'zinnia', vues: 12, icone: 'bloc' },
+                              { login: 'ombelle', vues: 12400, icone: 'bloc' }, { login: 'pivoine', vues: 9600, icone: 'enveloppe' },
+                              { login: 'rhizome', vues: 7000, icone: 'ratio' }] },
+                   /* Le lien EN LIGNE autour d'un bloc, comme sur le vrai Twitch
+                      (4.33.0.5, cf. page.html, `enLigne`). */
+                   { id: 'e-lig', nom: 'Jeux récents', natifs: true, enLigne: true,
+                     cartes: [{ login: 'xray', vues: 67 }, { login: 'quebec', vues: 1200 }] }];
+  const ouvrir = async (options) => {
+    const p = await ouvrirAccueil({ decor: { etageres: ETAGERE }, visites: { korbek: [1] }, options: { accueilDebut: false, ...options } });
+    await plateauAccueil(p);
+    // Les rayons de Twitch se montent après le chargement (cf. page.html) : on les attend.
+    await attendre(p, () => !!document.getElementById('e-nat'), 6000);
+    await p.evaluate(() => {
+      window.__fx.quebec = { ...window.__fx.quebec, createdAt: new Date(Date.now() - 60_000).toISOString() };
+      for (const [i, l] of ['ombelle', 'pivoine', 'rhizome'].entries()) {
+        window.__fx[l] = { id: String(90 + i), createdAt: new Date(Date.now() - (80 + i) * 60_000).toISOString(),
+                           viewers: [12400, 9600, 7000][i], game: 'VALORANT', tags: ['Français'], title: 'Direct ' + l };
+      }
+      document.getElementById('e-nat').scrollIntoView({ block: 'center' });
+    });
+    return p;
+  };
+  const noeudsTwitch = (p) => p.evaluate(() => document.querySelector('[aria-labelledby="e-nat"]').querySelectorAll('*').length);
+  const lire = (p) => p.evaluate(() => {
+    const lien = (l) => document.querySelector(`[aria-labelledby="e-nat"] a[href="/${l}"]`);
+    const boite = (el, ref) => { const a = el.getBoundingClientRect(), b = ref.getBoundingClientRect();
+      return { g: Math.round(a.left - b.left), h: Math.round(a.top - b.top), d: Math.round(b.right - a.right), b: Math.round(b.bottom - a.bottom) }; };
+    const style = (el, pseudo) => { const c = getComputedStyle(el, pseudo || null);
+      return { fond: c.backgroundColor, couleur: c.color, taille: c.fontSize, graisse: c.fontWeight, ligne: c.lineHeight,
+               marge: c.paddingLeft + ' ' + c.paddingRight, rond: c.borderTopLeftRadius, casse: c.textTransform }; };
+    const nous = (sel) => style(document.querySelector(`#tse-accueil .tse-acc-rayon--une .tse-acc-carte ${sel}`));
+    const carte = (l) => {
+      const a = lien(l), live = a.querySelector('.tw-channel-status-text-indicator'), st = a.querySelector('.tw-media-card-stat');
+      const avant = getComputedStyle(a, '::before'), apres = getComputedStyle(a, '::after');
+      const sept = a.querySelector('.seventv-stream-card-uptime-badge');
+      return { duree: a.getAttribute('data-tse-duree'), spect: st.getAttribute('data-tse-spect'),
+               live: { ...style(live), mot: getComputedStyle(live.firstElementChild).fontSize, ...boite(live, a) },
+               stat: { ...style(st), texte: getComputedStyle(st).fontSize, avant: getComputedStyle(st, '::before').content, ...boite(st, a) },
+               avant: { contenu: avant.content, montre: avant.display !== 'none', haut: avant.top, droite: avant.right, ...style(a, '::before') },
+               sept: sept ? getComputedStyle(sept).display : null,
+               etiq: { texte: a.getAttribute('data-tse-etiquette'), coin: a.getAttribute('data-tse-etiq-coin'), haut: apres.top, bas: apres.bottom } };
+    };
+    return { xray: carte('xray'), quebec: carte('quebec'), zinnia: carte('zinnia'),
+             nous: { direct: nous('.tse-acc-direct'), duree: nous('.tse-acc-duree'), spect: nous('.tse-acc-spect') },
+             rapport: window.tse.accueil.rapport().etiquettes.twitch };
+  });
+  const p = await ouvrir({});
+  const n0 = await noeudsTwitch(p);
+  await attendre(p, () => !!document.querySelector('[aria-labelledby="e-nat"] a[href="/xray"][data-tse-duree]')
+    && !!document.querySelector('[aria-labelledby="e-nat"] a[href="/quebec"][data-tse-etiquette]'), 10_000);
+  await wait(p, 600);
+  const r = await lire(p);
+  const meme = (a, b, cles) => cles.every((k) => a[k] === b[k]);
+  /* a) « LIVE » AU STYLE DU NÔTRE : son fond, sa taille, sa graisse, sa
+     ligne, ses marges, son arrondi, sa casse — et à huit pixels du coin, comme
+     le nôtre. Le mot reste celui de Twitch. Mutant — le « Live » de Twitch
+     laissé tel quel. */
+  ok('a) « Live » au style du nôtre, à huit pixels du coin, le mot de Twitch gardé',
+     meme(r.xray.live, r.nous.direct, ['fond', 'couleur', 'taille', 'graisse', 'ligne', 'marge', 'rond', 'casse'])
+     && r.xray.live.mot === '12px' && r.xray.live.g === 8 && r.xray.live.h === 8, JSON.stringify({ live: r.xray.live, nous: r.nous.direct }));
+  /* b) LE NOMBRE, SANS LE MOT : celui de TseChannels, écrit comme sur nos
+     cartes — 2 200 → « 2,2 k » —, au style du nôtre, à huit pixels du coin
+     du bas. Mutant — « spectateurs » gardé. */
+  ok('b) le nombre de spectateurs seul, écrit comme sur nos cartes, au style du nôtre, en bas à gauche',
+     /^2,2\s?k$/.test(r.xray.spect || '') && r.xray.stat.avant === `"${r.xray.spect}"` && r.xray.stat.texte === '0px'
+     && meme(r.xray.stat, r.nous.spect, ['fond', 'couleur', 'graisse', 'ligne', 'marge', 'rond']) && r.xray.stat.g === 8 && r.xray.stat.b === 8,
+     JSON.stringify({ stat: r.xray.stat, spect: r.xray.spect, nous: r.nous.spect }));
+  /* c) LA DURÉE, EN HAUT À DROITE, comme sur nos cartes : `formatUptime`,
+     au style du nôtre. Mutant — pas de durée. */
+  ok('c) la durée du direct en haut à droite, écrite et dessinée comme sur nos cartes',
+     /^1h0[89]$/.test(r.xray.duree || '') && r.xray.avant.contenu === `"${r.xray.duree}"` && r.xray.avant.montre
+     && r.xray.avant.haut === '8px' && r.xray.avant.droite === '8px'
+     && meme(r.xray.avant, r.nous.duree, ['fond', 'couleur', 'taille', 'graisse', 'ligne', 'marge', 'rond']),
+     JSON.stringify({ avant: r.xray.avant, nous: r.nous.duree }));
+  /* d) LE BADGE DE 7TV S'EFFACE devant notre durée — deux durées du même
+     direct, ce serait une de trop —, et l'étiquette retrouve le coin du bas.
+     Mutants — le badge de 7TV gardé ; le coin jamais recalculé. */
+  ok('d) le badge de durée de 7TV s\'efface devant la nôtre, et l\'étiquette reprend le coin du bas',
+     r.quebec.sept === 'none' && r.quebec.etiq.texte === 'Vient de commencer' && r.quebec.etiq.coin === null && r.quebec.etiq.bas === '8px',
+     JSON.stringify(r.quebec));
+  /* e) SANS RÉPONSE DE TSECHANNELS, rien d'inventé : le compteur de Twitch,
+     à notre style, et pas de durée. Mutant — une durée inventée. */
+  ok('e) une chaîne que TseChannels ne décrit pas : son compteur de Twitch à notre style, et pas de durée',
+     r.zinnia.duree === null && r.zinnia.spect === null && r.zinnia.stat.texte === '12px' && r.zinnia.avant.contenu === 'none',
+     JSON.stringify(r.zinnia));
+  /* g) AUCUN NŒUD N'ENTRE dans les cartes de Twitch : des attributs, et des
+     pseudo-éléments. Le rapport compte les cartes habillées. */
+  const n1 = await noeudsTwitch(p);
+  ok('g) aucun nœud ajouté aux cartes de Twitch ; le rapport compte les cartes habillées',
+     n1 === n0 && r.rapport.habillees >= 3 && r.rapport.durees >= 2, JSON.stringify({ n0, n1, rapport: r.rapport }));
+  /* i) LE NOMBRE ET L'ICÔNE D'UN CO-STREAM SUR UNE LIGNE (4.33.0.2) : « on
+     voit 12,4 k et un symbole juste en dessous, il faudrait qu'il soit à la
+     même ligne ». Sous chacune des trois formes : un compteur d'une ligne
+     de dix-huit, l'icône dedans et centrée ; quatre pixels entre notre
+     nombre et elle, et rien après elle que la marge du compteur — les
+     écarts et les marges de Twitch défaits. Zinnia, que TseChannels ne
+     décrit pas, garde le texte de Twitch : sur une ligne aussi. Mutants —
+     le compteur en bloc ; les écarts de Twitch gardés ; ses marges
+     gardées ; pas d'écart à nous. */
+  await attendre(p, () => ['ombelle', 'pivoine', 'rhizome'].every((l) =>
+    document.querySelector(`[aria-labelledby="e-nat"] a[href="/${l}"] .tw-media-card-stat[data-tse-spect]`)), 10_000);
+  const ic = await p.evaluate(() => {
+    const out = {};
+    const pinceau = document.createElement('canvas').getContext('2d');
+    for (const l of ['ombelle', 'pivoine', 'rhizome', 'zinnia']) {
+      const st = document.querySelector(`[aria-labelledby="e-nat"] a[href="/${l}"] .tw-media-card-stat`);
+      const rs = st.getBoundingClientRect();
+      const ri = st.querySelector('svg[data-icone]').getBoundingClientRect();
+      const cs = getComputedStyle(st);
+      const av = getComputedStyle(st, '::before');
+      const texte = st.getAttribute('data-tse-spect');
+      // La largeur du nombre que ::before écrit, à sa police.
+      pinceau.font = `${av.fontWeight} ${av.fontSize} ${av.fontFamily}`;
+      const debut = rs.left + parseFloat(cs.paddingLeft);
+      const r1 = (x) => Math.round(x * 10) / 10;
+      out[l] = { spect: texte, h: r1(rs.height), haut: r1(ri.top - rs.top), bas: r1(rs.bottom - ri.bottom), icone: r1(ri.width),
+                 centre: r1((ri.top + ri.bottom) / 2 - (rs.top + rs.bottom) / 2),
+                 ecart: texte ? r1(ri.left - debut - pinceau.measureText(texte).width) : null,
+                 fin: r1(rs.right - parseFloat(cs.paddingRight) - ri.right) };
+    }
+    return out;
+  });
+  const uneLigne = (x) => Math.abs(x.h - 18) < 0.6 && x.haut >= -0.5 && x.bas >= -0.5 && Math.abs(x.centre) <= 1 && x.icone >= 13;
+  ok('i) l\'icône d\'un co-stream sur la ligne du nombre, centrée, à quatre pixels de lui, sous les trois formes ; le texte de Twitch aussi',
+     ['ombelle', 'pivoine', 'rhizome'].every((l) => ic[l].spect && uneLigne(ic[l]) && Math.abs(ic[l].ecart - 4) <= 0.75 && Math.abs(ic[l].fin) <= 0.75)
+     && /^12,4\s?k$/.test(ic.ombelle.spect) && ic.zinnia.spect === null && uneLigne(ic.zinnia), JSON.stringify(ic));
+  /* j) UN LIEN EN LIGNE N'EST PAS UN CADRE (4.33.0.5). « Les pastilles sur
+     ce type de liste ont un problème — seulement sur Firefox » : la durée
+     sortait à gauche de sa carte, l'étiquette n'avait plus que son point. Le
+     lien de Twitch, en ligne autour de la vignette, devient le cadre de nos
+     pseudo-éléments ; Firefox en prend les fragments en ligne, une boîte
+     sans largeur. Chromium, lui, place bien : ce que le banc peut tenir ici,
+     c'est la cause — le lien habillé passe en bloc, à la boîte de sa
+     vignette, la durée et l'étiquette à huit pixels de ses coins. Mutant —
+     le lien laissé en ligne. */
+  await attendre(p, () => !!document.querySelector('[aria-labelledby="e-lig"] a[href="/xray"][data-tse-duree]')
+    && !!document.querySelector('[aria-labelledby="e-lig"] a[href="/quebec"][data-tse-etiquette]'), 10_000);
+  const lig = await p.evaluate(() => Object.fromEntries(['xray', 'quebec'].map((l) => {
+    const a = document.querySelector(`[aria-labelledby="e-lig"] a[href="/${l}"]`);
+    const ra = a.getBoundingClientRect(), rv = a.firstElementChild.getBoundingClientRect();
+    const av = getComputedStyle(a, '::before'), ap = getComputedStyle(a, '::after');
+    return [l, { display: getComputedStyle(a).display, position: getComputedStyle(a).position,
+                 l: Math.round(ra.width - rv.width), h: Math.round(ra.height - rv.height), x: Math.round(ra.left - rv.left), y: Math.round(ra.top - rv.top),
+                 duree: a.getAttribute('data-tse-duree'), avant: [av.top, av.right],
+                 etiq: a.getAttribute('data-tse-etiquette'), apres: [ap.bottom, ap.right], coin: a.getAttribute('data-tse-etiq-coin') }];
+  })));
+  ok('j) le lien de Twitch, en ligne autour de sa vignette, passe en bloc à la boîte de la vignette : la durée et l\'étiquette à huit pixels de ses coins',
+     ['xray', 'quebec'].every((l) => lig[l].display === 'block' && lig[l].position === 'relative'
+       && lig[l].l === 0 && lig[l].h === 0 && lig[l].x === 0 && lig[l].y === 0)
+     && /^1h0[89]$/.test(lig.xray.duree || '') && lig.xray.avant.join() === '8px,8px'
+     && lig.quebec.etiq === 'Vient de commencer' && lig.quebec.coin === null && lig.quebec.apres.join() === '8px,8px',
+     JSON.stringify(lig));
+  await p.close();
+  /* f) « DURÉE DU DIRECT » COUPÉ, comme sur nos cartes : notre durée ne se
+     montre pas, celle de 7TV reste, et l'étiquette monte en haut à droite —
+     à huit pixels, rien au-dessus d'elle. (Une page à part : le réglage posé
+     par l'amorce du banc, que ses cadres réécrivent.) */
+  const pf = await ouvrir({ duree: false });
+  await attendre(pf, () => !!document.querySelector('[aria-labelledby="e-nat"] a[href="/quebec"][data-tse-etiquette]'), 10_000);
+  await wait(pf, 600);
+  const f = await lire(pf);
+  ok('f) « Durée du direct » coupé : notre durée ne se montre pas, celle de 7TV reste, l\'étiquette monte en haut à droite',
+     (!f.xray.avant.montre || f.xray.avant.contenu === 'none') && f.quebec.sept !== 'none' && f.quebec.etiq.coin === 'haut'
+     && f.quebec.etiq.haut === '8px', JSON.stringify(f.quebec));
+  await pf.close();
+  /* h) « RANGER L'ACCUEIL DE TWITCH » COUPÉ : la carte de Twitch telle quelle.
+     Mutant — l'habillage sans le réglage. */
+  const q = await ouvrir({ accueilRanger: false });
+  await attendre(q, () => !!document.querySelector('[aria-labelledby="e-nat"] a[href="/quebec"][data-tse-etiquette]'), 10_000);
+  await wait(q, 600);
+  const h = await lire(q);
+  ok('h) « Ranger l\'accueil de Twitch » coupé : ni durée, ni nombre seul, « Live » et 7TV tels que Twitch et 7TV les posent',
+     h.xray.duree === null && h.xray.spect === null && h.xray.live.marge === '8px 8px' && h.xray.live.mot === '13px' && h.xray.stat.texte === '13px'
+     && h.quebec.sept !== 'none' && h.quebec.etiq.coin === 'haut', JSON.stringify({ xray: h.xray, quebec: h.quebec }));
+  /* …et le lien EN LIGNE qui ne porte que l'étiquette — pas de durée sans le
+     réglage — passe en bloc lui aussi (4.33.0.5, cf. j). Mutant — le bloc
+     posé pour la durée seulement. */
+  await attendre(q, () => !!document.querySelector('[aria-labelledby="e-lig"] a[href="/quebec"][data-tse-etiquette]'), 10_000);
+  const hl = await q.evaluate(() => {
+    const a = document.querySelector('[aria-labelledby="e-lig"] a[href="/quebec"]');
+    const ra = a.getBoundingClientRect(), rv = a.firstElementChild.getBoundingClientRect();
+    return { display: getComputedStyle(a).display, duree: a.getAttribute('data-tse-duree'), etiq: a.getAttribute('data-tse-etiquette'),
+             l: Math.round(ra.width - rv.width), apres: [getComputedStyle(a, '::after').bottom, getComputedStyle(a, '::after').right] };
+  });
+  ok('…le lien en ligne qui ne porte que l\'étiquette passe en bloc aussi, l\'étiquette à huit pixels du coin',
+     hl.display === 'block' && hl.duree === null && hl.etiq === 'Vient de commencer' && hl.l === 0 && hl.apres.join() === '8px,8px',
+     JSON.stringify(hl));
+  /* …PUIS ALLUMÉ : la durée paraît, 7TV s'efface, et l'étiquette — posée
+     en haut faute de place en bas — redescend : son coin se recalcule quand
+     notre durée paraît. Mutant — le coin calculé une fois pour toutes. */
+  await q.evaluate(() => window.tse.options.poser('accueilRanger', true));
+  await attendre(q, () => document.querySelector('[aria-labelledby="e-nat"] a[href="/quebec"]').hasAttribute('data-tse-duree'), 6000);
+  await wait(q, 600);
+  const h2 = await lire(q);
+  ok('…puis allumé : la durée paraît, 7TV s\'efface, et l\'étiquette redescend en bas à droite',
+     h2.quebec.sept === 'none' && h2.quebec.etiq.coin === null && h2.quebec.etiq.bas === '8px', JSON.stringify(h2.quebec));
+  await q.close();
+}
+
+/* ═════════ 231. LE ZAPPING (4.33.0) ═════════
+   « Concernant le niveau 3, seul le zapping m'intéresse. Pour y accéder, un
+   bouton juste à droite de la loupe de la zone de recherche. » La barre du
+   haut est celle relevée par l'utilisateur sur le vrai Twitch (cf.
+   page.html, __navHaut) ; le lecteur, un faux de player.twitch.tv qui porte
+   une vidéo, les deux boutons de Twitch que le pont presse, et le pont
+   lui-même. Sept chaînes suivies en direct, comme sur la maquette (« 2 / 7 ») ;
+   Velmoria est en subathon, jour 9. */
+const LECTEUR_ZAP = `<!doctype html><html><body style="margin:0;background:#000">
+  <button data-a-target="player-mute-unmute-button" style="position:absolute;left:0;top:0;width:8px;height:8px;opacity:0"></button>
+  <button data-a-target="player-play-pause-button" style="position:absolute;left:10px;top:0;width:8px;height:8px;opacity:0"></button>
+  <script>
+    const ch = new URLSearchParams(location.search).get('channel') || '?';
+    const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+    const x = c.getContext('2d');
+    let h = 0; for (const k of ch) h = (h * 31 + k.charCodeAt(0)) % 360;
+    const v = document.createElement('video');
+    v.autoplay = true; v.muted = true; v.playsInline = true;
+    v.style.cssText = 'width:100%;height:100%;display:block';
+    v.srcObject = c.captureStream(25);
+    document.body.appendChild(v);
+    v.play().catch(() => {});
+    setInterval(() => { x.fillStyle = 'hsl(' + h + ',55%,' + (28 + Math.random() * 4) + '%)'; x.fillRect(0, 0, 64, 36); }, 40);
+    document.querySelector('[data-a-target="player-mute-unmute-button"]').addEventListener('click', () => { v.muted = !v.muted; });
+    document.querySelector('[data-a-target="player-play-pause-button"]').addEventListener('click', () => { if (v.paused) v.play(); else v.pause(); });
+    // Les ordres du zapping, notés (4.33.0.1 : la hauteur visée, relue quand la fenêtre change).
+    window.__ordres = [];
+    addEventListener('message', (e) => { if (e.data && e.data.tse === 'tse:salle-ordre') window.__ordres.push(e.data); });
+  </script>
+  <script src="/cadres.test.js"></script>
+</body></html>`;
+const SUIVIES_ZAP = {
+  nyxaria:  { id: '11', depuis: 185, v: 8400, jeu: 'Elden Ring', titre: 'Boss final sans mourir' },
+  brenvik:  { id: '21', depuis: 64,  v: 5600, jeu: 'Counter-Strike', titre: 'Ranked toute la nuit' },
+  velmoria: { id: '13', depuis: 98,  v: 3000, jeu: 'Just Chatting', titre: 'SUBATHON JOUR 9 — on ne dort pas tant que la barre n\'est pas pleine' },
+  quorvin:  { id: '24', depuis: 20,  v: 2100, jeu: 'Just Chatting', titre: 'Café et discussions' },
+  tazmerin: { id: '23', depuis: 140, v: 1200, jeu: 'Hollow Knight: Silksong', titre: 'Premier run' },
+  lirael:   { id: '25', depuis: 55,  v: 900,  jeu: 'Minecraft', titre: 'Le village au bord de l\'eau' },
+  sevrane:  { id: '22', depuis: 30,  v: 640,  jeu: 'Minecraft', titre: 'Construction du château' },
+};
+// Douze suivies (4.33.0.1) : une colonne qui défile, même en plein écran.
+const SUIVIES_ZAP_DOUZE = {
+  ...SUIVIES_ZAP,
+  orlane:   { id: '26', depuis: 44,  v: 520, jeu: 'Just Chatting', titre: 'Lecture du soir' },
+  kestrin:  { id: '27', depuis: 71,  v: 480, jeu: 'Minecraft', titre: 'La ferme automatique' },
+  vaudric:  { id: '28', depuis: 12,  v: 430, jeu: 'Counter-Strike', titre: 'Entraînement' },
+  melsande: { id: '29', depuis: 150, v: 390, jeu: 'Elden Ring', titre: 'Sans bouclier' },
+  tibrac:   { id: '30', depuis: 33,  v: 350, jeu: 'Hollow Knight: Silksong', titre: 'Les boss, un par un' },
+};
+async function ouvrirZap({ nav = true, chemin = '/directory', suivies = SUIVIES_ZAP } = {}) {
+  const init = `(() => { try { localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu'); } catch { /* refusé */ }
+    window.__navHaut = ${JSON.stringify(nav)}; })();`;
+  const page = await freshTwitch(LECTEUR_ZAP, [], chemin, init);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.evaluate((s) => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    window.__fx = Object.fromEntries(Object.entries(s).map(([l, x]) =>
+      [l, { id: x.id, createdAt: h(x.depuis), viewers: x.v, game: x.jeu, tags: ['Français'], title: x.titre }]));
+    for (const [l, x] of Object.entries(s)) window.__addCard(l, x.jeu, String(x.v));
+  }, suivies);
+  return page;
+}
+// L'état de la vidéo d'un lecteur du zapping, lu dans son cadre.
+const videoZap = async (page, login) => {
+  const fr = page.frames().find((f) => f.name() === 'tse-zapping' && new URL(f.url()).searchParams.get('channel') === login);
+  return fr ? fr.evaluate(() => { const v = document.querySelector('video'); return v ? { muet: v.muted, lecture: !v.paused } : null; }).catch(() => null) : null;
+};
+const attendreVideo = async (page, login, fn, ms = 6000) => {
+  const t0 = Date.now();
+  let v = null;
+  while (Date.now() - t0 < ms) {
+    v = await videoZap(page, login);
+    if (v && fn(v)) return v;
+    await wait(page, 150);
+  }
+  return v;
+};
+/* L'écran absent — fermé par un mutant, par exemple — rend un relevé vide
+   plutôt que null : l'assertion tombe, le banc ne plante pas. */
+const lireZap = (page) => page.evaluate(() => {
+  const z = document.getElementById('tse-zap');
+  if (!z) return { absent: true, liste: [], marques: {}, aide: [], cadres: [], rapport: window.tse.zapping.rapport() };
+  const q = (s) => z.querySelector(s);
+  return {
+    rang: q('.tse-zap__rang').textContent, titre: q('.tse-zap__titre').textContent,
+    liste: [...z.querySelectorAll('.tse-zap__chaine')].map((b) => b.dataset.tseLogin),
+    courante: z.querySelector('.tse-zap__chaine--courante')?.dataset.tseLogin ?? null,
+    marques: Object.fromEntries([...z.querySelectorAll('.tse-zap__chaine')].map((b) => [b.dataset.tseLogin,
+      [...b.querySelectorAll('.tse-zap__marque')].map((m) => m.textContent)]).filter(([, m]) => m.length)),
+    nom: q('.tse-zap__nom').textContent, jour: q('.tse-zap__ligne-nom .tse-subathon-jour').hidden ? null : q('.tse-zap__ligne-nom .tse-subathon-libelle')?.textContent ?? null,
+    titreDirect: q('.tse-zap__titre-direct').textContent, direct: q('.tse-zap__direct').textContent, meta: q('.tse-zap__meta-texte').textContent,
+    son: q('.tse-zap__son-texte').textContent, sonPresse: q('.tse-zap__son').getAttribute('aria-pressed'),
+    aide: [...z.querySelectorAll('.tse-zap__aide .tse-zap__touche')].filter((b) => !b.hidden).map((b) => b.textContent.trim()),
+    avis: q('.tse-zap__avis').hidden ? null : q('.tse-zap__avis').textContent,
+    vide: q('.tse-zap__vide').hidden ? null : q('.tse-zap__vide').textContent,
+    cadres: [...z.querySelectorAll('iframe')].map((f) => ({ login: f.dataset.tseLogin, nom: f.name, cls: f.className, op: Number(getComputedStyle(f).opacity) })),
+    rapport: window.tse.zapping.rapport(),
+  };
+});
+
+{
+  titre('231. Le zapping — un bouton à droite de la loupe, vos suivis en direct en plein écran, les deux voisines déjà chargées, l\'interface qui s\'efface');
+  /* a) LE BOUTON, juste à droite de la loupe : au bout de la rangée de la
+     recherche, hors du formulaire ; centres alignés, ses huit pixels de
+     marge. Mutant — posé avant la loupe. */
+  const p = await ouvrirZap();
+  await attendre(p, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  const posBouton = () => p.evaluate(() => {
+    const b = document.querySelector('.tse-zap-bouton');
+    const loupe = [...document.querySelectorAll('[data-a-target="top-nav-container"] button')]
+      .find((x) => x.offsetParent !== null && !x.classList.contains('tse-zap-bouton') && /Rechercher/.test(x.getAttribute('aria-label') || ''));
+    if (!b || !loupe) return { b: !!b, loupe: !!loupe };
+    const rb = b.getBoundingClientRect(), rl = loupe.getBoundingClientRect();
+    return { n: document.querySelectorAll('.tse-zap-bouton').length, dy: Math.round((rb.top + rb.bottom) / 2 - (rl.top + rl.bottom) / 2),
+             dx: Math.round(rb.left - rl.right), loupe: loupe.getAttribute('aria-label'), formulaire: !!b.closest('form'),
+             apresLoupe: b.closest('.tse-zap-porteur').previousElementSibling?.contains(loupe) ?? false,
+             label: b.getAttribute('aria-label'), title: b.title, voie: window.tse.zapping.rapport().voie };
+  });
+  const b1 = await posBouton();
+  // Le redimensionnement d'ouverture repose le bouton 250 ms plus tard : passé, b) ne voit que ses propres chemins.
+  await wait(p, 600);
+  ok('a) le bouton, une fois, juste à droite de la loupe de la recherche : centres alignés, huit pixels entre eux, au bout de la rangée, hors du formulaire',
+     b1.n === 1 && b1.dy === 0 && b1.dx === 8 && b1.loupe === 'Bouton Rechercher' && !b1.formulaire && b1.voie === 'rangee'
+     && b1.label === 'Zapping : vos suivis en direct' && b1.title === b1.label, JSON.stringify(b1));
+  /* b) REACT REFAIT LA RANGÉE : le bouton revient, dans la même tâche — un
+     observateur sur la barre ; LA BARRE ENTIÈRE REMPLACÉE : au coup d'œil
+     suivant (deux secondes). Mutants — sans observateur ; sans coup d'œil. */
+  const r1 = await p.evaluate(async () => {
+    window.__navRangee();
+    await new Promise((r) => requestAnimationFrame(() => r()));
+    return { la: !!document.querySelector('[data-a-target="top-nav-container"] .tse-zap-bouton'), reposes: window.tse.zapping.rapport().reposes };
+  });
+  await p.evaluate(() => window.__navRemplacer());
+  await attendre(p, () => !!document.querySelector('[data-a-target="top-nav-container"] .tse-zap-bouton'), 3500);
+  const b2 = await posBouton();
+  ok('b) la rangée refaite : le bouton revient avant l\'image suivante ; la barre entière remplacée : au coup d\'œil suivant, à la même place',
+     r1.la && r1.reposes === 1 && b2.n === 1 && b2.dy === 0 && b2.dx === 8 && b2.voie === 'rangee'
+     && (await p.evaluate(() => window.tse.zapping.rapport().reposes)) === 2, JSON.stringify({ r1, b2 }));
+
+  /* c) L'ÉCRAN : plein, devant tout — la barre du haut comprise —, un
+     dialogue modal qui prend le focus. Les chaînes : les suivies en direct
+     dans l'ordre de la barre, quel que soit son tri — ici l'alphabet, qui
+     n'est pas celui des spectateurs. Un capot devant les lecteurs : un clic
+     n'y donne pas le focus au lecteur. La vidéo de la page, en pause.
+     Mutants — l'ordre des spectateurs ; pas de capot ; la vidéo laissée. */
+  await attendre(p, () => !!document.querySelector('.tse-sort-toggle[data-tse-sort-mode="alpha"]'), 6000);
+  await p.click('.tse-sort-toggle[data-tse-sort-mode="alpha"]');
+  await attendre(p, () => [...document.querySelectorAll('.side-nav-card')].map((c) => c.dataset.tseLogin).join() === 'brenvik,lirael,nyxaria,quorvin,sevrane,tazmerin,velmoria', 6000);
+  await p.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 9;
+    const v = document.createElement('video'); v.id = 'video-page'; v.muted = true; v.srcObject = c.captureStream(10);
+    document.body.appendChild(v); v.play().catch(() => { /* interrompue par la pause du zapping : c'est voulu */ });
+    window.__touchesPage = 0;
+    window.addEventListener('keydown', () => { window.__touchesPage++; });
+    /* La retenue des relevés du pont (cf. i), posée AVANT l'ouverture : au
+       même nœud, les écouteurs passent dans l'ordre où on les a posés. */
+    window.__retenir = false;
+    window.addEventListener('message', (e) => { if (window.__retenir && e.data?.tse === 'tse:salle-etat') e.stopImmediatePropagation(); }, true);
+  });
+  await attendre(p, () => !document.getElementById('video-page').paused, 3000);
+  await p.click('.tse-zap-bouton');
+  await attendre(p, () => window.tse.zapping.rapport().courant !== null, 4000);
+  // Le plein écran se pose après le clic, le temps que le navigateur l'accorde.
+  await attendre(p, () => document.fullscreenElement !== null, 3000);
+  const o = await p.evaluate(() => {
+    const z = document.getElementById('tse-zap');
+    const r = z.getBoundingClientRect();
+    const pts = [[5, 5], [innerWidth / 2, 25], [innerWidth - 5, innerHeight - 5], [innerWidth / 2, innerHeight / 2]];
+    /* L'empilement : les lecteurs ignorent la souris, et le point ne les
+       voit pas ; rendus à elle le temps d'une mesure, ils doivent rester
+       sous le compteur. */
+    const st = document.createElement('style');
+    st.textContent = '#tse-zap iframe { pointer-events: auto !important; }';
+    document.head.appendChild(st);
+    const rc = z.querySelector('.tse-zap__compteur').getBoundingClientRect();
+    const dessus = document.elementFromPoint(rc.left + 6, rc.top + 6);
+    st.remove();
+    return { couvre: pts.every(([x, y]) => z.contains(document.elementFromPoint(x, y))), plein: r.width === innerWidth && r.height === innerHeight,
+             compteurDessus: !!dessus && !!dessus.closest('.tse-zap__compteur'),
+             capot: document.elementFromPoint(innerWidth / 2, innerHeight / 2).className, role: z.parentElement.localName, modal: z.parentElement.matches(':modal'),
+             focus: z.contains(document.activeElement), barre: [...document.querySelectorAll('.side-nav-card')].map((c) => c.dataset.tseLogin),
+             videoPage: document.getElementById('video-page').paused, pleinEcran: document.fullscreenElement === z };
+  });
+  const z1 = await lireZap(p);
+  /* c') EN PLEIN ÉCRAN (4.33.0.1) : « peux-tu mettre le zapping en plein
+     écran ? » — l'écran lui-même, au clic sur le bouton, qui en donne le
+     droit. Mutant — pas de plein écran. */
+  ok('c\') ouvert par le bouton : l\'écran lui-même en plein écran',
+     o.pleinEcran && z1.rapport.pleinEcran && z1.rapport.ouvertPar === 'bouton' && z1.rapport.pleinsEcrans === 1,
+     JSON.stringify({ pleinEcran: o.pleinEcran, rapport: { pe: z1.rapport.pleinEcran, par: z1.rapport.ouvertPar, n: z1.rapport.pleinsEcrans } }));
+  ok('c) l\'écran plein, devant la barre du haut, modal, le focus dedans ; les sept chaînes dans l\'ordre de la barre (ici alphabétique) ; un capot devant les lecteurs ; la vidéo de la page en pause',
+     o.couvre && o.plein && o.capot === 'tse-zap__capot' && o.compteurDessus && o.role === 'dialog' && o.modal === true && o.focus && o.videoPage
+     && JSON.stringify(z1.liste) === JSON.stringify(o.barre) && z1.liste.length === 7 && z1.rang === '1 / 7' && z1.titre === 'Zapping · vos suivis en direct'
+     && z1.courante === 'brenvik', JSON.stringify({ o, liste: z1.liste, rang: z1.rang }));
+  /* d) LE COURANT : un lecteur intégré, au nom qui éveille le pont, muet à
+     l'adresse — la lecture automatique l'exige — puis rendu au son par le
+     pont. LES DEUX VOISINES (4.33.0.1 : « précharge la chaîne avant et la
+     chaîne après ») : la suivante — le sens où l'on va — d'abord, la
+     précédente ensuite — ici la dernière, la liste boucle —, muettes,
+     invisibles, marquées « préchargée ». Un lecteur qui n'est pas le
+     courant et que Twitch rendrait au son se retait. Mutants — le son jamais
+     rendu ; la suivante seule ; le sens ignoré ; le préchargé laissé au son ;
+     le préchargé visible. */
+  const vBrenvik = await attendreVideo(p, 'brenvik', (v) => v.muet === false && v.lecture);
+  await attendre(p, () => (window.tse.zapping.rapport().prechargees || []).length === 2, 4000);
+  const vLirael = await attendreVideo(p, 'lirael', (v) => v.lecture);
+  const vVelmoria = await attendreVideo(p, 'velmoria', (v) => v.lecture);
+  const z2 = await lireZap(p);
+  const cadreB = z2.cadres.find((c) => c.login === 'brenvik'), cadreL = z2.cadres.find((c) => c.login === 'lirael'),
+        cadreV = z2.cadres.find((c) => c.login === 'velmoria');
+  const srcB = await p.evaluate(() => document.querySelector('#tse-zap iframe[data-tse-login="brenvik"]').src);
+  ok('d) le courant : un lecteur nommé « tse-zapping », muet à l\'adresse, puis au son par le pont ; la suivante, puis la précédente, préchargées, muettes, invisibles, marquées',
+     vBrenvik && vBrenvik.muet === false && vBrenvik.lecture && cadreB.nom === 'tse-zapping' && cadreB.op === 1
+     && /[?&]channel=brenvik&parent=www\.twitch\.tv&muted=true&autoplay=true$/.test(srcB)
+     && JSON.stringify(z2.rapport.prechargees) === '["lirael","velmoria"]' && z2.cadres.length === 3
+     && vLirael && vLirael.muet === true && vVelmoria && vVelmoria.muet === true && cadreL && cadreL.op === 0 && cadreV && cadreV.op === 0
+     && JSON.stringify(z2.marques) === '{"lirael":["préchargée"],"velmoria":["préchargée"]}',
+     JSON.stringify({ vBrenvik, vLirael, vVelmoria, cadres: z2.cadres, prechargees: z2.rapport.prechargees, marques: z2.marques, srcB }));
+  await p.frames().find((f) => f.name() === 'tse-zapping' && /channel=lirael/.test(f.url())).evaluate(() => { document.querySelector('video').muted = false; });
+  const vRetu = await attendreVideo(p, 'lirael', (v) => v.muet === true, 4000);
+  ok('…le préchargé que Twitch rendrait au son se retait', vRetu && vRetu.muet === true, JSON.stringify(vRetu));
+  /* e) ↓ : la préchargée devient le courant, le même cadre — rien ne se
+     recharge —, au son. L'ANCIEN COURANT EST GARDÉ (4.33.0.1) : il est la
+     précédente du nouveau ; une fois le fondu passé, il reste, muet,
+     invisible, préchargé — le même cadre, encore. Celle qui n'est plus
+     voisine part ; la nouvelle suivante se précharge. Les touches ne
+     passent pas à Twitch. Mutants — le préchargé jeté et rechargé ;
+     l'ancien jeté ; l'ancienne voisine laissée. */
+  await p.evaluate(() => {
+    document.querySelector('#tse-zap iframe[data-tse-login="lirael"]').dataset.marque = 'pre';
+    document.querySelector('#tse-zap iframe[data-tse-login="brenvik"]').dataset.marque = 'ancien';
+  });
+  await p.keyboard.press('ArrowDown');
+  await attendre(p, () => window.tse.zapping.rapport().courant === 'lirael', 2000);
+  const vLirael2 = await attendreVideo(p, 'lirael', (v) => v.muet === false);
+  await attendre(p, () => JSON.stringify([...(window.tse.zapping.rapport().prechargees || [])].sort()) === '["brenvik","nyxaria"]', 4000);
+  const vBrenvik2 = await attendreVideo(p, 'brenvik', (v) => v.muet === true);
+  const z3 = await lireZap(p);
+  const marques = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tse-zap iframe')].map((f) => [f.dataset.tseLogin, f.dataset.marque ?? null])));
+  const touches = await p.evaluate(() => window.__touchesPage);
+  ok('e) ↓ : la préchargée devient le courant — le même cadre —, au son ; l\'ancien courant reste, muet et invisible, préchargé — le même cadre — ; la nouvelle suivante se précharge ; « 2 / 7 » ; rien ne passe à Twitch',
+     z3.rang === '2 / 7' && z3.courante === 'lirael' && z3.nom === 'Lirael' && marques.lirael === 'pre' && vLirael2 && vLirael2.muet === false
+     && marques.brenvik === 'ancien' && vBrenvik2 && vBrenvik2.muet === true && z3.cadres.find((c) => c.login === 'brenvik')?.op === 0
+     && !z3.cadres.some((c) => c.login === 'velmoria') && z3.cadres.length === 3
+     && z3.rapport.prechargesServies === 1 && z3.rapport.recycles === 1 && touches === 0,
+     JSON.stringify({ rang: z3.rang, courante: z3.courante, marques, vLirael2, vBrenvik2, cadres: z3.cadres, rapport: z3.rapport, touches }));
+  /* f) ↑, À REBOURS : l'ancien courant revient — le même cadre, sans rien
+     recharger, servi comme un préchargé. Le préchargement suit le sens :
+     celle d'avant se charge. Mutants — le préchargement toujours vers
+     l'avant ; l'ancien jeté. */
+  await p.keyboard.press('ArrowUp');
+  await attendre(p, () => window.tse.zapping.rapport().courant === 'brenvik', 2000);
+  await attendre(p, () => JSON.stringify([...(window.tse.zapping.rapport().prechargees || [])].sort()) === '["lirael","velmoria"]', 4000);
+  const z4 = await lireZap(p);
+  const marquesF = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tse-zap iframe')].map((f) => [f.dataset.tseLogin, f.dataset.marque ?? null])));
+  ok('f) ↑ : l\'ancien courant revient, le même cadre, sans rien recharger ; celle d\'avant se précharge, la suivante reste',
+     z4.courante === 'brenvik' && z4.rang === '1 / 7' && marquesF.brenvik === 'ancien' && marquesF.lirael === 'pre'
+     && z4.rapport.prechargesServies === 2 && z4.rapport.recycles === 2 && z4.cadres.length === 3,
+     JSON.stringify({ courante: z4.courante, marquesF, rapport: z4.rapport }));
+  /* g) AU BOUT, ON REVIENT : ↑ depuis la première mène à la dernière —
+     préchargée, elle aussi. UNE CHAÎNE QU'ON N'ATTENDAIT PAS — un clic dans
+     la colonne, loin des voisines — se charge SOUS l'image d'avant, qui
+     reste jusqu'à ce qu'elle joue : à aucune image l'écran n'est sans
+     lecteur visible. Mutants — l'ancien retiré sur-le-champ ; retiré dès le
+     changement. */
+  await p.keyboard.press('ArrowUp');
+  await attendre(p, () => window.tse.zapping.rapport().courant === 'velmoria', 2000);
+  const z5 = await lireZap(p);
+  await p.evaluate(() => {
+    window.__noir = 0; window.__images = 0;
+    const t0 = performance.now();
+    const regarder = () => {
+      const op = Math.max(0, ...[...document.querySelectorAll('#tse-zap iframe')].map((f) => Number(getComputedStyle(f).opacity)));
+      window.__images++;
+      if (op < 0.95) window.__noir++;
+      if (performance.now() - t0 < 2500) requestAnimationFrame(regarder);
+    };
+    requestAnimationFrame(regarder);
+  });
+  await p.click('#tse-zap .tse-zap__chaine[data-tse-login="nyxaria"]');
+  await wait(p, 2600);
+  const noir = await p.evaluate(() => ({ noir: window.__noir, images: window.__images }));
+  const z6 = await lireZap(p);
+  /* …ET LE PRÉCHARGEMENT SUIT LE SENS : on est remonté, celle d'avant —
+     Lirael — se charge d'abord, celle d'après — Quorvin — ensuite. Mutant —
+     toujours la suivante d'abord. */
+  ok('g) ↑ depuis la première : la dernière (« 7 / 7 »), préchargée ; un clic loin dans la colonne : sa chaîne, chargée sous l\'image qui reste — aucune image sans lecteur visible ; en remontant, celle d\'avant se précharge d\'abord',
+     z5.rang === '7 / 7' && z5.courante === 'velmoria' && z5.rapport.prechargesServies === 3 && z6.rang === '3 / 7' && z6.courante === 'nyxaria'
+     && noir.images > 20 && noir.noir === 0 && JSON.stringify(z6.rapport.prechargees) === '["lirael","quorvin"]',
+     JSON.stringify({ z5: z5.rang, servies: z5.rapport.prechargesServies, z6: z6.rang, noir, prechargees: z6.rapport.prechargees }));
+  /* h) LA CHAÎNE, EN BAS : son nom et la pastille de son subathon — celle
+     de la barre —, son titre, « Live », sa catégorie, ses spectateurs, sa
+     durée, « subathon, jour 9 » ; « Son de … ». Mutant — sans pastille. */
+  await p.click('#tse-zap .tse-zap__chaine[data-tse-login="velmoria"]');
+  await attendre(p, () => window.tse.zapping.rapport().courant === 'velmoria', 2000);
+  await wait(p, 300);
+  const z7 = await lireZap(p);
+  ok('h) en bas : le nom, la pastille « J9 », le titre, « Live », « Discussions · 3 k spectateurs · en direct depuis 1h38 · subathon, jour 9 », « Son de Velmoria »',
+     z7.nom === 'Velmoria' && z7.jour === 'J9' && z7.titreDirect === SUIVIES_ZAP.velmoria.titre && z7.direct === 'Live'
+     && /^Discussions · 3 k spectateurs · en direct depuis 1h(38|39|40) · subathon, jour 9$/.test(nz(z7.meta)) && z7.son === 'Son de Velmoria',
+     JSON.stringify({ nom: z7.nom, jour: z7.jour, titre: z7.titreDirect, direct: z7.direct, meta: z7.meta, son: z7.son }));
+  /* i) LE SON SE COUPE ET REVIENT, par « Son de … ». Mutant — le bouton qui
+     ne fait que changer son texte. */
+  const vAvant = await attendreVideo(p, 'velmoria', (v) => v.muet === false);
+  /* Les relevés du pont, retenus le temps de la mesure : c'est l'ordre du
+     bouton qui coupe, pas la tenue du son au relevé suivant. */
+  await p.evaluate(() => { window.__retenir = true; });
+  await p.click('#tse-zap .tse-zap__son');
+  const vMuet = await attendreVideo(p, 'velmoria', (v) => v.muet === true, 3000);
+  const z8 = await lireZap(p);
+  await p.click('#tse-zap .tse-zap__son');
+  const vSon = await attendreVideo(p, 'velmoria', (v) => v.muet === false, 3000);
+  await p.evaluate(() => { window.__retenir = false; });
+  ok('i) « Son de Velmoria » coupe le son — « Son coupé », pressé — puis le rend',
+     vAvant && vAvant.muet === false && vMuet && vMuet.muet === true && z8.son === 'Son coupé' && z8.sonPresse === 'true' && vSon && vSon.muet === false,
+     JSON.stringify({ vAvant, vMuet, son: z8.son, presse: z8.sonPresse, vSon }));
+  /* j) LA SALLE : S ajoute la chaîne — « dans la salle » —, et son libellé
+     devient « retirer de la salle » ; O ne paraît qu'à deux, et seul, ne
+     l'ouvre pas ; la salle tient six streams, la septième est refusée, et
+     on le dit. Mutants — O à une chaîne ; la borne ignorée. */
+  await p.keyboard.press('s');
+  const z9 = await lireZap(p);
+  await p.keyboard.press('o');
+  const z9b = await lireZap(p);
+  ok('j) S : « dans la salle », « retirer de la salle » ; O absent, et sans effet, à une seule chaîne',
+     JSON.stringify(z9.marques.velmoria) === '["dans la salle"]' && z9.aide.includes('Sretirer de la salle') && !z9.aide.some((t) => /^O/.test(t))
+     && z9b.avis === 'Il faut au moins deux chaînes pour ouvrir la salle.' && z9b.rapport.ouvert,
+     JSON.stringify({ marques: z9.marques, aide: z9.aide, avis: z9b.avis }));
+  for (let i = 0; i < 6; i++) { await p.keyboard.press('ArrowDown'); await p.keyboard.press('s'); }
+  const z10 = await lireZap(p);
+  ok('…six au plus : la septième refusée, et dit ; O paraît, avec le compte',
+     z10.rapport.selection.length === 6 && !z10.rapport.selection.includes(z10.rapport.courant) && z10.avis === 'La salle tient 6 streams au plus.'
+     && z10.aide.includes('Oouvrir la salle (6)'), JSON.stringify({ sel: z10.rapport.selection, avis: z10.avis, aide: z10.aide }));
+  /* k) O OUVRE LA SALLE avec la sélection — sur « Parcourir », la page de la
+     salle, sur place —, et le zapping se ferme. Rouvert, le zapping ferme la
+     salle — deux écrans de lecteurs se disputeraient le son — et reprend
+     ses streams dans la sélection. Mutants — la salle laissée ouverte ; la
+     sélection oubliée. */
+  const selection = z10.rapport.selection;
+  await p.keyboard.press('o');
+  await attendre(p, () => !document.getElementById('tse-zap') && !!window.tse.salle.rapport().ouverte, 4000);
+  const salleOuverte = await p.evaluate(() => ({ zap: !!document.getElementById('tse-zap'), n: window.tse.salle.rapport().membres,
+    chaines: [...new Set([...document.querySelectorAll('#tse-salle [data-tse-salle-chaine]')].map((x) => x.dataset.tseSalleChaine))].sort(),
+    pleinEcran: document.fullscreenElement !== null }));
+  /* « Si on ouvre la salle, on passe en fenêtré normal » (4.33.0.1). Mutant
+     — la fenêtre pas rendue. */
+  ok('k) O : la salle s\'ouvre avec les six, sur place, en fenêtré normal ; le zapping se ferme',
+     !salleOuverte.zap && salleOuverte.n === 6 && JSON.stringify(salleOuverte.chaines) === JSON.stringify([...selection].sort())
+     && !salleOuverte.pleinEcran, JSON.stringify({ salleOuverte, selection }));
+  await p.click('.tse-zap-bouton', { force: true });
+  await attendre(p, () => window.tse.zapping.rapport().ouvert, 3000);
+  const z11 = await lireZap(p);
+  const salleApres = await p.evaluate(() => window.tse.salle.rapport().ouverte);
+  ok('…rouvert, le zapping ferme la salle et reprend ses streams dans la sélection',
+     !salleApres && JSON.stringify(z11.rapport.selection) === JSON.stringify(selection) && z11.rapport.sallesFermees === 1,
+     JSON.stringify({ salleApres, sel: z11.rapport.selection, fermees: z11.rapport.sallesFermees }));
+  /* l) TAB TOURNE DANS L'ÉCRAN ; ÉCHAP le ferme : plus de lecteur, la vidéo
+     de la page reprend, le focus revient au bouton. Mutants — Tab qui sort ;
+     la vidéo laissée en pause. */
+  /* De bouton en bouton : au bout, Tab revient au premier, sans jamais
+     tomber hors de l'écran ni sur son fond. */
+  const poses = [];
+  for (let i = 0; i < 24; i++) {
+    await p.keyboard.press('Tab');
+    poses.push(await p.evaluate(() => { const a = document.activeElement; const z = document.getElementById('tse-zap');
+      return z && z.contains(a) && a.localName === 'button' ? [...z.querySelectorAll('button')].indexOf(a) : -1; }));
+  }
+  const tours = poses.filter((x, i) => i > 0 && x < poses[i - 1]).length;
+  ok('l) Tab tourne dans l\'écran, de bouton en bouton, et revient au premier', poses.every((x) => x >= 0) && tours >= 1, JSON.stringify(poses));
+  /* …ET LA MOLETTE ne fait pas défiler la page dessous. Mutant — la molette laissée. */
+  const avantMolette = await p.evaluate(() => { document.documentElement.style.minHeight = '3000px'; window.scrollTo(0, 0); return window.scrollY; });
+  await p.mouse.move(400, 450);
+  await p.mouse.wheel(0, 900);
+  await wait(p, 400);
+  const apresMolette = await p.evaluate(() => window.scrollY);
+  ok('…et la molette ne fait pas défiler la page sous l\'écran', avantMolette === 0 && apresMolette === 0, JSON.stringify({ avantMolette, apresMolette }));
+  await p.close();
+
+  const q = await ouvrirZap();
+  await attendre(q, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  await q.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 9;
+    const v = document.createElement('video'); v.id = 'video-page'; v.muted = true; v.srcObject = c.captureStream(10);
+    document.body.appendChild(v); v.play().catch(() => { /* interrompue par la pause du zapping : c'est voulu */ });
+  });
+  await attendre(q, () => !document.getElementById('video-page').paused, 3000);
+  await q.click('.tse-zap-bouton');
+  await attendre(q, () => window.tse.zapping.rapport().courant !== null, 4000);
+  const pause = await q.evaluate(() => document.getElementById('video-page').paused);
+  await q.keyboard.press('Escape');
+  await wait(q, 300);
+  const ferme = await q.evaluate(() => ({ zap: !!document.getElementById('tse-zap'), cadres: document.querySelectorAll('iframe[name="tse-zapping"]').length,
+                                         video: !document.getElementById('video-page').paused, focus: document.activeElement?.className ?? null,
+                                         fermetures: window.tse.zapping.rapport().fermetures, pleinEcran: document.fullscreenElement !== null }));
+  ok('…Échap le ferme : plus de lecteur, la vidéo de la page reprend, le focus revient au bouton, en fenêtré normal',
+     pause && !ferme.zap && ferme.cadres === 0 && ferme.video && ferme.focus === 'tse-zap-bouton' && ferme.fermetures.echap === 1
+     && !ferme.pleinEcran, JSON.stringify({ pause, ferme }));
+  /* m) LA COURANTE QUI S'ARRÊTE reste à sa place, « hors ligne » : on ne
+     vous déplace pas. Mutant — elle sort de la liste. */
+  await q.click('.tse-zap-bouton');
+  await attendre(q, () => window.tse.zapping.rapport().courant === 'nyxaria', 4000);
+  await q.evaluate(() => { window.__fx.nyxaria = null; });
+  await attendre(q, () => document.querySelector('#tse-zap .tse-zap__direct')?.textContent === 'Hors ligne', 8000);
+  const z12 = await lireZap(q);
+  ok('m) la courante qui s\'arrête reste à sa place, « Hors ligne », la liste entière',
+     z12.direct === 'Hors ligne' && z12.courante === 'nyxaria' && z12.liste.length === 7 && z12.rang === '1 / 7' && z12.meta === '',
+     JSON.stringify({ direct: z12.direct, courante: z12.courante, n: z12.liste.length, rang: z12.rang, meta: z12.meta }));
+  /* n) ENTRÉE OUVRE LA CHAÎNE — et, depuis sa page, le zapping repart d'elle. */
+  await q.keyboard.press('ArrowDown');
+  await attendre(q, () => window.tse.zapping.rapport().courant === 'brenvik', 3000);
+  await Promise.all([q.waitForURL('**/brenvik', { timeout: 6000 }).catch(() => {}), q.keyboard.press('Enter')]);
+  const url = new URL(q.url()).pathname;
+  await q.close();
+  const r = await ouvrirZap({ chemin: '/velmoria' });
+  await attendre(r, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  await attendre(r, () => document.querySelectorAll('.side-nav-card[data-tse-login]').length === 7, 6000);
+  await wait(r, 1500);
+  await r.click('.tse-zap-bouton');
+  await attendre(r, () => window.tse.zapping.rapport().courant !== null, 4000);
+  const z13 = await lireZap(r);
+  ok('n) Entrée ouvre la chaîne courante ; depuis la page d\'une chaîne, le zapping repart d\'elle',
+     url === '/brenvik' && z13.courante === 'velmoria' && z13.rang === '3 / 7', JSON.stringify({ url, courante: z13.courante, rang: z13.rang }));
+  /* o) LE RÉGLAGE COUPÉ : l'écran ouvert se ferme, le bouton part, et rien
+     ne s'ouvre ; rallumé, il revient. */
+  await r.evaluate(() => window.tse.options.poser('zapping', false));
+  await wait(r, 200);
+  const coupe = await r.evaluate(() => ({ zap: !!document.getElementById('tse-zap'), bouton: !!document.querySelector('.tse-zap-bouton'),
+                                         ouvrir: window.tse.zapping.ouvrir(), voie: window.tse.zapping.rapport().voie }));
+  await r.evaluate(() => window.tse.options.poser('zapping', true));
+  await wait(r, 200);
+  const rallume = await r.evaluate(() => !!document.querySelector('[data-a-target="top-nav-container"] .tse-zap-bouton'));
+  ok('o) « Zapping » coupé : l\'écran se ferme, le bouton part, rien ne s\'ouvre ; rallumé, le bouton revient',
+     !coupe.zap && !coupe.bouton && /coupé/.test(coupe.ouvrir.erreur || '') && coupe.voie === 'coupe' && rallume, JSON.stringify({ coupe, rallume }));
+  await r.close();
+  /* p) DEUX AUTRES BARRES : une rangée qui ne serait pas en ligne — le
+     bouton se pose alors dans la ligne du champ, juste après la loupe ; la
+     recherche repliée d'une fenêtre étroite — à droite de sa loupe. Mutant
+     — sans mesure, posé au bout de la rangée quoi qu'il arrive. */
+  const sBloc = await ouvrirZap({ nav: 'bloc' });
+  await attendre(sBloc, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  const bBloc = await sBloc.evaluate(() => {
+    const b = document.querySelector('.tse-zap-bouton'), l = document.querySelector('.tw-combo-input__button-icon');
+    const rb = b.getBoundingClientRect(), rl = l.getBoundingClientRect();
+    return { dy: Math.round((rb.top + rb.bottom) / 2 - (rl.top + rl.bottom) / 2), dx: Math.round(rb.left - rl.right),
+             apres: b.closest('.tse-zap-porteur').previousElementSibling?.classList.contains('iuktUJ') ?? false, voie: window.tse.zapping.rapport().voie };
+  });
+  await sBloc.close();
+  const sRep = await ouvrirZap({ nav: 'repliee' });
+  await attendre(sRep, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  const bRep = await sRep.evaluate(() => {
+    const b = document.querySelector('.tse-zap-bouton'), l = document.querySelector('.jCxYDG button');
+    const rb = b.getBoundingClientRect(), rl = l.getBoundingClientRect();
+    return { dy: Math.round((rb.top + rb.bottom) / 2 - (rl.top + rl.bottom) / 2), dx: Math.round(rb.left - rl.right), voie: window.tse.zapping.rapport().voie };
+  });
+  await sRep.close();
+  ok('p) une rangée qui n\'est pas en ligne : dans la ligne du champ, juste après la loupe ; la recherche repliée : à droite de sa loupe',
+     bBloc.apres && bBloc.dy === 0 && bBloc.dx === 8 && bBloc.voie === 'champ' && bRep.dy === 0 && bRep.dx === 8 && bRep.voie === 'rangee',
+     JSON.stringify({ bBloc, bRep }));
+  /* q) AUCUNE CHAÎNE SUIVIE EN DIRECT : l'écran le dit, sans lecteur ni
+     touche qui ne servirait à rien. */
+  const v = await ouvrirZap({ suivies: {} });
+  await attendre(v, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  await wait(v, 800);
+  await v.click('.tse-zap-bouton');
+  await attendre(v, () => !!document.getElementById('tse-zap'), 3000);
+  const z14 = await lireZap(v);
+  ok('q) aucune chaîne en direct : « Aucune de vos chaînes suivies n\'est en direct. », « 0 / 0 », ni lecteur, ni Entrée, ni S',
+     z14.vide === 'Aucune de vos chaînes suivies n\'est en direct.' && z14.rang === '0 / 0' && z14.cadres.length === 0
+     && JSON.stringify(z14.aide) === JSON.stringify(['↑', '↓', 'Échapquitter']) && z14.rapport.vides === 1,
+     JSON.stringify({ vide: z14.vide, rang: z14.rang, aide: z14.aide }));
+  await v.close();
+  /* t) LE PLEIN ÉCRAN, SES AUTRES SORTIES (4.33.0.1). Ouvert sans geste —
+     par l'API —, le navigateur le refuse : l'écran reste dans la fenêtre,
+     et tout marche. Sorti du plein écran sans nous — Échap au navigateur,
+     qui ne laisse pas la touche à la page, ou son bandeau —, le zapping se
+     ferme : une seule touche pour quitter, pas deux. Mutants — le refus qui
+     casse l'ouverture ; la sortie du plein écran ignorée. */
+  const w = await ouvrirZap({ suivies: SUIVIES_ZAP_DOUZE });
+  await attendre(w, () => !!document.querySelector('.tse-zap-bouton'), 6000);
+  await attendre(w, () => document.querySelectorAll('.side-nav-card[data-tse-login]').length === 12, 8000);
+  await wait(w, 1200);
+  /* SANS GESTE : chaque appel du banc dans la page vaut un geste pour
+     Chromium, et un geste dure cinq secondes. On attend, dans la page,
+     qu'il soit passé — puis on ouvre. */
+  const parApi = await w.evaluate(async () => {
+    while (navigator.userActivation.isActive) await new Promise((ok) => setTimeout(ok, 100));
+    const r = window.tse.zapping.ouvrir();
+    await new Promise((ok) => setTimeout(ok, 600));
+    const x = window.tse.zapping.rapport();
+    return { r, pleinEcran: document.fullscreenElement !== null, courant: x.courant, refus: x.pleinEcranRefus, par: x.ouvertPar };
+  });
+  /* LA HAUTEUR VISÉE SUIT LA FENÊTRE (l'audit : elle n'était dite qu'une
+     fois, au premier relevé) — en fenêtré, où la fenêtre peut changer.
+     Mutant — la taille ignorée. */
+  await attendre(w, () => (window.tse.zapping.rapport().prechargees || []).length === 2, 4000);
+  await wait(w, 1500);
+  await w.setViewportSize({ width: 1500, height: 820 });
+  await wait(w, 900);
+  const hauteurs = await Promise.all(w.frames().filter((f) => f.name() === 'tse-zapping')
+    .map((f) => f.evaluate(() => (window.__ordres || []).filter((o) => o.ordre === 'qualite').map((o) => o.hauteur).at(-1) ?? null).catch(() => null)));
+  const vise = await w.evaluate(() => Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
+  ok('…et en fenêtré, chaque lecteur reçoit la hauteur que vise la fenêtre, quand elle change',
+     hauteurs.length === 3 && hauteurs.every((h) => h === vise), JSON.stringify({ hauteurs, vise }));
+  /* LES TOUCHES QUI FONT DÉFILER (l'audit) — en fenêtré, là où elles le
+     peuvent : Espace, Page suivante, Fin faisaient descendre la page de
+     Twitch sous l'écran, de 787, 1 574 puis 2 100 pixels (mesuré) ; en plein
+     écran, rien ne défile de toute façon. Et une touche relâchée ne passe
+     pas à Twitch. Mutants — les touches de défilement laissées ; le
+     relâchement laissé. */
+  const defile = await w.evaluate(() => {
+    document.documentElement.style.minHeight = '3000px'; window.scrollTo(0, 0);
+    window.__relachees = 0;
+    window.addEventListener('keyup', () => { window.__relachees++; });
+    document.getElementById('tse-zap').focus();
+    return window.scrollY;
+  });
+  for (const k of [' ', 'PageDown', 'End', 'ArrowRight']) await w.keyboard.press(k);
+  await wait(w, 400);
+  const apresTouches = await w.evaluate(() => ({ y: window.scrollY, relachees: window.__relachees, ouvert: window.tse.zapping.rapport().ouvert,
+                                                 pleinEcran: document.fullscreenElement !== null }));
+  ok('…en fenêtré, ni l\'espace, ni Page suivante, ni Fin, ni → ne font défiler la page dessous ; aucune touche relâchée ne passe à Twitch',
+     defile === 0 && apresTouches.y === 0 && apresTouches.relachees === 0 && apresTouches.ouvert && !apresTouches.pleinEcran,
+     JSON.stringify({ defile, apresTouches }));
+  await w.evaluate(() => { document.documentElement.style.minHeight = ''; });
+  await w.evaluate(() => window.tse.zapping.fermer());
+  await w.click('.tse-zap-bouton');
+  await attendre(w, () => document.fullscreenElement !== null && window.tse.zapping.rapport().courant !== null, 4000);
+  await w.evaluate(() => document.exitFullscreen());
+  await attendre(w, () => !window.tse.zapping.rapport().ouvert, 3000);
+  const sortie = await w.evaluate(() => ({ ouvert: window.tse.zapping.rapport().ouvert, fermetures: window.tse.zapping.rapport().fermetures,
+                                           cadres: document.querySelectorAll('iframe[name="tse-zapping"]').length }));
+  ok('t) ouvert sans geste : dans la fenêtre, et tout marche ; sorti du plein écran par le navigateur : le zapping se ferme',
+     parApi.r.ouvert && !parApi.pleinEcran && parApi.courant && parApi.refus === 1 && parApi.par === 'console'
+     && !sortie.ouvert && sortie.fermetures['plein-ecran'] === 1 && sortie.cadres === 0, JSON.stringify({ parApi, sortie }));
+  /* u) L'INTERFACE AU REPOS (4.33.0.1) : « au bout de quelques secondes
+     sans bouger la souris, fais disparaître l'UI ; elle réapparaît quand la
+     souris rebouge ». Trois secondes après le dernier mouvement : tout ce
+     qui se pose sur le direct s'efface — compteur, touches, colonne,
+     chaîne, son, capot —, et le pointeur avec. Un « mousemove » sans
+     déplacement — le navigateur en émet quand ce qui est sous le pointeur
+     change — ne la ramène pas ; un vrai mouvement, si ; une touche aussi.
+     Le pointeur posé sur la colonne la garde. Mutants — jamais au repos ; le
+     faux mouvement qui réveille ; la touche qui ne réveille pas ; le survol
+     ignoré ; le pointeur laissé. */
+  await w.evaluate(() => window.addEventListener('mousemove', (e) => { if (e.isTrusted) window.__dernier = [e.screenX, e.screenY]; }, true));
+  await w.click('.tse-zap-bouton');
+  await attendre(w, () => window.tse.zapping.rapport().courant !== null, 4000);
+  await w.mouse.move(700, 420);
+  await w.mouse.move(705, 424);
+  const reposAvant = await w.evaluate(() => window.tse.zapping.rapport().repos);
+  const lireRepos = () => w.evaluate(() => {
+    const z = document.getElementById('tse-zap');
+    const op = (s) => Number(getComputedStyle(z.querySelector(s)).opacity);
+    return { repos: z.classList.contains('tse-zap--repos'), curseur: getComputedStyle(z).cursor,
+             ops: ['.tse-zap__compteur', '.tse-zap__aide', '.tse-zap__liste', '.tse-zap__infos', '.tse-zap__son', '.tse-zap__capot'].map(op) };
+  });
+  await wait(w, 1500);
+  const u0 = await lireRepos();
+  await wait(w, 2500);
+  const u1 = await lireRepos();
+  // Le navigateur rejoue un « mousemove » au même point quand ce qui est sous le pointeur change : on en rejoue un, aux dernières coordonnées.
+  await w.evaluate(() => document.querySelector('#tse-zap .tse-zap__capot').dispatchEvent(
+    new MouseEvent('mousemove', { bubbles: true, screenX: window.__dernier[0], screenY: window.__dernier[1] })));
+  await wait(w, 300);
+  const surPlace = await lireRepos();
+  await w.mouse.move(760, 460);
+  await wait(w, 400);
+  const u2 = await lireRepos();
+  await wait(w, 3600);
+  const u3 = await lireRepos();
+  await w.keyboard.press('ArrowDown');
+  await wait(w, 400);
+  const u4 = await lireRepos();
+  const liste = await w.evaluate(() => { const r = document.querySelector('#tse-zap .tse-zap__liste').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 60 }; });
+  await w.mouse.move(liste.x, liste.y);
+  await wait(w, 4000);
+  const u5 = await lireRepos();
+  const rRepos = await w.evaluate(() => { const x = window.tse.zapping.rapport(); return { repos: x.repos, auRepos: x.auRepos }; });
+  ok('u) trois secondes sans bouger la souris : l\'interface s\'efface, le pointeur avec ; un mouvement sur place ne la ramène pas, un vrai mouvement et une touche si ; posée sur la colonne, elle reste',
+     !u0.repos && u0.ops.every((x) => x === 1) && u1.repos && u1.ops.every((x) => x === 0) && u1.curseur === 'none'
+     && surPlace.repos && !u2.repos && u2.ops.every((x) => x > 0.95) && u3.repos && !u4.repos && !u5.repos
+     && rRepos.repos - reposAvant === 2 && rRepos.auRepos === false, JSON.stringify({ u0, u1, surPlace, u2, u3, u4, u5, rRepos, reposAvant }));
+  /* v) LA COLONNE REFAITE GARDE LE FOCUS, ET LA COURANTE EN VUE (4.33.0.1,
+     l'audit : une chaîne qui s'arrête refait la colonne ; le focus tombait,
+     et la colonne ne suivait plus la courante). Douze chaînes : la colonne
+     défile. La courante, la première ; le focus, sur la deuxième ; la
+     colonne menée tout en bas ; puis la dernière s'arrête — après la
+     courante, dont le rang ne change donc pas. Mutants — le focus perdu ; la
+     courante laissée hors de vue. */
+  const ordreV = await w.evaluate(() => [...document.querySelectorAll('#tse-zap .tse-zap__chaine')].map((b) => b.dataset.tseLogin));
+  const [premiere, deuxieme] = ordreV, partante = ordreV.at(-1);
+  await w.click(`#tse-zap .tse-zap__chaine[data-tse-login="${premiere}"]`);
+  await attendre(w, (l) => window.tse.zapping.rapport().courant === l, 3000, premiere);
+  await w.focus(`#tse-zap .tse-zap__chaine[data-tse-login="${deuxieme}"]`);
+  const defilait = await w.evaluate(() => { const L = document.querySelector('#tse-zap .tse-zap__liste'); L.scrollTop = L.scrollHeight; return L.scrollTop > 200; });
+  await w.evaluate((l) => { window.__fx[l] = null; }, partante);
+  await attendre(w, () => document.querySelectorAll('#tse-zap .tse-zap__chaine').length === 11, 8000);
+  const apres = await w.evaluate((l) => {
+    const L = document.querySelector('#tse-zap .tse-zap__liste'), b = L.querySelector(`.tse-zap__chaine[data-tse-login="${l}"]`);
+    const rl = L.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    return { focus: document.activeElement?.dataset?.tseLogin ?? document.activeElement?.className ?? null, enVue: rb.top >= rl.top - 1 && rb.bottom <= rl.bottom + 1,
+             rang: window.tse.zapping.rapport().rang };
+  }, premiere);
+  ok('v) une chaîne s\'arrête, la colonne est refaite : le focus reste sur la carte qui l\'avait, et la courante revient en vue',
+     defilait && apres.focus === deuxieme && apres.enVue && apres.rang === 1, JSON.stringify({ defilait, premiere, deuxieme, partante, apres }));
+  /* w) L'ONGLET CACHÉ : les préchargés se mettent en pause — deux vidéos de
+     moins à décoder pour rien —, le courant garde le son qu'on écoute ;
+     revenu, ils reprennent. Mutant — les préchargés laissés en lecture. */
+  const cacher = (h) => w.evaluate((x) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => x });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, h);
+  await attendre(w, () => (window.tse.zapping.rapport().prechargees || []).length === 2, 5000);
+  const pre = await w.evaluate(() => window.tse.zapping.rapport().prechargees);
+  const cour = await w.evaluate(() => window.tse.zapping.rapport().courant);
+  await Promise.all(pre.map((l) => attendreVideo(w, l, (v) => v.lecture, 4000)));
+  await cacher(true);
+  const cachePre = await Promise.all(pre.map((l) => attendreVideo(w, l, (v) => !v.lecture, 3000)));
+  const cacheCour = await videoZap(w, cour);
+  await cacher(false);
+  const revenuPre = await Promise.all(pre.map((l) => attendreVideo(w, l, (v) => v.lecture, 3000)));
+  ok('w) l\'onglet caché : les préchargés en pause, le courant joue ; revenu, ils reprennent',
+     pre.length === 2 && cachePre.every((v) => v && !v.lecture) && cacheCour && cacheCour.lecture && revenuPre.every((v) => v && v.lecture),
+     JSON.stringify({ pre, cachePre, cacheCour, revenuPre }));
+  await w.close();
+  /* r) LES SOURCES : le nom des lecteurs, le même dans content.js et dans
+     cadres.js, et cadres.js l'accepte pour son pont ; les vingt-deux textes
+     du zapping dans les dix langues de la page. */
+  const srcC = readFileSync(join(ICI, '..', 'content.js'), 'utf8'), srcF = readFileSync(join(ICI, '..', 'cadres.js'), 'utf8');
+  const nomC = /const TSE_ZAP_FRAME_NAME = '([^']+)';/.exec(srcC)?.[1], nomF = /const TSE_ZAP_FRAME_NAME = '([^']+)';/.exec(srcF)?.[1];
+  const cles = [...new Set(srcC.match(/\buiZap[A-Za-z]+(?=:)/g))];
+  const parLangue = cles.map((k) => [k, (srcC.match(new RegExp(`^ {6}${k}: `, 'gm')) || []).length]).filter(([, n]) => n !== 10);
+  ok('r) le nom des lecteurs, le même des deux côtés, et accepté par le pont ; les vingt-deux textes dans les dix langues',
+     nomC === 'tse-zapping' && nomF === nomC && /window\.name !== TSE_SALLE_FRAME_NAME && window\.name !== TSE_ZAP_FRAME_NAME/.test(srcF)
+     && cles.length === 22 && parLangue.length === 0, JSON.stringify({ nomC, nomF, n: cles.length, parLangue }));
+  /* s) LE MODE D'EMPLOI a son chapitre, juste après celui de la salle, et
+     y cite ce que l'écran affiche, tel que la page l'écrit dans la langue de
+     chaque fiche — « préchargée », « Son de … » —, comme le chapitre de
+     l'accueil cite ses rayons. Depuis la 4.33.0.16, le guide est livré dans
+     guide/<locale>.json : ses chapitres s'y lisent dans leur ordre, hors des
+     maquettes, celui de la salle désigné par ce qu'il cite (« Tout est
+     calé »), celui du zapping par « préchargée ». Mutant — un libellé
+     reformulé d'un seul côté. */
+  const blocZ = srcC.match(/const STRINGS = Object\.freeze\(\{[\s\S]*?\n {2}\}\);/)[0];
+  const STRZ = new Function(`${blocZ}; return STRINGS;`)();
+  const proseZ = (n) => (typeof n === 'string' ? n
+    : ((n[1] && n[1].class) || '').split(/\s+/).includes('d-cadre') ? '' : n.slice(2).map(proseZ).join(''));
+  const citesZap = [], rangsZap = [];
+  for (const loc of readdirSync(join(ICI, '..', '_locales'))) {
+    const s = STRZ[loc.split('_')[0]];
+    const g = JSON.parse(readFileSync(join(ICI, '..', 'guide', `${loc}.json`), 'utf8'));
+    const chaps = g.contenu.filter((n) => Array.isArray(n) && n[0] === 'section'
+      && ((n[1] && n[1].class) || '').split(/\s+/).includes('guide-chapitre')).map(proseZ);
+    const salle = chaps.findIndex((x) => x.includes(s.uiCalToutCourt));
+    const zap = chaps.findIndex((x) => x.includes(s.uiZapPrechargee));
+    rangsZap.push(`${loc} ${salle + 1}→${zap + 1}`);
+    if (salle < 0 || zap !== salle + 1) citesZap.push(`${loc} : salle au ${salle + 1}, zapping au ${zap + 1}`);
+    for (const c of [s.uiZapPrechargee, s.uiSalleChatSon('…')]) if (!c || zap < 0 || !chaps[zap].includes(c)) citesZap.push(`${loc} « ${c} »`);
+  }
+  ok('s) le mode d\'emploi a son chapitre, après celui de la salle, et cite « préchargée » et « Son de … » tels que la page les écrit, dans les douze langues',
+     rangsZap.length === 12 && citesZap.length === 0,
+     JSON.stringify({ rangs: rangsZap, citesZap }));
+}
+
+/* ═════════ 232. LE CO-STREAM D'UNE PLACE DU TOP 15 (4.33.0.2) ═════════
+   « Dans le Top 10, on peut voir des costreams, faudrait prendre le même
+   système que le natif, à savoir "le nom d'un streamer" suivi d'un + et le
+   nombre dans le costream. En passant la souris sur la flèche à côté, on a
+   une fenêtre qui apparaît avec les détails. » Le décor : un co-stream à
+   quatre en tête du classement — Vortex, l'hôte, 41 600 spectateurs à lui ;
+   Sillage, 6 200 ; Tourbe, 765 ; et Ressac, dans la session sans diffuser
+   sur sa chaîne. Leur combiné, 48 565, les met en tête. Guest Star les nomme
+   dans l'ordre Vortex, Tourbe, Sillage, Ressac — pas celui de l'audience ;
+   TseChannels donne à chacun la sienne. Le classement, qui les range tous au
+   même combiné, rend Tourbe d'abord (4.33.0.3) : la carte doit pourtant être
+   celle de Vortex, le plus regardé. Les noms sont inventés. */
+{
+  titre('232. Le co-stream d\'une place du Top 15 — « Nom + 3 ⌄ », et au survol la fenêtre des membres, chacun avec ses spectateurs');
+  const TOP_CS = ['tourbe', 'vortex', 'sillage', ...TOP_ACCUEIL.slice(0, 9)];
+  const page = await ouvrirAccueil({ options: { accueilDebut: false } });
+  await plateauAccueil(page, { top: TOP_CS });
+  await page.evaluate(() => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    const fx = (id, v) => ({ id, createdAt: h(95), viewers: v, game: 'Just Chatting', tags: ['Français'], title: 'Ensemble' });
+    Object.assign(window.__fx, { vortex: fx('8100', 41600), sillage: fx('8101', 6200), tourbe: fx('8102', 765), ressac: null });
+    const session = { hostId: '8100', hostLogin: 'vortex', guests: [
+      { id: '8100', login: 'vortex', viewers: 41600, combined: 48565 },
+      { id: '8102', login: 'tourbe', viewers: 765, combined: 48565 },
+      { id: '8101', login: 'sillage', viewers: 6200, combined: 48565 },
+      { id: '8103', login: 'ressac', sansStream: true }] };
+    window.__gs = { 8100: session, 8101: session, 8102: session };
+  });
+  const BOUTON = '#tse-accueil .tse-acc-place[data-tse-cle="vortex"] .tse-acc-cs';
+  // Les quatre membres connus, et l'audience propre des trois qui diffusent arrivée.
+  await attendre(page, (sel) => {
+    const b = document.querySelector(sel);
+    return b && b.textContent === '+ 3' && ['vortex', 'sillage', 'tourbe', 'ressac']
+      .every((l) => window.__calls.some((c) => c.names.includes('TseChannels') && JSON.stringify(c).includes(`"${l}"`)));
+  }, 20_000, BOUTON);
+  await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), BOUTON);
+  await wait(page, 1500);
+  const lire = () => page.evaluate((sel) => {
+    const b = document.querySelector(sel);
+    if (!b) return null;
+    const fen = b.nextElementSibling;
+    const place = b.closest('.tse-acc-place');
+    const nom = place.querySelector('.tse-acc-nom');
+    const rb = b.getBoundingClientRect(), rn = nom.getBoundingClientRect(), rf = fen ? fen.getBoundingClientRect() : null;
+    const lignes = fen ? [...fen.children].map((x) => x.matches('a') ? {
+      href: x.getAttribute('href'), cible: x.target, rel: x.rel, nom: x.querySelector('.tse-acc-cs-nom')?.textContent,
+      avatar: x.querySelector('.tse-acc-cs-avatar img:not([hidden])')?.getAttribute('src') || null,
+      vues: x.querySelector('.tse-acc-cs-vues:not([hidden])')?.textContent ?? null,
+      point: x.querySelector('.tse-acc-cs-vues:not([hidden])') ? getComputedStyle(x.querySelector('.tse-acc-cs-vues'), '::before').backgroundColor : null,
+    } : { titre: x.textContent }) : [];
+    const dernier = fen && fen.lastElementChild ? fen.lastElementChild.getBoundingClientRect() : null;
+    const dessus = dernier ? document.elementFromPoint(dernier.left + dernier.width / 2, dernier.top + dernier.height / 2) : null;
+    return {
+      texte: b.textContent, etiquette: b.getAttribute('aria-label'), deplie: b.getAttribute('aria-expanded'),
+      controle: b.getAttribute('aria-controls') === fen?.id, popover: fen?.getAttribute('popover'),
+      ouverte: !!fen && fen.matches(':popover-open'),
+      apresNom: Math.round(rb.left - rn.right), memeLigne: Math.abs((rb.top + rb.bottom) / 2 - (rn.top + rn.bottom) / 2) <= 2,
+      avant: [...b.parentElement.children].map((x) => x.className.split(' ')[0]),
+      sous: rf && rf.width ? { ecart: Math.round(rf.top - rb.bottom), gauche: Math.round(rf.left - rb.left) } : null,
+      dessus: !!dessus && !!fen && fen.contains(dessus),
+      lignes, avec: !!place.querySelector('.tse-acc-avec'),
+      // Ce que l'œil voit : un nombre masqué ne s'affiche pas, dans la couche supérieure comme ailleurs.
+      affiches: fen ? [...fen.querySelectorAll('.tse-acc-cs-vues')].filter((v) => getComputedStyle(v).display !== 'none').length : null, places: [...document.querySelectorAll('#tse-accueil .tse-acc-place')].map((p) => p.dataset.tseCle),
+      focus: document.activeElement === b ? 'bouton' : fen && fen.contains(document.activeElement) ? 'fenetre' : 'ailleurs',
+      cs: window.tse.accueil.rapport().top.cs,
+      local: getComputedStyle(document.documentElement).getPropertyValue('--tse-frais').trim(),
+    };
+  }, BOUTON);
+  const r0 = await lire();
+  /* a) « NOM + 3 ⌄ » : une place pour le co-stream entier — ni Sillage ni
+     Tourbe n'en ont une à eux —, le bouton juste après le nom, sur sa ligne,
+     avant l'évolution ; la phrase des lecteurs d'écran pour nom ; la ligne
+     « avec … » d'avant partie. Fermée. Une place sans co-stream n'a pas de
+     bouton. Mutants — l'ancienne ligne gardée ; le bouton après l'évolution ;
+     le compte sans l'invité qui ne diffuse pas. */
+  const sansCs = await page.evaluate(() => !document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="zephyr"] .tse-acc-cs'));
+  ok('a) une place pour le co-stream, « Vortex + 3 ⌄ » sur la ligne du nom, la phrase « Vortex est en live avec … » pour nom ; plus de ligne « avec »',
+     r0 && r0.texte === '+ 3' && r0.etiquette === 'Vortex est en live avec Tourbe, Sillage et Ressac' && r0.deplie === 'false'
+     && r0.controle && r0.popover === 'manual' && !r0.ouverte && r0.apresNom === 4 && r0.memeLigne
+     && r0.avant.join(' ') === 'tse-acc-nom tse-acc-cs tse-acc-cs-fen tse-acc-evol' && !r0.avec
+     && r0.places[0] === 'vortex' && !r0.places.includes('sillage') && !r0.places.includes('tourbe') && sansCs,
+     JSON.stringify({ r0, sansCs }));
+  /* b) LE SURVOL OUVRE LA FENÊTRE, sous le bouton, aligné sur lui : la
+     chaîne de la carte, « En live avec : », puis les autres par audience —
+     chacune avec son avatar — celui de la carte pour la sienne, celui de
+     TseChannels pour les autres —, son nom, le point rouge du direct et SES
+     spectateurs ; Ressac, qui ne diffuse pas, sans point ni nombre ; Sillage
+     avant Tourbe, que la session nomme avant lui. Chaque
+     ligne ouvre la chaîne dans un nouvel onglet. Au-dessus de tout : la
+     dernière ligne est ce que la page montre à cet endroit. Mutants — le
+     combiné à la place de l'audience propre ; un nombre pour qui ne
+     diffuse pas ; l'ordre de la session ; une fenêtre rognée par sa place. */
+  await page.hover(BOUTON);
+  await attendre(page, (sel) => document.querySelector(sel)?.nextElementSibling?.matches(':popover-open'), 3000, BOUTON);
+  const r1 = await lire();
+  const attendues = [['vortex', 'Vortex', '41,6 k'], [null, 'En live avec :'], ['sillage', 'Sillage', '6,2 k'], ['tourbe', 'Tourbe', '765'], ['ressac', 'Ressac', null]];
+  const lignesJustes = r1.lignes.length === attendues.length && attendues.every((a, i) => {
+    const l = r1.lignes[i];
+    if (a[0] === null) return l.titre === a[1];
+    return l.href === '/' + a[0] && l.cible === '_blank' && l.rel === 'noopener noreferrer' && l.nom === a[1]
+      && l.avatar === (i ? `https://cdn/api-${a[0]}.png` : `https://cdn/${a[0]}.png`) && (l.vues === null ? null : nz(l.vues)) === (a[2] === null ? null : a[2].replace(/\s/g, ' '))
+      && (a[2] === null || l.point !== null && l.point !== 'rgba(0, 0, 0, 0)');
+  });
+  ok('b) au survol, la fenêtre sous le bouton : Vortex et ses 41,6 k, « En live avec : », Sillage 6,2 k, Tourbe 765, Ressac sans nombre ; des liens vers un nouvel onglet ; par-dessus tout',
+     r1.ouverte && r1.deplie === 'true' && r1.sous && r1.sous.ecart === 6 && r1.sous.gauche === 0 && lignesJustes && r1.dessus && r1.affiches === 3
+     && r1.cs.places === 1 && r1.cs.membres === 3 && r1.cs.ouvertures === 1 && r1.cs.ouverte && !r1.cs.epinglee,
+     JSON.stringify({ ouverte: r1.ouverte, sous: r1.sous, dessus: r1.dessus, affiches: r1.affiches, lignes: r1.lignes, cs: r1.cs }));
+  /* c) LE POINTEUR PASSE DU BOUTON À LA FENÊTRE sans la fermer — l'écart
+     qui les sépare se franchit —, puis s'en va : elle se ferme. Mutants —
+     pas de délai de grâce ; la fenêtre qui ne retient pas le pointeur ;
+     jamais fermée. */
+  const fenBoite = await page.evaluate((sel) => { const r = document.querySelector(sel).nextElementSibling.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 12 }; }, BOUTON);
+  await page.mouse.move(fenBoite.x, fenBoite.y, { steps: 4 });
+  await wait(page, 500);
+  const r2 = await lire();
+  await page.mouse.move(5, 5, { steps: 4 });
+  await attendre(page, (sel) => !document.querySelector(sel).nextElementSibling.matches(':popover-open'), 3000, BOUTON);
+  const r3 = await lire();
+  ok('c) du bouton à la fenêtre, elle reste ouverte ; le pointeur parti, elle se ferme',
+     r2.ouverte && !r3.ouverte && r3.deplie === 'false', JSON.stringify({ r2: r2.ouverte, r3: { ouverte: r3.ouverte, deplie: r3.deplie } }));
+  /* d) UN CLIC L'ÉPINGLE : le pointeur parti, elle reste ; un clic ailleurs
+     la ferme. Un second clic sur le bouton la ferme aussi. Mutants — le
+     clic qui ferme ce que le survol vient d'ouvrir ; pas de fermeture au
+     clic dehors. */
+  await page.hover(BOUTON);
+  await attendre(page, (sel) => document.querySelector(sel).nextElementSibling.matches(':popover-open'), 3000, BOUTON);
+  await page.click(BOUTON);
+  await page.mouse.move(5, 5, { steps: 4 });
+  await wait(page, 700);
+  const r4 = await lire();
+  await page.mouse.click(5, 5);
+  await wait(page, 200);
+  const r5 = await lire();
+  await page.click(BOUTON);
+  await wait(page, 200);
+  const r6a = await lire();
+  await page.click(BOUTON);
+  await wait(page, 200);
+  const r6b = await lire();
+  ok('d) un clic l\'épingle — le pointeur parti, elle reste — ; un clic ailleurs la ferme ; sur le bouton, un clic ouvre, le suivant ferme',
+     r4.ouverte && r4.cs.epinglee && !r5.ouverte && r6a.ouverte && !r6b.ouverte,
+     JSON.stringify({ r4: [r4.ouverte, r4.cs.epinglee], r5: r5.ouverte, r6: [r6a.ouverte, r6b.ouverte] }));
+  /* e) AU CLAVIER : le bouton atteint par Tab ouvre sa fenêtre ; Tab entre
+     dans la fenêtre, sur sa première ligne — elle suit son bouton dans le
+     DOM —, et l'y garde pendant que les nombres se relisent ; Échap la
+     ferme, rend le focus au bouton, et ne la rouvre pas. Mutants — pas
+     d'ouverture au clavier ; la fenêtre réécrite d'un bloc à chaque
+     relevé ; Échap sans effet ; le focus rendu qui rouvre. */
+  await page.mouse.move(5, 5);
+  await page.evaluate((sel) => document.querySelector(sel).closest('.tse-acc-place').querySelector('.tse-acc-nom').focus(), BOUTON);
+  await page.keyboard.press('Tab');
+  await wait(page, 200);
+  const r7 = await lire();
+  await page.keyboard.press('Tab');
+  // Plusieurs relevés de TseChannels passent (600 ms au banc) : la ligne qui a le focus le garde.
+  await wait(page, 1500);
+  const r8 = await lire();
+  const premier = await page.evaluate(() => document.activeElement?.getAttribute('href'));
+  await page.keyboard.press('Escape');
+  await wait(page, 300);
+  const r9 = await lire();
+  ok('e) au clavier : Tab sur le bouton l\'ouvre, Tab entre dans la fenêtre sur Vortex et y reste, Échap la ferme et rend le focus au bouton sans la rouvrir',
+     r7.focus === 'bouton' && r7.ouverte && r8.focus === 'fenetre' && premier === '/vortex' && !r9.ouverte && r9.focus === 'bouton',
+     JSON.stringify({ r7: [r7.focus, r7.ouverte], r8: [r8.focus, premier], r9: [r9.focus, r9.ouverte] }));
+  /* g) LA CARTE EST CELLE DU PLUS REGARDÉ, et ne bat pas (4.33.0.3) :
+     Sillage monte à 43 000, à moins de 5 % de Vortex (41 600) — la carte
+     reste à Vortex ; à 46 000, elle passe à Sillage, la fenêtre du bouton
+     le nomme en tête ; redescendu, la carte revient à Vortex. Mutants — la
+     carte dans l'ordre du classement (cf. a) ; une bascule au moindre
+     dépassement ; la carte gardée pour toujours. */
+  const premiere = () => page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-place')?.dataset.tseCle);
+  const audienceDe = (v) => page.evaluate((x) => { window.__fx.sillage = { ...window.__fx.sillage, viewers: x }; }, v);
+  await page.mouse.move(5, 5);
+  await audienceDe(43000);
+  await wait(page, 2500);
+  const g1 = await premiere();
+  await audienceDe(46000);
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-place')?.dataset.tseCle === 'sillage', 6000);
+  const g2 = await premiere();
+  const g2b = await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-place[data-tse-cle="sillage"] .tse-acc-cs')?.getAttribute('aria-label'));
+  await audienceDe(6200);
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-place')?.dataset.tseCle === 'vortex', 6000);
+  const g3 = await premiere();
+  ok('g) la carte du co-stream est celle du plus regardé : gardée à 3 % près, passée à Sillage au-delà de 5 %, rendue à Vortex',
+     g1 === 'vortex' && g2 === 'sillage' && g2b === 'Sillage est en live avec Vortex, Tourbe et Ressac' && g3 === 'vortex',
+     JSON.stringify({ g1, g2, g2b, g3 }));
+  await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), BOUTON);
+  await wait(page, 300);
+  /* f) LE TOP 15 COUPÉ ferme la fenêtre ouverte, et ne laisse rien dans la
+     couche supérieure. Épinglée d'un clic : ouverte au survol, elle se
+     fermerait de toute façon, le bouton parti de sous le pointeur — et le
+     mutant vivait. Mutant — la fenêtre orpheline. */
+  await page.click(BOUTON);
+  await attendre(page, (sel) => document.querySelector(sel).nextElementSibling.matches(':popover-open'), 3000, BOUTON);
+  const epinglee = (await page.evaluate(() => window.tse.accueil.rapport().top.cs)).epinglee;
+  await page.evaluate(() => window.tse.options.poser('accueilTop', false));
+  await wait(page, 600);
+  const coupe = await page.evaluate(() => ({ ouvertes: document.querySelectorAll(':popover-open').length, cs: window.tse.accueil.rapport().top.cs }));
+  ok('f) le Top 15 coupé : la fenêtre épinglée se ferme, rien ne reste par-dessus la page',
+     epinglee && coupe.ouvertes === 0 && !coupe.cs.ouverte, JSON.stringify({ epinglee, ...coupe }));
+  await page.close();
+}
+
+{
+  titre('233. Les places d\'ailleurs (4.33.0.6) et la pulsation (4.33.0.9) — « N°9 mondial », « N°5 en anglais », prouvées ; trois langues au plus ; la barre partagée ; des étiquettes qui battent l\'une après l\'autre');
+  /* LE DÉCOR. L'interface est française, le Top 15 de l'accueil aussi : celui
+     du plateau, par la voie du tag. Tout Twitch, lui, se lit en descendant
+     les catégories — une seule compte, « Just Chatting », dont le sommet
+     mêle les langues :
+       orsay 120 000 (anglais) ; kestrel 95 000 et kite 15 000 (anglais),
+       en co-stream — 110 000 à eux deux, une seule place, comme au Top 15 ;
+       nadir 80 000 (espagnol), tamsin 70 000 (anglais), ulric 60 000
+       (allemand), vesna 55 000 (espagnol), zephyr, aldric et aeltris — les
+       trois premiers du Top 15 français : 40 000, 37 000, 34 000 —, wren
+       33 000 (anglais) : dix places, onze chaînes ; et, pour le Top 15
+       (4.33.0.13), cinq chaînes sans tag de langue juste au-dessous —
+       ysolde, zelia, cyra, dario, egon, de 32 900 à 32 500 ; sans langue,
+       elles ne comptent pour aucune et ne changent rien aux autres
+       classements — : quinze places, seize chaînes. Puis tavor, quatrième en français à 31 000, et brune,
+       sixième, qui parle aussi anglais : hors du monde.
+     Les rayons de Twitch, à l'écran : aeltris, tavor, yarrow (anglais,
+     20 000 : sixième en anglais, loin du monde), kestrel, brune ; nadir,
+     vesna, ulric et quinto (italien, en subathon). Quatre langues
+     étrangères : trois cartes en anglais, deux en espagnol, une en
+     allemand, une en italien — à égalité, le nom départage, et l'italien
+     reste sans classement. Chaque langue a le sien chez Twitch : rien, dans
+     le décor, n'empêcherait d'en demander un de trop. */
+  const TOP = ['zephyr', 'aldric', 'aeltris', 'tavor', 'solenne', 'brune', 'gaspard', 'hestia', 'mirelle', 'oriane',
+               'iliane', 'jorvik', 'lysandre', 'morwen', 'nolwenn', 'faelan', 'ombre'];
+  const RAYONS = [['Chaînes live qui pourraient vous plaire', ['aeltris', 'tavor', 'yarrow', 'kestrel', 'brune']],
+                  ['D\'ailleurs', ['nadir', 'vesna', 'ulric', 'quinto']]];
+  const MONDE = [['orsay', 120000, ['English']], ['kestrel', 95000, ['English']], ['nadir', 80000, ['Español']],
+                 ['tamsin', 70000, ['English']], ['ulric', 60000, ['Deutsch']], ['vesna', 55000, ['Español']],
+                 ['zephyr', 40000, ['Français']], ['aldric', 37000, ['Français']], ['aeltris', 34000, ['Français']],
+                 ['wren', 33000, ['English']], ['ysolde', 32900, []], ['zelia', 32800, []],
+                 ['cyra', 32700, []], ['dario', 32600, []], ['egon', 32500, []],
+                 ['tavor', 31000, ['Français']], ['brune', 25000, ['Français', 'English']],
+                 ['yarrow', 20000, ['English']], ['kite', 15000, ['English']], ['quinto', 9000, ['Italiano']]];
+  /* `cats` : la marche du monde. Par défaut, la catégorie du sommet, et une
+     seconde sous le seuil — la descente s'arrête en sachant qu'elle est
+     complète. « fenetre » : cent catégories, TOUTES au-dessus du seuil (cf.
+     81, e bis) — rien ne prouve qu'une cent unième n'abrite pas un membre du
+     top : résolu, mais pas complet. */
+  const decorAilleurs = (p, cats = 'sommet') => p.evaluate(([monde, cats]) => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    const streams = monde.map(([login, viewers, tags]) => ({ login, viewers, tags, createdAt: h(90) }));
+    window.__cats = cats === 'fenetre'
+      ? [...Array(100)].map((_, i) => ({ name: 'w' + i, viewers: 200000,
+          streams: i === 0 ? streams : [5000, 4900].map((v, k) => ({ login: `w${i}x${k}`, viewers: v, tags: ['English'] })) }))
+      : [{ name: 'Just Chatting', viewers: 900000, streams },
+         { name: 'VALORANT', viewers: 20000, streams: [{ login: 'brenvik', viewers: 2600, tags: ['Français'] }] }];
+    for (const tag of ['English', 'Español', 'Deutsch', 'Italiano']) {
+      window.__tagTop[tag] = monde.filter((x) => x[2].includes(tag)).map(([login, viewers, tags]) => ({
+        login, nom: login.charAt(0).toUpperCase() + login.slice(1), viewers, createdAt: h(90), game: 'Just Chatting', tags }));
+    }
+    // En direct depuis une heure et demie, rien d'autre à dire que leur place — sauf quinto, en subathon.
+    for (const [i, [login, viewers, tags]] of monde.entries()) {
+      window.__fx[login] = { id: String(8300 + i), createdAt: h(90), viewers, game: 'Just Chatting', tags,
+                             title: login === 'quinto' ? 'Subathon jour 3 !' : 'Direct ' + login };
+    }
+    const id = (l) => window.__fx[l].id;
+    const session = { hostId: id('kestrel'), hostLogin: 'kestrel', guests: [
+      { id: id('kestrel'), login: 'kestrel', viewers: 95000, combined: 110000 },
+      { id: id('kite'), login: 'kite', viewers: 15000, combined: 110000 }] };
+    window.__gs = { [id('kestrel')]: session, [id('kite')]: session };
+  }, [MONDE, cats]);
+  const ouvrir = async ({ options = null, cats } = {}) => {
+    const p = await ouvrirAccueil({ decor: { rayons: RAYONS }, options });
+    await plateauAccueil(p, { top: TOP });
+    await decorAilleurs(p, cats);
+    await attendre(p, () => [...document.querySelectorAll('h2')].some((h) => h.textContent === 'D\'ailleurs'), 6_000);
+    await attendre(p, () => !!document.querySelector('#tse-accueil .tse-acc-place'), 10_000);
+    await p.evaluate(() => [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Chaînes live qui pourraient vous plaire')
+      .scrollIntoView({ block: 'start' }));
+    return p;
+  };
+  const lire = (p) => p.evaluate(() => {
+    const twitch = Object.fromEntries([...document.querySelectorAll('main a[data-a-target="preview-card-image-link"]')]
+      .filter((a) => !a.closest('#tse-accueil, #tse-accueil-heros'))
+      .map((a) => [a.getAttribute('href').slice(1), { texte: a.getAttribute('data-tse-etiquette'), sorte: a.getAttribute('data-tse-etiq'),
+                                                      couleur: getComputedStyle(a, '::after').color }]));
+    const top = Object.fromEntries([...document.querySelectorAll('#tse-accueil .tse-acc-place')]
+      .map((c) => [c.dataset.tseCle, c.querySelector('.tse-acc-vignette')?.getAttribute('data-tse-etiquette') ?? null]));
+    const tags = window.__calls.flatMap((c) => c.tagLangs || []);
+    return { twitch, top, ailleurs: window.tse.accueil.rapport().etiquettes.ailleurs,
+             demandes: Object.fromEntries(['Français', 'English', 'Español', 'Deutsch', 'Italiano'].map((t) => [t, tags.filter((x) => x === t).length])) };
+  });
+  const tx = (e, l) => e.twitch[l]?.texte ?? null;
+  /* L'ÉTAT ENTIER, PAS SES PREMIERS SIGNES. Les classements arrivent chacun à
+     son heure — le Top 15 français, le monde, l'anglais, la session du
+     co-stream — et une attente posée sur quelques étiquettes laissait
+     l'assertion lire un état à moitié fait : une fois, sous la charge d'une
+     campagne de mutants, a) est tombée sur un code juste. On relit donc
+     jusqu'à ce que TOUT ce qu'une assertion vérifie soit là, ou vingt
+     secondes : un défaut la fait toujours tomber, il ne fait qu'attendre. */
+  const jusqua = async (p, cond, ms = 20_000) => {
+    let e = await lire(p);
+    for (const t0 = Date.now(); !cond(e) && Date.now() - t0 < ms; e = await lire(p)) await wait(p, 200);
+    return e;
+  };
+
+  const condA = (e) => tx(e, 'aeltris') === 'N°9 mondial' && e.twitch.aeltris?.sorte === 'monde'
+    && tx(e, 'tavor') === 'N°4 en français' && e.twitch.tavor?.sorte === 'rang' && tx(e, 'brune') === 'N°6 en français'
+    && tx(e, 'yarrow') === 'N°6 en anglais' && e.twitch.yarrow?.sorte === 'langue'
+    && tx(e, 'kestrel') === 'N°2 mondial' && tx(e, 'nadir') === 'N°3 mondial' && tx(e, 'vesna') === 'N°6 mondial'
+    && e.ailleurs.sources['*']?.chaines === 16 && e.ailleurs.sources.English?.chaines === 7
+    && e.top.zephyr === 'N°7 mondial' && e.top.tavor === null;
+  const condC = (e) => JSON.stringify(e.ailleurs.portees) === '["*","English","Español","Deutsch"]'
+    && e.demandes.Italiano === 0 && e.demandes.English > 0 && e.demandes.Deutsch > 0
+    && Object.keys(e.ailleurs.marches || {}).sort().join() === '*,Deutsch,English,Español'
+    && ['*', 'English', 'Español', 'Deutsch'].every((k) => e.ailleurs.sources[k]?.source === 'accueil' && e.ailleurs.sources[k]?.prouve);
+  const pa = await ouvrir();
+  const e1 = await jusqua(pa, (e) => condA(e) && condC(e) && /^Subathon/.test(tx(e, 'quinto') || ''));
+  /* a) LE MONDE, PUIS LA VÔTRE, PUIS UNE AUTRE. aeltris, troisième en
+     français, est neuvième de tout Twitch : le monde passe devant. tavor,
+     hors du monde, garde sa place française ; brune aussi, qui parle
+     anglais — la vôtre avant une autre. yarrow, hors du monde et anglaise,
+     dit sa place en anglais — le nom de la langue, celui que le navigateur
+     donne en français. kestrel, deuxième du monde ET en anglais, en
+     co-stream : le monde passe devant le co-stream. Le co-stream est UNE
+     place : nadir est troisième, pas quatrième. Une chaîne du Top 15
+     lui-même dit sa place mondiale, qu'il n'écrit pas. Mutants — la place
+     française avant le monde ; l'autre langue avant la vôtre ; le monde
+     jamais demandé ; une place par chaîne, co-stream compris. */
+  ok('a) « N°9 mondial » avant « N°3 en français », « N°4 en français » hors du monde, « N°6 en anglais » pour une chaîne anglaise ; un co-stream, une place ; le monde aussi sur le Top 15',
+     condA(e1),
+     JSON.stringify({ twitch: e1.twitch, top: e1.top, sources: e1.ailleurs.sources }));
+  /* b) LEURS COULEURS : l'or des places pour une autre langue, un or plus
+     chaud pour le monde. */
+  ok('…le monde d\'un or plus chaud, une autre langue de l\'or des places',
+     e1.twitch.aeltris?.couleur === 'rgb(255, 179, 92)' && e1.twitch.yarrow?.couleur === 'rgb(255, 214, 138)'
+     && e1.twitch.tavor?.couleur === 'rgb(255, 214, 138)',
+     JSON.stringify({ aeltris: e1.twitch.aeltris?.couleur, yarrow: e1.twitch.yarrow?.couleur, tavor: e1.twitch.tavor?.couleur }));
+  /* c) TROIS LANGUES AU PLUS, LES PLUS NOMBREUSES. L'anglais, trois cartes ;
+     l'espagnol, deux ; l'allemand et l'italien, une — le nom départage.
+     L'italien n'est pas demandé, et quinto ne dit que son subathon. Le
+     français, celui du Top 15, n'a pas de classement de plus. Mutants — le
+     plafond levé ; les moins nombreuses d'abord ; la langue du Top 15
+     comptée. */
+  ok('c) trois langues au plus — les plus nombreuses à l\'écran, le nom à égalité — et le monde : l\'italien jamais demandé, le français pas deux fois',
+     condC(e1),
+     JSON.stringify(e1));
+  /* c bis) DE FOND (4.33.0.10) : les places d'ailleurs complètent une
+     étiquette, rien ne les attend à l'écran. Leurs classements — l'anglais,
+     l'espagnol, l'allemand par le tag ; le monde par les catégories —
+     partent en priorité basse ; celui du Top 15, le français, non. Mutant —
+     le classement d'ailleurs créé sans `fond`. */
+  const prio233 = await pa.evaluate(() => {
+    const tag = (l) => window.__calls.filter((c) => (c.tagLangs || []).includes(l)).map((c) => c.prio);
+    const descentes = window.__calls.filter((c) => !c.pourquoi && c.names.includes('TseCategoryTop'));
+    return { fr: [...tag('Français'), ...descentes.filter((c) => c.langs.includes('fr')).map((c) => c.prio)],
+             en: tag('English'), es: tag('Español'), de: tag('Deutsch'),
+             monde: descentes.filter((c) => !c.langs.length).map((c) => c.prio),
+             // Pour le rapport : chaque appel de catégories, sa langue et sa priorité.
+             liste: window.__calls.filter((c) => c.names.some((n) => /^TseCategor/.test(n))).map((c) => [c.names.join('+'), c.langs.join(','), c.prio]) };
+  });
+  ok('c bis) les classements d\'ailleurs partent en priorité basse — trois langues et le monde ; celui du Top 15, non',
+     prio233.fr.length >= 1 && prio233.fr.every((x) => x === null)
+     && ['en', 'es', 'de', 'monde'].every((k) => prio233[k].length >= 1 && prio233[k].every((x) => x === 'low')), JSON.stringify(prio233));
+
+  /* d) LA PULSATION (4.33.0.8 ; un rebond à la 4.33.0.6, une pulsation
+     toutes les cinq secondes à la 4.33.0.7 — « c'est une pulsation infinie
+     et plus discrète que j'aimerais : il faut que ce soit tout le temps en
+     mouvement »). Chaque étiquette, sur nos cartes comme sur celles de
+     Twitch, bat sans repos : elle grossit jusqu'à 1,06 fois sa taille et
+     rapetisse jusqu'à la sienne, sur une période de deux secondes. Depuis
+     son centre (4.33.0.9, « une pulsation centrée, et pas qui s'élargit sur
+     le côté gauche ») : elle grossit autant de chaque côté, et au plus fort
+     ses marges la tiennent dans sa vignette. Chacune a sa phase parmi cinq — un retard négatif
+     d'un cinquième de période par phase, pour qu'aucune n'attende immobile —
+     et les étiquettes d'une même peinture ne battent pas ensemble. Le
+     subathon garde son clignotement, et bat avec. Lu sur les animations du
+     document : celles des pseudo-éléments y sont. Mutants — une seule phase
+     pour toutes ; le retard positif ; la pulsation absente des cartes de
+     Twitch ; une pulsation immobile ; la pulsation des cinq secondes ;
+     l'ancien rebond ; l'origine au bord droit ; l'ancienne amplitude. */
+  const pulsation = await pa.evaluate(() => {
+    const anims = document.getAnimations().filter((a) => a.animationName === 'tse-acc-etiq-pulsation');
+    // Une place que le Top 15 ne montre pas (au-delà de ce que la largeur tient) ne se peint pas : on lit celles qui se voient (cf. e).
+    return [...document.querySelectorAll('[data-tse-etiquette]')].filter((el) => el.checkVisibility()).map((el) => {
+      const st = getComputedStyle(el, '::after');
+      const a = anims.find((x) => x.effect.target === el && x.effect.pseudoElement === '::after');
+      const images = a ? a.effect.getKeyframes().map((k) => k.transform || '') : [];
+      const echelles = images.map((t) => Number((/^scale\(([\d.]+)\)$/.exec(t) || [0, NaN])[1]));
+      const [ox, oy] = st.transformOrigin.split(' ').map(parseFloat);
+      return { login: el.closest('[data-tse-cle]')?.dataset.tseCle || el.getAttribute('href'), twitch: !el.closest('#tse-accueil'),
+               temps: el.getAttribute('data-tse-etiq-temps'), nom: st.animationName, duree: st.animationDuration, fois: st.animationIterationCount,
+               retard: st.animationDelay, court: a ? a.playState : null, delai: a ? a.effect.getTiming().delay : null,
+               images, plus: echelles.length && echelles.every(Number.isFinite) ? Math.max(...echelles) : null,
+               moins: echelles.length && echelles.every(Number.isFinite) ? Math.min(...echelles) : null,
+               origine: { centre: Math.abs(ox - parseFloat(st.width) / 2) <= 0.5, milieu: Math.abs(oy - parseFloat(st.height) / 2) <= 0.5, brut: st.transformOrigin, l: st.width, h: st.height },
+               // Ses marges dans la vignette : à droite, et en bas (ou en haut, quand elle y monte).
+               marges: { h: parseFloat(st.right), v: st.bottom === 'auto' ? parseFloat(st.top) : parseFloat(st.bottom) } };
+    });
+  });
+  const bien = (r) => {
+    const subathon = r.nom.startsWith('tse-acc-etiq-subathon, ');
+    const t = Number(r.temps);
+    // La phase : un retard négatif d'un cinquième de période (400 ms) par temps — « -1.2s » au troisième.
+    const phase = `${-t * 400 / 1000}s`;
+    return /^[0-4]$/.test(r.temps) && r.court === 'running' && r.delai === -t * 400 && r.plus === 1.06 && r.moins === 1
+      && r.images.length === 3 && r.origine.centre && r.origine.milieu
+      // Au plus fort, elle déborde de (1,06 − 1) / 2 de sa taille de chaque côté : moins que sa marge.
+      && r.marges.h >= parseFloat(r.origine.l) * 0.03 && r.marges.v >= parseFloat(r.origine.h) * 0.03
+      && (subathon ? r.nom === 'tse-acc-etiq-subathon, tse-acc-etiq-pulsation' && r.duree === '1.5s, 2s' && r.retard === `0s, ${phase}`
+                   : r.nom === 'tse-acc-etiq-pulsation' && r.duree === '2s' && r.fois === 'infinite' && r.retard === phase);
+  };
+  const temps = new Set(pulsation.map((r) => r.temps));
+  ok('d) chaque étiquette bat sans repos — elle grossit jusqu\'à 1,06 fois sa taille et rapetisse jusqu\'à la sienne, depuis son centre et dans sa vignette, une période de deux secondes, sans fin —, sur nos cartes comme sur celles de Twitch, le subathon avec son clignotement',
+     pulsation.length >= 8 && pulsation.every(bien) && pulsation.some((r) => r.twitch) && pulsation.some((r) => !r.twitch)
+     && pulsation.some((r) => r.nom.startsWith('tse-acc-etiq-subathon')),
+     JSON.stringify(pulsation));
+  ok('…chacune à sa phase parmi cinq, un retard négatif qui la suit : les étiquettes ne battent pas ensemble, et aucune n\'attend',
+     temps.size >= 4, JSON.stringify([...temps]));
+  /* Le mouvement lui-même, lu sur l'image, image après image, une période
+     et un peu plus : la pastille d'aeltris grossit jusqu'à 1,06 et revient à
+     sa taille, ne reste jamais deux cents millisecondes sur la même taille —
+     elle ne s'arrête qu'à l'instant où elle change de sens —, et ne se
+     déplace jamais. */
+  const mouvement = await pa.evaluate(async () => {
+    const el = document.querySelector('main a[data-a-target="preview-card-image-link"][href="/aeltris"]');
+    let plus = 0, moins = Infinity, deplace = false, palier = 0, avant = null, depuis = performance.now();
+    const t0 = performance.now();
+    while (performance.now() - t0 < 2_400) {
+      const m = getComputedStyle(el, '::after').transform;
+      const v = m === 'none' ? [1, 0, 0, 1, 0, 0] : (m.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number);
+      const t = performance.now();
+      if (Math.abs(v[4]) > 0.01 || Math.abs(v[5]) > 0.01 || Math.abs(v[0] - v[3]) > 0.001) deplace = true;
+      plus = Math.max(plus, v[0]);
+      moins = Math.min(moins, v[0]);
+      if (v[0] !== avant) { avant = v[0]; depuis = t; }
+      palier = Math.max(palier, t - depuis);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return { plus, moins, palier: Math.round(palier), deplace };
+  });
+  ok('…et elle bat tout le temps : la pastille grossit jusqu\'à 1,06, revient à sa taille, ne s\'arrête jamais deux cents millisecondes — sans se déplacer',
+     mouvement.plus >= 1.05 && mouvement.plus <= 1.0601 && mouvement.moins <= 1.005 && mouvement.palier < 200 && !mouvement.deplace,
+     JSON.stringify(mouvement));
+  /* e) « LES ÉTIQUETTES PULSENT », COUPÉ : plus une étiquette ne bat, et le
+     subathon clignote encore. Les étiquettes, elles, restent.
+     UNE PLACE REPLIÉE GARDE SON ANIMATION TANT QU'ON NE LA REGARDE PAS. Depuis
+     la 4.33.0.14, une place repliée porte hidden="until-found" — c'est-à-dire
+     content-visibility: hidden, et non plus display: none, qui annulait ses
+     animations. Chromium ne recalcule plus son style : l'animation qu'elle
+     portait reste dans document.getAnimations() après la coupure, et n'en sort
+     qu'au premier calcul de son style — une lecture, ou le dépli. Une place
+     repliée avant d'avoir été stylée n'en a, elle, jamais eu. Rejoué dans une
+     page nue, sous Chromium 153 : deux cartes qui battent, l'une repliée,
+     l'option coupée — une animation reste, sur la repliée ; son style lu,
+     « none », et plus aucune. Ici, brune, sixième du Top et repliée à
+     1 600 px, a sa pastille peinte avant le repli ou après selon la course :
+     l'ancienne lecture tombait une fois sur deux, sur un produit juste. On
+     compte donc ce qui se peint ; puis, chaque étiquette lue, ce qui reste
+     dans tout le document — repliées comprises, et qui doit être rien. */
+  await pa.evaluate(() => window.tse.options.poser('accueilPulsation', false));
+  await attendre(pa, () => (document.documentElement.getAttribute('data-tse-off') || '').split(' ').includes('accueilPulsation'), 3_000);
+  const coupe = await pa.evaluate(() => {
+    const pulsations = () => document.getAnimations().filter((a) => a.animationName === 'tse-acc-etiq-pulsation');
+    const peintes = pulsations().filter((a) => !a.effect.target.closest('[hidden="until-found"]')).length;
+    const noms = [...new Set([...document.querySelectorAll('[data-tse-etiquette]')].map((el) => getComputedStyle(el, '::after').animationName))].sort();
+    return {
+      pulsations: peintes, restantes: pulsations().length, noms,
+      repliees: document.querySelectorAll('[hidden="until-found"] [data-tse-etiquette]').length,
+      poses: document.querySelectorAll('[data-tse-etiquette]').length,
+      quinto: getComputedStyle(document.querySelector('main a[data-a-target="preview-card-image-link"][href="/quinto"]'), '::after').animationName,
+    };
+  });
+  ok('e) « Les étiquettes pulsent » coupé : plus une pulsation, les étiquettes restent, le subathon clignote encore',
+     coupe.pulsations === 0 && coupe.restantes === 0 && coupe.noms.join() === 'none,tse-acc-etiq-subathon' && coupe.poses >= 8
+     && coupe.quinto === 'tse-acc-etiq-subathon',
+     JSON.stringify(coupe));
+
+  /* f) LA BARRE SERT DÉJÀ LE MONDE : Top Chaînes ouvert, sans catégorie,
+     toutes langues. Les places mondiales se lisent sur son classement, et
+     celui de l'accueil ne marche plus. Mutant — le partage jamais vrai. */
+  await pa.evaluate(() => window.tse.global.on());
+  await attendre(pa, () => window.tse.accueil.rapport().etiquettes.ailleurs.sources['*']?.source === 'barre', 6_000);
+  const { marches: { '*': m0 }, operations: { '*': o0 } } = (await lire(pa)).ailleurs;
+  await wait(pa, 4_000);
+  const e2 = await lire(pa);
+  ok('f) la barre sert déjà le monde : la place se lit sur son classement, et celui de l\'accueil ne demande plus rien',
+     e2.ailleurs.sources['*']?.source === 'barre' && e2.ailleurs.sources['*']?.prouve
+     && e2.ailleurs.marches['*'] === m0 && e2.ailleurs.operations['*'] === o0
+     && tx(e2, 'aeltris') === 'N°9 mondial' && e2.ailleurs.sources.English?.source === 'accueil'
+     && e2.ailleurs.operations.English > 0,
+     JSON.stringify({ m0, o0, ailleurs: e2.ailleurs, aeltris: tx(e2, 'aeltris') }));
+
+  /* g) « TOUTES LES LANGUES » : le Top 15 EST le monde — sa place se dit
+     « du Top 15 », et le monde n'a plus de classement à lui. Le français
+     devient une autre langue : la plus nombreuse à l'écran, il prend la
+     première, et l'allemand sort des trois. tavor, hors du monde, dit sa
+     place en français ; brune, sa meilleure, en anglais. Mutant — le monde
+     gardé. */
+  await pa.evaluate(() => window.tse.options.poser('accueilTopLangue', 'toutes'));
+  const condG = (e) => tx(e, 'aeltris') === 'N°9 du Top 15' && e.twitch.aeltris?.sorte === 'rang'
+    && tx(e, 'tavor') === 'N°4 en français' && e.twitch.tavor?.sorte === 'langue' && tx(e, 'brune') === 'N°5 en anglais'
+    && JSON.stringify(e.ailleurs.portees) === '["Français","English","Español"]' && !('*' in e.ailleurs.sources);
+  const e3 = await jusqua(pa, condG);
+  ok('g) « Toutes les langues » : « N°9 du Top 15 », plus de classement du monde à part ; le français devient une autre langue — « N°4 en français »',
+     condG(e3),
+     JSON.stringify({ twitch: e3.twitch, ailleurs: e3.ailleurs }));
+  /* h) LE TOP 15 COUPÉ : aucune place, d'ici ni d'ailleurs, et plus un
+     classement ne part. */
+  await pa.evaluate(() => { window.tse.global.off(); window.tse.options.poser('accueilTop', false); });
+  await attendre(pa, () => ![...document.querySelectorAll('[data-tse-etiq]')].some((n) => /^(rang|langue|monde)$/.test(n.getAttribute('data-tse-etiq'))), 5_000);
+  const t0 = await pa.evaluate(() => window.__calls.filter((c) => c.names.some((n) => /^TseTagTop$|^TseCategories$|^TseCategoryTop$/.test(n))).length);
+  await wait(pa, 3_000);
+  const e4 = await lire(pa);
+  const t1 = await pa.evaluate(() => window.__calls.filter((c) => c.names.some((n) => /^TseTagTop$|^TseCategories$|^TseCategoryTop$/.test(n))).length);
+  ok('h) le Top 15 coupé : plus une place, ni d\'ici ni d\'ailleurs, et plus un classement demandé',
+     e4.ailleurs.portees.length === 0 && Object.values(e4.twitch).every((x) => !/^(rang|langue|monde)$/.test(x.sorte || ''))
+     && /^Subathon/.test(tx(e4, 'quinto') || '') && t1 === t0,
+     JSON.stringify({ t0, t1, ailleurs: e4.ailleurs, twitch: e4.twitch }));
+  await pa.close();
+
+  /* i) UNE PLACE NE S'ÉCRIT QUE PROUVÉE. Le monde résolu mais pas complet —
+     cent catégories au-dessus du seuil : kestrel y est deuxième, et ne le
+     dit pas ; sa place en anglais, prouvée, se dit. Mutant — la complétude
+     oubliée : « N°2 mondial ». */
+  const pi = await ouvrir({ cats: 'fenetre' });
+  await attendre(pi, () => {
+    const a = window.tse.accueil.rapport().etiquettes.ailleurs;
+    const t = (l) => document.querySelector(`main a[data-a-target="preview-card-image-link"][href="/${l}"]`)?.getAttribute('data-tse-etiquette');
+    // Le Top 15 français et la place anglaise arrivent chacun à son heure : on attend les deux.
+    // Le monde RÉSOLU : sans quoi « aucune place » ne dirait rien de la preuve.
+    return a.sources['*']?.resolu && a.sources.English?.prouve && !!t('kestrel') && t('aeltris') === 'N°3 en français';
+  }, 25_000);
+  const e5 = await lire(pi);
+  await pi.close();
+  ok('i) le monde résolu mais pas complet ne dit aucune place — kestrel dit la sienne en anglais, prouvée',
+     e5.ailleurs.sources['*']?.resolu === true && e5.ailleurs.sources['*']?.prouve === false
+     && tx(e5, 'kestrel') === 'N°2 en anglais' && tx(e5, 'aeltris') === 'N°3 en français',
+     JSON.stringify({ ailleurs: e5.ailleurs, twitch: e5.twitch }));
+
+  /* j) UNE LANGUE QUE TWITCH NE FILTRE PAS LUI-MÊME. ulric parle italien
+     ici, comme quinto : l'italien est la troisième langue. Twitch refuse son
+     tag, et ne connaît pas son code de diffusion : le classement retombe sur
+     les tags lus — un classement approché, que le rapport ne dit pas
+     complet. Aucune place ne s'en écrit : quinto, qui n'a de place que
+     dans celui-là, reste nue. Mutant — la complétude du rapport oubliée :
+     « N°2 en italien », d'un classement approché. */
+  const pj = await ouvrir();
+  await pj.evaluate(() => {
+    window.__fx.ulric = { ...window.__fx.ulric, tags: ['Italiano'] };
+    window.__fx.quinto = { ...window.__fx.quinto, title: 'Direct quinto' };
+    window.__cats[0].streams.find((x) => x.login === 'ulric').tags = ['Italiano'];
+    window.__tagTop.Italiano = 'erreur';
+  });
+  await attendre(pj, () => {
+    const a = window.tse.accueil.rapport().etiquettes.ailleurs;
+    return a.marches.Italiano >= 2 && a.sources.Italiano?.resolu && a.sources.English?.prouve && a.sources['*']?.prouve;
+  }, 20_000);
+  await wait(pj, 1_000);
+  const e6 = await lire(pj);
+  await pj.close();
+  ok('j) une langue que Twitch ne filtre pas lui-même — un classement approché — ne dit aucune place',
+     JSON.stringify(e6.ailleurs.portees) === '["*","English","Español","Italiano"]' && e6.ailleurs.marches.Italiano >= 2
+     && e6.ailleurs.sources.Italiano?.resolu === true && e6.ailleurs.sources.Italiano?.prouve === false
+     && tx(e6, 'quinto') === null && tx(e6, 'yarrow') === 'N°6 en anglais',
+     JSON.stringify({ ailleurs: e6.ailleurs, quinto: e6.twitch.quinto, yarrow: e6.twitch.yarrow }));
+}
+
+{
+  titre('234. Modern Web Guidance (4.33.0.10) — déplacer sans défaire, le schéma de couleurs, l\'IME, l\'origine, le délai, la priorité, les durées');
+  /* L'AUDIT DE LA 4.33.0.9 CONTRE MODERN WEB GUIDANCE (GoogleChrome), et ce
+     qu'il a fait corriger. Chaque point se vérifie ici sur ce qui se voit ou
+     se mesure, pas sur le texte du code.
+
+     LE TÉMOIN. Un nœud que le produit déplace garde-t-il son état ? On pose
+     dans chacun un enfant qui porte une animation CSS de soixante secondes,
+     et on lit son temps avant et après : un insertBefore le retire et le
+     repose — l'animation repart de zéro ; moveBefore le déplace sans le
+     retirer — elle continue. Le témoin est un enfant à part, en position
+     absolue : il ne dispute sa propriété `animation` à aucune règle du
+     produit, et ne change aucune mise en page. */
+  /* DEUX FORMES DE TÉMOIN. Sur le nœud LUI-MÊME quand il ne porte aucune
+     animation du produit — les places du Top 15 : son contenu peut être
+     refait sans que le témoin s'en aille. En ENFANT sinon — les cartes de la
+     barre, du ruban, que le produit anime elles-mêmes. */
+  const TEMOIN = '@keyframes tse-temoin { to { opacity: .5; } }'
+    // `!important` : le ruban anime les enfants de ses cartes (cf. 229), et sa règle l'emporterait.
+    + ' [data-tse-temoin] { position: absolute; width: 1px; height: 1px; pointer-events: none; animation: tse-temoin 60s linear infinite !important; }'
+    + ' [data-tse-temoin-hote] { animation: tse-temoin 60s linear infinite; }';
+  const poserTemoins = (p, sel, surLuiMeme = false) => p.evaluate(([sel, css, lui]) => {
+    if (!document.getElementById('tse-temoin-css')) {
+      const s = document.createElement('style'); s.id = 'tse-temoin-css'; s.textContent = css; document.head.appendChild(s);
+    }
+    for (const x of document.querySelectorAll(sel)) {
+      if (lui) { x.setAttribute('data-tse-temoin-hote', ''); continue; }
+      if (x.querySelector(':scope > [data-tse-temoin]')) continue;
+      const i = document.createElement('i'); i.setAttribute('data-tse-temoin', ''); x.appendChild(i);
+    }
+  }, [sel, TEMOIN, surLuiMeme]);
+  // Le temps du témoin de chaque nœud, par clé ; null s'il n'en porte pas.
+  const temps = (p, sel, cle) => p.evaluate(([sel, cle]) => Object.fromEntries([...document.querySelectorAll(sel)].map((x) => {
+    const a = x.hasAttribute('data-tse-temoin-hote')
+      ? x.getAnimations().find((y) => y.animationName === 'tse-temoin')
+      : x.querySelector(':scope > [data-tse-temoin]')?.getAnimations()[0];
+    return [x.getAttribute(cle) || '?', a ? Math.round(a.currentTime) : null];
+  })), [sel, cle]);
+  /* Les nœuds témoins avant ET après — les mêmes nœuds, donc, et non des
+     nœuds refaits ; et ANIMÉS des deux côtés : un nœud replié (`hidden`, les
+     places repliées du Top 15) n'a pas d'animation, et n'en dit rien. Chacun
+     a continué. Rend la liste de ceux qu'on a pu comparer, ou null si l'un a
+     sauté. */
+  const continuent = (avant, apres) => {
+    const k = Object.keys(avant).filter((x) => avant[x] !== null && apres[x] !== null && apres[x] !== undefined);
+    return k.every((x) => apres[x] > avant[x]) ? k : null;
+  };
+
+  /* ══ L'ACCUEIL ══════════════════════════════════════════════════════════ */
+  const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(page);
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 10
+    && document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 12_000);
+  const PLACES = '#tse-accueil .tse-acc-place';
+
+  /* a) LE TOP 15 SE RÉORDONNE : Tavor passe de la 4e à la 2e place (cf. 217
+     g). Sa carte est déplacée, pas refaite ; son témoin continue, et la
+     pastille qui bat aussi. Mutant — insertBefore à la place de moveBefore,
+     dans la rangée : le témoin de Tavor repart de zéro. */
+  await poserTemoins(page, PLACES, true);
+  await wait(page, 1500);
+  const pulsations = () => page.evaluate((sel) => Object.fromEntries([...document.querySelectorAll(sel)].map((x) => {
+    const a = x.getAnimations({ subtree: true }).find((y) => y.animationName === 'tse-acc-etiq-pulsation');
+    return [x.dataset.tseCle, a ? Math.round(a.currentTime) : null];
+  }).filter(([, t]) => t !== null)), PLACES);
+  const t0 = await temps(page, PLACES, 'data-tse-cle');
+  const p0 = await pulsations();
+  await page.evaluate(() => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    const ordre = ['zephyr', 'tavor', 'aldric', 'mirelle', 'hestia', 'solenne', 'brune', 'ildor', 'quill', 'ombre', 'faelan', 'gaspard',
+                   'iliane', 'jorvik', 'kaelis', 'lysandre', 'morwen'];
+    window.__tagTop['Français'] = ordre.map((l, i) => ({ login: l, nom: l.charAt(0).toUpperCase() + l.slice(1),
+                                                       viewers: Math.max(40000 - i * 3000, 2600 - i * 100), createdAt: h(30 + i * 7),
+                                                       game: 'VALORANT', tags: ['Français'] }));
+  });
+  await attendre(page, () => document.querySelector('#tse-accueil .tse-acc-place:nth-child(2)')?.dataset.tseCle === 'tavor', 12_000);
+  await wait(page, 300);   // des images : le temps d'une animation n'avance qu'à l'image (cf. d)
+  const t1 = await temps(page, PLACES, 'data-tse-cle');
+  const p1 = await pulsations();
+  const ka = continuent(t0, t1);
+  const pulsees = Object.keys(p0).filter((k) => k in p1);
+  ok('a) le Top 15 se réordonne sans défaire : Tavor, montée de la 4e à la 2e place, et chaque place restée gardent leur animation, qui continue',
+     !!ka && ka.includes('tavor') && ka.length >= 4, JSON.stringify({ avant: t0, apres: t1 }));
+  // La pastille ne bat que sur une place qui en porte une : au Top 15, le rang écrit en grand en tient lieu.
+  ok('…et la pastille qui bat ne saute pas, là où une place en porte une',
+     pulsees.every((k) => p1[k] > p0[k]), JSON.stringify({ avant: p0, apres: p1 }));
+
+  /* b) LA SECTION REPOSÉE SANS ÊTRE RETIRÉE : Twitch glisse un bloc entre
+     notre section et son contenu ; la section revient se poser devant lui.
+     Elle est déplacée vivante : les animations de ses places continuent.
+     Mutant — contenu.before(section) : elles repartent toutes de zéro. */
+  const s0 = await temps(page, PLACES, 'data-tse-cle');
+  await page.evaluate(() => {
+    const c = document.querySelector('[data-a-target="front-page-main-content"]');
+    const x = document.createElement('div'); x.id = 'tse-test-intrus'; x.style.height = '1px';
+    c.before(x);
+  });
+  await attendre(page, () => document.getElementById('tse-test-intrus')?.nextElementSibling === document.getElementById('tse-accueil')
+    && document.getElementById('tse-accueil').nextElementSibling === document.querySelector('[data-a-target="front-page-main-content"]'), 6000);
+  await wait(page, 300);
+  const s1 = await temps(page, PLACES, 'data-tse-cle');
+  const place = await page.evaluate(() => ({ intrusAvant: document.getElementById('tse-test-intrus')?.nextElementSibling?.id ?? null,
+    contenuApres: document.getElementById('tse-accueil')?.nextElementSibling === document.querySelector('[data-a-target="front-page-main-content"]') }));
+  const kb = continuent(s0, s1);
+  ok('b) la section reposée devant le contenu de Twitch, vivante : déplacée derrière l\'intrus, les animations de ses places continuent',
+     place.intrusAvant === 'tse-accueil' && place.contenuApres && !!kb && kb.length >= 4, JSON.stringify({ place, avant: s0, apres: s1 }));
+
+  /* c) LE HÉROS REPOSÉ SANS RECHARGER SA VIDÉO : Twitch pose un bloc en tête
+     du défileur ; le héros y reprend la première place. Son lecteur est une
+     iframe : retirée puis reposée, elle se rechargerait — la vidéo repartirait
+     du noir. On compte ses `load` sur une période témoin, puis sur le
+     déplacement. Mutant — insertBefore pour le héros : un chargement. */
+  await attendre(page, () => !!document.querySelector('#tse-accueil-heros iframe.tse-acc-heros-video'), 8000);
+  await wait(page, 1500);
+  await page.evaluate(() => {
+    window.__herosCharges = 0;
+    window.__herosCadre = document.querySelector('#tse-accueil-heros iframe.tse-acc-heros-video');
+    window.__herosCadre.addEventListener('load', () => { window.__herosCharges++; });
+  });
+  await wait(page, 1500);
+  const temoinHeros = await page.evaluate(() => window.__herosCharges);
+  await page.evaluate(() => {
+    const d = document.querySelector('main .root-scrollable__content');
+    const x = document.createElement('div'); x.className = 'tse-test-intrus'; x.style.height = '1px';
+    d.prepend(x);
+  });
+  await attendre(page, () => document.querySelector('main .root-scrollable__content').firstElementChild
+    === document.getElementById('tse-accueil-heros'), 6000);
+  await wait(page, 1500);
+  const heros = await page.evaluate(() => ({ charges: window.__herosCharges, meme: window.__herosCadre.isConnected
+    && document.querySelector('#tse-accueil-heros iframe.tse-acc-heros-video') === window.__herosCadre }));
+  ok('c) le héros reprend sa place en tête du défileur sans recharger sa vidéo : la même iframe, aucun chargement',
+     temoinHeros === 0 && heros.meme && heros.charges === 0, JSON.stringify({ temoinHeros, ...heros }));
+
+  /* d) LE RUBAN TOURNE : « Suivant » fait passer des cartes d'un bout à
+     l'autre de la ligne (cf. 229). Chacune garde son animation. Mutant —
+     liste.append(...bougees) : les cartes passées de l'autre côté repartent
+     de zéro. */
+  const RUBAN = '#tse-accueil .tse-acc-ruban .tse-acc-carte';
+  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--une').scrollIntoView({ block: 'start' }));
+  await poserTemoins(page, RUBAN);
+  await wait(page, 1500);
+  const tours0 = (await rapportAccueil(page)).une.tours;
+  const r0 = await temps(page, RUBAN, 'data-tse-cle');
+  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-ruban-fleche--suiv').click());
+  await attendre(page, (n) => window.tse.accueil.rapport().une.tours > n, 6000, tours0);
+  /* Le tour se fait dans le clic, souvent sans une image entre les deux ; et
+     le temps d'une animation n'avance qu'à l'image. On en laisse passer :
+     une animation qui continue lira ~1,8 s, une relancée ~0,3 s. */
+  await wait(page, 300);
+  const r1 = await temps(page, RUBAN, 'data-tse-cle');
+  const kd = continuent(r0, r1);
+  ok('d) le ruban tourne sans défaire : les cinq cartes, celles passées de l\'autre côté comprises, gardent leur animation',
+     !!kd && kd.length === 5, JSON.stringify({ avant: r0, apres: r1 }));
+  await page.close();
+
+  /* ══ LA BARRE LATÉRALE ══════════════════════════════════════════════════ */
+  const barre = await fresh();
+  const h1 = new Date(Date.now() - 60 * 60_000).toISOString();
+  await barre.evaluate((h) => {
+    window.__fx = {
+      gamma: { id: '3', createdAt: h, viewers: 100, game: 'G', tags: [] },
+      alpha: { id: '1', createdAt: h, viewers: 300, game: 'G', tags: [] },
+      beta:  { id: '2', createdAt: h, viewers: 200, game: 'G', tags: [] },
+    };
+    for (const [l, v] of [['gamma', '100'], ['alpha', '300'], ['beta', '200']]) window.__addCard(l, 'G', v);
+  }, h1);
+  const ordre = () => barre.evaluate(() => [...document.querySelectorAll('#cards .side-nav-card')]
+    .map((c) => c.dataset.tseLogin).join(','));
+  await attendre(barre, () => [...document.querySelectorAll('#cards .side-nav-card')]
+    .map((c) => c.dataset.tseLogin).join(',') === 'alpha,beta,gamma', 8000);
+
+  /* e) LE TRI RANGE SANS DÉFAIRE : gamma passe en tête. Le tri replace
+     TOUTES les entrées dans l'ordre voulu : chacune garde son état. Mutant —
+     appendChild : toutes les animations de la barre repartaient de zéro, à
+     chaque changement d'ordre. */
+  /* e) D'ABORD, LA FILE DES DURÉES TIENT SA PROMESSE (Promise.withResolvers,
+     4.33.0.10) : chaque carte affiche la durée que notre requête a rendue —
+     une heure de direct. Mutant — la promesse jamais tenue : aucune durée. */
+  await attendre(barre, () => [...document.querySelectorAll('#cards .side-nav-card .tse-uptime')]
+    .filter((s) => /^1h0\d$/.test(s.textContent)).length === 3, 8000);
+  const dureesCartes = await barre.evaluate(() => [...document.querySelectorAll('#cards .side-nav-card')]
+    .map((c) => c.querySelector('.tse-uptime')?.textContent ?? null));
+  ok('e) d\'abord, la file des durées tient sa promesse : chaque carte porte la durée que notre requête a rendue',
+     dureesCartes.length === 3 && dureesCartes.every((d) => /^1h0\d$/.test(d || '')), JSON.stringify(dureesCartes));
+  const CARTES = '#cards .side-nav-card';
+  await poserTemoins(barre, CARTES);
+  await wait(barre, 1500);
+  const b0 = await temps(barre, CARTES, 'data-tse-login');
+  await barre.evaluate(() => { window.__fx.gamma.viewers = 900; window.tse.rescan(); });
+  await attendre(barre, () => [...document.querySelectorAll('#cards .side-nav-card')]
+    .map((c) => c.dataset.tseLogin).join(',') === 'gamma,alpha,beta', 8000);
+  await wait(barre, 300);
+  const b1 = await temps(barre, CARTES, 'data-tse-login');
+  const ke = continuent(b0, b1);
+  ok('e) la barre se retrie sans défaire : gamma passe en tête, et les trois cartes gardent leur animation',
+     await ordre() === 'gamma,alpha,beta' && !!ke && ke.length === 3, JSON.stringify({ avant: b0, apres: b1 }));
+
+  /* f) LE DÉLAI EST UN SIGNAL, LA PRIORITÉ SUIT L'ÉCRAN. Chaque appel porte
+     un AbortSignal qui n'a pas expiré ; visible, aucune priorité demandée.
+     Onglet caché : la demande part en « low ». Un abandon qui n'est pas le
+     délai — une AbortError — se dit « échec de fetch », et non « abandon
+     après … ms ». Mutants — le signal ôté ; la priorité basse partout, ou
+     jamais ; toute AbortError prise pour le délai. */
+  const appels0 = await barre.evaluate(() => window.__calls.map((c) => ({ signal: c.signal, prio: c.prio })));
+  ok('f) chaque appel porte son délai, un signal qui n\'a pas expiré ; onglet visible, aucune priorité demandée',
+     appels0.length >= 1 && appels0.every((c) => c.signal === true && c.prio === null), JSON.stringify(appels0));
+  await barre.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    window.__fx.omega = { id: '9', createdAt: h, viewers: 50, game: 'G', tags: [] };
+    window.__addCard('omega', 'G', '50');
+    window.tse.rescan();
+  }, h1);
+  await attendre(barre, () => window.__calls.some((c) => c.ops.includes('omega')), 8000);
+  const cache = await barre.evaluate(() => {
+    const c = window.__calls.filter((x) => x.ops.includes('omega'));
+    delete document.hidden;
+    return { prios: c.map((x) => x.prio), visible: !document.hidden };
+  });
+  ok('…onglet caché : la demande part en priorité basse — rien ne l\'attend à l\'écran',
+     cache.prios.length >= 1 && cache.prios.every((p) => p === 'low') && cache.visible, JSON.stringify(cache));
+  await barre.evaluate(() => { window.__abortAutre = true; window.__fx.omega.viewers = 60; window.tse.rescan(); });
+  await attendre(barre, () => window.tse.panneau.rapport().erreurs.some((e) => e.source === 'gql'), 8000);
+  const errs = await barre.evaluate(() => window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'gql')
+    .map((e) => ({ message: e.message, detail: e.detail })));
+  // La tranche qu'il portait est dite inexploitable : c'est sa conséquence ordinaire (cf. 74).
+  ok('…un abandon qui n\'est pas le délai se dit « échec de fetch », et nomme l\'AbortError',
+     errs.some((e) => e.message === 'échec de fetch' && e.detail === 'AbortError') && !errs.some((e) => /^abandon après/.test(e.message)),
+     JSON.stringify(errs));
+
+  /* g) NOS SURFACES QUI DÉFILENT SUIVENT NOTRE THÈME : le menu déroulant et
+     la salle portent le schéma de couleurs du thème, pour que le navigateur
+     y dessine des barres de défilement claires ou sombres comme elles. Le
+     menu est un <select> depuis 4.33.0.14 : le schéma est posé sur lui, et
+     sa liste en hérite.
+     Mutants — le schéma ôté du menu ; la variable du thème clair ôtée. */
+  const schemas = await barre.evaluate(() => {
+    const m = document.createElement('select'); m.className = 'tse-dd-btn';
+    const s = document.createElement('div'); s.id = 'tse-salle';
+    document.body.append(m, s);
+    const lire = () => [getComputedStyle(m).colorScheme, getComputedStyle(s).colorScheme].join('/');
+    const html = document.documentElement, avant = html.getAttribute('data-tse-theme');
+    html.setAttribute('data-tse-theme', 'dark'); const sombre = lire();
+    html.setAttribute('data-tse-theme', 'light'); const clair = lire();
+    if (avant === null) html.removeAttribute('data-tse-theme'); else html.setAttribute('data-tse-theme', avant);
+    m.remove(); s.remove();
+    return { sombre, clair };
+  });
+  ok('g) le menu déroulant et la salle suivent notre thème : schéma sombre en sombre, clair en clair',
+     schemas.sombre === 'dark/dark' && schemas.clair === 'light/light', JSON.stringify(schemas));
+
+  /* h) L'IFRAME DE L'APERÇU, UNE IMAGE QUI BOUGE : masquée aux lecteurs
+     d'écran et hors de l'ordre du clavier, comme celle du héros. Mutant —
+     les deux attributs ôtés : un cadre sans nom dans l'arbre d'accessibilité. */
+  await hoverLogin(barre, 'alpha');
+  await attendre(barre, () => !!document.querySelector('.tse-preview__iframe'), 8000);
+  const apercu = await barre.evaluate(() => {
+    const f = document.querySelector('.tse-preview__iframe');
+    return { cache: f.getAttribute('aria-hidden'), tab: f.tabIndex };
+  });
+  ok('h) l\'iframe de l\'aperçu est masquée aux lecteurs d\'écran, et hors de l\'ordre du clavier',
+     apercu.cache === 'true' && apercu.tab === -1, JSON.stringify(apercu));
+  await barre.close();
+
+  /* ══ LE PANNEAU ═════════════════════════════════════════════════════════ */
+  const stubPanneau = ([msg, langue]) => {
+    window.chrome = {
+      i18n: { getMessage: (k, sub) => {
+          const m = msg[k] ? msg[k].message : k;
+          if (sub === undefined || sub === null) return m;
+          const args = Array.isArray(sub) ? sub : [sub];
+          return String(m).replace(/\$(\d)/g, (t, i) => (args[i - 1] === undefined ? t : String(args[i - 1])));
+        }, getUILanguage: () => langue },
+      tabs: { query: () => Promise.resolve([]) },
+      runtime: { getManifest: () => ({ version: '9.9.9' }), sendMessage: () => Promise.reject(new Error('worker absent')) },
+    };
+  };
+  const fiche = (loc) => JSON.parse(readFileSync(join(ICI, '..', '_locales', loc, 'messages.json'), 'utf8'));
+  const hote = `<!DOCTYPE html><meta charset="utf-8"><body>
+<iframe id="f" src="/panneau.html" style="width:1100px;height:760px;border:0"></iframe>
+<script>
+window.__fermer = 0;
+addEventListener('message', (e) => {
+  const d = e.data;
+  if (d && d.tse === 'tse-panneau-fermer') { window.__fermer++; return; }
+  if (!d || d.tse !== 'tse-incruste-req') return;
+  e.source.postMessage({ tse: 'tse-incruste-res', id: d.id, ok: true,
+                         data: d.rapport ? { genere: Date.now() } : { colonnes: ['login'], lignes: [], resume: {} } }, '*');
+});
+</script></body>`;
+  const pp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  pp.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  await pp.addInitScript(stubPanneau, [fiche('fr'), 'fr']);
+  await hebergerPanneau(pp, hote);
+  await attendre(pp, () => !!document.getElementById('f'), 6000);
+  const cadre = () => pp.frames().find((f) => f.url().includes('panneau.html'));
+  await wait(pp, 1200);
+
+  /* i) LE SCHÉMA DE COULEURS DU PANNEAU : la balise le dit dès la première
+     image, la racine dit les deux et suit le système tant que le thème de
+     Twitch n'est pas appris, « data-theme » tranche ensuite. Depuis la
+     4.33.0.14, les couleurs sont des light-dark() : la racine garde « light
+     dark » sous un système clair, et c'est le RENDU qui suit le système — on
+     lit donc aussi le fond du corps. Mutants — le schéma ôté de la racine
+     (barre de défilement et cases claires sur fond sombre) ; le thème sombre
+     appris sans son schéma ; la balise ôtée. */
+  const schema = async (systeme, theme) => {
+    await pp.emulateMedia({ colorScheme: systeme });
+    return cadre().evaluate((t) => {
+      const html = document.documentElement;
+      if (t === null) html.removeAttribute('data-theme'); else html.setAttribute('data-theme', t);
+      return getComputedStyle(html).colorScheme + ' / ' + getComputedStyle(document.body).backgroundColor;
+    }, theme);
+  };
+  const vus = { sombreInconnu: await schema('dark', null), clairInconnu: await schema('light', null),
+                appris: await schema('light', 'dark'), apprisClair: await schema('dark', 'light'),
+                balise: await cadre().evaluate(() => document.querySelector('meta[name="color-scheme"]')?.content ?? null) };
+  await pp.emulateMedia({ colorScheme: 'dark' });
+  ok('i) le panneau dit son schéma : « light dark » tant que le thème est inconnu — et se peint clair sous un système clair —, celui de Twitch une fois appris ; la balise dès la première image',
+     vus.sombreInconnu === 'light dark / rgb(14, 14, 16)' && vus.clairInconnu === 'light dark / rgb(247, 247, 248)'
+     && vus.appris === 'dark / rgb(14, 14, 16)' && vus.apprisClair === 'light / rgb(247, 247, 248)'
+     && vus.balise === 'light dark', JSON.stringify(vus));
+
+  /* j) LES DURÉES DANS LA LANGUE DU PANNEAU, par Intl.DurationFormat ; une
+     durée nulle dite, pas vide ; les graduations rondes aussi. Mutants —
+     l'écriture d'avant (« 3 min 07 ») ; la durée nulle rendue vide. */
+  const durees = (f) => f.evaluate(() => [fmt.duree(187000), fmt.duree(0), fmt.duree(42000), fmt.dureeRonde(2, 'h'), fmt.dureeRonde(5, 'min')]
+    .map((x) => x.replace(/[  ]/g, ' ')));
+  const dFr = await durees(cadre());
+  ok('j) les durées du panneau en français : « 3 min et 7 s », « 0 s », « 42 s », et les graduations « 2 h », « 5 min »',
+     JSON.stringify(dFr) === JSON.stringify(['3 min et 7 s', '0 s', '42 s', '2 h', '5 min']), JSON.stringify(dFr));
+
+  /* k) ÉCHAP PENDANT UNE COMPOSITION N'EST PAS UN ORDRE : elle annule la
+     composition, et le panneau incrusté reste ouvert ; hors composition, il
+     demande sa fermeture. Mutant — le test d'isComposing ôté. */
+  const echap = (compose) => cadre().evaluate((c) => document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', isComposing: c, bubbles: true, cancelable: true })), compose);
+  await echap(true);
+  await wait(pp, 500);
+  const pendant = await pp.evaluate(() => window.__fermer);
+  await echap(false);
+  await attendre(pp, () => window.__fermer > 0, 4000);
+  const apres = await pp.evaluate(() => window.__fermer);
+  ok('k) Échap pendant une composition (IME) ne ferme pas le panneau incrusté ; hors composition, si',
+     pendant === 0 && apres === 1, JSON.stringify({ pendant, apres }));
+  await pp.close();
+
+  /* l) LA RÉPONSE D'UNE AUTRE ORIGINE EST IGNORÉE. Un parent qui n'est pas
+     Twitch encadre le panneau et lui poste des réponses forgées, aux
+     numéros qu'il devine. Le panneau, qui ne parle qu'aux deux origines de
+     Twitch, ne reçoit rien de vrai et ne prend rien de faux : sa demande
+     reste en attente. Mutant — le test d'origine ôté : la réponse forgée
+     est prise. */
+  const po = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  po.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  await po.addInitScript(stubPanneau, [fiche('fr'), 'fr']);
+  await po.context().route('https://www.twitch.tv/**', (route) => {
+    const chemin = new URL(route.request().url()).pathname.slice(1);
+    if (PANNEAU_SERVI[chemin]) return route.fulfill({ contentType: PANNEAU_SERVI[chemin], body: readFileSync(join(ICI, '..', chemin)) });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!DOCTYPE html><title>twitch</title>' });
+  });
+  await po.context().route('https://autre.example/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body:
+    `<!DOCTYPE html><meta charset="utf-8"><body><iframe id="f" src="https://www.twitch.tv/panneau.html" style="width:1100px;height:760px;border:0"></iframe>
+<script>
+window.__forger = () => { const f = document.getElementById('f');
+  for (let i = 1; i <= 40; i++) f.contentWindow.postMessage({ tse: 'tse-incruste-res', id: i, ok: true,
+    data: { colonnes: ['login'], lignes: [], resume: {} } }, '*'); };
+</script></body>` }));
+  await po.goto('https://autre.example/__hote');
+  const cadreO = () => po.frames().find((f) => f.url().includes('panneau.html'));
+  await attendre(po, () => !!document.getElementById('f'), 6000);
+  await wait(po, 1500);
+  await cadreO().evaluate(() => { const b = [...document.querySelectorAll('.rail-item')].find((x) => x.dataset.id === 'roster'); if (b) b.click(); });
+  await wait(po, 500);
+  const enAttente0 = await cadreO().evaluate(() => attentesCadre.size);
+  await po.evaluate(() => window.__forger());
+  await wait(po, 800);
+  const enAttente1 = await cadreO().evaluate(() => ({ attentes: attentesCadre.size, vue: document.documentElement.getAttribute('data-vue') }));
+  ok('l) le panneau encadré par une autre origine ignore ses réponses forgées : sa demande reste en attente',
+     enAttente0 >= 1 && enAttente1.attentes === enAttente0 && enAttente1.vue === 'incruste', JSON.stringify({ enAttente0, ...enAttente1 }));
+  await po.close();
+
+  /* m) EN JAPONAIS. La même durée dans une autre langue du panneau. Le repli
+     pour un navigateur sans Intl.DurationFormat est parti à la 4.33.0.14 :
+     les deux planchers le connaissent (Chrome 129, Firefox 136). */
+  const panneauSeul = async (loc, langue) => {
+    const p = await browser.newPage();
+    p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+    await p.addInitScript(stubPanneau, [fiche(loc), langue]);
+    await hebergerPanneau(p, '<!DOCTYPE html><title>hôte</title>');
+    await p.goto('https://www.twitch.tv/panneau.html');
+    /* Un panneau qui n'a pas pu se charger a laissé `fmt` déclaré mais jamais
+       initialisé : même `typeof` lève alors. null, et l'assertion le dit. */
+    const charge = () => { try { return typeof fmt === 'object'; } catch { return false; } };
+    await attendre(p, charge, 6000);
+    const d = await p.evaluate(charge) ? await durees(p.mainFrame()) : null;
+    await p.close();
+    return d;
+  };
+  const dJa = await panneauSeul('ja', 'ja');
+  ok('m) en japonais : « 3 分 7 秒 », « 0 秒 », les graduations « 2 時間 », « 5 分 »',
+     !!dJa && JSON.stringify(dJa) === JSON.stringify(['3 分 7 秒', '0 秒', '42 秒', '2 時間', '5 分']), JSON.stringify({ dJa }));
+}
+
+titre('235. La carte sponsorisée obéit aux filtres de la liste suivie (4.33.0.11)');
+{
+  /* LE SECOND DÉFAUT DU SIGNALEMENT. Les filtres de catégorie et de langue
+     ne touchaient qu'aux cartes dont le lien porte le marqueur des chaînes
+     suivies, `data-test-selector="followed-channel"`. La carte sponsorisée
+     d'une chaîne suivie n'en porte pas : son lien est
+     `side-nav-card__link--promoted-followed`. Elle restait donc à l'écran
+     sous n'importe quel filtre — « Slots » choisi, et une chaîne
+     d'« Événements spéciaux » au milieu. */
+  const page = await fresh();
+  await page.evaluate(() => {
+    const h = new Date(Date.now() - 1800_000).toISOString();
+    window.__fx = {
+      suivi1: { id: 'id-s1', createdAt: h, viewers: 400, game: 'Just Chatting', tags: ['Français'] },
+      promo1: { id: 'id-p1', createdAt: h, viewers: 5400, game: 'Special Events', tags: ['English'] },
+    };
+    window.__addCard('suivi1', 'Just Chatting', '400');
+    window.__addPromotedCard('promo1', 'Special Events', '5,4 k', 'Savonia');
+  });
+  await attendre(page, () => ['suivi1', 'promo1'].every((l) =>
+    !!document.querySelector(`.side-nav-card[data-tse-login="${l}"] .tse-uptime`)), 15_000);
+  const vues = () => page.evaluate(() => Object.fromEntries(['suivi1', 'promo1'].map((l) => {
+    const c = document.querySelector(`.side-nav-card[data-tse-login="${l}"]`);
+    return [l, !!c && c.getClientRects().length > 0];
+  })));
+  const choisir = (dd, val) => page.evaluate(([id, v]) => {
+    const opt = [...document.querySelectorAll(`${id} .tse-dd-opt`)].find((o) => (o.dataset.value || '') === v);
+    if (!opt) throw new Error('option absente : ' + JSON.stringify(v));
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [dd, val]);
+  const attendreOption = (dd, val) => attendre(page, ([id, v]) =>
+    [...document.querySelectorAll(`${id} .tse-dd-opt`)].some((o) => (o.dataset.value || '') === v), 9000, [dd, val]);
+
+  const avant = await vues();
+  ok('a) sans filtre, les deux cartes sont à l\'écran', avant.suivi1 && avant.promo1, JSON.stringify(avant));
+
+  await attendreOption('#tse-cat-dd', 'Just Chatting');
+  await choisir('#tse-cat-dd', 'Just Chatting');
+  await wait(page, 600);
+  const cat = await vues();
+  ok('b) catégorie « Just Chatting » : la carte sponsorisée, d\'une autre catégorie, s\'efface ; la suivie reste',
+     cat.suivi1 && !cat.promo1, JSON.stringify(cat));
+
+  await attendreOption('#tse-cat-dd', 'Special Events');
+  await choisir('#tse-cat-dd', 'Special Events');
+  await wait(page, 600);
+  const sienne = await vues();
+  ok('c) …et sous sa propre catégorie, c\'est elle qui reste',
+     !sienne.suivi1 && sienne.promo1, JSON.stringify(sienne));
+
+  await choisir('#tse-cat-dd', '');
+  await attendreOption('#tse-lang-dd', 'Français');
+  await choisir('#tse-lang-dd', 'Français');
+  await wait(page, 600);
+  const langue = await vues();
+  ok('d) la langue aussi : sous « Français », la carte sponsorisée en anglais s\'efface',
+     langue.suivi1 && !langue.promo1, JSON.stringify(langue));
+
+  await choisir('#tse-lang-dd', '');
+  await wait(page, 600);
+  const apres = await vues();
+  ok('e) les filtres retirés, elle revient', apres.suivi1 && apres.promo1, JSON.stringify(apres));
+  await page.close();
+}
+
+titre('236. La barre qui glisse — chaque carte part d\'où elle était, l\'arrivée se pose après, rien sous le voile (4.33.0.12)');
+{
+  /* LE SIGNALEMENT : « lorsque la sidebar s'actualise, il n'y a pas
+     d'animation […] une animation progressive et discrète ». Le balayage
+     rangeait la barre d'un coup. Trois volets :
+       — le banc ordinaire, durées à zéro (cf. build.mjs) : ce que le plan
+         décide, compté au rapport — ce qui part, ce qui arrive, ce qui ne
+         s'anime pas et pourquoi ;
+       — les durées de production, les relevés à 100 ms : les trajets eux-
+         mêmes, à chaque image, à travers des balayages qui tombent en plein
+         vol ; la section qui glisse sans que ses cartes refassent son
+         trajet ; l'arrivée qui attend que la place s'ouvre ;
+       — le réveil de production : le curseur ▶ de la salle suit sa barre,
+         et un placement rejoué en plein trajet vise la place d'arrivée. */
+  const DUREES = Object.fromEntries(['BARRE_GLISSE_MS', 'BARRE_ENTREE_MS', 'BARRE_ENTREE_DELAI_MS']
+    .map((k) => [k, Number(new RegExp(`${k}:\\s*(\\d+)`).exec(readFileSync(join(ICI, '..', 'content.js'), 'utf8'))[1])]));
+  const decor = (page, avecVoisins = true) => page.evaluate((voisins) => {
+    const h = new Date(Date.now() - 1800_000).toISOString();
+    const f = (id, v, game) => ({ id, createdAt: h, viewers: v, game, tags: [] });
+    window.__fx = { haut: f('id-g1', 3000, 'Just Chatting'), milieu: f('id-g2', 2000, 'Valheim'),
+                    bas: f('id-g3', 1000, 'Just Chatting'), voisin: f('id-g4', 800, 'Just Chatting') };
+    window.__addCard('haut', 'Just Chatting', '3 000');
+    window.__addCard('milieu', 'Valheim', '2 000');
+    window.__addCard('bas', 'Just Chatting', '1 000');
+    if (voisins) window.__addReco('voisin', 'Just Chatting', '800');
+  }, avecVoisins);
+  const pret = (page, logins) => attendre(page, (ls) => !document.body.classList.contains('tse-loading')
+    && ls.every((l) => document.querySelector(`.side-nav-card[data-tse-login="${l}"] .tse-uptime`)), 15_000, logins);
+  const mvt = (page) => page.evaluate(() => window.tse.panneau.rapport().page.mouvement);
+  const ordre = (page) => page.evaluate(() => [...document.querySelectorAll('#cards .side-nav-card')]
+    .filter((c) => c.getClientRects().length).map((c) => c.dataset.tseLogin));
+  const pasDe = (page) => page.evaluate(() => {
+    const c = [...document.querySelectorAll('#cards .side-nav-card')].filter((x) => x.getClientRects().length);
+    return c[1].getBoundingClientRect().top - c[0].getBoundingClientRect().top;
+  });
+  const choisir = (page, dd, val) => page.evaluate(([id, v]) => {
+    const opt = [...document.querySelectorAll(`${id} .tse-dd-opt`)].find((o) => (o.dataset.value || '') === v);
+    if (!opt) throw new Error('option absente : ' + JSON.stringify(v));
+    opt.selected = true; opt.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [dd, val]);
+  const attendreOption = (page, dd, val) => attendre(page, ([id, v]) =>
+    [...document.querySelectorAll(`${id} .tse-dd-opt`)].some((o) => (o.dataset.value || '') === v), 9000, [dd, val]);
+
+  /* ── I. LE PLAN, AU BANC ORDINAIRE ─────────────────────────────────────── */
+  {
+    const page = await fresh();
+    await decor(page);
+    await pret(page, ['haut', 'milieu', 'bas', 'voisin']);
+    await wait(page, 400);
+    const m0 = await mvt(page);
+    ok('a) sous le voile, rien ne part — et une liste posée ne bouge pas : aucun trajet, aucune arrivée',
+       (m0.retenus.voile || 0) >= 1 && m0.releves >= 1 && m0.glisses === 0 && m0.entrees === 0,
+       JSON.stringify(m0));
+
+    // Le tri choisi d'un clic : l'ordre alphabétique, puis le retour aux spectateurs.
+    const trier = (mode) => page.evaluate((m) => document.querySelector(`#tse-sort-row button[data-tse-sort-mode="${m}"]`).click(), mode);
+    await trier('alpha');
+    await attendre(page, () => [...document.querySelectorAll('#cards .side-nav-card')][0]?.dataset.tseLogin === 'bas', 5000);
+    await wait(page, 300);
+    const t1 = await mvt(page);
+    await trier('viewers');
+    await attendre(page, () => [...document.querySelectorAll('#cards .side-nav-card')][0]?.dataset.tseLogin === 'haut', 5000);
+    await wait(page, 300);
+    const t2 = await mvt(page);
+    ok('…le tri choisi d\'un clic glisse aussi : trois trajets vers l\'ordre alphabétique, trois pour en revenir',
+       t1.glisses - m0.glisses === 3 && t2.glisses - t1.glisses === 3 && t2.entrees === m0.entrees,
+       JSON.stringify({ m0, t1, t2 }));
+
+    const pas = await pasDe(page);
+    await page.evaluate(() => { window.__fx.bas.viewers = 5000; });
+    await attendre(page, () => [...document.querySelectorAll('#cards .side-nav-card')][0]?.dataset.tseLogin === 'bas', 9000);
+    await wait(page, 300);
+    const m1 = await mvt(page);
+    ok('b) « bas » passe en tête : trois trajets — elle monte de deux places, les deux autres descendent d\'une —, aucune arrivée',
+       JSON.stringify(await ordre(page)) === '["bas","haut","milieu"]'
+       && m1.glisses - t2.glisses === 3 && m1.entrees === t2.entrees
+       && Math.abs(m1.dernier.plusLong - 2 * pas) <= 1,
+       JSON.stringify({ t2, m1, pas }));
+
+    // « milieu » coupe, puis revient : une carte qui part, puis une qui arrive.
+    const garde = await page.evaluate(() => { const f = window.__fx.milieu; window.__fx.milieu = null; return f; });
+    await attendre(page, () => !document.querySelector('.side-nav-card[data-tse-login="milieu"]').getClientRects().length, 9000);
+    await wait(page, 300);
+    const m2 = await mvt(page);
+    await page.evaluate((f) => { window.__fx.milieu = f; }, garde);
+    await attendre(page, () => document.querySelector('.side-nav-card[data-tse-login="milieu"]').getClientRects().length > 0, 9000);
+    await wait(page, 300);
+    const m3 = await mvt(page);
+    ok('c) une chaîne qui revient ARRIVE — une arrivée, une seule ; celle qui coupe n\'en est pas une, et la section d\'en dessous remonte puis redescend',
+       m2.entrees === m1.entrees && m2.glisses - m1.glisses === 1
+       && m3.entrees - m2.entrees === 1 && m3.dernier.entrees === 1 && m3.glisses - m2.glisses === 1,
+       JSON.stringify({ m1, m2, m3 }));
+
+    /* Un filtre efface la section des recommandées ENTIÈRE ; retiré, elle
+       reparaît et fond d'un bloc — sa carte ne fond pas une seconde fois. Deux
+       arrivées : « milieu », hors de la catégorie, et la section. */
+    await attendreOption(page, '#tse-cat-dd', 'Just Chatting');
+    await choisir(page, '#tse-cat-dd', 'Just Chatting');
+    await attendre(page, () => !document.getElementById('reco').getClientRects().length, 5000);
+    await wait(page, 300);
+    const s1 = await mvt(page);
+    await choisir(page, '#tse-cat-dd', '');
+    await attendre(page, () => document.getElementById('reco').getClientRects().length > 0, 5000);
+    await wait(page, 300);
+    const s2 = await mvt(page);
+    ok('…une section qui reparaît fond d\'un bloc : deux arrivées, « milieu » et la section — pas sa carte en plus',
+       s2.entrees - s1.entrees === 2 && s2.dernier.entrees === 2, JSON.stringify({ s1, s2 }));
+
+    /* DEUX CHAÎNES QUI COUPENT DANS LA MÊME RÉPONSE : un seul relevé pour les
+       deux. La section d'en dessous remonte de DEUX places d'un trajet — un
+       second relevé, pris après la première coupure, n'en verrait qu'une, et
+       la première place se refermerait d'un bond. Puis les deux reviennent. */
+    const gardes = await page.evaluate(() => {
+      const g = { haut: window.__fx.haut, milieu: window.__fx.milieu };
+      window.__fx.haut = null; window.__fx.milieu = null;
+      return g;
+    });
+    await attendre(page, () => ['haut', 'milieu'].every((l) =>
+      !document.querySelector(`.side-nav-card[data-tse-login="${l}"]`).getClientRects().length), 9000);
+    await wait(page, 300);
+    const d1 = await mvt(page);
+    await page.evaluate((g) => Object.assign(window.__fx, g), gardes);
+    await attendre(page, () => ['haut', 'milieu'].every((l) =>
+      document.querySelector(`.side-nav-card[data-tse-login="${l}"]`).getClientRects().length > 0), 9000);
+    await wait(page, 300);
+    const d2 = await mvt(page);
+    ok('…deux chaînes qui coupent dans la même réponse : un seul relevé — la section remonte de deux places d\'un trajet ; revenues, deux arrivées',
+       d1.glisses - s2.glisses === 1 && Math.abs(d1.dernier.plusLong - 2 * pas) <= 1
+       && d2.entrees - d1.entrees === 2 && d2.dernier.entrees === 2,
+       JSON.stringify({ s2, d1, d2, pas }));
+
+    // Cinq chaînes de plus, de la catégorie de « milieu » : un filtre en efface six sur neuf.
+    await page.evaluate(() => {
+      const h = new Date(Date.now() - 1800_000).toISOString();
+      for (let i = 1; i <= 5; i++) {
+        window.__fx['val' + i] = { id: 'id-v' + i, createdAt: h, viewers: 100 - i, game: 'Valheim', tags: [] };
+        window.__addCard('val' + i, 'Valheim', String(100 - i));
+      }
+    });
+    await pret(page, ['val1', 'val2', 'val3', 'val4', 'val5']);
+    await wait(page, 300);
+    await choisir(page, '#tse-cat-dd', 'Just Chatting');
+    await attendre(page, () => !document.querySelector('.side-nav-card[data-tse-login="val1"]').getClientRects().length, 5000);
+    await wait(page, 300);
+    const m4 = await mvt(page);
+    await choisir(page, '#tse-cat-dd', '');
+    await attendre(page, () => document.querySelector('.side-nav-card[data-tse-login="val1"]').getClientRects().length > 0, 5000);
+    await wait(page, 300);
+    const m5 = await mvt(page);
+    ok('d) six cartes qui reviennent d\'un coup sur neuf, au filtre retiré : un repeuplement, pas une actualisation — rien ne part',
+       m5.entrees === m4.entrees && (m5.retenus.repeuplement || 0) - (m4.retenus.repeuplement || 0) >= 1,
+       JSON.stringify({ m4, m5 }));
+
+    const g0 = await mvt(page);
+    await page.evaluate(() => { document.getElementById('side-nav').style.width = '320px'; });
+    await attendre(page, (n) => (window.tse.panneau.rapport().page.mouvement.retenus.largeur || 0) > n, 5000,
+      g0.retenus.largeur || 0);
+    const g1 = await mvt(page);
+    ok('e) la barre qui change de largeur : tout bouge, rien n\'a de sens à suivre — rien ne part',
+       (g1.retenus.largeur || 0) > (g0.retenus.largeur || 0) && g1.glisses === g0.glisses && g1.entrees === g0.entrees,
+       JSON.stringify({ g0, g1 }));
+
+    // Le retour de Top Chaînes : la liste suivie revient entière — une autre liste.
+    await page.evaluate(() => {
+      window.__cats = [{ name: 'g1', viewers: 90_000, streams: [
+        { login: 'alpha', viewers: 50_000 }, { login: 'bravo', viewers: 30_000 }] }];
+    });
+    const mode = (m) => page.evaluate((x) => document.querySelector(`#tse-mode-row [data-tse-mode="${x}"]`).click(), m);
+    await mode('global');
+    await attendre(page, () => document.body.classList.contains('tse-global-ready')
+      && !document.body.classList.contains('tse-loading'), 9000);
+    await wait(page, 400);
+    const b0 = await mvt(page);
+    await mode('followed');
+    await attendre(page, () => !document.body.classList.contains('tse-global-ready')
+      && document.querySelector('.side-nav-card[data-tse-login="haut"]').getClientRects().length > 0, 9000);
+    await wait(page, 400);
+    const b1 = await mvt(page);
+    ok('…ni le balayage qui suit une bascule de mode : la liste suivie revient d\'un coup, sans arrivées',
+       (b1.retenus.mode || 0) > (b0.retenus.mode || 0) && b1.entrees === b0.entrees,
+       JSON.stringify({ b0, b1 }));
+    await page.close();
+  }
+
+  /* ── II. LES TRAJETS, AUX DURÉES DE PRODUCTION ─────────────────────────── */
+  {
+    const { page, ratees } = await pageVariante([
+      [/BARRE_GLISSE_MS:\s*0\b/, `BARRE_GLISSE_MS: ${DUREES.BARRE_GLISSE_MS}`],
+      [/BARRE_ENTREE_MS:\s*0\b/, `BARRE_ENTREE_MS: ${DUREES.BARRE_ENTREE_MS}`],
+    ]);
+    await decor(page);
+    await pret(page, ['haut', 'milieu', 'bas', 'voisin']);
+    await wait(page, 400);
+    const pas = await pasDe(page);
+    /* LE RELEVÉ À CHAQUE IMAGE : la position À L'ÉCRAN de chaque carte, de la
+       section « Chaînes live », et l'opacité de « milieu » ; et les
+       animations en cours sur chacune, avec leurs images-clés. Les relevés à
+       100 ms font tomber trois balayages dans chaque trajet. */
+    const filmer = (ms) => page.evaluate((duree) => new Promise((fin) => {
+      const el = (l) => document.querySelector(`.side-nav-card[data-tse-login="${l}"]`);
+      const reco = document.getElementById('reco').closest('.side-nav-section');
+      const images = [];
+      const t0 = performance.now();
+      const anims = (x) => x.getAnimations().filter((a) => a instanceof CSSAnimation === false
+        && a instanceof CSSTransition === false).map((a) => ({
+          props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)
+            .filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p))))].sort(),
+          debut: a.effect.getKeyframes()[0], duree: a.effect.getTiming().duration,
+          delai: a.effect.getTiming().delay, courbe: a.effect.getTiming().easing,
+          remplissage: a.effect.getTiming().fill }));
+      const pas = () => {
+        const t = performance.now() - t0;
+        const im = { t: Math.round(t) };
+        for (const l of ['haut', 'milieu', 'bas', 'voisin']) {
+          const c = el(l);
+          const r = c && c.getClientRects().length ? c.getBoundingClientRect() : null;
+          im[l] = r ? Math.round(r.top * 10) / 10 : null;
+          im[l + 'A'] = c ? anims(c) : [];
+        }
+        im.recoY = Math.round(reco.getBoundingClientRect().top * 10) / 10;
+        im.recoA = anims(reco);
+        const m = el('milieu');
+        im.opMilieu = m ? Number(getComputedStyle(m).opacity) : null;
+        images.push(im);
+        if (t < duree) requestAnimationFrame(pas); else fin(images);
+      };
+      requestAnimationFrame(pas);
+    }), ms);
+
+    // f) « bas » passe en tête.
+    const film1 = filmer(1200);
+    await page.evaluate(() => { window.__fx.bas.viewers = 5000; });
+    const f1 = await film1;
+    const vol = f1.filter((im) => im.basA.length);
+    const premiere = vol[0];
+    const basY = f1.map((im) => im.bas);
+    const monte = basY.every((y, i) => i === 0 || y <= basY[i - 1] + 0.5);
+    const debut = f1.findIndex((im, i) => i > 0 && im.bas < f1[0].bas - 0.5);
+    const finI = f1.findIndex((im, i) => i > debut && Math.abs(im.bas - basY[basY.length - 1]) < 0.5
+      && f1.slice(i).every((x) => Math.abs(x.bas - basY[basY.length - 1]) < 0.5));
+    const saut = Math.max(...basY.slice(1).map((y, i) => Math.abs(y - basY[i])));
+    ok('la variante porte les durées de production', ratees.length === 0, JSON.stringify(ratees));
+    ok(`f) « bas » monte de deux places EN GLISSANT : un trajet « translate » seul, de +${2 * pas} px à 0, ${DUREES.BARRE_GLISSE_MS} ms, courbe cubic-bezier(0.2, 0, 0, 1)`,
+       !!premiere && premiere.basA.length === 1 && JSON.stringify(premiere.basA[0].props) === '["translate"]'
+       && /^0px\s+/.test(premiere.basA[0].debut.translate)
+       && Math.abs(parseFloat(premiere.basA[0].debut.translate.split(/\s+/)[1]) - 2 * pas) <= 1
+       && premiere.basA[0].duree === DUREES.BARRE_GLISSE_MS
+       && premiere.basA[0].courbe === 'cubic-bezier(0.2, 0, 0, 1)',
+       JSON.stringify(premiere || f1.slice(0, 3)));
+    ok('…à l\'écran, d\'une traite : jamais en arrière, aucun bond d\'une image à l\'autre de plus d\'un tiers du trajet',
+       monte && debut > 0 && saut <= (2 * pas) / 3, JSON.stringify({ saut, basY }));
+    ok(`…et en ${DUREES.BARRE_GLISSE_MS} ms, pas davantage : les balayages tombés en plein vol l'ont REPRIS à l'instant où il en était, sans le relancer`,
+       finI > debut && f1[finI].t - f1[debut].t <= DUREES.BARRE_GLISSE_MS + 80,
+       JSON.stringify({ debut: f1[debut]?.t, fin: f1[finI]?.t, rapport: await mvt(page) }));
+    const haut1 = f1.find((im) => im.hautA.length)?.hautA[0];
+    ok('…« haut » et « milieu » descendent d\'une place, chacune son trajet, de −pas à 0',
+       !!haut1 && Math.abs(parseFloat(haut1.debut.translate.split(/\s+/)[1]) + pas) <= 1
+       && f1.some((im) => im.milieuA.length && Math.abs(parseFloat(im.milieuA[0].debut.translate.split(/\s+/)[1]) + pas) <= 1),
+       JSON.stringify(haut1));
+
+    // g) « milieu » coupe : la section d'en dessous remonte, sa carte avec elle.
+    const garde = await page.evaluate(() => { const f = window.__fx.milieu; window.__fx.milieu = null; return f; });
+    const film2 = filmer(4000);
+    const f2 = (await film2).filter((im, i, t) => i >= t.findIndex((x) => x.milieu === null) - 1);
+    const recoVol = f2.find((im) => im.recoA.length);
+    const voisinSeul = f2.filter((im) => im.voisinA.length);
+    const ecartVoisin = f2.map((im) => Math.round((im.voisin - im.recoY) * 10) / 10);
+    ok('g) « milieu » coupe : la section d\'en dessous remonte d\'une place en glissant — un trajet sur la section, de +pas à 0',
+       !!recoVol && JSON.stringify(recoVol.recoA[0].props) === '["translate"]'
+       && Math.abs(parseFloat(recoVol.recoA[0].debut.translate.split(/\s+/)[1]) - pas) <= 1,
+       JSON.stringify(recoVol || f2.slice(0, 2)));
+    ok('…et sa carte NE REFAIT PAS le trajet : aucun sur « voisin », qui reste à sa place DANS la section à chaque image',
+       voisinSeul.length === 0 && ecartVoisin.every((e) => Math.abs(e - ecartVoisin[0]) <= 0.5),
+       JSON.stringify({ voisinSeul: voisinSeul.slice(0, 2), ecartVoisin }));
+
+    // h) « milieu » revient : elle ARRIVE, après que la place s'est ouverte.
+    await wait(page, 400);
+    const film3 = filmer(4000);
+    await page.evaluate((f) => { window.__fx.milieu = f; }, garde);
+    const f3 = (await film3).filter((im, i, t) => i >= t.findIndex((x) => x.milieu !== null) - 1);
+    const vue = f3.findIndex((im) => im.milieu !== null);
+    const arrivee = f3.find((im) => im.milieuA.length)?.milieuA[0];
+    const ouvre = f3.find((im) => im.recoA.length)?.recoA[0];
+    ok(`h) « milieu » arrive en fondu : l'opacité seule, de 0, ${DUREES.BARRE_ENTREE_MS} ms après ${DUREES.BARRE_ENTREE_DELAI_MS} ms d'attente, tenue à 0 pendant l'attente`,
+       !!arrivee && JSON.stringify(arrivee.props) === '["opacity"]' && Number(arrivee.debut.opacity) === 0
+       && arrivee.duree === DUREES.BARRE_ENTREE_MS && arrivee.delai === DUREES.BARRE_ENTREE_DELAI_MS
+       && arrivee.remplissage === 'backwards',
+       JSON.stringify(arrivee || f3.slice(vue, vue + 2)));
+    const pendantAttente = f3.filter((im, i) => i >= vue && im.t - f3[vue].t < DUREES.BARRE_ENTREE_DELAI_MS - 30);
+    ok('…invisible tant que la place s\'ouvre — la section d\'en dessous glisse vers le bas pendant ce temps —, puis pleinement visible',
+       vue >= 0 && pendantAttente.length >= 1 && pendantAttente.every((im) => im.opMilieu === 0)
+       && !!ouvre && Math.abs(parseFloat(ouvre.debut.translate.split(/\s+/)[1]) + pas) <= 1
+       && f3[f3.length - 1].opMilieu === 1,
+       JSON.stringify({ pendantAttente: pendantAttente.map((im) => [im.t, im.opMilieu]), ouvre, derniere: f3[f3.length - 1].opMilieu }));
+    await wait(page, 300);
+    const fin = await mvt(page);
+    ok('…et tout est posé : plus rien en vol, et le rapport a compté des reprises en plein vol',
+       fin.enVol === 0 && fin.repris >= 1, JSON.stringify(fin));
+    await page.close();
+  }
+
+  /* ── III. LE CURSEUR SUIT SA BARRE, AU RÉVEIL DE PRODUCTION ──────────────── */
+  {
+    const { page, ratees } = await pageVariante([
+      [/BARRE_GLISSE_MS:\s*0\b/, `BARRE_GLISSE_MS: ${DUREES.BARRE_GLISSE_MS}`],
+      [/BARRE_ENTREE_MS:\s*0\b/, `BARRE_ENTREE_MS: ${DUREES.BARRE_ENTREE_MS}`],
+      [/REFRESH_TICK:\s*100\b/, 'REFRESH_TICK:   2_000'],
+    ]);
+    await page.addStyleTag({ content: '#side-nav { width: 240px; overflow-x: hidden; }' });
+    await page.evaluate(() => {
+      const h = new Date(Date.now() - 1800_000).toISOString();
+      const c = (id, v) => ({ id, createdAt: h, viewers: v, game: 'Valheim', tags: [] });
+      window.__fx = { solo: c('7801', 20000), duo1: c('7811', 5000), duo2: c('7812', 4900) };
+      const duo = [['7811', 'duo1', 5000], ['7812', 'duo2', 4900]]
+        .map(([id, login, viewers]) => ({ id, login, viewers, combined: 9900 }));
+      window.__gs = {};
+      for (const g of duo) window.__gs[g.id] = { hostId: '7811', hostLogin: 'duo1', guests: duo };
+      window.__addCard('solo', 'Valheim', '20 000');
+      window.__addCard('duo1', 'Valheim', '9,9 k');
+      window.__addCard('duo2', 'Valheim', '9,9 k');
+    });
+    await attendre(page, () => !document.body.classList.contains('tse-loading')
+      && document.querySelectorAll('#tse-noeuds .tse-noeud').length === 1
+      && [...document.querySelectorAll('#cards .side-nav-card')][0]?.dataset.tseLogin === 'solo', 15_000);
+    await wait(page, 500);
+    /* À chaque image : le milieu de la barre du duo, tel qu'il est À L'ÉCRAN,
+       et celui de la gélule. Et, 170 ms après le changement d'ordre — en
+       plein trajet, sans balayage —, un placement rejoué : le changement de
+       thème le rejoue (cf. noeudsSalle, l'observateur de data-tse-theme). */
+    const releve = await page.evaluate(() => new Promise((fin) => {
+      const carte = (l) => document.querySelector(`.side-nav-card[data-tse-login="${l}"]`);
+      const images = [];
+      let t0 = null, rejoue = false;
+      const pas = () => {
+        const n = document.querySelector('#tse-noeuds .tse-noeud');
+        const a = carte('duo1').getBoundingClientRect(), b = carte('duo2').getBoundingClientRect();
+        const r = n.getBoundingClientRect();
+        const premier = [...document.querySelectorAll('#cards .side-nav-card')][0]?.dataset.tseLogin;
+        if (t0 === null && premier === 'duo1') t0 = performance.now();
+        const t = t0 === null ? null : performance.now() - t0;
+        if (t !== null && !rejoue && t >= 170) {
+          rejoue = true;
+          const h = document.documentElement;
+          h.setAttribute('data-tse-theme', h.getAttribute('data-tse-theme') === 'light' ? 'dark' : 'light');
+        }
+        images.push({ t: t === null ? null : Math.round(t), barre: Math.round(((a.top + b.bottom) / 2) * 10) / 10,
+                      noeud: Math.round(((r.top + r.bottom) / 2) * 10) / 10,
+                      vole: carte('duo1').getAnimations().some((x) => !(x instanceof CSSAnimation) && !(x instanceof CSSTransition)) });
+        if (t !== null && t > 900) fin(images); else requestAnimationFrame(pas);
+      };
+      requestAnimationFrame(pas);
+      window.__fx.solo.viewers = 1000;
+    }));
+    const apres = releve.filter((im) => im.t !== null);
+    const enVol = apres.filter((im) => im.vole);
+    const ecarts = enVol.map((im) => Math.abs(im.noeud - im.barre));
+    ok('la variante porte les durées et un réveil lent', ratees.length === 0, JSON.stringify(ratees));
+    ok('i) le duo monte d\'une place EN GLISSANT, et sa gélule avec lui : à chaque image du trajet, au milieu de sa barre à 1,5 px près',
+       enVol.length >= 5 && ecarts.every((e) => e <= 1.5),
+       JSON.stringify({ enVol: enVol.slice(0, 8), debut: apres.slice(0, 4), rapport: await mvt(page) }));
+    const posee = apres[apres.length - 1];
+    ok('…un placement rejoué EN PLEIN TRAJET vise la place d\'arrivée : le trajet fini, la gélule est au milieu de la barre posée',
+       Math.abs(posee.noeud - posee.barre) <= 1.5 && !posee.vole, JSON.stringify(posee));
+    await page.close();
+  }
+}
+
+titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, le créneau quitte l\'accueil (4.33.0.12)');
+{
+  /* DEMANDÉ : « dans l'accueil, la section planning, si le streamer n'a
+     toujours pas commencé son live après 2h sur son planning, retire-le ».
+     Un créneau commencé sans la chaîne disait « pas encore en direct »
+     jusqu'à sa FIN — une soirée entière pour un créneau de six heures.
+     Trois créneaux commencés, une chaîne hors ligne chacun : dix minutes de
+     retard (il reste), deux heures et cinq (il est parti), et un troisième
+     à vingt-cinq secondes des deux heures, qui doit partir de lui-même, sans
+     rechargement. L'agenda du panneau, lui, garde la semaine telle qu'elle
+     était prévue. MIDI À L'ONGLET (cf. 221) : deux heures plus tôt, c'est
+     encore aujourd'hui. */
+  const decalage = 12 - new Date().getUTCHours();
+  const fuseauMidi = decalage === 0 ? 'Etc/UTC' : decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, timezoneId: fuseauMidi });
+  await ctx.addInitScript((rayons) => {
+    try { localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ }
+    window.__accueil = { rayons };
+  }, RAYONS_ACCUEIL);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  await p.route('https://www.twitch.tv/**', (route) => {
+    const nom = route.request().url().split('/').pop().split('?')[0];
+    if (nom.endsWith('.js')) return route.fulfill({ contentType: 'application/javascript; charset=utf-8', body: fileText(nom) });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: fileText('page.html') });
+  });
+  await p.route('https://player.twitch.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body>x</body></html>' }));
+  await p.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await p.goto('https://www.twitch.tv/');
+  await plateauAccueil(p);
+  const { cobalt, j0 } = await p.evaluate(() => {
+    const H = 3_600_000, M = 60_000, now = Date.now();
+    const iso = (t) => new Date(t).toISOString();
+    const A = {};
+    const avec = (l, debut, titre) => {
+      A[l] = { nom: l.charAt(0).toUpperCase() + l.slice(1), titre: '', videos: [], dernier: { id: 'd-' + l, fin: iso(now - 20 * H) },
+               creneaux: [{ id: l + '1', debut: iso(debut), fin: iso(now + 3 * H), titre }] };
+    };
+    avec('cendre', now - 10 * M, 'Dix minutes de retard');
+    avec('cobalt', now - 2 * H + 25_000, 'Bientôt deux heures');
+    avec('braise', now - 2 * H - 5 * M, 'Deux heures passées');
+    avec('aurore', now + 2 * H, 'Plus tard');
+    window.__agenda = A;
+    for (const l of Object.keys(A)) window.__addCard(l, '', '', false);
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    return { cobalt: Date.parse(A.cobalt.creneaux[0].debut), j0: d.getTime() };
+  });
+  const lire = () => p.evaluate(() => {
+    const r = document.querySelector('.tse-acc-rayon--rdv');
+    return {
+      montre: !!r && !r.hidden, maintenant: Date.now(),
+      cartes: r ? [...r.querySelectorAll('.tse-acc-rdv:not(.tse-acc-rdv--attente)')].map((c) => ({
+        cle: c.dataset.tseCle, reste: c.querySelector('.tse-acc-rdv-reste')?.textContent })) : [],
+      rapport: window.tse.accueil.rapport().rdv,
+    };
+  });
+  await attendre(p, () => window.tse.accueil.rapport().rdv.enCours === false
+    && document.querySelectorAll('.tse-acc-rayon--rdv .tse-acc-rdv:not(.tse-acc-rdv--attente)').length >= 3, 20_000);
+  const a = await lire();
+  ok('a) dix minutes de retard et une heure cinquante-neuf : le créneau reste, « pas encore en direct » ; deux heures et cinq : il n\'y est pas',
+     JSON.stringify(a.cartes.map((c) => c.cle)) === '["cobalt|cobalt1","cendre|cendre1","aurore|aurore1"]'
+     && a.cartes.slice(0, 2).every((c) => c.reste === 'pas encore en direct') && a.maintenant < cobalt + 2 * 3_600_000,
+     JSON.stringify(a));
+  // Le cap des deux heures franchi, la page ouverte : le réveil de l'accueil repeint le rayon.
+  await attendre(p, () => !document.querySelector('.tse-acc-rayon--rdv [data-tse-cle="cobalt|cobalt1"]'), 45_000);
+  const b = await lire();
+  ok('b) …et celui qui franchit les deux heures sous les yeux part de lui-même, sans rechargement — pas avant',
+     JSON.stringify(b.cartes.map((c) => c.cle)) === '["cendre|cendre1","aurore|aurore1"]'
+     && b.maintenant >= cobalt + 2 * 3_600_000,
+     JSON.stringify({ b, cap: cobalt + 2 * 3_600_000 }));
+  const semaine = await p.evaluate((d) => window.tse.panneau('semaine', { debut: d, fin: d + 86_400_000 }).entrees
+    .filter((e) => e.type === 'prevu').map((e) => e.login).sort(), j0);
+  ok('c) l\'agenda du panneau, lui, garde la journée telle qu\'elle était prévue : les quatre créneaux y sont',
+     JSON.stringify(semaine) === '["aurore","braise","cendre","cobalt"]', JSON.stringify(semaine));
+  await ctx.close();
+}
+
+{
+  titre('238. L\'accueil à toutes les largeurs — le Top 15 rangé comme un rayon de Twitch, rien qui déborde (4.33.0.13)');
+  /* SIGNALÉ, CAPTURE À L'APPUI : « le top 10 n'est pas responsive […] prends
+     exemple sur une liste Twitch native ». Cinq places par rangée à toutes les
+     largeurs : à 1 024 pixels, des places de 179 — « Depuis le début » sorti
+     de sa carte —, à 375, de 49, et la page entière défilait de côté. Le Top
+     15 prend la grille des rayons — celle que prennent aussi les rayons de
+     Twitch (cf. RANGER) : une place de 290 pixels au moins, quatorze
+     d'écart, cinq au plus. Sept largeurs, du grand écran au téléphone ; le
+     Top déplié, « Depuis le début » sur chaque place.
+     Mutants — cinq colonnes à toutes les largeurs (la grille d'avant) ; la
+     grille sans plafond (six à 1 920) ; l'écart d'avant (seize pixels) ; le
+     bouton laissé à sa largeur de contenu. */
+  const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilUne: false } });
+  await plateauAccueil(page, { archives: Object.fromEntries(TOP_ACCUEIL.map((l, i) => [l, { id: String(700 + i) }])) });
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15
+    && document.querySelectorAll('#tse-accueil .tse-acc-rayon--top .tse-acc-debut:not([hidden]):not([data-tse-reserve])').length === 15, 12_000);
+  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+  const COL_MIN = 290, ECART = 14;
+  const voulues = (lw) => Math.min(5, Math.max(1, Math.floor((lw + ECART) / (COL_MIN + ECART))));
+  const mesurer = () => page.evaluate(() => {
+    const racine = document.getElementById('tse-accueil');
+    const liste = racine.querySelector('.tse-acc-rayon--top .tse-acc-liste');
+    const lr = liste.getBoundingClientRect();
+    const boites = '.tse-acc-place, .tse-acc-carte, .tse-acc-rdv, .tse-acc-rayon';
+    const debords = [];
+    for (const el of racine.querySelectorAll('*')) {
+      if (!el.getClientRects().length || el.closest('.tse-acc-ruban') || el.closest('[popover]')) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const boite = el.parentElement?.closest(boites);
+      const B = (boite || racine).getBoundingClientRect();
+      if (r.right > B.right + 0.5 || r.left < B.left - 0.5) debords.push((el.className || el.localName) + ' ' + Math.round(r.left) + '–' + Math.round(r.right));
+    }
+    const places = [...liste.children];
+    const vues = places.filter((p) => !p.hidden);
+    const debut = vues.map((p) => p.querySelector('.tse-acc-debut')).filter((d) => d && !d.hidden);
+    return {
+      lw: lr.width, cols: getComputedStyle(liste).gridTemplateColumns.split(/\s+/).filter((t) => /px$/.test(t)).length,
+      ecart: getComputedStyle(liste).columnGap, vues: vues.length,
+      lignes: new Set(vues.map((p) => Math.round(p.getBoundingClientRect().top))).size,
+      placeMin: Math.min(...vues.map((p) => p.getBoundingClientRect().width)),
+      nomsCoupes: vues.filter((p) => { const n = p.querySelector('.tse-acc-nom'); return n.scrollWidth > n.clientWidth + 1; }).length,
+      debutDehors: debut.filter((d) => { const c = d.closest('.tse-acc-carte').getBoundingClientRect(), r = d.getBoundingClientRect();
+        return r.right > c.right + 0.5; }).length,
+      debutRegle: debut.length > 0 && debut.every((d) => getComputedStyle(d).maxWidth === '100%'
+        && getComputedStyle(d.lastElementChild).textOverflow === 'ellipsis'),
+      debords: debords.slice(0, 4), nDebords: debords.length,
+      pageDeborde: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+  const releves = {};
+  for (const w of [1920, 1600, 1366, 1024, 768, 600, 375]) {
+    await page.setViewportSize({ width: w, height: 1000 });
+    await wait(page, 500);
+    releves[w] = await mesurer();
+  }
+  const R = Object.entries(releves);
+  ok('a) autant de colonnes que la liste tient de places de 290 pixels, cinq au plus : 5 sur grand écran, 1 sur téléphone, et chaque largeur entre les deux',
+     R.every(([, r]) => r.cols === voulues(r.lw)) && releves[1920].cols === 5 && releves[375].cols === 1
+     && new Set(R.map(([, r]) => r.cols)).size >= 4,
+     JSON.stringify(R.map(([w, r]) => [w, Math.round(r.lw), r.cols, voulues(r.lw)])));
+  ok('…les écarts des autres rayons — quatorze pixels — et jamais une place plus étroite que 290, sauf sur une liste qui ne les a pas',
+     R.every(([, r]) => r.ecart === ECART + 'px' && (r.placeMin >= COL_MIN - 0.5 || (r.cols === 1 && Math.abs(r.placeMin - r.lw) <= 0.5))),
+     JSON.stringify(R.map(([w, r]) => [w, r.ecart, Math.round(r.placeMin)])));
+  ok('b) dépliées, les quinze places en rangées pleines de la largeur — trois de cinq, cinq de trois —, aucun nom coupé',
+     R.every(([, r]) => r.vues === 15 && r.lignes === Math.ceil(15 / r.cols) && r.nomsCoupes === 0),
+     JSON.stringify(R.map(([w, r]) => [w, r.vues, r.lignes, r.nomsCoupes])));
+  ok('c) rien ne sort de sa carte ni de son rayon, et la page ne défile jamais de côté — à aucune des sept largeurs',
+     R.every(([, r]) => r.nDebords === 0 && !r.pageDeborde),
+     JSON.stringify(R.filter(([, r]) => r.nDebords || r.pageDeborde).map(([w, r]) => [w, r.debords, r.pageDeborde])));
+  ok('d) « Depuis le début » ne dépasse jamais sa carte : au plus sa largeur, et son libellé s\'abrège plutôt que de sortir',
+     R.every(([, r]) => r.debutDehors === 0 && r.debutRegle), JSON.stringify(R.map(([w, r]) => [w, r.debutDehors, r.debutRegle])));
+  // Replié : la première rangée seule, comme un rayon de Twitch — 1 à 5 sur grand écran, 1 à 3 sur un portable.
+  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-rayon--top .tse-acc-plus').click());
+  const replie = {};
+  for (const w of [1920, 1024, 375]) {
+    await page.setViewportSize({ width: w, height: 1000 });
+    await wait(page, 500);
+    replie[w] = await mesurer();
+  }
+  ok('e) replié, la première rangée seule, à chaque largeur — et le pliage suit la largeur qui change',
+     Object.values(replie).every((r) => r.vues === r.cols && r.lignes === 1) && replie[1920].vues === 5 && replie[375].vues === 1,
+     JSON.stringify(Object.entries(replie).map(([w, r]) => [w, r.cols, r.vues, r.lignes])));
+  await page.close();
+}
+
+{
+  titre('239. « À la une » — jamais de trou, toujours symétrique : la place qui manque se comble d\'un autre direct (4.33.0.13)');
+  /* SIGNALÉ, CAPTURE À L'APPUI : « de temps en temps, "À la une" manque un
+     live dans le carrousel […] il faut à tout prix un live s'il en manque un
+     et que ce n'est pas symétrique ». Une carte au centre, une à sa gauche,
+     deux à sa droite : une chaîne du carrousel ne pouvait pas se montrer —
+     celle de la bannière, une chaîne hors ligne, une réponse qui ne vient
+     pas —, ou le carrousel n'en portait que quatre.
+     Une place par chaîne du carrousel, un nombre impair : le trou se comble
+     d'un autre direct, à sa place ; d'abord le classement du Top, en direct
+     d'après TseChannels, puis les suivies en direct. Le direct qui comble
+     garde sa place ; il la rend quand la chaîne revient. Rien d'inventé :
+     sans direct à mettre, le trou reste, et le rapport le dit.
+     Mutants — le trou laissé ; le direct qui comble posé au bout plutôt qu'à
+     la place du trou ; une chaîne du classement prise sans être en direct ;
+     le carrousel pair laissé pair ; le direct qui comble changé à chaque
+     peinture ; les directs qui comblent redistribués dans l'ordre des trous ;
+     les suivies avant le Top. */
+  const lire = (p) => p.evaluate(() => {
+    const z = document.querySelector('#tse-accueil .tse-acc-rayon--une');
+    const cartes = [...z.querySelectorAll('.tse-acc-carte')];
+    const cles = cartes.map((c) => c.dataset.tseCle);
+    const r = window.tse.accueil.rapport().une;
+    const t = cles.indexOf(r.tete);
+    const tete = cartes[t];
+    const mx = (c) => { const b = c.getBoundingClientRect(); return b.left + b.width / 2; };
+    return { ordre: t < 0 ? cles : [...cles.slice(t), ...cles.slice(0, t)], n: cles.length,
+             gauche: tete ? cartes.filter((c) => mx(c) < mx(tete) - 1).length : null,
+             droite: tete ? cartes.filter((c) => mx(c) > mx(tete) + 1).length : null,
+             trous: r.trous, comblees: r.comblees, raisons: r.raisons };
+  });
+  /* a) LA BANNIÈRE DANS LE CARROUSEL, LE TOP EN MARCHE : korbek, la bannière,
+     est la gauche du centre, et la seule suivie — seul le Top peut combler.
+     L'extension lit la boucle depuis le centre, la droite, puis la gauche
+     (cf. chainesCarrousel) : tessaly, orvik, marbek, solvane, korbek — la
+     place de korbek est la dernière de la boucle.
+     Son premier, zephyr, est hors ligne d'après TseChannels : il ne comble
+     pas ; aldric, le suivant, en direct, si, à la place de korbek. Cinq
+     cartes, deux de chaque côté. Au faux Twitch, TseChannels omet une chaîne
+     du classement que `__fx` ne connaît pas : on pose celles qu'il faut. */
+  const pa = await ouvrirAccueil({ visites: { korbek: [1, 2, 3] }, options: { accueilDebut: false },
+                                   decor: { carrouselChaines: ['solvane', 'korbek', 'tessaly', 'orvik', 'marbek'] } });
+  await plateauAccueil(pa, { suivies: { korbek: SUIVIES_ACCUEIL.korbek } });
+  await pa.evaluate(() => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    window.__fx.zephyr = null;
+    window.__fx.aldric = { id: '7101', createdAt: h(37), viewers: 37000, game: 'Just Chatting', tags: ['Français'], title: 'Direct aldric' };
+  });
+  await attendre(pa, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15, 12_000);
+  await wait(pa, 600);
+  const a1 = await lire(pa);
+  ok('a) la place de la bannière comblée, à sa place, par le premier du Top EN DIRECT — aldric, zephyr étant hors ligne — : cinq cartes, deux de chaque côté du centre',
+     JSON.stringify(a1.ordre) === '["tessaly","orvik","marbek","solvane","aldric"]' && a1.gauche === 2 && a1.droite === 2
+     && a1.trous === 1 && a1.comblees === 1 && a1.raisons.banniere === 1, JSON.stringify(a1));
+  /* b) IL GARDE SA PLACE : zephyr revient en direct — aldric n'est plus le
+     premier du Top en direct —, le rayon ne bouge pas. */
+  await pa.evaluate(() => { window.__fx.zephyr = { ...window.__fx.aldric, id: '7999', title: 'Direct zephyr' }; });
+  await wait(pa, 2500);
+  const b1 = await lire(pa);
+  ok('b) le direct qui comble garde sa place quand le classement change : pas une carte de remplacée à chaque peinture',
+     JSON.stringify(b1.ordre) === JSON.stringify(a1.ordre) && b1.comblees === 1, JSON.stringify(b1));
+  /* c) UN TROU PLUS TÔT DANS LA BOUCLE, AU MILIEU : une suivie passe en
+     direct, puis orvik, la droite du centre — deuxième de la boucle, bien
+     avant korbek —, s'arrête. Sa place se comble, à l'endroit même, du
+     premier du Top en direct qui n'est pas à l'écran — zephyr, et non
+     nyxaria, la suivie : le Top d'abord —, et aldric GARDE la place de
+     korbek : le trou nouveau ne le déplace pas. Elle revient : elle reprend
+     sa place, zephyr s'en va, aldric reste. */
+  await pa.evaluate(() => {
+    const h = (m) => new Date(Date.now() - m * 60_000).toISOString();
+    window.__fx.nyxaria = { id: '11', createdAt: h(185), viewers: 18234, game: 'Elden Ring', tags: ['Français'], title: 'Boss final sans mourir' };
+    window.__addCard('nyxaria', 'Elden Ring', '18234');
+  });
+  await attendre(pa, () => !!document.querySelector('.side-nav-card[data-tse-login="nyxaria"][data-tse-started-at]'), 8000);
+  await wait(pa, 600);
+  await pa.evaluate(() => { window.__orvik = window.__fx.orvik; window.__fx.orvik = null; });
+  await attendre(pa, () => !document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="orvik"]'), 6000);
+  await wait(pa, 600);
+  const c1 = await lire(pa);
+  await pa.evaluate(() => { window.__fx.orvik = window.__orvik; });
+  await attendre(pa, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="orvik"]'), 8000);
+  await wait(pa, 600);
+  const c2 = await lire(pa);
+  ok('c) un trou plus tôt dans la boucle : comblé du Top avant les suivies, et le direct qui comblait garde SA place ; revenue, la chaîne reprend la sienne',
+     JSON.stringify(c1.ordre) === '["tessaly","zephyr","marbek","solvane","aldric"]' && c1.gauche === 2 && c1.droite === 2
+     && c1.trous === 2 && c1.comblees === 2 && c1.raisons.horsLigne === 1 && c1.raisons.banniere === 1
+     && JSON.stringify(c2.ordre) === JSON.stringify(a1.ordre) && c2.comblees === 1, JSON.stringify({ c1, c2 }));
+  /* c bis) SANS TOP EN DIRECT À METTRE, LES SUIVIES : zephyr et aldric
+     s'arrêtent — la place de korbek se comble de nyxaria. */
+  await pa.evaluate(() => { window.__fx.zephyr = null; window.__fx.aldric = null; });
+  await attendre(pa, () => !document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="aldric"]'), 6000);
+  await wait(pa, 600);
+  const c3 = await lire(pa);
+  ok('c bis) aucun direct du Top à mettre : la place se comble d\'une suivie en direct',
+     JSON.stringify(c3.ordre) === '["tessaly","orvik","marbek","solvane","nyxaria"]' && c3.comblees === 1, JSON.stringify(c3));
+  await pa.close();
+  /* d) UN CARROUSEL DE QUATRE : une place de plus, au bout de la boucle —
+     à la gauche du centre —, et le compte est impair. La bannière, korbek,
+     n'est pas au carrousel, et c'est la suivie la plus regardée : elle n'est
+     pas reprise pour autant — elle est déjà juste au-dessus. */
+  const pd = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false },
+                                   decor: { carrouselChaines: ['solvane', 'orvik', 'tessaly', 'marbek'] } });
+  await plateauAccueil(pd);
+  await attendre(pd, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 12_000);
+  await wait(pd, 600);
+  const d1 = await lire(pd);
+  ok('d) un carrousel de quatre : une cinquième place — la bannière n\'y est pas reprise —, et deux cartes de chaque côté du centre',
+     d1.n === 5 && d1.gauche === 2 && d1.droite === 2 && d1.raisons.pair === 1 && d1.comblees === 1
+     && JSON.stringify(d1.ordre.slice(0, 2)) === '["tessaly","marbek"]' && !d1.ordre.includes('korbek'), JSON.stringify(d1));
+  await pd.close();
+  /* e) RIEN D'INVENTÉ : le Top coupé, et pour suivie en direct la seule
+     bannière. Le trou reste, et le rapport le dit. */
+  const pe = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false, accueilTop: false },
+                                   decor: { carrouselChaines: ['solvane', 'orvik', 'tessaly', 'korbek', 'marbek'] } });
+  await plateauAccueil(pe, { suivies: { korbek: SUIVIES_ACCUEIL.korbek } });
+  await attendre(pe, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 4
+    && !!document.querySelector('#tse-accueil-heros .tse-acc-heros:not([hidden])'), 12_000);
+  await wait(pe, 1500);
+  const e1 = await lire(pe);
+  ok('e) sans direct à mettre — le Top coupé, la bannière seule suivie en direct —, le trou reste : rien d\'inventé, et le rapport le compte',
+     e1.n === 4 && e1.trous === 1 && e1.comblees === 0 && e1.raisons.banniere === 1, JSON.stringify(e1));
+  await pe.close();
+}
+
+{
+  titre('240. 4.33.0.14 — les filtres sont des <select>, le carrousel se dit, Ctrl+F déplie, chaque texte tient son seuil');
+  /* ══ a) LES DEUX FILTRES SONT DES <select> ═══════════════════════════════
+     Le menu maison s'ouvrait au clavier, mais on n'y pouvait rien choisir :
+     ses options ne prenaient pas le focus. Le <select> personnalisable rend
+     le clavier, les rôles et la liste au navigateur ; Chrome garde l'aspect,
+     drapeaux compris (mesuré contre la version précédente, au pixel) ; un
+     navigateur sans base-select montre le texte des options. Trois chaînes
+     suivies : deux en français, une en anglais, sur deux catégories. */
+  const peuplerFiltres = (p) => p.evaluate(() => {
+    const t = new Date(Date.now() - 1800_000).toISOString();
+    window.__fx = {
+      orvik:   { id: 'id-orvik',   createdAt: t, viewers: 900, game: 'Just Chatting', tags: ['Français'] },
+      tessaly: { id: 'id-tessaly', createdAt: t, viewers: 500, game: 'Just Chatting', tags: ['English'] },
+      marbek:  { id: 'id-marbek',  createdAt: t, viewers: 300, game: 'Minecraft',     tags: ['Français'] },
+    };
+    window.__addCard('orvik', 'Just Chatting', '900');
+    window.__addCard('tessaly', 'Just Chatting', '500');
+    window.__addCard('marbek', 'Minecraft', '300');
+  });
+  const pf = await fresh();
+  await peuplerFiltres(pf);
+  await attendre(pf, () => document.querySelectorAll('#tse-cat-dd option').length === 3
+    && document.querySelectorAll('#tse-lang-dd option').length === 3, 12_000);
+  await wait(pf, 600);
+  const choix = (id) => pf.evaluate((x) => { const s = document.querySelector('#' + x + ' select');
+    return { v: s.value, ouvert: s.matches(':open'), focus: document.activeElement === s, inactif: s.disabled,
+             anneau: getComputedStyle(s).boxShadow }; }, id);
+  const visibles = () => pf.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
+    .filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort());
+
+  /* a1) LA FORME. Mutants — l'espace texte entre compteur et nom ôté ; le
+     drapeau laissé aux lecteurs d'écran. */
+  const forme = await pf.evaluate(() => {
+    const cat = document.querySelector('#tse-cat-dd select'), lang = document.querySelector('#tse-lang-dd select');
+    return {
+      balises: [cat.className, lang.className],
+      apparence: getComputedStyle(cat).appearance,
+      noms: [cat.getAttribute('aria-label'), lang.getAttribute('aria-label')],
+      bouton: !!cat.querySelector(':scope > button > selectedcontent') && !!lang.querySelector(':scope > button > selectedcontent'),
+      cats: [...cat.options].map((o) => o.text),
+      langues: [...lang.options].map((o) => o.text),
+      drapeaux: [...lang.querySelectorAll('option .tse-flag')].map((f) => f.getAttribute('aria-hidden')),
+      flechesNavigateur: getComputedStyle(cat, '::picker-icon').display,
+    };
+  });
+  ok('a) les deux filtres sont des <select> personnalisés, nommés, leur bouton recopie le choix',
+     JSON.stringify(forme.balises) === '["tse-dd-btn","tse-dd-btn"]' && forme.apparence === 'base-select'
+     && forme.noms[0] === 'Filtrer les chaînes suivies par catégorie' && forme.noms[1] === 'Filtrer les chaînes suivies par langue'
+     && forme.bouton && forme.flechesNavigateur === 'none', JSON.stringify(forme));
+  /* L'ASPECT D'AVANT, MESURÉ CONTRE LA 4.33.0.13 : des lignes de 24 px — la
+     taille de cible minimale —, la liste à 4 px sous la boîte, large de la
+     boîte et de son cadre. Mutants — la hauteur d'option du navigateur
+     gardée (36 px) ; la boîte de la liste comptée cadre compris. */
+  await pf.click('#tse-cat-dd select');
+  await wait(pf, 300);
+  const liste = await pf.evaluate(() => {
+    const s = document.querySelector('#tse-cat-dd select');
+    const b = s.getBoundingClientRect();
+    const o = [...s.options].map((x) => x.getBoundingClientRect());
+    return { ouvert: s.matches(':open'), hauteurs: o.map((r) => Math.round(r.height)),
+             ecart: Math.round(o[0].top - b.bottom), gauche: Math.round(o[0].left - b.left), largeur: Math.round(o[0].width), boite: Math.round(b.width) };
+  });
+  await pf.keyboard.press('Escape');
+  await wait(pf, 200);
+  ok('a) …la liste a l\'aspect d\'avant : des lignes de 24 px, à 4 px sous la boîte, aussi large qu\'elle',
+     liste.ouvert && liste.hauteurs.every((h) => h === 24) && liste.ecart === 9 && liste.gauche === 5 && liste.largeur === liste.boite,
+     JSON.stringify(liste));
+  ok('a) …le texte de chaque option se lit seul — « 2 | Français » —, et le drapeau est tu',
+     JSON.stringify(forme.cats) === '["Toutes les catégories","2 | Discussions","1 | Minecraft"]'
+     && JSON.stringify(forme.langues) === '["Toutes les langues","2 | Français","1 | English"]'
+     && forme.drapeaux.length === 3 && forme.drapeaux.every((x) => x === 'true'), JSON.stringify(forme));
+
+  /* a2) LE CLAVIER, ce qui manquait : Entrée ouvre, la flèche descend, Entrée
+     choisit — et le filtre s'applique. Le focus reste sur le filtre, et se
+     voit. Mutant — le liseré du focus ôté. */
+  await pf.focus('#tse-cat-dd select');
+  await pf.keyboard.press('Enter');
+  await wait(pf, 200);
+  const ouvertClavier = await choix('tse-cat-dd');
+  await pf.keyboard.press('ArrowDown');
+  await pf.keyboard.press('Enter');
+  await attendre(pf, () => document.querySelector('.side-nav-card[data-tse-login="marbek"]')?.style.display === 'none', 5000);
+  await wait(pf, 400);
+  const apresClavier = await choix('tse-cat-dd');
+  const cartesJc = await visibles();
+  ok('a) au clavier : Entrée ouvre la liste, ↓ puis Entrée choisit « Discussions », et le filtre s\'applique',
+     ouvertClavier.ouvert === true && apresClavier.v === 'Just Chatting' && apresClavier.ouvert === false
+     && JSON.stringify(cartesJc) === '["orvik","tessaly"]', JSON.stringify({ ouvertClavier, apresClavier, cartesJc }));
+  ok('a) …le focus est resté sur le filtre, et son liseré violet se voit',
+     apresClavier.focus === true && /145, 71, 255/.test(apresClavier.anneau), JSON.stringify(apresClavier));
+
+  /* a3) ÉCHAP referme sans choisir. */
+  await pf.keyboard.press('Enter');
+  await wait(pf, 200);
+  await pf.keyboard.press('ArrowDown');
+  await pf.keyboard.press('Escape');
+  await wait(pf, 300);
+  const apresEchap = await choix('tse-cat-dd');
+  ok('a) Échap referme la liste sans rien choisir',
+     apresEchap.ouvert === false && apresEchap.v === 'Just Chatting', JSON.stringify(apresEchap));
+
+  /* a4) DÉSACTIVÉ PENDANT QU'IL EST OUVERT, il se ferme. Un <select> garde sa
+     liste ouverte, inerte, quand on le désactive ; le produit la ferme. La
+     langue ouverte, on choisit « Minecraft » — qui n'a que du français : la
+     langue n'a plus de choix, elle se grise. Mutant — la fermeture ôtée. */
+  await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(pf, 400);
+  await pf.click('#tse-lang-dd select');
+  await wait(pf, 200);
+  const langOuverte = await choix('tse-lang-dd');
+  await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select'); s.value = 'Minecraft'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(pf, 400);
+  const langGrisee = await choix('tse-lang-dd');
+  ok('a) une liste ouverte que son filtre perd se referme : la langue, grisée par « Minecraft », n\'est plus ouverte',
+     langOuverte.ouvert === true && langGrisee.inactif === true && langGrisee.ouvert === false && langGrisee.v === 'Français',
+     JSON.stringify({ langOuverte, langGrisee }));
+  await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(pf, 400);
+
+  /* a5) LE <select> ORDINAIRE (Firefox) A L'ASPECT DU PERSONNALISÉ, SA LISTE
+     COMPRISE (4.33.0.15). Signalé capture à l'appui : sous Firefox, « Toutes
+     les cat » et « Toutes les lan » à parts égales, la flèche du système —
+     « on doit retrouver la même disposition, avec le globe » —, puis : « les
+     langues, en cliquant, on n'a pas les drapeaux ». La 4.33.0.14 l'éprouvait
+     en ôtant base-select d'une page déjà construite pour lui : le bouton de
+     Chrome y restait, et la voie de Firefox ne tournait jamais. Ici, elle
+     tourne : des pages où le navigateur ne connaît pas base-select dès
+     l'amorce, face à des pages qui le connaissent, au même décor — en
+     sombre, en clair, et le filtre catégorie coupé. Les captures se
+     prennent une fois que plus rien n'y bouge : le voile de la barre se
+     lève en fondu. */
+  const ouvrirFiltres = async (natif, { clair = false, off = null } = {}) => {
+    const p = await browser.newPage();
+    p.on('pageerror', e => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+    await p.addInitScript((natif) => {
+      try { localStorage.setItem('tse:roue', 'vu'); } catch { /* stockage refusé */ }
+      if (!natif) return;
+      const vrai = CSS.supports.bind(CSS);
+      CSS.supports = (...a) => ((a.length === 2 ? a[0] === 'appearance' && /base-select/.test(a[1])
+        : /appearance\s*:\s*base-select/.test(a[0])) ? false : vrai(...a));
+    }, natif);
+    await p.goto(URL_PAGE);
+    await p.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
+    if (off) await p.evaluate((k) => window.tse.options.poser(k, false), off);
+    if (clair) {
+      await p.evaluate(() => document.documentElement.setAttribute('data-a-theme', 'light'));
+      await attendre(p, () => document.documentElement.getAttribute('data-tse-theme') === 'light', 5_000);
+    }
+    await peuplerFiltres(p);
+    await attendre(p, () => document.querySelectorAll('#tse-cat-dd option').length === 3
+      && document.querySelectorAll('#tse-lang-dd option').length === 3, 12_000);
+    await attendre(p, () => document.getAnimations().every((a) => a.playState !== 'running'), 10_000);
+    return p;
+  };
+  const paire = async (opts) => [await ouvrirFiltres(false, opts), await ouvrirFiltres(true, opts)];
+  // La boîte d'un filtre et ce qui pend dessous : sa liste, ouverte.
+  const zone = (p, id) => p.evaluate((id) => {
+    const b = document.querySelector('#' + id + ' select').getBoundingClientRect();
+    const x = Math.max(0, b.left - 90);
+    return { x, y: b.top - 3, width: Math.min(innerWidth - x, b.width + 100), height: 150 };
+  }, id);
+  const capture = async (p, clip) => (clip ? await p.screenshot({ clip }) : await (await p.$('.tse-filter-row')).screenshot()).toString('base64');
+  const comparer = (p, a, b) => p.evaluate(async ([a, b]) => {
+    const pixels = async (b64) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0);
+      return { l: im.width, h: im.height, d: ctx.getImageData(0, 0, im.width, im.height).data };
+    };
+    const [x, y] = [await pixels(a), await pixels(b)];
+    if (x.l !== y.l || x.h !== y.h) return { tailles: [x.l, x.h, y.l, y.h] };
+    let n = 0, max = 0;
+    for (let i = 0; i < x.d.length; i += 4) {
+      const e = Math.max(Math.abs(x.d[i] - y.d[i]), Math.abs(x.d[i + 1] - y.d[i + 1]), Math.abs(x.d[i + 2] - y.d[i + 2]), Math.abs(x.d[i + 3] - y.d[i + 3]));
+      if (e) { n++; max = Math.max(max, e); }
+    }
+    return { differents: n, ecartMax: max };
+  }, [a, b]);
+  const memes = async (pr, pn, clip) => comparer(pn, await capture(pr, clip), await capture(pn, clip));
+  const geometrie = (p) => p.evaluate(() => {
+    const l = (id) => { const r = document.querySelector('#' + id + ' select').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; };
+    return { mode: document.getElementById('tse-filter').dataset.tseSelect, cat: l('tse-cat-dd'), lang: l('tse-lang-dd'),
+             apparence: getComputedStyle(document.querySelector('#tse-cat-dd select')).appearance };
+  });
+  // Ouvrir la liste d'un filtre à la souris, dans les deux pages, puis la fermer.
+  const listesOuvertes = async (pr, pn, id) => {
+    /* Au moment du clic, côté Firefox : le <select> n'a pas pris le focus,
+       et sa liste du système ne s'est pas ouverte — l'enfoncement est
+       retenu. Sans quoi elle s'ouvrirait, puis se refermerait dès que la
+       nôtre prend le focus : un éclair, que seul ce relevé voit. */
+    await pn.evaluate((id) => {
+      const s = document.querySelector('#' + id + ' select');
+      window.__auClic = null;
+      document.addEventListener('click', () => { window.__auClic = { focus: document.activeElement === s, systeme: s.matches(':open') }; },
+        { capture: true, once: true });
+    }, id);
+    for (const p of [pr, pn]) { await p.click('#' + id + ' select', { timeout: 5_000 }); await wait(p, 400); }
+    const clip = await zone(pn, id);
+    const ecart = await memes(pr, pn, clip);
+    const lue = await pn.evaluate((id) => {
+      const s = document.querySelector('#' + id + ' select'), l = document.querySelector('#' + id + ' .tse-dd-liste');
+      return { ouverte: l.matches(':popover-open'), systeme: s.matches(':open'), role: l.getAttribute('role'), nom: l.getAttribute('aria-label'),
+               lignes: [...l.children].map((o) => [o.getAttribute('role'), o.getAttribute('aria-label'), o.getAttribute('aria-selected')].join('|')),
+               drapeaux: [l.querySelectorAll('.tse-dd-opt .tse-flag svg').length, s.querySelectorAll('option .tse-flag svg').length],
+               focus: document.activeElement.getAttribute('aria-label'), auClic: window.__auClic };
+    }, id);
+    // Refermée à la souris : aucune touche ne doit précéder la capture
+    // suivante (cf. l'anneau, plus bas).
+    for (const p of [pr, pn]) { await p.click('#' + id + ' select', { timeout: 5_000 }); await wait(p, 300); }
+    return { ecart, lue };
+  };
+
+  /* LA BARRE FERMÉE. Mutants — le bouton de surface absent ; la flèche du
+     système gardée ; le texte du <select> laissé visible sous le bouton ;
+     l'ancien partage à parts égales ; le bouton qui prend les clics ; le
+     bouton dit aux lecteurs d'écran. */
+  const [pr, pn] = await paire();
+  const [pc, pcn] = await paire({ clair: true });
+  const [ps, psn] = await paire({ off: 'filtreCategorie' });
+  const [gr, gn] = [await geometrie(pr), await geometrie(pn)];
+  const fermees = { sombre: await memes(pr, pn), clair: await memes(pc, pcn), sansCategorie: await memes(ps, psn) };
+  /* Le bouton de surface est muet — le <select> dit déjà son choix — et
+     les clics le traversent : au milieu de chaque filtre, c'est le <select>
+     qu'on touche. Relevé avant tout clic : un bouton qui prendrait les clics
+     les retiendrait, et le banc attendrait. Le texte du <select> est tu ;
+     ses options se lisent. */
+  const surface = await pn.evaluate(() => {
+    const dd = (id) => document.getElementById(id);
+    const centre = (id) => { const r = dd(id).getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); };
+    const s = document.querySelector('#tse-lang-dd select');
+    return { muets: [...document.querySelectorAll('.tse-dd > .tse-dd-bouton')].map((b) => b.getAttribute('aria-hidden')),
+             dedans: !!document.querySelector('.tse-dd select button, .tse-dd select selectedcontent'),
+             touches: ['tse-cat-dd', 'tse-lang-dd'].map((id) => centre(id) === dd(id).querySelector('select')),
+             texteSelect: getComputedStyle(s).color, texteOption: getComputedStyle(s.options[1]).color };
+  });
+  ok('a) le <select> ordinaire (Firefox) a l\'aspect du personnalisé : la langue à cinquante pixels, le globe, la catégorie sur le reste — au pixel, dans les deux thèmes et la catégorie coupée ; son bouton, muet, que les clics traversent',
+     gr.mode === 'riche' && gn.mode === 'natif' && gn.apparence === 'none' && gn.lang[1] === 50
+     && JSON.stringify(gr.cat) === JSON.stringify(gn.cat) && JSON.stringify(gr.lang) === JSON.stringify(gn.lang)
+     && Object.values(fermees).every((e) => e.differents === 0)
+     && JSON.stringify(surface.muets) === '["true","true"]' && !surface.dedans && surface.touches.every(Boolean)
+     && surface.texteSelect === 'rgba(0, 0, 0, 0)' && surface.texteOption !== 'rgba(0, 0, 0, 0)',
+     JSON.stringify({ gr, gn, fermees, surface }));
+
+  /* LA LISTE, DRAPEAUX COMPRIS. Ouverte à la souris, celle de chaque filtre
+     est celle de Chrome au pixel — sa place, sa largeur, ses lignes, les
+     drapeaux, l'option choisie, le cadre de la boîte ouverte —, et pas celle
+     du système, qui ne s'ouvre pas même un instant. Elle se lit comme une
+     liste d'options, chacune nommée par le texte de son option. Mutants —
+     les lignes en texte seul ; la liste du système ouverte aussi ; la liste
+     de la langue alignée à gauche ;
+     l'anneau du focus ouvert à la souris ; le cadre ouvert plus fort que le
+     survol ; des lignes sans nom. */
+  const ouvertes = {
+    langue: await listesOuvertes(pr, pn, 'tse-lang-dd'),
+    categorie: await listesOuvertes(pr, pn, 'tse-cat-dd'),
+    langueClair: await listesOuvertes(pc, pcn, 'tse-lang-dd'),
+    langueSeule: await listesOuvertes(ps, psn, 'tse-lang-dd'),
+  };
+  const lueLangue = ouvertes.langue.lue;
+  ok('a) …sa liste aussi, drapeaux compris : celle de Chrome au pixel, pour chaque filtre, dans les deux thèmes et la catégorie coupée — et une liste d\'options nommées, pas celle du système',
+     Object.values(ouvertes).every((o) => o.ecart.differents === 0 && o.lue.ouverte && !o.lue.systeme
+       && o.lue.auClic && !o.lue.auClic.focus && !o.lue.auClic.systeme)
+     && lueLangue.role === 'listbox' && lueLangue.nom === 'Filtrer les chaînes suivies par langue'
+     && lueLangue.drapeaux[0] === lueLangue.drapeaux[1] && lueLangue.drapeaux[0] >= 3
+     && JSON.stringify(lueLangue.lignes) === '["option|Toutes les langues|true","option|2 | Français|false","option|1 | English|false"]'
+     && lueLangue.focus === 'Toutes les langues',
+     JSON.stringify(ouvertes));
+  for (const p of [pc, pcn, ps, psn]) await p.close();
+
+  /* LE <select> RESTE LE CONTRÔLE. Au clavier : Entrée ouvre la liste, le
+     focus sur l'option choisie et son anneau ; ↓ puis Entrée choisit
+     « Français », le filtre s'applique, la liste se ferme et rend le focus
+     au <select>. L'espace l'ouvre, Échap la ferme sans rien changer ; Tab
+     aussi. À la souris : un clic l'ouvre, un second la ferme, un clic dehors
+     la ferme sans prendre le focus à ce qui l'a reçu, un clic sur une ligne
+     choisit. Mutants — la liste ouverte à l'enfoncement ; le focus gardé
+     par la liste fermée ; Tab qui laisse la liste ouverte. */
+  const lire5 = () => pn.evaluate(() => {
+    const s = document.querySelector('#tse-lang-dd select'), l = document.querySelector('#tse-lang-dd .tse-dd-liste'), a = document.activeElement;
+    return { valeur: s.value, ouverte: l.matches(':popover-open'),
+             focus: a === s ? 'select' : (a.getAttribute('aria-label') ?? a.localName),
+             anneau: l.contains(a) && a.matches(':focus-visible') ? getComputedStyle(a).outlineStyle : null,
+             visibles: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort().join() };
+  });
+  const parcours = {};
+  await pn.evaluate(() => document.querySelector('#tse-lang-dd select').focus());
+  await pn.keyboard.press('Enter'); await wait(pn, 200); parcours.entree = await lire5();
+  await pn.keyboard.press('ArrowDown'); await wait(pn, 150); parcours.bas = await lire5();
+  await pn.keyboard.press('Enter'); await wait(pn, 600); parcours.choisi = await lire5();
+  await pn.keyboard.press(' '); await wait(pn, 200); await pn.keyboard.press('ArrowDown');
+  await pn.keyboard.press('Escape'); await wait(pn, 300); parcours.echap = await lire5();
+  await pn.keyboard.press('ArrowDown'); await wait(pn, 200); await pn.keyboard.press('Tab'); await wait(pn, 300); parcours.tab = await lire5();
+  /* À la souris, sans anneau, comme chez Chrome — sauf quand la boîte
+     portait déjà le sien, venue du clavier : on la quitte d'abord. */
+  await pn.evaluate(() => document.activeElement?.blur());
+  await pn.click('#tse-lang-dd select', { timeout: 5_000 }); await wait(pn, 300); parcours.clic = await lire5();
+  await pn.click('#tse-lang-dd select', { timeout: 5_000 }); await wait(pn, 300); parcours.reclic = await lire5();
+  await pn.click('#tse-lang-dd select', { timeout: 5_000 }); await wait(pn, 300);
+  // Un clic dehors : dans la marge de la barre de filtres, où rien ne se choisit.
+  const marge = await pn.evaluate(() => { const r = document.getElementById('tse-filter').getBoundingClientRect(); return [r.left + 2, r.top + 2]; });
+  await pn.mouse.click(...marge); await wait(pn, 300);
+  parcours.dehors = { ...(await lire5()), actif: await pn.evaluate(() => document.activeElement.localName) };
+  await pn.click('#tse-lang-dd select', { timeout: 5_000 }); await wait(pn, 300);
+  await pn.click('#tse-lang-dd .tse-dd-liste .tse-dd-opt:nth-child(3)', { timeout: 5_000 }); await wait(pn, 600); parcours.ligne = await lire5();
+  const p5 = parcours;
+  ok('a) …le <select> reste le contrôle : la liste s\'ouvre et se parcourt au clavier, se ferme à Échap, à Tab, au clic, et rend le focus',
+     p5.entree.ouverte && p5.entree.focus === 'Toutes les langues' && p5.entree.anneau === 'solid'
+     && p5.bas.focus === '2 | Français'
+     && p5.choisi.valeur === 'Français' && !p5.choisi.ouverte && p5.choisi.focus === 'select' && p5.choisi.visibles === 'marbek,orvik'
+     && p5.echap.valeur === 'Français' && !p5.echap.ouverte && p5.echap.focus === 'select'
+     && !p5.tab.ouverte && p5.tab.focus === 'select' && p5.tab.valeur === 'Français'
+     && p5.clic.ouverte && p5.clic.focus === '2 | Français' && p5.clic.anneau !== 'solid'
+     && !p5.reclic.ouverte && p5.reclic.focus === 'select'
+     && !p5.dehors.ouverte && p5.dehors.actif === 'body'
+     && p5.ligne.valeur === 'English' && !p5.ligne.ouverte && p5.ligne.visibles === 'tessaly',
+     JSON.stringify(parcours));
+
+  /* LE BOUTON SUIT LE CHOIX. Une langue choisie : son drapeau, recopié de
+     l'option, au pixel de Chrome. « Minecraft » choisi pendant que la liste
+     des langues est ouverte : la seule langue qui reste se pose d'elle-même
+     — sans « change », c'est le recalcul qui la pose, et le bouton suit —,
+     le filtre se grise, son bouton aussi, et sa liste se ferme, comme celle
+     du système. Mutants — la recopie oubliée au recalcul ; le bouton non
+     grisé ; la liste laissée ouverte sur un filtre grisé. */
+  for (const p of [pr, pn]) {
+    await p.evaluate(() => { const s = document.querySelector('#tse-lang-dd select'); s.value = 'Français'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  await wait(pn, 600);
+  // Le même état autour : ni focus — les deux pages n'ont pas eu le même
+  // parcours —, ni souris sur une boîte.
+  for (const p of [pr, pn]) { await p.evaluate(() => document.activeElement?.blur()); await p.mouse.move(0, 0); }
+  await wait(pn, 300);
+  const ecartFr = await memes(pr, pn);
+  await pn.evaluate(() => { const s = document.querySelector('#tse-lang-dd select'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(pn, 400);
+  await pn.click('#tse-lang-dd select', { timeout: 5_000 }); await wait(pn, 300);
+  const ouverteAvant = await pn.evaluate(() => document.querySelector('#tse-lang-dd .tse-dd-liste').matches(':popover-open'));
+  await pn.evaluate(() => { const s = document.querySelector('#tse-cat-dd select'); s.value = 'Minecraft'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await attendre(pn, () => document.querySelector('#tse-lang-dd select').disabled, 5_000);
+  await wait(pn, 400);
+  const minecraft = await pn.evaluate(() => {
+    const lang = document.querySelector('#tse-lang-dd select'), cur = document.querySelector('#tse-lang-dd .tse-dd-current');
+    const choisie = lang.selectedOptions[0];
+    return { valeur: lang.value, inactif: lang.disabled, liste: document.querySelector('#tse-lang-dd .tse-dd-liste').matches(':popover-open'),
+             recopie: !!choisie && cur.innerHTML === choisie.innerHTML,
+             cat: document.querySelector('#tse-cat-dd .tse-dd-current').innerText.trim(),
+             grise: getComputedStyle(document.querySelector('#tse-lang-dd .tse-dd-bouton')).opacity };
+  });
+  ok('a) …son bouton suit le choix : le drapeau choisi au pixel de Chrome ; la langue posée par le recalcul, grisée avec son filtre, sa liste refermée',
+     ecartFr.differents === 0 && ouverteAvant
+     && minecraft.valeur === 'Français' && minecraft.inactif && !minecraft.liste && minecraft.recopie && minecraft.cat === 'Minecraft' && minecraft.grise === '0.45',
+     JSON.stringify({ ecartFr, ouverteAvant, minecraft }));
+  await pr.close(); await pn.close();
+
+  /* a6) LE CHOIX RESTE AU MENU QUAND LE MENU NE LE CONNAÎT PAS. « Minecraft »
+     choisi dans la liste suivie, on passe en Top Chaînes : la catégorie tient
+     — elle dit ce qu'on demande à Twitch —, et la liste des catégories n'est
+     pas encore là. Le bouton d'avant affichait le choix quoi qu'il arrive ;
+     un <select> n'affiche que ses options : sans elle, il dirait « Toutes
+     les catégories » pendant que le filtre tient. Mutant — le choix absent
+     du menu oublié. */
+  await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select'); s.value = 'Minecraft'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(pf, 400);
+  await pf.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
+  await wait(pf, 400);
+  const garde = await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select');
+    return { v: s.value, options: [...s.options].map((o) => o.value), affiche: s.querySelector('selectedcontent')?.textContent ?? null }; });
+  ok('a) une catégorie choisie que le menu ne connaît pas encore reste au menu, choisie, et le bouton la montre',
+     garde.v === 'Minecraft' && garde.options.includes('Minecraft') && /Minecraft/.test(garde.affiche || ''), JSON.stringify(garde));
+  await pf.close();
+
+  /* ══ b) L'ACCUEIL ══════════════════════════════════════════════════════ */
+  const pa = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
+  await plateauAccueil(pa);
+  await attendre(pa, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5
+    && document.querySelectorAll('#tse-accueil .tse-acc-liste--top > .tse-acc-place:not(.tse-acc-place--attente)').length >= 10, 15_000);
+  await wait(pa, 1200);
+
+  /* b1) « À LA UNE » EST UN CARROUSEL, ET IL LE DIT : une région nommée par
+     son titre, des diapositives « N sur 5 » numérotées dans l'ordre du
+     carrousel — le ruban tourne, les numéros restent. Rien n'est annoncé à
+     la peinture. Mutants — l'ordre du ruban à la place de celui du carrousel ;
+     une <article> au lieu d'un <div> pour une diapositive. */
+  const lireUne = () => pa.evaluate(() => {
+    const cadre = document.querySelector('#tse-accueil .tse-acc-ruban-cadre');
+    const titre = document.getElementById(cadre.getAttribute('aria-labelledby'));
+    const cartes = [...cadre.querySelectorAll('.tse-acc-ruban > .tse-acc-carte')];
+    return { role: cadre.getAttribute('role'), desc: cadre.getAttribute('aria-roledescription'), titre: titre?.textContent ?? null,
+             diapos: Object.fromEntries(cartes.map((c) => [c.dataset.tseCle, [c.localName, c.getAttribute('role'),
+               c.getAttribute('aria-roledescription'), c.getAttribute('aria-label')].join('|')])),
+             annonce: cadre.querySelector(':scope > .tse-acc-annonce[role="status"]')?.textContent ?? null,
+             ordreDom: cartes.map((c) => c.dataset.tseCle) };
+  });
+  const u1 = await lireUne();
+  const etiquettes = Object.values(u1.diapos).map((x) => x.split('|')[3]).sort();
+  ok('b) « À la une » est une région « carrousel » nommée par son titre ; ses cartes, des diapositives « N sur 5 »',
+     u1.role === 'region' && u1.desc === 'carrousel' && u1.titre === 'À la une'
+     && Object.values(u1.diapos).every((x) => /^div\|group\|diapositive\|[1-5] sur 5$/.test(x))
+     && JSON.stringify(etiquettes) === '["1 sur 5","2 sur 5","3 sur 5","4 sur 5","5 sur 5"]' && u1.annonce === '',
+     JSON.stringify(u1));
+  /* b2) UNE FLÈCHE, ET L'ANNONCE DIT LA CARTE DU CENTRE : « k sur 5 : Nom ».
+     Les numéros n'ont pas bougé avec le ruban. Mutant — l'annonce ôtée. */
+  await pa.click('#tse-accueil .tse-acc-ruban-fleche--suiv');
+  await attendre(pa, () => !!document.querySelector('#tse-accueil .tse-acc-annonce')?.textContent, 6000);
+  await wait(pa, 800);
+  const u2 = await lireUne();
+  const centre = await pa.evaluate(() => {
+    const tete = window.tse.accueil.rapport().une.tete;
+    const c = document.querySelector(`#tse-accueil .tse-acc-ruban > [data-tse-cle="${tete}"]`);
+    return { tete, label: c?.getAttribute('aria-label'), nom: c?.querySelector('.tse-acc-nom')?.textContent,
+             annonces: window.tse.accueil.rapport().une.annonces };
+  });
+  ok('b) …une flèche : l\'annonce polie dit la diapositive du centre et sa chaîne, une fois',
+     !!centre.label && u2.annonce === `${centre.label} : ${centre.nom}` && centre.annonces === 1,
+     JSON.stringify({ annonce: u2.annonce, centre }));
+  ok('b) …et chaque chaîne a gardé son numéro, le ruban ayant tourné',
+     JSON.stringify(Object.entries(u2.diapos).sort()) === JSON.stringify(Object.entries(u1.diapos).sort())
+     && JSON.stringify(u2.ordreDom) !== JSON.stringify(u1.ordreDom), JSON.stringify({ avant: u1, apres: u2 }));
+
+  /* b3) REPLIÉES, MAIS TROUVABLES. Les places du Top 15 sous la première
+     rangée portent hidden="until-found" et ne prennent aucune place. Une
+     recherche dans la page — ici un fragment de texte, la même mécanique que
+     Ctrl+F — trouve le nom d'une chaîne repliée : le navigateur envoie
+     « beforematch », et le rayon se déplie tout entier. Mutants — la boîte
+     repliée laissée dans la grille ; le dépliage à la recherche ôté. */
+  const pli = await pa.evaluate(() => {
+    const l = document.querySelector('#tse-accueil .tse-acc-liste--top');
+    const places = [...l.children];
+    const cachees = places.filter((p) => p.getAttribute('hidden') === 'until-found');
+    const vu = document.body.innerText;
+    const cible = cachees.map((p) => p.querySelector('.tse-acc-nom')?.textContent || '')
+      .find((n) => n.length >= 4 && !vu.includes(n)) || null;
+    return { n: places.length, cachees: cachees.length, autres: places.filter((p) => p.hasAttribute('hidden') && p.getAttribute('hidden') !== 'until-found').length,
+             hauteur: Math.round(l.getBoundingClientRect().height), premiere: Math.round(places[0].getBoundingClientRect().height), cible };
+  });
+  ok('b) le Top 15 replié : les places sous la première rangée portent hidden="until-found", sans prendre de place',
+     pli.cachees >= 5 && pli.autres === 0 && pli.hauteur <= pli.premiere + 2 && !!pli.cible, JSON.stringify(pli));
+  if (pli.cible) await pa.goto(pa.url().split('#')[0] + '#:~:text=' + encodeURIComponent(pli.cible));
+  await attendre(pa, () => window.tse.accueil.rapport().plisTrouves > 0, 6000);
+  await wait(pa, 600);
+  const trouve = await pa.evaluate(() => {
+    const r = document.querySelector('#tse-accueil .tse-acc-rayon--top');
+    const b = r.querySelector('.tse-acc-plus');
+    const rp = window.tse.accueil.rapport();
+    return { cachees: [...r.querySelectorAll('.tse-acc-liste--top > [hidden]')].length, bouton: b.textContent.trim(),
+             etendu: b.getAttribute('aria-expanded'), ouverts: rp.rayons.ouverts, trouves: rp.plisTrouves };
+  });
+  ok('b) …une recherche trouve une chaîne repliée : le rayon se déplie tout entier, « Afficher moins » au bouton',
+     trouve.cachees === 0 && trouve.bouton === 'Afficher moins' && trouve.etendu === 'true'
+     && trouve.ouverts.includes('top') && trouve.trouves === 1, JSON.stringify({ cible: pli.cible, trouve }));
+
+  /* b4) CHAQUE TEXTE DE L'ACCUEIL ET DE LA BARRE AU SEUIL, dans les deux
+     thèmes, par la mesure commune. Le héros est écarté : son texte est posé
+     sur une vidéo, que la mesure ne lit pas. Les rangs du Top se mesurent par
+     leur trait. Mutants — l'onglet actif rendu à son dégradé d'avant (3,26:1
+     à son sommet) ; « = » rendu au gris faible (3,83:1). */
+  await pa.evaluate(() => document.querySelectorAll('#tse-accueil .tse-acc-plus[aria-expanded="false"]').forEach((b) => b.click()));
+  await wait(pa, 400);
+  const contrastesAccueil = {};
+  for (const theme of ['dark', 'light']) {
+    await pa.evaluate((x) => document.documentElement.setAttribute('data-a-theme', x), theme);
+    await attendre(pa, (x) => document.documentElement.getAttribute('data-tse-theme') === x, 5000, theme);
+    await wait(pa, 600);
+    contrastesAccueil[theme] = await pa.evaluate(mesurerContrastes, {
+      selecteur: '#tse-accueil *, #tse-filter *, #tse-mode-row *, nav .side-nav-card *',
+      exclus: [['#tse-accueil-heros', 'posé sur la vidéo du héros']] });
+  }
+  ok('b) chaque texte de l\'accueil et de la barre tient son seuil, dans les deux thèmes',
+     contrastesAccueil.dark.mesures > 100 && contrastesAccueil.light.mesures > 100
+     && contrastesAccueil.dark.echecs.length === 0 && contrastesAccueil.light.echecs.length === 0,
+     JSON.stringify({ sombre: { n: contrastesAccueil.dark.mesures, echecs: contrastesAccueil.dark.echecs.slice(0, 6), ecartes: contrastesAccueil.dark.ecartes },
+                      clair: { n: contrastesAccueil.light.mesures, echecs: contrastesAccueil.light.echecs.slice(0, 6), ecartes: contrastesAccueil.light.ecartes } }));
+  await pa.close();
+}
+
+{
+  titre('241. 4.33.0.17 — une chaîne illisible ne coûte qu\'elle ; le panneau au clavier et aux lecteurs d\'écran');
+  /* ══ a) UNE RÉPONSE ABÎMÉE ═══════════════════════════════════════════════
+     Le banc rejoué sur des réponses déformées au hasard l'a trouvé : un champ
+     d'un autre type que le sien — un nombre à la place d'une catégorie ou
+     d'un pseudo — levait au milieu du lot, et les chaînes suivantes du même
+     lot n'étaient pas lues. Ici, une catégorie, un pseudo et un login sont des
+     nombres : les deux premiers valent leur absence, et la chaîne se lit ; le
+     login, lui, ne dit plus de qui l'on parle. Et une sixième chaîne LÈVE,
+     quoi qu'on fasse — le défaut qu'on ne connaît pas encore — : elle ne coûte
+     qu'elle, et le journal la nomme. Mutants — la garde d'une chaîne ôtée ;
+     celle du login ; le journal muet. */
+  const p = await fresh();
+  await p.evaluate(() => {
+    const t = new Date(Date.now() - 1800_000).toISOString();
+    const f = (viewers, plus) => ({ createdAt: t, viewers, game: 'Minecraft', tags: ['Français'], ...plus });
+    window.__fx = { orvik: f(900, { id: 'id-orvik' }), tessaly: f(500, { id: 'id-tessaly', game: 42 }),
+                    marbek: f(300, { id: 'id-marbek', name: 42 }), korbek: f(200, { id: 'id-korbek', login: 42 }),
+                    dorval: f(150, { id: 'id-dorval', createdAt: { toString() { throw new Error('panne 241'); } } }),
+                    solvane: f(100, { id: 'id-solvane' }) };
+    for (const [l, v] of [['orvik', '900'], ['tessaly', '500'], ['marbek', '300'], ['korbek', '200'], ['dorval', '150'], ['solvane', '100']]) window.__addCard(l, 'Minecraft', v);
+  });
+  await attendre(p, () => document.querySelectorAll('.tse-uptime').length >= 4, 12_000);
+  await wait(p, 600);
+  const lot = await p.evaluate(() => ({
+    durees: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.querySelector('.tse-uptime')?.textContent).map((c) => c.dataset.tseLogin).sort(),
+    visibles: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort(),
+    journal: window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'gql' && e.message === 'chaîne illisible').map((e) => ({ detail: e.detail, n: e.n })),
+  }));
+  ok('a) quatre chaînes abîmées sur six : seules celles dont le login ou la lecture échoue restent sans durée, et aucune n\'est masquée',
+     JSON.stringify(lot.durees) === '["marbek","orvik","solvane","tessaly"]'
+     && JSON.stringify(lot.visibles) === '["dorval","korbek","marbek","orvik","solvane","tessaly"]', JSON.stringify(lot));
+  ok('a) …et le journal nomme celle qui a levé, et ce qu\'elle a dit',
+     lot.journal.length === 1 && lot.journal[0].detail === 'dorval : panne 241', JSON.stringify(lot.journal));
+  await p.close();
+
+  /* UNE SESSION DONT UN MEMBRE EST ILLISIBLE. Même famille, l'autre lecture :
+     un participant au pseudo ou au login d'un autre type, et aucune session du
+     lot n'était écrite — ni groupe, ni compteur combiné, pour personne. Il ne
+     coûte que lui. Mutants — le login lu sans garde ; le pseudo de même. */
+  const pg = await fresh();
+  await pg.evaluate(() => {
+    const t = new Date(Date.now() - 1800_000).toISOString();
+    const f = (id, viewers) => ({ id, createdAt: t, viewers, game: 'Minecraft', tags: [] });
+    window.__fx = { orvik: f('24101', 900), solvane: f('24102', 100) };
+    const guests = [{ id: '24103', login: 42, viewers: 10, combined: 4100 }, { id: '24101', login: 'orvik', viewers: 900, combined: 4100 },
+                    { id: '24104', login: 'marbek', nom: 42, viewers: 10, combined: 4100 }, { id: '24102', login: 'solvane', viewers: 100, combined: 4100 }];
+    window.__gs = { 24101: { hostId: '24101', hostLogin: 'orvik', guests }, 24102: { hostId: '24101', hostLogin: 'orvik', guests } };
+    window.__addCard('orvik', 'Minecraft', '900'); window.__addCard('solvane', 'Minecraft', '100');
+  });
+  const lireSession = () => pg.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
+    .map((c) => ({ login: c.dataset.tseLogin, cle: c.dataset.tseCostreamKey ?? null, total: c.dataset.tseViewers ?? null })));
+  await attendre(pg, () => [...document.querySelectorAll('.side-nav-card')].filter((c) => c.dataset.tseCostreamKey).length === 2, 12_000);
+  const session = await lireSession();
+  ok('a) deux participants illisibles dans un co-stream : les deux chaînes lisibles sont groupées, au compteur combiné',
+     session.length === 2 && /^gs:/.test(session[0].cle || '') && session[0].cle === session[1].cle
+     && session.every((c) => c.total === '4100'), JSON.stringify(session));
+  await pg.close();
+
+  /* ══ b) LE PANNEAU AU CLAVIER ET À L'OREILLE ═════════════════════════════
+     Quinze entrées de rail précédaient la vue : un lien d'évitement les saute,
+     et ne se voit qu'au clavier. Le rail porte son nom dans la langue du
+     panneau ; un message — « Chargement… », un échec — paraît dans une région
+     vivante qui était là avant lui ; le champ du rapport a un nom, quand il
+     n'avait qu'une description. En allemand : un nom laissé en dur se verrait.
+     Mutants — le lien ôté ; la vue sans focus possible ; le nom du rail écrit
+     dans le HTML ; la région vivante ôtée ; le champ sans nom. */
+  const pb = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+  pb.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  const fiche = JSON.parse(readFileSync(join(ICI, '..', '_locales', 'de', 'messages.json'), 'utf8'));
+  await pb.addInitScript((table) => {
+    window.chrome = {
+      i18n: { getMessage: (k) => (table[k] ? table[k].message : ''), getUILanguage: () => 'de' },
+      tabs: { query: async () => [] },
+      runtime: { sendMessage: async () => ({ ok: false, erreur: 'absent' }), getManifest: () => ({ version: '0.0.0', action: {}, permissions: [] }) },
+    };
+  }, fiche);
+  await pb.goto(pathToFileURL(join(ICI, '..', 'panneau.html')).href);
+  await attendre(pb, () => document.querySelectorAll('.rail-item').length > 10, 5000);
+  const lien = () => pb.evaluate(() => {
+    const a = document.querySelector('.evitement'), r = a.getBoundingClientRect();
+    return { texte: a.textContent, focus: document.activeElement === a, visible: r.top >= 0 && r.bottom <= innerHeight };
+  });
+  const avant = await lien();
+  await pb.keyboard.press('Tab');
+  await wait(pb, 200);
+  const auFocus = await lien();
+  await pb.keyboard.press('Enter');
+  await wait(pb, 200);
+  const arrivee = await pb.evaluate(() => document.activeElement.id);
+  ok('b) le premier arrêt du clavier est « aller au contenu », qui ne se voit qu\'alors, et mène à la vue',
+     !avant.visible && !avant.focus && auFocus.focus && auFocus.visible
+     && auFocus.texte === fiche.panelSkip.message && arrivee === 'vue', JSON.stringify({ avant, auFocus, arrivee }));
+  await pb.click('.rail-item[data-id="roster"]');
+  await attendre(pb, () => !document.getElementById('message').hidden && !!document.getElementById('message-texte').textContent, 12_000);
+  const oreille = await pb.evaluate(() => {
+    const z = document.getElementById('rapport-zone'), m = document.getElementById('message');
+    const lire = (attr) => (z.getAttribute(attr) || '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' ');
+    return { langue: document.documentElement.lang, rail: document.getElementById('rail').getAttribute('aria-label'),
+             region: m.parentElement.getAttribute('role'), message: m.innerText.trim().length > 0,
+             nom: lire('aria-labelledby'), description: lire('aria-describedby') };
+  });
+  ok('b) …le rail est nommé dans la langue du panneau, un message arrive dans une région vivante, et le champ du rapport a un nom',
+     oreille.langue === 'de' && oreille.rail === fiche.panelSections.message && oreille.region === 'status' && oreille.message
+     && oreille.nom === fiche.reportTitle.message && oreille.description === fiche.reportDesc.message, JSON.stringify(oreille));
+  await pb.close();
+
+  /* ══ c) UN MODULE QUI TOMBE AU DÉMARRAGE ═════════════════════════════════
+     Les modules démarraient à la file : le zapping en panne, et l'observateur
+     de la barre, qui venait après lui, ne démarrait pas. On fait échouer le
+     minuteur du zapping, le premier de son délai. Mutants — le démarrage à la
+     file ; l'exception tue, qui ne sort ni au journal ni à la console. */
+  const pc = await browser.newPage();
+  const sorties = [];
+  pc.on('pageerror', (e) => sorties.push(e.message));
+  await pc.addInitScript(() => {
+    try { localStorage.setItem('tse:roue', 'vu'); } catch { /* stockage refusé */ }
+    const vrai = window.setInterval;
+    window.setInterval = (fn, ms, ...a) => {
+      if (/placer/.test(String(fn)) || (ms === 2000 && !window.__tombe)) { window.__tombe = true; throw new Error('panne 241'); }
+      return vrai(fn, ms, ...a);
+    };
+  });
+  await pc.goto(URL_PAGE);
+  await pc.evaluate(() => {
+    window.__fx = { orvik: { id: 'id-orvik', createdAt: new Date(Date.now() - 1800_000).toISOString(), viewers: 900, game: 'Minecraft', tags: [] } };
+    window.__addCard('orvik', 'Minecraft', '900');
+  });
+  await attendre(pc, () => !!document.querySelector('.tse-uptime')?.textContent, 12_000);
+  const panne = await pc.evaluate(() => ({ tombe: !!window.__tombe, duree: document.querySelector('.tse-uptime')?.textContent || null,
+    journal: window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'interne').map((e) => e.message) }));
+  ok('c) un module qui tombe au démarrage n\'arrête que lui : la barre vit, et la panne sort au journal et à la console',
+     panne.tombe && !!panne.duree && JSON.stringify(panne.journal) === '["zapping : panne 241"]'
+     && JSON.stringify(sorties) === '["panne 241"]', JSON.stringify({ panne, sorties }));
+  await pc.close();
+}
+
 {
   titre('68. Le banc — sa taille est celle que les README annoncent');
   const total = pass + fail + 1;          // +1 : cette assertion-ci
@@ -38465,4 +46222,5 @@ if (echecs.length) {
   console.log('═'.repeat(50));
 }
 console.log(`${pass} réussis, ${fail} échoués — moteur ${MOTEUR}\n`);
+noter({ type: 'bilan', reussis: pass, echoues: fail, scenarios: nbScenarios });
 process.exit(fail ? 1 : 0);
