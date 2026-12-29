@@ -723,6 +723,8 @@ html[data-theme="light"] .d-jour {
 .etiq--na     { background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.06)); color: var(--texte-faible); }
 
 /* ── Messages (vide, chargement, erreur) ─────────────────────────────────── */
+/* La région vivante n'est pas une boîte : le message garde sa place dans la vue. */
+.message-zone { display: contents; }
 .message[hidden] { display: none; }
 .message {
   flex: 1 1 auto; display: flex; flex-direction: column;
@@ -731,6 +733,16 @@ html[data-theme="light"] .d-jour {
   color: var(--texte-faible); text-align: center; padding: 20px;
 }
 .message-texte { margin: 0; max-width: 42ch; font-size: 12.5px; }
+
+/* ── L'évitement : hors de l'écran, sauf au clavier ─────────────────────── */
+.evitement {
+  position: absolute; top: 8px; left: 8px; z-index: 10;
+  padding: 6px 12px; border-radius: var(--r-petit);
+  background: var(--violet); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none;
+  transform: translateY(-200%);
+}
+.evitement:focus-visible { transform: none; outline: 2px solid var(--texte); outline-offset: 2px; }
+.vue:focus { outline: none; }   /* une étape de la tabulation, pas un contrôle */
 
 /* ── Boutons ─────────────────────────────────────────────────────────────── */
 .bouton {

@@ -1,5 +1,29 @@
+import regexp from 'eslint-plugin-regexp';
+import globals from 'globals';
+
+/* CE QUE CES RÈGLES ONT TROUVÉ (4.33.0.17), et c'est pourquoi elles restent :
+   deux expressions dont le temps croissait au carré du texte — les titres de
+   direct, écrits par n'importe qui —, un échappement sans effet, et au banc
+   sept variables que plus rien ne lisait. Les autres familles essayées
+   (TypeScript en lecture seule, no-unsanitized, stylelint, html-validate)
+   n'ont rendu que du style ou de fausses alertes : elles n'y sont pas. */
+const JUSTES = {
+  'regexp/no-empty-alternative': 'error',
+  'regexp/no-dupe-disjunctions': 'error',
+  'regexp/no-contradiction-with-assertion': 'error',
+  'no-useless-escape': 'error',
+  'no-irregular-whitespace': 'off',        // les espaces fines sont dans les textes, et voulues
+};
+/* Le temps d'une expression n'a d'enjeu que dans le produit : il lit ce que
+   d'autres écrivent. L'outillage ne lit que nos fichiers. */
+const LINEAIRES = {
+  'regexp/no-super-linear-backtracking': 'error',
+  'regexp/no-super-linear-move': 'error',
+};
+
 export default [{
   files: ['**/*.js'],
+  ignores: ['tests/**'],
   languageOptions: {
     ecmaVersion: 2023,
     sourceType: 'script',
@@ -53,7 +77,9 @@ export default [{
       AbortSignal:'readonly' }
   },
   linterOptions: { reportUnusedDisableDirectives: true },
+  plugins: { regexp },
   rules: {
+    ...JUSTES, ...LINEAIRES,
     // Les paramètres aussi, après le dernier lu (4.33.0.4) : `args:'none'`
     // laissait passer un paramètre que personne ne lisait. Une exclusion par
     // déstructuration — `({ score, ...h }) => h` — n'en est pas un.
@@ -77,4 +103,28 @@ export default [{
     'no-async-promise-executor': 'error',
     'require-atomic-updates': 'warn'
   }
+}, {
+  // Assemblé ou extrait par le banc : content.js s'y relit deux fois.
+  ignores: ['tests/content.test.js', 'tests/_*.mjs', 'dist/**'],
+}, {
+  /* Le banc et l'outillage, jamais relus par une machine avant la 4.33.0.17.
+     Le banc écrit du code qui s'exécute DANS la page : les globales du
+     navigateur y sont donc à leur place, à côté de celles de Node. */
+  files: ['**/*.mjs', 'tests/*.js'],
+  languageOptions: {
+    ecmaVersion: 'latest', sourceType: 'module',
+    // relireAgenda, fmt, attentesCadre : le panneau, évalué dans sa propre page.
+    globals: { ...globals.node, ...globals.browser, chrome: 'readonly', Temporal: 'readonly', ImageDecoder: 'readonly',
+               TSE_ADBLOCK_ENABLED: 'readonly', relireAgenda: 'readonly', fmt: 'readonly', attentesCadre: 'readonly',
+               React: 'readonly', ReactDOM: 'readonly' },
+  },
+  linterOptions: { reportUnusedDisableDirectives: true },
+  plugins: { regexp },
+  rules: {
+    ...JUSTES,
+    'no-undef': 'error', 'no-unreachable': 'error', 'no-dupe-keys': 'error', 'no-duplicate-case': 'error',
+    'no-self-compare': 'error', 'no-fallthrough': 'error', 'use-isnan': 'error', 'valid-typeof': 'error',
+    'no-async-promise-executor': 'error', 'no-const-assign': 'error', 'no-redeclare': 'error',
+    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' }],
+  },
 }];
