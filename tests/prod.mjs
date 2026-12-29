@@ -63,12 +63,13 @@ try {
    n'est plus, octet pour octet, celui que `npm test` éprouve. L'égalité des
    flux de jetons, vérifiée à l'assemblage, dit que c'est le même programme —
    mais c'est une affirmation sur la grammaire. Les assertions du banc en sont une
-   sur le comportement, et c'est celle-là qu'on publie. Une publication est
-   rare ; les cinq minutes que ça coûte sont le meilleur marché du dépôt. */
+   sur le comportement, et c'est celle-là qu'on publie. En parallèle depuis
+   4.33.0.17 (lots.mjs) : les mêmes scénarios, vingt minutes au lieu d'une
+   heure et demie, et un échec confirmé arrête tout, comme avant. */
 console.log('\n→ banc complet sur le code livré (sans commentaires)…');
 try {
   execFileSync('node', [join(ICI, 'build.mjs'), '--sans-commentaires'], { cwd: RACINE, stdio: 'inherit' });
-  execFileSync('node', [join(ICI, 'run.mjs')], { cwd: RACINE, stdio: 'inherit' });
+  execFileSync('node', [join(ICI, 'lots.mjs')], { cwd: RACINE, stdio: 'inherit' });
 } catch {
   console.error('\n✗ le code livré ne passe pas le banc — rien n\'est publié.');
   process.exit(1);

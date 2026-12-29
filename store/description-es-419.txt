@@ -1,269 +1,131 @@
-★ ¡TWITCH, PERO MEJOR! ★
+Enterate de lo que pasa en tus canales antes de hacer clic. Cowlor's Sidebar agrega a la barra lateral de Twitch lo que no te cuenta: una vista previa en video en vivo al pasar el mouse, cuánto hace que está en vivo cada canal, quién está en co-stream con quién, tus suscripciones en oro. Y la extensión te acompaña donde sea que sigas a tus canales: una página de inicio armada a su alrededor, un modo zapping, una sala multistream y la semana de cada canal en un solo panel.
 
-¿Sabés qué le falta a tu barra lateral de Twitch? Todos esos datitos que te encantaría tener SIN andar haciendo clic por todos lados. ★ COWLOR'S SIDEBAR ★ los pone justo donde ya estás mirando. ¡Simple, elegante y utilísimo!
+Gratis, sin cuenta, nada que configurar: instalala, recargá la página y listo.
 
-_______________________________
+★ DE UN VISTAZO ★
 
-✨ LO QUE HACE DE VERDAD:
-
-_______________________________
-
-➤ 📺 UNA VISTA PREVIA EN VIVO AL PASAR EL MOUSE
-La función estrella. Pasá el mouse un segundo sobre un streamer y ¡pum!, se abre una ventana al costado con:
-
-- El video del stream EN VIVO (la transmisión real, no una miniatura congelada)
-- El título completo del stream, legible antes incluso de hacer clic
-- Insignias que te cuentan todo el contexto (justo acá abajo)
-- Y funciona también en los canales etiquetados: la pantalla «Empezar a ver» de Twitch dejaba la vista previa congelada en una imagen fija — ahora se retira, y las etiquetas pasan a una insignia (más abajo)
-
-Y funciona en toda la barra lateral: canales que seguís, canales recomendados, e incluso «Los espectadores de X también ven». ¡Se acabó hacer clic solo para saber qué está pasando en un stream!
+- Una vista previa en vivo al pasar el mouse: el video real, el título completo e insignias que explican la transmisión.
+- Cuánto hace que está en vivo cada canal, en su tarjeta, actualizado cada treinta segundos.
+- Los co-streams marcados con una barra de color, y vistos uno al lado del otro con un clic.
+- Tus suscripciones en oro, con los meses que llevás apoyando.
+- Tus canales en vivo en pantalla completa, uno tras otro, con ↑ y ↓.
+- En la página de inicio: tu canal n.º 1, el Top 15 de tu idioma, tus transmisiones programadas.
+- La semana de cada canal que seguís: transmisiones pasadas y sus repeticiones, en vivo y programadas.
+- Diez idiomas, tema claro u oscuro, y cada parte se desactiva.
 
 _______________________________
 
-➤ 🏷️ INSIGNIAS QUE TE LO CUENTAN TODO
-Dentro de la ventana de vista previa, unas etiquetas de color resumen el contexto del stream de un vistazo:
+➤ 📺 LA VISTA PREVIA EN VIVO
+Dejá el puntero sobre un canal: se abre una ventana al lado con el video en vivo — la transmisión misma, no una imagen fija — y su título completo.
 
-- 🤝 ★ CO-STREAM ★ Te dice exactamente si el canal es anfitrión o invitado, y con quién. Se acabó el «pará, ¿qué stream es este que yo no sigo?».
-- 👥 ★ EN VIVO CON ★ Para squads y multistreams, muestra el co-streamer principal y cuántos más hay («En vivo con Fulano y 3 más»).
-- 💜 ★ SUSCRITO ★ Cuánto tiempo llevás apoyando al canal («Suscrito • 9 MESES») — o que lo hiciste en el pasado («Exsuscriptor • 22 MESES»).
-- 💰 ★ PATROCINADO POR ★ En los streams patrocinados, muestra la marca con su logo en color. Vas a saber quién está detrás.
-- 🚂 ★ HYPE TRAIN ★ ¿Hay un Hype Train en marcha en el canal? Te enterás sin tener que hacer clic.
-- 💎 ★ SUSCRIPCIÓN CON DESCUENTO ★ Cuando Twitch ofrece una suscripción rebajada en el stream, queda señalado ahí mismo.
-- 🆕 ★ ACABA DE CAMBIAR A ★ ¿El streamer cambió de categoría a mitad del vivo? Una insignia verde lo indica durante diez minutos: «Acaba de cambiar a Elden Ring». Twitch no lo anuncia en ningún lado — la extensión lo ve porque mira sin parar.
-- 🔁 ★ DE VUELTA TRAS UN CORTE ★ ¿Al streamer se le cayó y volvió? Twitch pone su contador a cero y no dice nada. Aquí la tarjeta sigue mostrando la duración del vivo ENTERO, corte incluido — la insignia dice lo que pasó, y la barra «acaba de empezar» no se enciende en un vivo que lleva seis horas («De vuelta tras un corte»).
-- ⚠️ ★ ETIQUETAS DE CONTENIDO ★ Las etiquetas oficiales de Twitch (juego para adultos, violencia explícita, juegos de azar…) forman su propia insignia, la primera de la fila — lo sabés antes de mirar, sin la pantalla que bloqueaba el video.
-- 🌈 ★ SUBATÓN ★ ¿El canal está en subatón? La insignia lo dice y da el día en curso («Subatón • DÍA 10»).
+- En todos lados: los canales que seguís, las recomendaciones y las tarjetas de la página de inicio.
+- Sin anuncios: la vista previa no muestra ninguno, y el stream que abrís después no se toca.
+- Tan liviana como necesites: bajá su calidad, o sacá el video y quedate con todo lo demás.
 
-_______________________________
+➤ 🏷️ INSIGNIAS QUE EXPLICAN LA TRANSMISIÓN
+Bajo el título, etiquetas breves. Cada color tiene un solo significado:
 
-➤ 🎞️ «ANTERIORMENTE EN ESTE EN VIVO»
-Llegás a la mitad de un en vivo de ocho horas. ¿Qué pasó antes? La vista previa te lo muestra: una cinta de colores, un color por categoría, y la lista debajo.
+- Rojo: las etiquetas de contenido oficiales (juegos para adultos, apuestas…), para saberlo antes de mirar.
+- Verde lima, durante diez minutos: “Acaba de cambiar a Elden Ring”, o “De vuelta tras un corte”.
+- Azul y morado: el co-stream — “Canal anfitrión” o “Co-stream de …”, “En vivo con Korbek y 3 más”.
+- Oro: “Suscrito • 9 MESES”, y después el próximo aniversario o la fecha de fin. Oro pálido: “Exsuscriptor • 4 MESES”.
+- Verde, naranja, rosa: el patrocinador de la transmisión, un Hype Train en marcha, una suscripción con descuento.
+- Arcoíris: “Subatón • DÍA 10”.
 
-- ★ TODO EL RECORRIDO ★ Cada categoría que pasó, con lo que duró y las veces que el streamer volvió a ella («Just Chatting ×7»).
-- ★ A ESCALA ★ El ancho de cada banda es tiempo real. Un vistazo alcanza para ver adónde se fue la tarde.
-- ★ INCLUSO SIN REPETICIÓN ★ ¿Un canal que no archiva? La extensión reconstruye el recorrido a partir de los clips, y lo DICE.
-- ★ ADMITE LO QUE NO SABE ★ Cuando no se conoce la hora exacta de un cambio, el color se funde en vez de cortar en seco, y la duración lleva una «~». Nunca un número inventado.
+➤ 🎞️ “ANTES EN ESTE DIRECTO”
+¿Llegás a la mitad de una transmisión de ocho horas? Abajo de la vista previa, una línea de tiempo muestra lo que pasó antes: una banda por categoría, a escala, y la lista debajo.
 
-_______________________________
-
-➤ 🌈 LOS SUBATONES, DETECTADOS SOLOS
-Un subatón es ese en vivo que las suscripciones alargan sin fin: días, a veces semanas. La extensión los reconoce y los distingue de todos los demás.
-
-- ★ EL DÍA, AL LADO DEL NOMBRE ★ Una placa chiquita «D9» junto al nombre: sabés al toque por dónde va el evento.
-- ★ UN COLOR QUE NO ES DE NADIE ★ Placa e insignia recorren un arcoíris, porque un evento excepcional no entra en la paleta de nadie.
-- ★ SIN ADIVINAR NADA ★ Lo dicen el título del en vivo y las etiquetas, no la duración: un subatón ya lo es en su segunda hora.
+- “×3”: el streamer volvió tres veces a esa categoría.
+- ¿Un canal que no guarda sus repeticiones? La línea de tiempo se reconstruye a partir de sus clips, y lo dice.
+- Una “~” delante de una duración, un color que se difumina: no se conoce la hora exacta. Nunca un número inventado.
 
 _______________________________
 
-➤ ⏱️ «¿HACE CUÁNTO QUE ESTÁ TRANSMITIENDO?»
-¡Ya no hace falta entrar al stream! La extensión muestra la duración del vivo directamente en la barra lateral, justo debajo del número de espectadores.
+➤ ⏱️ UNA BARRA LATERAL QUE NO SE QUEDA ATRÁS
+- La duración bajo el número de espectadores: 4h19, 4:19 o 259 min, a elección. Una transmisión que termina muestra “Finalizado” mientras su tarjeta se va.
+- Actualizada cada treinta segundos: espectadores, categoría, duración, llegadas y salidas. Por sí solo, Twitch tarda de dos a cuatro minutos en mostrar un canal que empieza, y de cinco a diez en sacar el que termina.
+- Una barra roja late en una transmisión que empezó hace menos de diez minutos. Si el streamer se corta y vuelve antes de diez minutos, no se vuelve a encender: la duración sigue contando la transmisión entera.
+- Todos tus canales seguidos en vivo se despliegan solos, y los desconectados no aparecen nunca: se acabó hacer clic en “Mostrar más”.
+- Hype Trains, banners de descuento, franjas de patrocinio y secciones vacías salen de la barra. Lo que decían sigue ahí, en las insignias de la vista previa.
+- Un subatón lleva su día junto al nombre — “D9” — con los colores del arcoíris.
 
-- 4h19, 14h29… lo ves de un vistazo.
-- Se actualiza solo, en tiempo real.
-- Y cuando un stream termina, el contador cambia a un discreto «Finalizado» en cursiva, antes incluso de que Twitch saque al streamer de la lista.
+➤ 🎯 LOS CO-STREAMS, Y LA SALA MULTISTREAM
+Una barra de color recorre el borde izquierdo de cada canal de un co-stream, un color por co-stream, incluso cuando es el único que seguís. Varios participantes uno tras otro en la lista comparten una sola barra.
 
-_______________________________
+El cursor “▶” sobre esa barra abre el co-stream uno al lado del otro, sin salir de la página:
 
-➤ 🎯 LOS CO-STREAMS, SEÑALADOS CON UNA BARRA DE COLOR
-Una barra de color recorre el borde izquierdo de la tarjeta de cada streamer en co-stream, un color por co-stream — incluso cuando es el único que seguís. ¿Varios participantes seguidos en la lista? Sus barras forman una sola. Sin pasar el mouse, visible directamente en la barra lateral, y ya ningún número pegado al avatar. Prolijo, discreto, y te dice al instante «ah, mirá, estos están transmitiendo juntos».
+- Dice lo que abre: “Ver los 3”. Los participantes que no seguís aparecen en su extremo: andá hacia ellos para agregarlos, o usá Mayús+clic para abrir todo el co-stream.
+- Un clic en un recuadro le da el sonido — las teclas 1 a 6 también —, y el chat sigue al sonido.
+- Los streams se alinean solos con su sonido común, en un minuto de escucha más o menos.
+- Seis streams como máximo en pantalla; los demás esperan debajo, y un clic los hace entrar.
+- Nada oculto: la sala no da puntos de canal, y los anuncios pasan como en cualquier otro lado.
 
-_______________________________
-
-➤ 🎬 LA SALA MULTISTREAM: TODO EL CO-STREAM, UNO AL LADO DEL OTRO
-Un co-stream son varias miradas sobre el mismo momento. El cursor «▶» sobre su barra de color los abre todos juntos, uno al lado del otro, sin salir de la página.
-
-- ★ DICE LO QUE ABRE ★ Pasá el mouse por encima: «Ver los 3». ¿Participantes que no seguís? Sus caras aparecen en su extremo: andá hacia ellos para agregarlos, o Mayús+clic para abrir todo el co-stream de una vez.
-- ★ EL SONIDO DONDE QUIERAS ★ Un clic en un recuadro le da el sonido — las teclas 1 a 6 también —, y el chat sigue al sonido.
-- ★ ALINEADOS EN EL MISMO INSTANTE ★ Cada stream llega con su propio retraso: la extensión los alinea sola con su sonido común, en más o menos un minuto de escucha. Sin sonido común, no toca nada.
-- ★ SEIS EN PANTALLA ★ Seis streams como máximo; los demás esperan debajo, y un clic los hace entrar.
-- ★ SIN ESCONDER NADA ★ La sala no da puntos de canal, y los anuncios de Twitch pasan como en cualquier otro lado.
-
-Esc la cierra — o un clic en el cursor, convertido en «■».
-
-_______________________________
-
-➤ 📺 ZAPPING: TUS CANALES SEGUIDOS EN VIVO, UNO TRAS OTRO
-Un botón a la derecha de la lupa de búsqueda abre tus canales seguidos que están en vivo, en pantalla completa — como cambiar de canal en la tele.
-
-- ★ ↑ Y ↓ ★ Un canal tras otro, en el orden de tu barra lateral; el anterior y el siguiente ya están cargados y aparecen al instante.
-- ★ SOLO LA IMAGEN ★ Pantalla completa de verdad; cuando el mouse deja de moverse, todo desaparece salvo la transmisión en vivo.
-- ★ TODO DE UN VISTAZO ★ Nombre, título, categoría, espectadores, tiempo en vivo — y la insignia del subatón.
-- ★ HACIA LA SALA ★ S agrega un canal a la sala, O la abre con los que elegiste.
-
-Enter abre el canal, Esc cierra.
-
-_______________________________
+➤ 📡 ZAPPING
+El botón a la derecha de la lupa de búsqueda abre tus canales seguidos que están en vivo, en pantalla completa, en el orden de la barra lateral. ↑ y ↓ cambian de canal; el anterior y el siguiente ya están cargados, así que aparecen al instante. Dejá de mover el mouse y solo queda la imagen. Enter abre el canal, S lo agrega a la sala, Esc cierra.
 
 ➤ 💜 TUS SUSCRIPCIONES, EN ORO
-Los canales a los que de verdad apoyás no deberían verse como todos los demás. Ya no se ven así:
+Los canales que apoyás se destacan: nombre y categoría dorados, un anillo de oro alrededor del avatar, un brillo lento detrás de la tarjeta. Paga, regalada o móvil: las tres cuentan. Un orden las pone primero, con su número en una pastilla, y “Discreto” mantiene el color sin el brillo. Sin inicio de sesión, sin contraseña, sin token: cómo lo sabe se explica en Privacidad.
 
-- ★ TODA LA TARJETA SE ENCIENDE ★ Nombre dorado, categoría dorada, un anillo dorado alrededor del avatar y un lento destello en el fondo de la tarjeta. Discreto, pero imposible de pasar por alto.
-- ★ UN ORDEN SOLO PARA ELLAS ★ «Mis suscripciones primero» las sube todas hasta arriba, con tu total en una insignia chiquita.
-- ★ TODOS LOS TIPOS CUENTAN ★ Pagas, regaladas, móviles: los tres se reconocen, y los tres llevan el mismo oro.
-- ★ CUÁNTO HACE QUE ESTÁS AHÍ ★ Pasá el mouse por un canal y la vista previa te lo dice: «Suscrito • 9 MESES». Y para uno que apoyaste en el pasado: «Exsuscriptor • 22 MESES».
-- ★ LO AVERIGUA SOLA ★ Nada que configurar, sin iniciar sesión, sin contraseña, sin token. ¿Cómo exactamente? Está explicado con todas las letras en la sección PRIVACIDAD más abajo.
-
-_______________________________
-
-➤ ✨ ¡NO TE PIERDAS NUNCA MÁS EL INICIO DE UN STREAM!
-¡Detectá al instante los streams que recién empiezan! Una discreta barra roja del lado izquierdo señala los streams lanzados en los últimos minutos.
-
-- Un efecto visual sutil y elegante para darle la bienvenida al streamer.
-- ¡Perfecto para estar entre los primeros y no perderte nunca la intro!
-- La animación se desvanece sola después de unos minutos.
+➤ 🔍 ORDENAR, FILTRAR, EXPLORAR
+- Seis órdenes: espectadores, tus suscripciones primero, popularidad personal (según tus propias visitas), duración, alfabético, co-streams primero.
+- Dos filtros, categoría e idioma, que solo ofrecen lo que tus canales transmiten en este momento.
+- Top Canales: una pestaña cambia tu lista por los canales en vivo más vistos — treinta por defecto, diez o cincuenta si preferís. Elegí una categoría o un idioma y obtenés su clasificación real; cuando no se puede garantizar completa, la extensión lo dice. Un clic te devuelve, y tu lista no se movió.
 
 _______________________________
 
-➤ ⚡ MÁS RÁPIDA QUE EL PROPIO TWITCH
-Twitch refresca su propia barra lateral pocas veces: un canal que recién arrancó puede tardar de 2 a 4 minutos en aparecer, y uno que recién cortó se queda ahí de 5 a 10. La extensión refresca todo por su cuenta, cada 30 segundos — espectadores, categoría, idioma, duración, aparición y desaparición. Lo ves antes que Twitch.
+➤ 🏠 UNA PÁGINA DE INICIO ARMADA A TU ALREDEDOR
+En la página de inicio, la extensión pone sus propias filas encima de las del sitio, alineadas con ellas.
+
+- “Tu canal n.º 1 en directo”: el canal seguido en vivo que más mirás, en todo el ancho — primero su imagen, después su transmisión, sin sonido y sin anuncios. ¿Ninguno en vivo? Vuelve el carrusel.
+- “Destacados”: las transmisiones del carrusel que el banner reemplaza, en una cinta que se desplaza con dos flechas.
+- “Top 15”: los quince primeros puestos en tu idioma, o en todos los idiomas, con los puestos ganados o perdidos en treinta minutos. Un canal que lleva la etiqueta de tu idioma sin hablarlo se puede dejar afuera.
+- “Tus directos programados” de hoy y mañana, con el tiempo que falta. “Recordármelo” muestra un aviso en tus pestañas abiertas cuando el canal empieza en vivo — sin notificación del sistema, sin permisos.
+- “Desde el principio”: ¿llegaste tarde? Abre la repetición de la transmisión en curso en su primerísimo segundo. El botón solo aparece cuando podés verla.
+- “Mientras no estabas”: si volvés después de un día o más, una tarjeta por canal dice lo que transmitió mientras tanto, y abre su última repetición cuando la hay.
+- “Porque sueles ver a …”: lo que está en vivo, en tu idioma, en la categoría habitual del canal que más visitás, fuera de los canales que seguís.
+- Una etiqueta por tarjeta, un solo hecho: “De vuelta tras 41 días”, “Acaba de empezar”, “↗ +38 % en 10 min”, “N.º 3 en español”… Sin hecho observado, no hay etiqueta.
+- Filas más ordenadas: ocultá una categoría que no te interesa, y las miniaturas “?” dejan lugar a la última repetición o al avatar.
+
+Cada parte se desactiva por separado; desactivalas todas, y la página de inicio vuelve a ser exactamente la de antes.
+
+➤ 📅 LA SEMANA DE CADA CANAL QUE SEGUÍS
+El grupo “Horario” del panel hace, para todos los canales que seguís a la vez, lo que la página de horario de un canal hace para uno solo.
+
+- La semana, día por día: cada transmisión pasada con su repetición a un clic, las que están en vivo ahora mismo y las que los canales programaron. Ocho semanas atrás, dos adelante.
+- Los canales desconectados: primero los que tienen una transmisión programada, después los demás, cada uno con su última transmisión. “Su semana” salta a la semana de ese canal.
+- Honesto con las repeticiones: una última transmisión sin repetición lo dice (“Sin repetición”), y una repetición que no podés ver sin suscripción también, con un candado, antes del clic.
+- Solo cuando mirás: no se pide nada mientras no lo abras o la página de inicio no muestre tus transmisiones programadas, y lo que el horario leyó se queda en tu navegador: una recarga sigue donde lo dejó.
+
+➤ 🎛️ UN SOLO PANEL PARA TODO
+Una rueda a la derecha del título de la barra lateral abre el panel sobre la página, y el ícono de la extensión en la barra de herramientas abre el mismo. Abierto desde la rueda es más grande — una ventana emergente de la barra de herramientas la limita el navegador, no nosotros.
+
+- Una guía de veintiún capítulos con ejemplos dibujados, legible incluso sin ninguna pestaña del sitio abierta.
+- Tus datos: los canales que más visitás, a qué horas los abrís a lo largo de la semana, tus suscripciones.
+- “Exportar un informe”: un texto para leer antes de enviarlo, con conteos y sin listas — ni tus canales ni tus suscripciones.
+
+➤ 🌗 CLARO U OSCURO, ELLA SIGUE
+Cambiá el tema del sitio y la extensión lo sigue en un segundo, sin recargar: tarjetas, vista previa, insignias, menús, panel. Cada color tiene su propia versión clara, con su contraste medido sobre el fondo exacto en el que aparece.
+
+➤ ⚙️ TREINTA Y SIETE AJUSTES, SI LOS QUERÉS
+Todo está activo desde el principio, y no hay nada que configurar. La sección “Ajustes” del panel te da igual treinta y siete ajustes:
+
+- Cada insignia, la duración y su formato, el oro, los órdenes, los filtros, cada parte de la página de inicio, la sala y su alineación, el zapping: cada uno se desactiva.
+- El barrido de suscripciones puede espaciarse hasta una vez por día, y cada memoria se borra por separado: visitas, suscripciones, canales conocidos.
+- Un punto morado marca lo que cambiaste, un botón restablece todo, y tus ajustes se exportan y se importan.
 
 _______________________________
 
-➤ 🚂 Y ADIÓS AL DESORDEN VISUAL
-Sacamos todo lo que convierte la barra lateral en un caos:
+➤ 🔒 PRIVACIDAD, SIN VUELTAS
+- Ningún servidor de terceros: la extensión solo habla con Twitch, por la API pública que la propia página ya usa.
+- Llamadas anónimas: ni token de sesión, ni cookie. No se pueden vincular a tu cuenta.
+- Dos excepciones, dichas en voz alta. Para conocer tus suscripciones, la extensión abre TU página twitch.tv/subscriptions en un marco invisible, cada seis horas por defecto (tres, doce o veinticuatro en “Ajustes”), antes solo si el barrido anterior no encontró nada o si hacés clic en “Barrer ahora”, y nunca si cerraste sesión. Para conocer todos los canales que seguís, abre del mismo modo tu página de canales seguidos, cada doce horas, antes solo si la lectura anterior no llegó al final de la lista. Tu navegador autentica esas páginas por sí mismo: la extensión nunca lee tu token ni lo transmite.
+- Lo que recuerda se queda en tu navegador (localStorage e IndexedDB). Borrá los datos del sitio, y no queda nada.
+- Ningún permiso pedido, ningún rastreador, ninguna telemetría. Solo se ejecuta en twitch.tv.
+- El bloqueo de anuncios se queda en su lugar: la vista previa al pasar el mouse y el video de tu canal n.º 1, nada más. La transmisión que mirás no se toca.
+- El código fuente completo se puede leer en la carpeta de la extensión. Ninguna caja negra.
 
-- Los Hype Trains que ocupan media pantalla (la info sigue disponible como insignia en la vista previa, tranquilo, no se pierde nada)
-- Los banners intrusivos de suscripción con descuento
-- Los streamers que recién cortaron y siguen ahí colgados
-- Secciones enteras que terminan vacías
-- Indicadores visuales redundantes (esos circulitos de colores ambiguos, las líneas «DROPS REBROADCAST» inútiles…)
-- Los banners de patrocinio que desfiguran las entradas de streamers: limpiamos todo, y la info «patrocinado por X» vuelve dentro de la vista previa, mucho más prolija.
-
-Resultado: tu barra lateral solo muestra lo que importa. Sin nada que configurar.
-
-_______________________________
-
-➤ 📂 SE ACABÓ EL «MOSTRAR MÁS»
-Todos tus canales seguidos en vivo se despliegan automáticamente en cada carga de página, y los desconectados no aparecen nunca. Ves cada transmisión en vivo, de una.
-
-_______________________________
-
-➤ 🔍 FILTRO POR CATEGORÍA
-Aparece una barra de filtros encima de tu lista. Elegí una categoría (Just Chatting, League of Legends, IRL…) y solo quedan visibles los streamers que la están jugando. La lista de categorías se calcula al vuelo: solo aquellas en las que tus canales están realmente en vivo.
-
-_______________________________
-
-➤ 🌐 FILTRO POR IDIOMA
-Mismo principio, pero para el idioma de los streams. Un desplegable con banderas te deja mostrar solo los streamers que transmiten en el idioma que elijas. Acá también, solo se ofrecen los idiomas realmente presentes entre tus canales en vivo: nada de listas interminables, solo lo que te sirve.
-
-_______________________________
-
-➤ 🏆 TOP CANALES: TODO TWITCH EN TU BARRA LATERAL
-Una pestaña arriba de la barra lateral, un clic, y cambia: en lugar de tus canales seguidos, los 30 canales más vistos de Twitch, en vivo.
-
-- 🌍 ★ LA CLASIFICACIÓN MUNDIAL ★ Recalculada sin parar, no una lista congelada.
-- 🎮 ★ POR CATEGORÍA ★ Elegí Just Chatting, GTA V, League of Legends… y obtenés los 30 streams más grandes DE esa categoría.
-- 🌎 ★ POR IDIOMA ★ Elegí un idioma y obtenés un top 30 de verdad para él — no un filtro burdo puesto encima de una lista en inglés.
-- 👀 ★ TODO LO DEMÁS ACOMPAÑA ★ Vista previa al pasar el mouse, duración del stream, insignias, co-streams: son tarjetas como las demás.
-- ✅ ★ HONESTA ★ Cuando no se puede garantizar que la clasificación esté completa, la extensión te lo dice. Sin cifras inventadas.
-
-Un clic para ir, un clic para volver. Tus canales seguidos no se mueven ni un píxel.
-
-_______________________________
-
-➤ 🔄 SEIS FORMAS DE ORDENAR TU LISTA
-Seis botones arriba de la barra lateral para reorganizar todo al vuelo:
-
-- 👁️ ★ POR ESPECTADORES ★ El orden por defecto de Twitch, bien hecho.
-- 💎 ★ MIS SUSCRIPCIONES PRIMERO ★ Los canales a los que apoyás, agrupados arriba, con tu total en una insignia.
-- ⭐ ★ POR POPULARIDAD PERSONAL ★ Basado en tu propio historial de visitas, en local. Tus streamers favoritos suben.
-- ⏰ ★ POR DURACIÓN DEL STREAM ★ Ascendente: los streams recién empezados quedan arriba, perfecto para agarrar los comienzos.
-- 🔤 ★ ALFABÉTICO ★ Por nombre de canal. Clásico pero eficaz.
-- 🔗 ★ CO-STREAMS PRIMERO ★ Todos los co-streams agrupados arriba de la lista. ¡Se acabó perderse las colaboraciones!
-
-_______________________________
-
-➤ 📊 TU TOP DE STREAMERS, EN LOCAL
-La extensión recuerda qué canales visitás, cuándo y con qué frecuencia. Estos datos alimentan el orden «Popularidad personal» y se guardan ÚNICAMENTE en tu navegador. Nada sale de tu computadora.
-
-Podés consultar tu top en la consola DevTools (F12):
-- tse.scores()       → tu top de streamers
-- tse.scores.raw()   → los datos en bruto
-- tse.subs()         → las suscripciones detectadas por la extensión
-- tse.subs.refresh() → volver a leerlas ahora mismo
-- tse.reset()        → borrar todo
-
-_______________________________
-
-➤ 🎛️ UN PANEL, JUNTO A TUS CANALES
-Un engranaje a la derecha del título de la barra lateral, un clic, y todo lo que la extensión aprendió se abre encima de Twitch. El icono de la extensión, arriba a la derecha del navegador, abre exactamente el mismo panel.
-
-- ★ DOS CAMINOS, UN SOLO PANEL ★ El engranaje de la barra lateral o el icono de la barra de herramientas: la misma página, en ambos casos. Abierta desde el engranaje es más grande: a una ventana emergente de la barra de herramientas la limita el navegador, no nosotros.
-- ★ UNA GUÍA, DE ENTRADA ★ El panel se abre con una guía de veintiún capítulos que muestra todo lo que la extensión agrega, con ejemplos dibujados, y aparece incluso sin ninguna pestaña de Twitch abierta.
-- ★ TUS HÁBITOS, DIBUJADOS ★ Las horas en que mirás de verdad, trazadas en una grilla de siete días por veinticuatro horas.
-- ★ TUS NÚMEROS ★ Top de streamers, suscripciones detectadas, canales seguidos en memoria: todo ahí, legible.
-- ★ UN INFORME PARA PEGAR ★ Un botón arma un informe de diagnóstico completo, sin ninguna lista personal adentro: lo justo para avisar de un problema sin revelar nada.
-
-_______________________________
-
-➤ 📅 QUIÉN TRANSMITIÓ, QUIÉN ESTÁ EN VIVO, QUIÉN SIGUE
-La página de horario de un canal, en Twitch, muestra un solo canal. El grupo «Horario» del panel muestra todos los que seguís, de una vez.
-
-- ★ LA SEMANA, DÍA POR DÍA ★ Se abre en el día de hoy, con los días pasados arriba: cada transmisión pasada con su repetición a un clic, las que están en vivo y las que los canales programaron, cada una en el día en que empezó. Ocho semanas atrás, dos adelante.
-- ★ DESCONECTADOS, PERO NO OLVIDADOS ★ Cada canal seguido que no está en vivo: primero los que tienen una transmisión programada, la más cercana arriba, y después los demás, el más reciente primero — cuándo transmitió por última vez, su repetición y su próxima transmisión. Los canales con una programación abandonada — sin una transmisión desde hace tres meses — no aparecen.
-- ★ UN CANAL O TODOS ★ Un menú deja uno solo, y «Su semana» lleva directo a la semana de su última transmisión.
-- ★ CLAROS CON LO QUE TWITCH GUARDA ★ Una repetición solo existe si el canal guarda sus transmisiones, y mientras Twitch las conserve; una última transmisión sin ella lo dice («Sin repetición»), y una repetición que solo se puede ver con suscripción también, con un candado, antes del clic.
-- ★ SOLO CUANDO MIRÁS ★ No se le pide nada a Twitch antes de que lo abras —o de que el inicio de Twitch muestre tus directos programados—, y lo que leyó se queda en tu navegador: al recargar, sigue donde estaba.
-
-_______________________________
-
-➤ 🏠 EL INICIO DE TWITCH, A TU MANERA
-En la página de inicio de Twitch, la extensión coloca sus propias filas arriba de las de Twitch, en la misma columna y alineadas con ellas.
-
-- ★ TU CANAL N.º 1, ARRIBA ★ En lugar del carrusel de Twitch: el canal seguido en vivo que más ves —si no, el que tiene más espectadores—. En todo el ancho: primero su imagen, luego su transmisión, sin sonido y sin anuncios, como la vista previa; y bajo el texto, sus colores, también en vivo. ¿Ninguno de tus canales seguidos está en vivo? El carrusel vuelve. ¿Prefieres el carrusel, o nada? Es un ajuste.
-- ★ DESTACADOS ★ Las transmisiones del carrusel de Twitch, que el banner oculta, en una fila, sin el canal del banner. Sus cifras pasan por la solicitud que la barra ya hace. En cinta: la tarjeta del centro recta, sus vecinas giradas, dos flechas para desplazarla.
-- ★ EL TOP 15 DE TU IDIOMA ★ Los quince primeros puestos de la clasificación exacta de Top Canales, en el idioma de tu Twitch o en todos los idiomas, en cifras grandes, con lo que se movió en treinta minutos: puestos ganados, puestos perdidos, recién llegados. Solo se calcula mientras el inicio está en pantalla. ¿Un canal lleva la etiqueta de tu idioma sin hablarlo? Escribe su nombre de usuario en «Canales quitados del Top 15», en «Ajustes»: ya no entra, y Top Canales no se ve afectado. Un co-stream ocupa un solo puesto, como en Twitch: «Nombre + 2», y al pasar sobre la flecha, sus miembros y los espectadores de cada uno.
-- ★ TUS DIRECTOS PROGRAMADOS ★ Lo que tus canales seguidos programaron para hoy y mañana, con el tiempo que falta. «Recordármelo»: un aviso en tus pestañas de Twitch abiertas cuando el canal empieza en vivo, sin notificación del sistema ni permiso. Para un canal que mirás y que no programó nada: la hora a la que empezaron sus últimos directos, cuando se repite; lo que hizo, no lo que hará. Estos canales se ordenan del más cercano por venir.
-- ★ «DESDE EL PRINCIPIO» ★ ¿Llegaste tarde? Un botón abre la repetición de la transmisión en curso en su primerísimo segundo. El botón solo aparece cuando puedes verla: el canal guarda sus repeticiones y las abre a todos, o estás suscrito.
-- ★ UNA ETIQUETA POR TARJETA ★ En las tarjetas del inicio, las de la extensión y las de Twitch: un dato, uno solo —«De vuelta tras 41 días», «Acaba de empezar», «Pasa a Elden Ring», «↗ +38 % en 10 min», «N.º 3 en español»…—. Nada adivinado: sin dato visto, no hay etiqueta. Para un canal que la barra no sigue, sus cifras se piden mientras su tarjeta está en pantalla.
-- ★ MIENTRAS NO ESTABAS ★ ¿Volviste tras más de un día? Una fila de tarjetas, como las demás, dice lo que tus canales seguidos emitieron entretanto: la imagen de su última repetición, sus directos y cuánto duraron, cuándo terminó el último, el más visto de sus clips y la última repetición a un clic. Una petición de clips por canal y por ausencia.
-- ★ PORQUE SUELES VER A… ★ En el inicio, filas que dicen por qué: «14 visitas en 30 días» en un canal, y lo que está en directo en su categoría habitual, en tu idioma, fuera de tus seguidos.
-- ★ ORDENAR EL INICIO DE TWITCH ★ Oculta con un clic la fila de una categoría que no te interesa, da a sus tarjetas de transmisiones el tamaño de las de la extensión y sustituye las miniaturas «?» por la última repetición o el avatar. Sus tarjetas de directos llevan también las marcas de las de la extensión: la insignia del directo, la cifra de espectadores sola, la duración arriba a la derecha. No se quita nada de la página de Twitch.
-- ★ LA VISTA PREVIA AL PASAR EL MOUSE, AQUÍ TAMBIÉN ★ En las tarjetas del inicio, las de la extensión y las de Twitch. Y al pasar el mouse, la miniatura se levanta como en Twitch, en el color del canal.
-- ★ COMO QUIERAS ★ Cada parte se apaga por separado en «Ajustes»; todo apagado, el inicio vuelve a ser el de Twitch, tal cual.
-
-_______________________________
-
-➤ 🎮 ¿CÓMO SE HACE?
-
-1. Hacé clic en «Agregar a Chrome» (¡es gratis!)
-2. Recargá Twitch y… ¡tarááán!
-
-Listo. De verdad. Sin configuración complicada, sin menús escondidos, sin cuenta que crear. Funciona, y punto.
-
-_______________________________
-
-➤ 💜 POR QUÉ TE VA A ENCANTAR
-
-- ★ ES DISCRETA ★ No tocamos tu Twitch de siempre, solo lo mejoramos.
-- ★ ES LINDA ★ Animaciones fluidas, colores que entran por los ojos, un gustazo.
-- ★ ES ÚTIL ★ Se acabó hacer clic por todos lados para conseguir la info importante.
-- ★ ES GRATIS ★ Sin suscripción, sin publicidad, sin cuenta. ¡Es un regalo!
-
-_______________________________
-
-➤ 🌗 CLARO U OSCURO, ELLA TE SIGUE
-Twitch tiene un tema claro. La extensión lo detecta y cambia con él: sin recargar, sin ajustes, sin casillas.
-
-- ★ TODO SIGUE, NO SOLO EL FONDO ★ Tarjetas, vista previa al pasar el mouse, insignias, menús, panel de la barra de herramientas: cada elemento tiene su versión clara, pensada para ese fondo.
-- ★ COLORES RECALCULADOS, NO SOLO ACLARADOS ★ Cada insignia tiene su propio tono claro, medido sobre el fondo exacto en el que aparece. Un naranja que se lee bien sobre negro se deshace sobre blanco: se rehízo, no solo se aclaró.
-- ★ EN EL SEGUNDO EN QUE CAMBIÁS ★ Cambiá el tema de Twitch y la extensión te sigue en un segundo. Sin recargar la página.
-
-_______________________________
-
-➤ ⚙️ Y SI QUERÉS ELEGIR
-Todo está activo desde el principio y no hay nada que configurar. Pero «Ajustes», en el panel, te devuelve el mando sobre treinta y siete ajustes.
-
-- ★ LO QUE VES ★ Cada insignia, la duración del stream y su formato, la barra «acaba de empezar», el oro de las suscripciones, los filtros, los botones de orden: todo se enciende y se apaga con una casilla.
-- ★ LO QUE SE CARGA ★ La vista previa puede prescindir del video y conservar sus insignias, su línea de tiempo y su miniatura, o simplemente bajar de calidad. Lo justo para aligerarla sin perderla.
-- ★ LO QUE TE CONCIERNE ★ La lectura de suscripciones —una de las dos peticiones autenticadas de la extensión— puede espaciarse hasta una vez al día. Y cada memoria se borra por separado: visitas, suscripciones, canales conocidos, sin tocar las demás.
-- ★ NADA ES UNA TRAMPA ★ Un punto marca lo que cambiaste, un botón lo devuelve todo a su valor original, y tus ajustes se exportan en texto para volver a ponerlos en otra máquina.
-
-_______________________________
-
-➤ 🌍 EN TU IDIOMA
-
-La extensión detecta automáticamente el idioma de tu Twitch y adapta cada etiqueta, insignia y descripción emergente:
+➤ 🌍 DIEZ IDIOMAS
+La extensión habla el idioma de tu interfaz, en cada texto, insignia y descripción emergente:
 
 - 🇬🇧 English
 - 🇫🇷 Français
@@ -275,40 +137,16 @@ La extensión detecta automáticamente el idioma de tu Twitch y adapta cada etiq
 - 🇷🇺 Русский
 - 🇯🇵 日本語
 - 🇨🇳 简体中文
-- 🌐 …e inglés por defecto para todos los demás idiomas
+- 🌐 …y el inglés para todos los demás idiomas.
 
-No hay absolutamente nada que configurar.
+➤ 🚀 PARA EMPEZAR
+1. Hacé clic en “Agregar a Chrome”.
+2. Recargá la página.
 
-_______________________________
-
-➤ 🔒 TRANQUILIDAD EN CUANTO A PRIVACIDAD
-
-- ★ Ningún servidor de terceros ★ La extensión solo habla con la API pública de la propia Twitch — esa misma que la página ya usa para mostrarse. Nada más, en ningún lado.
-- ★ Llamadas anónimas ★ Nunca se envía ningún token de sesión ni cookie: esas peticiones no se pueden vincular a tu cuenta.
-- ★ Dos excepciones, dichas en voz alta ★ Para saber a qué canales estás suscrito, la extensión abre TU propia página twitch.tv/subscriptions en un marco invisible, cada seis horas por defecto (tres, doce o veinticuatro según tu ajuste), antes solo si el barrido anterior no encontró nada o si hacés clic en «Barrer ahora», y nunca si no iniciaste sesión. Para conocer TODOS los canales que seguís —la barra lateral de Twitch solo muestra cien—, abre del mismo modo tu página de canales seguidos, cada doce horas, antes solo si la lectura anterior no llegó al final de la lista. Es tu navegador el que autentica esas páginas con sus propias cookies, exactamente como si hubieras hecho clic en el enlace: la extensión nunca lee tu token y nunca se lo pasa a nadie. Lo que retiene — nombres de canales y una antigüedad en meses — se queda en tu navegador.
-- ★ Ningún rastreador, ningún píxel, ninguna telemetría ★
-- ★ Ningún permiso turbio ★ La extensión funciona SOLO en twitch.tv.
-- ★ El bloqueo de publicidad no se sale de su carril ★ Se aplica a la miniatura de vista previa y al video de tu canal n.º 1 arriba del inicio, y a nada más. El stream que estás viendo de verdad no se toca.
-- ★ Tu historial se queda con vos ★ Visitas, suscripciones, meses, horario: guardados en tu navegador (localStorage e IndexedDB), y punto. Borrá los datos del sitio twitch.tv y desaparece todo.
-- ★ Código fuente totalmente legible ★ Directamente en la carpeta de la extensión. Sin caja negra.
+Eso es todo. La rueda junto al título de la barra lateral abre la guía cuando quieras.
 
 _______________________________
 
-➤ 🤔 ¿PARA QUIÉN ES?
+¿Una idea, un problema? Contanos en una reseña: la extensión evoluciona con tus comentarios.
 
-- ★ ¿SEGUÍS A 50 STREAMERS? ★ Mirá de un vistazo quién lleva rato en vivo y quién recién arrancó.
-- ★ ¿ESTÁS SUSCRITO A UNA DOCENA DE CANALES? ★ Están en oro, agrupados arriba, con los meses que llevás apoyándolos.
-- ★ ¿SIEMPRE TE PERDÉS LOS CO-STREAMS? ★ Un orden dedicado los sube arriba, una insignia te dice quién juega con quién, y la sala multistream los abre todos uno al lado del otro.
-- ★ ¿TE PERDISTE LA TRANSMISIÓN DE ANOCHE? ★ Su repetición está a un clic en el horario del panel, con el resto de la semana.
-- ★ ¿ODIÁS EL DESORDEN VISUAL? ★ Se acabaron los Hype Trains ocupando la barra, los banners de publicidad, las secciones vacías.
-- ★ ¿SIMPLEMENTE TE ENCANTA TWITCH? ★ ¡Esta extensión está hecha para vos!
-
-_______________________________
-
-➤ 🎉 ¡INSTALALA Y DISFRUTÁ!
-
-La extensión evoluciona gracias a sus comentarios, ¡así que no duden en decirnos qué les parece!
-
-★ ¡Instalá COWLOR'S SIDEBAR ahora y redescubrí tu Twitch de siempre! ★
-
-*P.D.: Esta extensión no está afiliada a Twitch, pero igual los queremos 💜*
+Cowlor's Sidebar es un proyecto independiente, sin relación con Twitch — simplemente hecho por amor a él 💜

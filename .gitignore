@@ -1,6 +1,5 @@
 # Dépendances de l'outillage de test. Le produit livré n'en a aucune.
 node_modules/
-package-lock.json
 
 # Sortie de tests/build.mjs : content.js recopié avec les constantes de temps
 # accélérées, cadres.js et adblock.js recopiés tels quels. Régénéré à chaque
@@ -28,3 +27,7 @@ dist/
 # et à l'instant ; l'extrait de scénarios est régénéré à chaque usage.
 tests/suivi/.etat/
 tests/_extrait.mjs
+
+# Les scénarios joués seuls par tests/lots.mjs, le temps qu’ils tournent.
+tests/_lot-*
+resultats/

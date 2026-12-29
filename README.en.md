@@ -2074,6 +2074,142 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## A full audit, tests on GitHub, releases (v4.33.0.17)
+
+"Do a really complete audit, find and add tools for this extension to improve
+it on every point. Tests through GitHub, and use GitHub's release section.
+Inspect every corner of this extension."
+
+### What the audit found, and fixed
+
+- **A malformed answer from Twitch lost a whole batch.** The API is not
+  documented: nothing guarantees that a field keeps its type. A number where a
+  category should be threw in the middle of the refresh, and the next channels
+  of the same batch were neither read nor answered — their promises stayed
+  pending. A text or a list of another type now counts as missing (`enTexte`,
+  `enNom`, `enListe`), and each channel is read on its own (`flushQueue`): if
+  reading it still fails, it is "unknown", like a channel missing from the
+  answer, and the log names it.
+- **Co-streams likewise** (`flushGuestStar`): one participant whose name or login
+  had another type, and no session of the batch was written — no group, no
+  combined count, for anyone. It now costs only that participant.
+- **A failing module stopped the next ones.** At startup and on every beat, the
+  modules ran one after the other; the sidebar's observer came after the zapping,
+  and an exception in the latter kept it from starting. `erreurs.chacun` runs
+  them separately. The exception is not swallowed: it goes to the log, and to
+  the console through `reportError`.
+- **The "Featured" ribbon lost a gesture.** A scroll starts one frame before the
+  browser says so; a repaint falling in between thought the ribbon was still, and
+  brought it back to its card. Found by the parallel bench, whose load opened
+  that window one time in four.
+- **Two expressions quadratic in the text.** Those that look for a subathon's day
+  in a title could share the same spaces between two quantifiers. They are
+  linear now, and recognize the same thing.
+- **The panel with the keyboard.** Fifteen rail entries came before the view: a
+  "Skip to content" link is the first tab stop.
+- **The panel for screen readers.** A message — "Loading…", a failure — appeared
+  in silence; it now arrives in a live region. The report field only had a
+  description; it has a name. The rail said "Sections" hard-coded; it is named
+  in the panel's language.
+- **The home page thumbnails** only said the channel: "live", the uptime and the
+  audience, written on them, did not exist for a screen reader. Their name is the
+  channel's, then what can be read on them.
+- **The flags.** The one on a card is the only trace of the language: it says it.
+  Those next to a written name stay silent.
+- **The twelve Store listings could not be submitted**: up to 26,083 characters,
+  for 16,000 at most. Their short versions, requested and written earlier, had
+  never entered the repository. They are in, up to date — the Top 15, the
+  twenty-one chapters —, and `npm run store` measures their length.
+
+### What was reread and gave nothing
+
+The message channels — page, bridge, worker, panel, players — all check their
+source and origin. Storage: eighteen kinds of broken values in each of its
+nineteen keys, and the extension starts. The 336 classes of the injected
+stylesheet are all set by the code. The lengths of the translation files, the
+third-party licenses in the package: in order. `npm audit` only reports
+dependencies of `web-ext`, the packaging tool: none of it ships.
+
+### The tools
+
+Only those that found something stay.
+
+| tool | what it found | where it runs |
+| --- | --- | --- |
+| `eslint-plugin-regexp`, `no-useless-escape` | the two quadratic expressions | `npm run lint` |
+| ESLint on the bench and the tooling | seven variables nothing read anymore | `npm run lint` |
+| `axe-core` (`tests/axe.mjs`) | the report field without a name, then, over the bench's 1,149 screens, the silent thumbnails | `npm run axe` |
+| distorted answers (`tests/fuzz.mjs`) | five unguarded reads: three in the followed channels, two in the co-streams | `npm run abime` |
+| `zizmor`, `actionlint` | a cache in the publishing path | GitHub |
+
+One more test, which nothing replaced: `tests/firefox-reel.mjs` (`npm run reel`)
+mounts the package in the released Firefox, through WebDriver BiDi. Under
+Firefox, the bench used to load `content.js` as a page script: neither the
+manifest, nor the background, nor the panel's `moz-extension://` page was ever
+exercised.
+
+Tried and set aside, for finding nothing but style or false alarms: read-only
+TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
+`html-validate`.
+
+### The bench in parallel
+
+`npm test` plays the scenarios one after the other: an hour and a half, mostly
+waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
+process and browser: twenty minutes on four cores. A failure is replayed alone,
+twice; if it falls again, it is confirmed; otherwise it is called unstable, and
+named. `npm run check` now uses it.
+
+**The bench had aged under Chromium 159**, and that is the first thing the review
+showed: three scenarios (70, 122, 179) failed on unchanged code. The clipboard
+now exists on a `file://` page, and a frame whose address does not load holds an
+error page of another origin, which cannot be spied on. Nor does the bench reach
+the real network anymore: what it does not serve fails, the same everywhere.
+
+### GitHub
+
+- **Actions** (`.github/workflows/tests.yml`): on every push, the checks and the
+  package, the bench in six batches on the code as it ships, the distorted
+  answers, and the workflows reviewed. Chromium on the Chrome tree, Firefox on
+  the Firefox tree, both elsewhere — and the extension in the machine's real
+  Firefox, everywhere.
+- **Releases** (`.github/workflows/release.yml`): a `v4.33.0.17` tag replays
+  everything, packages both trees, refuses a version, a tree or a package that
+  does not match the `-prod` branches, then publishes the two `.zip` files, their
+  checksums and the provenance attestation, with the notes from `CHANGELOG.md`.
+- Every third-party action is pinned to its commit, and only the last job of the
+  publication can write.
+
+### The bench
+
+The bench now has 240 scenarios, 2461 assertions: 241, new, exercises the
+malformed answers, the panel with the keyboard and for screen readers, and a
+module's failure; 154 and 217 require what the flags say.
+
+**Nineteen named mutants, nineteen caught.**
+
+| mutant | what fails |
+| --- | --- |
+| one channel's guard removed | 241 a) |
+| the login guard removed | 241 a) |
+| the log silent about the unreadable channel | 241 a) |
+| a participant's login read without a guard | 241 a) |
+| their name read without a guard | 241 a) |
+| the skip link removed | 241 b) the keyboard |
+| the view unable to take focus | 241 b) the keyboard |
+| the link always visible | 241 b) the keyboard |
+| the rail's name hard-coded | 241 b) screen readers |
+| the live region removed | 241 b) screen readers |
+| the report field without a name | 241 b) screen readers |
+| the modules one after the other | 241 c) |
+| the failure swallowed at the console | 241 c) |
+| the failure swallowed in the log | 241 c) |
+| the language mark without a name | 154 |
+| the flag drawing read to screen readers | 154, 217 |
+| the thumbnail named by the channel alone | 217 |
+| the thumbnail named without the channel | 217 |
+| the start of a scroll not recognized | 229 |
+
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
 "Here is a zip with a brand-new user guide that I think is spot on. Replace
@@ -26296,7 +26432,7 @@ cowlors-sidebar-for-twitch/
 ```bash
 npm install                        # eslint + playwright + web-ext + react (the 201 set)
 npx playwright install chromium    # once
-npm run check                      # lint + parity + package + harness
+npm run check                      # lint + parity + listings + package + parallel bench
 npm run package                    # the .zip to submit
 ```
 
@@ -26304,11 +26440,15 @@ Four independent checks:
 
 | Command | What it checks |
 |---|---|
-| `npm run lint` | the six shipped JavaScript files — no-undef, `require-atomic-updates`, etc. |
+| `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 232 scenarios, 2362 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2461 assertions |
+| `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
+| `npm run abime` | the bench on distorted Twitch answers: no exception |
+| `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |
 
 Those two numbers are not decoration: `run.mjs` checks them against what it has
 just counted, and fails if the table lies. A bench whose size is advertised
@@ -26354,7 +26494,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2358 KB | 1111 KB | 4,890 → **2** |
+| `content.js` | 2358 KB | 1111 KB | 4,898 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |

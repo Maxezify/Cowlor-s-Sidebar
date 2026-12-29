@@ -781,7 +781,8 @@ window.fetch = async (url, opt) => {
          login que Twitch aurait omis, et les cartes resteraient nues.
          Mis à true, ce décor rend donc « GROS » là où la carte dit « gros ».
          Cf. scénario 13. */
-      login: window.__upperCaseLogins ? login.toUpperCase() : login,
+      // `login` rend un champ abîmé (cf. 241).
+      login: f && f.login !== undefined ? f.login : window.__upperCaseLogins ? login.toUpperCase() : login,
       displayName: f && f.name ? f.name : login.charAt(0).toUpperCase() + login.slice(1),
       profileImageURL: 'https://cdn/api-' + login + '.png',
       // La couleur de la chaîne (4.32.0.3) : six chiffres hexadécimaux, ou null quand elle n'en a pas.
@@ -819,7 +820,7 @@ window.fetch = async (url, opt) => {
         guests: s.guests.map(g => ({
           id: 'slot-' + g.id,
           user: {
-            id: g.id, login: g.login, displayName: g.login,
+            id: g.id, login: g.login, displayName: g.nom ?? g.login,
             /* `sansStream` : le participant est DANS la session mais ne
                diffuse pas sur sa propre chaîne — Twitch rend alors `stream:
                null`. C'est le cas le plus courant d'un invité Guest Star, et

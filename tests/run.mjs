@@ -267,7 +267,14 @@ const LANCEUR = MOTEUR === 'firefox' ? firefox : chromium;
 // TSE_CHROMIUM / TSE_FIREFOX forcent un binaire précis, pour les
 // environnements où le navigateur est fourni autrement.
 const BINAIRE = MOTEUR === 'firefox' ? process.env.TSE_FIREFOX : process.env.TSE_CHROMIUM;
-const browser = await LANCEUR.launch(BINAIRE ? { executablePath: BINAIRE } : {})
+/* HORS DU RÉSEAU (4.33.0.17). Tout ce que le banc sert est servi ici, par
+   page.route ; ce qui n'est pas prévu passait par le vrai réseau — le CDN et
+   www.twitch.tv, demandés pour de bon sur une machine qui les atteint, et des
+   résultats qui changeaient avec elle. Un mandataire sur un port fermé : la
+   demande imprévue échoue, tout de suite, partout pareil. La machine
+   elle-même reste joignable : le scénario 141 y sert sa page. */
+const SANS_RESEAU = { proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' } };
+const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
   .catch((e) => {
     console.error(`\nImpossible de lancer ${MOTEUR} : ${e.message.split('\n')[0]}`);
     console.error(`Installez-le avec :  npx playwright install ${MOTEUR}`);
@@ -276,6 +283,10 @@ const browser = await LANCEUR.launch(BINAIRE ? { executablePath: BINAIRE } : {})
   });
 console.log(`moteur : ${MOTEUR} ${browser.version()}`);
 noter({ type: 'moteur', moteur: MOTEUR, version: browser.version() });
+// Avec TSE_AXE, chaque page est relevée par axe-core avant d'être fermée (cf. tests/axe.mjs).
+if (process.env.TSE_AXE) await (await import('./axe.mjs')).poserAxe(browser, noter, () => scenario);
+// Avec TSE_FUZZ, les réponses de Twitch arrivent abîmées, et seules les exceptions comptent (cf. tests/fuzz.mjs).
+if (process.env.TSE_FUZZ) await (await import('./fuzz.mjs')).poserFuzz(browser, noter, () => scenario, Number(process.env.TSE_FUZZ));
 
 /* LE PANNEAU INCRUSTÉ, HÉBERGÉ PAR UNE PAGE TWITCH (4.25.0.10). Le panneau
    n'écrit plus à son parent que vers les deux origines de Twitch : un hôte
@@ -2975,9 +2986,6 @@ titre('36. Catégories — choisir, ce n\'est pas filtrer');
 // ═════════════ 37. Voile — un seul cycle au chargement ═════════════
 titre('37. Voile — la sidebar ne doit s\'initialiser qu\'une fois');
 {
-  const cycles = (page) => page.evaluate(() => window.tse.global && window.tse
-    ? (window.tse.cycles ? window.tse.cycles() : []) : []);
-
   // ── a) sidebar déjà présente : un seul cycle, nommé ────────────────────
   {
     const page = await fresh();
@@ -7986,24 +7994,30 @@ titre('70. Panneau — la page rendue, mesurée');
      && contient('Il nomme en') && contient('It does name the channels'));
 
   /* ── COPIER ────────────────────────────────────────────────────────────
-     navigator.clipboard n'existe pas sur une page file:// : c'est donc le
-     REPLI qui s'exécute ici — sélection du textarea puis execCommand. Le
-     tester est plus utile que de tester la voie propre, puisque c'est celui
-     qui rattrape les navigateurs qui refusent l'autre. */
-  const copie = await page.evaluate(async () => {
+     LES DEUX VOIES, L'UNE APRÈS L'AUTRE (4.33.0.17). Le banc comptait sur
+     l'absence de navigator.clipboard en file:// pour éprouver le repli —
+     sélection du textarea puis execCommand ; Chromium 159 l'y sert, et le
+     contrôle ne regardait plus la voie qui s'exécute. On la choisit donc :
+     refusée d'abord, puis accordée. */
+  const presse = (accordee) => page.evaluate(async (accordee) => {
     let copie = null;
+    document.getElementById('rapport-note').textContent = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (t) => { if (!accordee) throw new DOMException('refusé', 'NotAllowedError'); copie = t; } } });
     document.execCommand = (cmd) => {
+      if (accordee) return false;
       if (cmd === 'copy') { copie = document.getElementById('rapport-zone').value; return true; }
       return false;
     };
     document.getElementById('rapport-copier').click();
-    for (let i = 0; i < 40 && copie === null; i++) await new Promise(r => setTimeout(r, 50));
     const n = document.getElementById('rapport-note');
+    for (let i = 0; i < 40 && (copie === null || !n.textContent); i++) await new Promise(r => setTimeout(r, 50));
     return { copie, note: n.textContent, visible: n.getClientRects().length > 0 && n.checkVisibility() };
-  });
-  ok('« Copier » met le rapport ENTIER dans le presse-papier, et le confirme',
-     copie.copie === vue.texte && copie.visible && copie.note.length > 0,
-     JSON.stringify({ egal: copie.copie === vue.texte, note: copie.note }));
+  }, accordee);
+  const copies = [await presse(false), await presse(true)];
+  ok('« Copier » met le rapport ENTIER dans le presse-papier, et le confirme — presse-papier refusé ou accordé',
+     copies.every((c) => c.copie === vue.texte && c.visible && c.note.length > 0),
+     JSON.stringify(copies.map((c) => ({ egal: c.copie === vue.texte, note: c.note }))));
 
   /* ── ACTUALISER ────────────────────────────────────────────────────────
      Le rapport date l'instant où on le lit, pas celui où le panneau s'est
@@ -12337,7 +12351,6 @@ titre('92. La section suivie — une section vide fait taire toute l\'extension'
       /* On déplace le conteneur des cartes hors de la section qui porte le
          libellé, dans une section sœur sans libellé — exactement la forme
          qu'aurait un remaniement de Twitch. */
-      const nav = document.querySelector('#side-nav');
       const ancienne = document.querySelector('.side-nav-section[aria-label="Chaînes suivies"]');
       const soeur = document.createElement('div');
       soeur.className = 'side-nav-section';
@@ -16230,7 +16243,6 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
     const d = [...document.querySelectorAll('.side-nav-card')]
       .find(c => c.querySelector('a[href="/apres"]'));
     const boite = d.querySelector('[data-a-target="side-nav-card-metadata"]');
-    const groupe = d.querySelector('.side-nav-card__metadata');
     const nom = d.querySelector('p[data-a-target="side-nav-title"]');
     nom.removeAttribute('data-a-target');
     // Le pseudo SORT du groupe, et se pose APRÈS lui — l'ordre inverse de
@@ -18211,11 +18223,16 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
       await new Promise((r) => setTimeout(r, 60));
     }
     const f = document.querySelector('.tse-incruste-frame');
-    /* Le cadre n'a pas pu charger l'adresse d'extension de ce décor : il porte
-       donc encore son « about:blank », de même origine. Or la réponse ne part
-       plus que vers l'origine du panneau (4.25.0.9), et un « about:blank » ne
-       la recevrait pas : on lit ce que la page POSTE au cadre, cible comprise. */
-    const w = f.contentWindow;
+    /* Le cadre ne peut pas charger l'adresse d'extension de ce décor, et la
+       réponse ne part que vers l'origine du panneau (4.25.0.9) : on lit donc
+       ce que la page POSTE au cadre, cible comprise. Il gardait son
+       « about:blank », de même origine ; Chromium 159 y met une page
+       d'erreur, d'une autre, où rien ne s'espionne. Une doublure — un cadre à
+       nous — tient sa fenêtre (4.33.0.17). */
+    const doublure = document.body.appendChild(document.createElement('iframe'));
+    doublure.hidden = true;
+    const w = doublure.contentWindow;
+    Object.defineProperty(f, 'contentWindow', { get: () => w });
     const recues = [];
     w.postMessage = (data, cible) => { if (data && data.tse === 'tse-incruste-res') recues.push({ ...data, cible }); };
     const demander = (id, origin, source = w) => window.dispatchEvent(new MessageEvent('message', {
@@ -22171,6 +22188,8 @@ async function sousLeVoileDuDemarrage(poser) {
       .find((c) => c.dataset.tseLogin === 'muet'),
     drapeaux: [...document.querySelectorAll('.tse-lang-mark')]
       .map((m) => m.closest('.side-nav-card')?.dataset.tseLogin + ':' + m.dataset.langue),
+    lus: [...document.querySelectorAll('.tse-lang-mark')].map((m) => [m.getAttribute('role'), m.getAttribute('aria-label') === m.dataset.langue,
+      m.firstElementChild?.getAttribute('aria-hidden')].join(' ')),
     ordre: (() => {
       const c = [...document.querySelectorAll('.side-nav-card')]
         .find((x) => x.dataset.tseLogin === 'ru');
@@ -22197,10 +22216,12 @@ async function sousLeVoileDuDemarrage(poser) {
      && !vu.visibles.includes('muet'), JSON.stringify(vu.visibles));
   /* L'ASSERTION QUI PORTE LA PREMIÈRE DEMANDE. Mutant — la complétion
      abstenue sous filtre, comme en 4.18.1 — « ru » disparaît et le co-stream
-     se montre amputé. */
+     se montre amputé. Seul sur la carte, le drapeau se dit aussi : une image
+     nommée par sa langue, son dessin tu (4.33.0.17). Mutant — la marque sans
+     nom. */
   ok('…mais le membre d\'une autre langue reste là, avec le drapeau de la sienne',
      vu.visibles.includes('ru') && vu.drapeaux.length === 1
-     && vu.drapeaux[0] === 'ru:Русский', JSON.stringify(vu.drapeaux));
+     && vu.drapeaux[0] === 'ru:Русский' && vu.lus[0] === 'img true true', JSON.stringify([vu.drapeaux, vu.lus]));
   /* LA POSITION DEMANDÉE, AU MOT PRÈS : « à droite du pseudo ; si subathon,
      entre le pseudo et le logo subathon ». Mutant — le drapeau ajouté en fin
      de <p> sans égard pour la pastille — l'ordre devient nom · jour · drapeau. */
@@ -28355,7 +28376,8 @@ const S_LECTEUR_SONDE = () => {
 {
   titre('179. La console partout, et la commande du calage par le son');
   const page = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
-    localStorage.setItem('tse:roue', 'vu');
+    // Joué dans chaque cadre, la page d'erreur du panneau comprise : elle n'a pas de stockage (cf. 122).
+    if (window.top === window) localStorage.setItem('tse:roue', 'vu');
     document.addEventListener('DOMContentLoaded', () => {
       const st = document.createElement('style');
       st.textContent = '#side-nav { width: 240px; }';
@@ -28371,7 +28393,6 @@ const S_LECTEUR_SONDE = () => {
   });
   const rapport = () => page.evaluate(() => window.tse.salle.rapport());
   const cadre = (ch) => page.frames().find((f) => f.url().includes('channel=' + ch) && !f.isDetached());
-  const nombre = (texte, avant) => Number((new RegExp(`${avant} ([+-]\\d+\\.\\d+) s`).exec(texte || '') || [])[1]);
   await page.evaluate(() => window.tse.salle.ouvrir('alpha', 'bravo', 'charlie'));
   await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 9, 20_000);
   const r0 = await rapport();
@@ -28458,8 +28479,12 @@ const S_LECTEUR_SONDE = () => {
       await new Promise((r) => setTimeout(r, 80));
     }
     const f = document.querySelector('.tse-incruste-frame');
-    const w = f && f.contentWindow;
-    if (!w) return 'pas de cadre';
+    if (!f) return 'pas de cadre';
+    // Sa fenêtre, tenue par une doublure de même origine (cf. 122).
+    const doublure = document.body.appendChild(document.createElement('iframe'));
+    doublure.hidden = true;
+    const w = doublure.contentWindow;
+    Object.defineProperty(f, 'contentWindow', { get: () => w });
     /* Ce que la page poste au cadre, lu à sa place : la réponse ne part que
        vers l'origine du panneau (cf. 122), que ce décor n'a pas chargé. */
     const recues = [];
@@ -29005,7 +29030,8 @@ const S_LECTEUR_SONDE = () => {
     const r = window.tse.salle.rapport();
     return r.tuiles.quebec?.serie?.chutes === 1 && /^en attente : [0-2] calculs nets sur 3$/.test(r.calage?.mesures?.quebec || '');
   }, 40_000);
-  const deux = await caleeVraiment(300_000, g1.length);
+  // Le même budget que la première fois : la plus haute voix peut rester quatre minutes sans être entendue.
+  const deux = await caleeVraiment(450_000, g1.length);
   const r3 = await rapport();
   const g3 = gestes(r3).slice(g1.length);
   const h3 = await vraieHaute();
@@ -31452,7 +31478,6 @@ const S_LECTEUR_SONDE = () => {
   const v1 = await vraie();
   const b1 = await lecteur('xray', () => window.__lecteur.B);
   await apresReleve();
-  const t1 = Date.now();
   await lecteur('xray', (b) => window.__retomber(4.6, b + 3.8), b1);
   await lecteur('omega', () => window.__retomber(2.4));
   const fait1 = await tant((n) => Object.values(window.tse.salle.rapport().calage?.journal || {}).slice(n)
@@ -31861,8 +31886,25 @@ const S_LECTEUR_SONDE = () => {
      && e3b.noeud?.pilule && !e3b.noeud.soudee && !e3b.bulle?.soudee && e3b.noeud.a?.vu === '1'
      && e3b.bulle.gauche - e3b.noeud.droite >= 3,
      JSON.stringify({ avant: e2.bulle?.droite, soudee: e3.bulle?.droite, tenue, retour: [e3b.noeud, e3b.bulle] }));
+  /* L'anneau ne tourne que 400 ms : sous charge, une lecture prise après le
+     clic arrivait la salle déjà prête. Chaque état du curseur est donc noté
+     au moment où il se peint ; le premier après le clic est celui qu'on juge. */
+  await page.evaluate(() => {
+    window.__etats = [];
+    const relever = () => {
+      const n = document.querySelector('#tse-noeuds .tse-noeud--choix');
+      if (!n) return;
+      const a = (c) => n.classList.contains(`tse-noeud--${c}`);
+      window.__etats.push({ presse: n.getAttribute('aria-pressed'), charge: a('charge'), arret: a('arret'), pilule: a('intention'),
+                            bulle: n.nextElementSibling?.getAttribute('aria-pressed') ?? null });
+    };
+    window.__etatsObs = new MutationObserver(relever);
+    window.__etatsObs.observe(document.getElementById('tse-noeuds'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+  });
   await clic(e2.bulle);
   const o1 = await salle();
+  await attendre(page, () => window.__etats.some((x) => x.arret), 5_000);
+  const ouvre = await page.evaluate(() => { window.__etatsObs.disconnect(); return window.__etats.find((x) => x.presse === 'true' && !x.pilule) || {}; });
   const e4 = await lire();
   await prete();
   const e4p = await lire();
@@ -31874,9 +31916,9 @@ const S_LECTEUR_SONDE = () => {
      l'anneau absent ; le ■ avant la salle prête. */
   ok('« Tous les 6 » ouvre les six, la barre d\'abord : l\'anneau tourne, ▶ ; prête, ■ — le curseur et la bulle enfoncés',
      o1.ouverte && o1.chaines === 'aube,brume,cime,dune,ecume,flot' && o1.origine === 'noeud' && o1.chemin === '/directory'
-     && e4.noeud?.presse === 'true' && e4.bulle?.presse === 'true' && e4.noeud.charge && !e4.noeud.arret && !e4.noeud.pilule
+     && ouvre.presse === 'true' && ouvre.bulle === 'true' && ouvre.charge && !ouvre.arret
      && e4p.noeud?.arret && !e4p.noeud.charge,
-     JSON.stringify({ o1, e4: [e4.noeud, e4.bulle?.presse], e4p: e4p.noeud }));
+     JSON.stringify({ o1, ouvre, e4p: e4p.noeud }));
   /* ET LE CLIC DE SOURIS NE GARDE PAS LE FOCUS, la souris partie, tout se
      replie. Mutant — le focus laissé (la pilule resterait, :focus-visible
      à la première touche). */
@@ -34420,11 +34462,6 @@ const S_LECTEUR_SONDE = () => {
    (cf. 64 : l'ICU de Node n'écrit pas toujours comme celle du navigateur). */
 {
   titre('206. Un Twitch dans une langue que l\'extension ne parle pas — ses compteurs, son texte accessible, ses co-streams, ses titres');
-  const secouer = (page) => page.evaluate(() => {
-    const t = document.createElement('div');
-    document.getElementById('cards').appendChild(t);
-    t.remove();
-  });
   const monter = async (lang, poser) => {
     const page = await browser.newPage();
     page.on('pageerror', e => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
@@ -35005,7 +35042,6 @@ const S_LECTEUR_SONDE = () => {
   const ops = (log, nom) => log.flatMap((e) => e.ops.filter((x) => x.nom === nom));
   const parType = (entrees) => entrees.reduce((m, e) => ({ ...m, [e.type]: (m[e.type] || 0) + 1 }), {});
   const parLogin = (entrees) => entrees.reduce((m, e) => ({ ...m, [e.login]: (m[e.login] || 0) + 1 }), {});
-  const H = 3_600_000;
 
   const page = await monter({ retard: { TseAgendaChaines: 120 } });
 
@@ -38000,6 +38036,7 @@ addEventListener('message', (e) => {
      !/\.test\.js/.test(decor) && decor.includes('__addCard'), String(decor.length));
 
   const ctx = await chromium.launchPersistentContext(join(dossier, 'profil'), {
+    ...SANS_RESEAU,
     ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : { channel: 'chromium' }),
     headless: true,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
@@ -38701,7 +38738,7 @@ addEventListener('message', (e) => {
      prend : la question est celle du compositeur de Chromium, et le banc
      garde le même nombre d'assertions sous les deux moteurs. */
   const chrome = MOTEUR === 'chromium' ? browser
-    : await chromium.launch(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {});
+    : await chromium.launch({ ...SANS_RESEAU, ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {}) });
   const pt = await chrome.newPage();
   await pt.goto(URL_PAGE);
   await pt.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
@@ -40135,6 +40172,13 @@ const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((
      r1.carte && r1.carte.href === '/tessaly' && r1.carte.nom === 'Tessaly' && r1.carte.titre === 'À la une tessaly'
      && r1.carte.jeu === 'Discussions' && nz(r1.carte.spect) === '7,6 k' && r1.carte.duree === '47m' && r1.carte.direct === 'Live',
      JSON.stringify(r1.carte));
+  /* CE QUE LA VIGNETTE DIT À UN LECTEUR D'ÉCRAN (4.33.0.17) : la chaîne, puis
+     ce qu'on y lit. Le nom est celui que le navigateur compose — l'arbre
+     d'accessibilité, pas nos attributs. Mutants — la chaîne seule, comme
+     avant ; le contenu sans la chaîne. */
+  const arbre = await page.locator('.tse-acc-rayon--une .tse-acc-carte[data-tse-cle="tessaly"] .tse-acc-vignette').ariaSnapshot();
+  ok('…et la vignette se nomme par la chaîne et ce qu\'elle affiche : le direct, sa durée, son audience',
+     /^- link "Tessaly .*Live.*47m.*7,6 k/.test(nz(arbre)), arbre);
   /* b) CE QU'IL COÛTE : rien qu'une place dans le lot commun. Top 15 et
      « Depuis le début » coupés, l'accueil ne demande rien d'autre ; les
      chaînes du carrousel, que la barre ne suit pas, sont entrées dans
@@ -40252,7 +40296,7 @@ const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((
   const lireTop = () => top.evaluate(() => {
     const z = document.querySelector('#tse-accueil .tse-acc-rayon--top');
     return { titre: z.querySelector('.tse-acc-titre span').textContent, langue: z.querySelector('.tse-acc-langue').textContent,
-             drapeau: !!z.querySelector('.tse-acc-langue .tse-flag svg'),
+             drapeau: !!z.querySelector('.tse-acc-langue .tse-flag[aria-hidden="true"] svg'),
              places: [...z.querySelectorAll('.tse-acc-place')].map((p) => p.dataset.tseCle),
              rangs: [...z.querySelectorAll('.tse-acc-rang')].map((x) => x.textContent),
              evol: [...z.querySelectorAll('.tse-acc-place')].map((p) => { const e = p.querySelector('.tse-acc-evol');
@@ -41818,7 +41862,6 @@ const lireImages = (page) => page.evaluate(() => {
        dune    — un direct aussi, mais la sixième : au-delà des cinq ;
        lagon   — la plus visitée de toutes, muette pendant l'absence ;
        iris    — a diffusé, jamais regardée. */
-  const H = 3_600_000;
   const VISITES = { falaise: 6, grotte: 5, bruyere: 4, ressac: 3, sillon: 2, dune: 1, lagon: 8 };
   const contexte = async ({ presenceH = 30, absence = null, options = null, largeur = 1600 } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: largeur, height: 1000 } });
@@ -41916,7 +41959,11 @@ const lireImages = (page) => page.evaluate(() => {
         const nb = vu('.tse-acc-direct'), duree = vu('.tse-acc-duree'), titre = vu('.tse-acc-titre-carte');
         return { login: c.dataset.tseCle, nom: c.querySelector('.tse-acc-nom')?.textContent,
                  quoi: nb ? `${nb} · ${duree}` : titre, nb, duree, titre, quand: vu('.tse-acc-spect'),
-                 etiquette: v.getAttribute('aria-label'), lien: v.getAttribute('href'), survol: v.hasAttribute('data-tse-survol'),
+                 // Son nom accessible (4.33.0.17) : celui de la chaîne, puis ce qu'elle affiche, par renvoi.
+                 etiquette: v.hasAttribute('aria-label') ? 'aria-label'
+                   : (v.getAttribute('aria-labelledby') || '').split(' ').map((id) => document.querySelectorAll(`[id="${id}"]`))
+                     .map((l) => (l.length !== 1 ? `${l.length} exemplaires` : l[0] === v ? 'elle-même' : l[0].textContent)).join(' + '),
+                 lien: v.getAttribute('href'), survol: v.hasAttribute('data-tse-survol'),
                  image: v.querySelector('img:not([hidden])')?.getAttribute('src') || null,
                  flou: v.classList.contains('tse-acc-vignette--avatar'),
                  avatar: c.querySelector('.tse-acc-avatar:not([hidden])')?.getAttribute('src') || null,
@@ -41948,6 +41995,9 @@ const lireImages = (page) => page.evaluate(() => {
   await plateauAccueil(pa);
   const ids = await decor(pa);
   await pret(pa);
+  // Chaque grande vignette remplace la petite une fois chargée, à son heure.
+  await attendre(pa, () => ['falaise', 'bruyere', 'ressac', 'sillon'].every((l) =>
+    /-640x360\.jpg$/.test(document.querySelector(`.tse-acc-absence-carte[data-tse-cle="${l}"] .tse-acc-img`)?.src || '')), 8_000);
   const a = await lire(pa);
   ok('a) un jour sans Twitch : le bandeau, en dernier dans l\'accueil — « Pendant votre absence », il y a un jour',
      a.montre && a.titre === 'Pendant votre absence' && a.sous === 'Depuis votre dernière visite, il y a 1 jour' && a.ordre.at(-1) === 'absence',
@@ -41999,7 +42049,7 @@ const lireImages = (page) => page.evaluate(() => {
   ok('a\') une carte par chaîne, au style des nôtres : la grande vignette de la dernière archive, « 2 directs », la durée, « il y a 6 h », le titre ; la rediffusion pour lien, sans aperçu',
      fa1.image === `https://static-cdn.jtvnw.net/cf_vods/${derniere}/thumb-640x360.jpg` && !fa1.flou && fa1.nb === '2 directs' && fa1.duree === '5h05'
      && nz(fa1.quand) === 'il y a 6 h' && fa1.titre === 'Archive 4' && fa1.lien === `/videos/${derniere}` && !fa1.survol
-     && fa1.etiquette === 'Falaise — 2 directs · 5h05' && carte.pastille === 'rgba(0, 0, 0, 0.62)' && carte.titre && carte.ratio === 1.78
+     && fa1.etiquette === 'Falaise + elle-même' && carte.pastille === 'rgba(0, 0, 0, 0.62)' && carte.titre && carte.ratio === 1.78
      && carte.envois === 4 && carte.vignettes === 4,
      JSON.stringify({ falaise: fa1, carte }));
   ok('…sans archive, l\'avatar flouté, ni nombre ni durée, la fin dite et la chaîne pour lien ; fermée aux abonnés, la chaîne pour lien',
@@ -42111,7 +42161,7 @@ const lireImages = (page) => page.evaluate(() => {
     window.__absImages = [];
     const regarder = () => {
       const li = document.querySelector('.tse-acc-absence:not([hidden]) .tse-acc-absence-carte[data-tse-cle="falaise"]');
-      if (li) window.__absImages.push(li.querySelector('.tse-acc-vignette')?.getAttribute('aria-label') || '');
+      if (li) window.__absImages.push(['nom', 'direct', 'duree', 'titre-carte'].map((c) => li.querySelector(`.tse-acc-${c}`).textContent).join(' | '));
       if (window.__absImages.length < 4000) requestAnimationFrame(regarder);
     };
     requestAnimationFrame(regarder);
@@ -42122,7 +42172,7 @@ const lireImages = (page) => page.evaluate(() => {
   await pret(ph2);
   const hv = await ph2.evaluate(() => [...new Set(window.__absImages)]);
   ok('h) au retour, la mémoire d\'avant l\'absence ne fait pas dire « sans rediffusion » : la chaîne attend ses archives relues',
-     JSON.stringify(hv) === '["Falaise — 2 directs · 5h05"]', JSON.stringify(hv));
+     JSON.stringify(hv) === '["Falaise | 2 directs | 5h05 | Archive 4"]', JSON.stringify(hv));
   await Hh.ctx.close();
 
   // d) Moins d'un jour, e) le réglage décoché, f) une installation neuve, g) une absence de plus de douze heures.
@@ -42864,12 +42914,41 @@ const lireImages = (page) => page.evaluate(() => {
      et le ruban tourne pour l'entourer. Mutants — la fin d'un défilement
      ignorée ; l'aimant jamais rendu. */
   const departMain = r4.centre;
-  await page.evaluate(() => document.querySelector('#tse-accueil .tse-acc-ruban').scrollBy({ left: 520, behavior: 'smooth' }));
-  await wait(page, 1500);
+  // On part d'un ruban posé, et on attend l'arrivée : la fin du défilement, puis le temps du tour.
+  await attendre(page, () => !document.querySelector('#tse-accueil .tse-acc-ruban').classList.contains('tse-acc-ruban--mene'), 5_000);
+  await page.evaluate(() => new Promise((fini) => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban');
+    l.addEventListener('scrollend', fini, { once: true });
+    setTimeout(fini, 6_000);
+    l.scrollBy({ left: 520, behavior: 'smooth' });
+  }));
+  await wait(page, 600);
   const r5 = await lire();
   ok('d\') un défilement à la main qui s\'arrête entre deux cartes : l\'aimant le mène à la plus proche, qui devient la tête, entourée',
      r5.centre === suivante(suivante(departMain)) && entouree(r5, r5.centre) && r5.tete === r5.centre,
      JSON.stringify({ depart: departMain, centre: r5.centre, ordre: r5.ordre, ecarts: r5.ecarts, tete: r5.tete }));
+  /* UNE PEINTURE AU DÉPART DU GESTE (4.33.0.17). La position change avant que
+     `scroll` ne le dise ; une peinture tombée entre les deux ramenait le ruban
+     à sa tête, et le geste était perdu — trouvé au banc, sous charge, une fois
+     sur quatre. Ici les deux se suivent dans la même tâche : le départ, puis
+     une peinture (le retour sur l'onglet en fait une, sur-le-champ). Mutant —
+     le départ non reconnu. */
+  const auDepart = await page.evaluate(() => new Promise((fini) => {
+    const l = document.querySelector('#tse-accueil .tse-acc-ruban'), avant = l.scrollLeft;
+    const peintures = window.tse.accueil.rapport().peintures;
+    l.addEventListener('scrollend', () => fini(x), { once: true });
+    l.scrollBy({ left: 300, behavior: 'instant' });
+    const parti = l.scrollLeft;
+    document.dispatchEvent(new Event('visibilitychange'));
+    const x = { parti: Math.round(parti - avant), garde: Math.round(l.scrollLeft - avant), peintures: window.tse.accueil.rapport().peintures - peintures };
+    setTimeout(() => fini({ ...x, sansFin: true }), 5_000);
+  }));
+  await wait(page, 600);
+  const r5b = await lire();
+  ok('…et une peinture tombée au départ d\'un défilement ne l\'annule pas : le ruban garde sa place, et la carte suivante devient la tête',
+     auDepart.peintures === 1 && auDepart.parti > 200 && auDepart.garde === auDepart.parti && !auDepart.sansFin
+     && r5b.centre === suivante(r5.centre) && entouree(r5b, r5b.centre) && r5b.tete === r5b.centre,
+     JSON.stringify({ auDepart, depart: r5.centre, centre: r5b.centre, tete: r5b.tete, ecarts: r5b.ecarts }));
   /* d'') DEUX CLICS RAPPROCHÉS : le second tombe en plein défilement, quand
      l'aimant du navigateur ne tient plus aucune carte — c'est alors notre
      compensation, et elle seule, qui garde l'image : sans elle, tout
@@ -42883,7 +42962,7 @@ const lireImages = (page) => page.evaluate(() => {
      le plus grand saut est retenu, et chaque fois le ruban doit finir deux
      cartes plus loin. */
   const sauts = [];
-  let departDouble = r5.centre, rDouble = null, finsJustes = true;
+  let departDouble = r5b.centre, rDouble = null, finsJustes = true;
   for (const ecart of [60, 160, 260]) {
     sauts.push(await page.evaluate(async (ms) => {
       const l = document.querySelector('#tse-accueil .tse-acc-ruban');
@@ -45098,7 +45177,7 @@ titre('236. La barre qui glisse — chaque carte part d\'où elle était, l\'arr
        JSON.stringify(premiere || f1.slice(0, 3)));
     ok('…à l\'écran, d\'une traite : jamais en arrière, aucun bond d\'une image à l\'autre de plus d\'un tiers du trajet',
        monte && debut > 0 && saut <= (2 * pas) / 3, JSON.stringify({ saut, basY }));
-    ok(`…et en ${DUREES.BARRE_GLISSE_MS} ms, pas davantage : les balayages tombés en plein vol l\'ont REPRIS à l\'instant où il en était, sans le relancer`,
+    ok(`…et en ${DUREES.BARRE_GLISSE_MS} ms, pas davantage : les balayages tombés en plein vol l'ont REPRIS à l'instant où il en était, sans le relancer`,
        finI > debut && f1[finI].t - f1[debut].t <= DUREES.BARRE_GLISSE_MS + 80,
        JSON.stringify({ debut: f1[debut]?.t, fin: f1[finI]?.t, rapport: await mvt(page) }));
     const haut1 = f1.find((im) => im.hautA.length)?.hautA[0];
@@ -45977,6 +46056,143 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
      JSON.stringify({ sombre: { n: contrastesAccueil.dark.mesures, echecs: contrastesAccueil.dark.echecs.slice(0, 6), ecartes: contrastesAccueil.dark.ecartes },
                       clair: { n: contrastesAccueil.light.mesures, echecs: contrastesAccueil.light.echecs.slice(0, 6), ecartes: contrastesAccueil.light.ecartes } }));
   await pa.close();
+}
+
+{
+  titre('241. 4.33.0.17 — une chaîne illisible ne coûte qu\'elle ; le panneau au clavier et aux lecteurs d\'écran');
+  /* ══ a) UNE RÉPONSE ABÎMÉE ═══════════════════════════════════════════════
+     Le banc rejoué sur des réponses déformées au hasard l'a trouvé : un champ
+     d'un autre type que le sien — un nombre à la place d'une catégorie ou
+     d'un pseudo — levait au milieu du lot, et les chaînes suivantes du même
+     lot n'étaient pas lues. Ici, une catégorie, un pseudo et un login sont des
+     nombres : les deux premiers valent leur absence, et la chaîne se lit ; le
+     login, lui, ne dit plus de qui l'on parle. Et une sixième chaîne LÈVE,
+     quoi qu'on fasse — le défaut qu'on ne connaît pas encore — : elle ne coûte
+     qu'elle, et le journal la nomme. Mutants — la garde d'une chaîne ôtée ;
+     celle du login ; le journal muet. */
+  const p = await fresh();
+  await p.evaluate(() => {
+    const t = new Date(Date.now() - 1800_000).toISOString();
+    const f = (viewers, plus) => ({ createdAt: t, viewers, game: 'Minecraft', tags: ['Français'], ...plus });
+    window.__fx = { orvik: f(900, { id: 'id-orvik' }), tessaly: f(500, { id: 'id-tessaly', game: 42 }),
+                    marbek: f(300, { id: 'id-marbek', name: 42 }), korbek: f(200, { id: 'id-korbek', login: 42 }),
+                    dorval: f(150, { id: 'id-dorval', createdAt: { toString() { throw new Error('panne 241'); } } }),
+                    solvane: f(100, { id: 'id-solvane' }) };
+    for (const [l, v] of [['orvik', '900'], ['tessaly', '500'], ['marbek', '300'], ['korbek', '200'], ['dorval', '150'], ['solvane', '100']]) window.__addCard(l, 'Minecraft', v);
+  });
+  await attendre(p, () => document.querySelectorAll('.tse-uptime').length >= 4, 12_000);
+  await wait(p, 600);
+  const lot = await p.evaluate(() => ({
+    durees: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.querySelector('.tse-uptime')?.textContent).map((c) => c.dataset.tseLogin).sort(),
+    visibles: [...document.querySelectorAll('.side-nav-card')].filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort(),
+    journal: window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'gql' && e.message === 'chaîne illisible').map((e) => ({ detail: e.detail, n: e.n })),
+  }));
+  ok('a) quatre chaînes abîmées sur six : seules celles dont le login ou la lecture échoue restent sans durée, et aucune n\'est masquée',
+     JSON.stringify(lot.durees) === '["marbek","orvik","solvane","tessaly"]'
+     && JSON.stringify(lot.visibles) === '["dorval","korbek","marbek","orvik","solvane","tessaly"]', JSON.stringify(lot));
+  ok('a) …et le journal nomme celle qui a levé, et ce qu\'elle a dit',
+     lot.journal.length === 1 && lot.journal[0].detail === 'dorval : panne 241', JSON.stringify(lot.journal));
+  await p.close();
+
+  /* UNE SESSION DONT UN MEMBRE EST ILLISIBLE. Même famille, l'autre lecture :
+     un participant au pseudo ou au login d'un autre type, et aucune session du
+     lot n'était écrite — ni groupe, ni compteur combiné, pour personne. Il ne
+     coûte que lui. Mutants — le login lu sans garde ; le pseudo de même. */
+  const pg = await fresh();
+  await pg.evaluate(() => {
+    const t = new Date(Date.now() - 1800_000).toISOString();
+    const f = (id, viewers) => ({ id, createdAt: t, viewers, game: 'Minecraft', tags: [] });
+    window.__fx = { orvik: f('24101', 900), solvane: f('24102', 100) };
+    const guests = [{ id: '24103', login: 42, viewers: 10, combined: 4100 }, { id: '24101', login: 'orvik', viewers: 900, combined: 4100 },
+                    { id: '24104', login: 'marbek', nom: 42, viewers: 10, combined: 4100 }, { id: '24102', login: 'solvane', viewers: 100, combined: 4100 }];
+    window.__gs = { 24101: { hostId: '24101', hostLogin: 'orvik', guests }, 24102: { hostId: '24101', hostLogin: 'orvik', guests } };
+    window.__addCard('orvik', 'Minecraft', '900'); window.__addCard('solvane', 'Minecraft', '100');
+  });
+  const lireSession = () => pg.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
+    .map((c) => ({ login: c.dataset.tseLogin, cle: c.dataset.tseCostreamKey ?? null, total: c.dataset.tseViewers ?? null })));
+  await attendre(pg, () => [...document.querySelectorAll('.side-nav-card')].filter((c) => c.dataset.tseCostreamKey).length === 2, 12_000);
+  const session = await lireSession();
+  ok('a) deux participants illisibles dans un co-stream : les deux chaînes lisibles sont groupées, au compteur combiné',
+     session.length === 2 && /^gs:/.test(session[0].cle || '') && session[0].cle === session[1].cle
+     && session.every((c) => c.total === '4100'), JSON.stringify(session));
+  await pg.close();
+
+  /* ══ b) LE PANNEAU AU CLAVIER ET À L'OREILLE ═════════════════════════════
+     Quinze entrées de rail précédaient la vue : un lien d'évitement les saute,
+     et ne se voit qu'au clavier. Le rail porte son nom dans la langue du
+     panneau ; un message — « Chargement… », un échec — paraît dans une région
+     vivante qui était là avant lui ; le champ du rapport a un nom, quand il
+     n'avait qu'une description. En allemand : un nom laissé en dur se verrait.
+     Mutants — le lien ôté ; la vue sans focus possible ; le nom du rail écrit
+     dans le HTML ; la région vivante ôtée ; le champ sans nom. */
+  const pb = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+  pb.on('pageerror', (e) => { fail++; console.log('  ✗ ERREUR PAGE:', e.message); });
+  const fiche = JSON.parse(readFileSync(join(ICI, '..', '_locales', 'de', 'messages.json'), 'utf8'));
+  await pb.addInitScript((table) => {
+    window.chrome = {
+      i18n: { getMessage: (k) => (table[k] ? table[k].message : ''), getUILanguage: () => 'de' },
+      tabs: { query: async () => [] },
+      runtime: { sendMessage: async () => ({ ok: false, erreur: 'absent' }), getManifest: () => ({ version: '0.0.0', action: {}, permissions: [] }) },
+    };
+  }, fiche);
+  await pb.goto(pathToFileURL(join(ICI, '..', 'panneau.html')).href);
+  await attendre(pb, () => document.querySelectorAll('.rail-item').length > 10, 5000);
+  const lien = () => pb.evaluate(() => {
+    const a = document.querySelector('.evitement'), r = a.getBoundingClientRect();
+    return { texte: a.textContent, focus: document.activeElement === a, visible: r.top >= 0 && r.bottom <= innerHeight };
+  });
+  const avant = await lien();
+  await pb.keyboard.press('Tab');
+  await wait(pb, 200);
+  const auFocus = await lien();
+  await pb.keyboard.press('Enter');
+  await wait(pb, 200);
+  const arrivee = await pb.evaluate(() => document.activeElement.id);
+  ok('b) le premier arrêt du clavier est « aller au contenu », qui ne se voit qu\'alors, et mène à la vue',
+     !avant.visible && !avant.focus && auFocus.focus && auFocus.visible
+     && auFocus.texte === fiche.panelSkip.message && arrivee === 'vue', JSON.stringify({ avant, auFocus, arrivee }));
+  await pb.click('.rail-item[data-id="roster"]');
+  await attendre(pb, () => !document.getElementById('message').hidden && !!document.getElementById('message-texte').textContent, 12_000);
+  const oreille = await pb.evaluate(() => {
+    const z = document.getElementById('rapport-zone'), m = document.getElementById('message');
+    const lire = (attr) => (z.getAttribute(attr) || '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' ');
+    return { langue: document.documentElement.lang, rail: document.getElementById('rail').getAttribute('aria-label'),
+             region: m.parentElement.getAttribute('role'), message: m.innerText.trim().length > 0,
+             nom: lire('aria-labelledby'), description: lire('aria-describedby') };
+  });
+  ok('b) …le rail est nommé dans la langue du panneau, un message arrive dans une région vivante, et le champ du rapport a un nom',
+     oreille.langue === 'de' && oreille.rail === fiche.panelSections.message && oreille.region === 'status' && oreille.message
+     && oreille.nom === fiche.reportTitle.message && oreille.description === fiche.reportDesc.message, JSON.stringify(oreille));
+  await pb.close();
+
+  /* ══ c) UN MODULE QUI TOMBE AU DÉMARRAGE ═════════════════════════════════
+     Les modules démarraient à la file : le zapping en panne, et l'observateur
+     de la barre, qui venait après lui, ne démarrait pas. On fait échouer le
+     minuteur du zapping, le premier de son délai. Mutants — le démarrage à la
+     file ; l'exception tue, qui ne sort ni au journal ni à la console. */
+  const pc = await browser.newPage();
+  const sorties = [];
+  pc.on('pageerror', (e) => sorties.push(e.message));
+  await pc.addInitScript(() => {
+    try { localStorage.setItem('tse:roue', 'vu'); } catch { /* stockage refusé */ }
+    const vrai = window.setInterval;
+    window.setInterval = (fn, ms, ...a) => {
+      if (/placer/.test(String(fn)) || (ms === 2000 && !window.__tombe)) { window.__tombe = true; throw new Error('panne 241'); }
+      return vrai(fn, ms, ...a);
+    };
+  });
+  await pc.goto(URL_PAGE);
+  await pc.evaluate(() => {
+    window.__fx = { orvik: { id: 'id-orvik', createdAt: new Date(Date.now() - 1800_000).toISOString(), viewers: 900, game: 'Minecraft', tags: [] } };
+    window.__addCard('orvik', 'Minecraft', '900');
+  });
+  await attendre(pc, () => !!document.querySelector('.tse-uptime')?.textContent, 12_000);
+  const panne = await pc.evaluate(() => ({ tombe: !!window.__tombe, duree: document.querySelector('.tse-uptime')?.textContent || null,
+    journal: window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'interne').map((e) => e.message) }));
+  ok('c) un module qui tombe au démarrage n\'arrête que lui : la barre vit, et la panne sort au journal et à la console',
+     panne.tombe && !!panne.duree && JSON.stringify(panne.journal) === '["zapping : panne 241"]'
+     && JSON.stringify(sorties) === '["panne 241"]', JSON.stringify({ panne, sorties }));
+  await pc.close();
 }
 
 {

@@ -544,7 +544,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAccNouveau:              'Nouveau',
       uiAccHausse:               (n, m) => `${n} place${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''} en ${m} min`,
       uiAccBaisse:               (n, m) => `${n} place${n > 1 ? 's' : ''} perdue${n > 1 ? 's' : ''} en ${m} min`,
-      uiAccStable:               (m) => `Même place qu\'il y a ${m} min`,
+      uiAccStable:               (m) => `Même place qu'il y a ${m} min`,
       uiAccEntree:               (m) => `Hors du Top 15 il y a ${m} min`,
       uiAccAttente:              'Classement en cours…',
       uiAccVide:                 'Aucune chaîne à classer pour l\'instant',
@@ -603,7 +603,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Pendant votre absence',
       uiAbsSous:                 (j, borne) => (borne ? `Depuis votre dernière visite, il y a ${j} jours — les sept derniers`
                                                       : `Depuis votre dernière visite, il y a ${j} jour${j > 1 ? 's' : ''}`),
-      uiAbsDirects:              (n, d) => `${n} direct${n > 1 ? 's' : ''} · ${d}`,
       uiAbsSansRedif:            'A diffusé, sans rediffusion',
       uiAbsRevoir:               'Revoir le dernier',
       uiAbsPlusVu:               (t, v, nv) => `clip le plus vu : « ${t} » (${v} vue${nv > 1 ? 's' : ''})`,
@@ -863,7 +862,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAccTop:                  'Top 15',
       uiAccDirect:               'Live',
       uiAccDebut:                'From the start',
-      uiAccDebutTitre:           (nom) => `Watch ${nom}\'s stream from its very first second`,
+      uiAccDebutTitre:           (nom) => `Watch ${nom}'s stream from its very first second`,
       uiAccSpect:                (n, v) => `${v} viewer${n === 1 ? '' : 's'}`,
       uiAccNouveau:              'New',
       uiAccHausse:               (n, m) => `Up ${n} place${n === 1 ? '' : 's'} in ${m} min`,
@@ -905,7 +904,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'While you were away',
       uiAbsSous:                 (j, borne) => (borne ? `Since your last visit, ${j} days ago — the last seven`
                                                       : `Since your last visit, ${j} day${j === 1 ? '' : 's'} ago`),
-      uiAbsDirects:              (n, d) => `${n} stream${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Streamed, no replay',
       uiAbsRevoir:               'Watch the last one',
       uiAbsPlusVu:               (t, v, nv) => `most viewed clip: “${t}” (${v} view${nv === 1 ? '' : 's'})`,
@@ -1182,7 +1180,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Während du weg warst',
       uiAbsSous:                 (j, borne) => (borne ? `Seit deinem letzten Besuch vor ${j} Tagen – die letzten sieben`
                                                       : `Seit deinem letzten Besuch vor ${j} Tag${j === 1 ? '' : 'en'}`),
-      uiAbsDirects:              (n, d) => `${n} Stream${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Hat gestreamt, ohne Aufzeichnung',
       uiAbsRevoir:               'Den letzten ansehen',
       uiAbsPlusVu:               (t, v, nv) => `meistgesehener Clip: „${t}“ (${v} Aufruf${nv === 1 ? '' : 'e'})`,
@@ -1459,7 +1456,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Mientras no estabas',
       uiAbsSous:                 (j, borne) => (borne ? `Desde tu última visita, hace ${j} días — los siete últimos`
                                                       : `Desde tu última visita, hace ${j} día${j === 1 ? '' : 's'}`),
-      uiAbsDirects:              (n, d) => `${n} directo${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Emitió, sin repetición',
       uiAbsRevoir:               'Ver el último',
       uiAbsPlusVu:               (t, v, nv) => `el clip más visto: «${t}» (${v} vista${nv === 1 ? '' : 's'})`,
@@ -1736,7 +1732,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Enquanto você esteve fora',
       uiAbsSous:                 (j, borne) => (borne ? `Desde a sua última visita, há ${j} dias — os últimos sete`
                                                       : `Desde a sua última visita, há ${j} dia${j === 1 ? '' : 's'}`),
-      uiAbsDirects:              (n, d) => `${n} transmiss${n === 1 ? 'ão' : 'ões'} · ${d}`,
       uiAbsSansRedif:            'Transmitiu, sem reprise',
       uiAbsRevoir:               'Rever a última',
       uiAbsPlusVu:               (t, v, nv) => `o clipe mais visto: «${t}» (${v} visualizaç${nv === 1 ? 'ão' : 'ões'})`,
@@ -2013,7 +2008,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Mentre eri via',
       uiAbsSous:                 (j, borne) => (borne ? `Dalla tua ultima visita, ${j} giorni fa — gli ultimi sette`
                                                       : `Dalla tua ultima visita, ${j} giorn${j === 1 ? 'o' : 'i'} fa`),
-      uiAbsDirects:              (n, d) => `${n} dirett${n === 1 ? 'a' : 'e'} · ${d}`,
       uiAbsSansRedif:            'Ha trasmesso, senza replica',
       uiAbsRevoir:               'Rivedi l\'ultima',
       uiAbsPlusVu:               (t, v, nv) => `la clip più vista: «${t}» (${v} visualizzazion${nv === 1 ? 'e' : 'i'})`,
@@ -2291,7 +2285,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Podczas twojej nieobecności',
       uiAbsSous:                 (j, borne) => (borne ? `Od ostatniej wizyty, ${j} dni temu — ostatnie siedem`
                                                       : `Od ostatniej wizyty, ${j === 1 ? 'dzień' : j + ' dni'} temu`),
-      uiAbsDirects:              (n, d) => `${n} ${plurielSlave(n, ['transmisja', 'transmisje', 'transmisji'])} · ${d}`,
       uiAbsSansRedif:            'Nadawał, bez powtórki',
       uiAbsRevoir:               'Obejrzyj ostatnią',
       uiAbsPlusVu:               (t, v) => `najczęściej oglądany klip: „${t}” (${v} wyśw.)`,
@@ -2572,7 +2565,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `Совместный стрим: ${n} ${plurielSlave(n, ['канал', 'канала', 'каналов'])}`,
       uiAbsTitre:                'Пока вас не было',
       uiAbsSous:                 (j, borne) => `С вашего последнего визита, ${j} ${plurielSlave(j, ['день', 'дня', 'дней'])} назад${borne ? ' — последние семь' : ''}`,
-      uiAbsDirects:              (n, d) => `${n} ${plurielSlave(n, ['трансляция', 'трансляции', 'трансляций'])} · ${d}`,
       uiAbsSansRedif:            'Был в эфире, без записи',
       uiAbsRevoir:               'Смотреть последнюю',
       uiAbsPlusVu:               (t, v) => `самый просматриваемый клип: «${t}» (${v} просм.)`,
@@ -2852,7 +2844,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `${n} チャンネルでコラボ配信`,
       uiAbsTitre:                'お留守の間に',
       uiAbsSous:                 (j, borne) => `前回の訪問から ${j} 日${borne ? ' — 直近 7 日分' : ''}`,
-      uiAbsDirects:              (n, d) => `配信 ${n} 回 · ${d}`,
       uiAbsSansRedif:            '配信あり（アーカイブなし）',
       uiAbsRevoir:               '最新の配信を見る',
       uiAbsPlusVu:               (t, v) => `最多再生クリップ：「${t}」（${v} 回）`,
@@ -3126,7 +3117,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `${n} 个频道联合直播`,
       uiAbsTitre:                '你不在的时候',
       uiAbsSous:                 (j, borne) => `距上次访问 ${j} 天${borne ? '——仅显示最近 7 天' : ''}`,
-      uiAbsDirects:              (n, d) => `${n} 场直播 · ${d}`,
       uiAbsSansRedif:            '有直播，无回放',
       uiAbsRevoir:               '观看最近一场',
       uiAbsPlusVu:               (t, v) => `播放最多的剪辑：「${t}」（${v} 次）`,
@@ -3436,6 +3426,15 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     } catch { return null; }
   })();
 
+  /* CE QUE TWITCH REND N'EST PAS CE QU'ON LUI SUPPOSE (4.33.0.17). Son API
+     n'est pas documentée : un champ d'un autre type que le sien levait au
+     milieu d'un lot, et la suite du lot ne se faisait pas. Un texte se lit par
+     ici, une liste aussi ; toute autre valeur vaut leur absence. */
+  const enTexte = (v) => (typeof v === 'string' ? v.trim() : '');
+  const enListe = (v) => (Array.isArray(v) ? v : []);
+  // Le nom canonique d'une catégorie sert de clé et repart dans des requêtes : tel quel, ou rien.
+  const enNom = (v) => (typeof v === 'string' && v ? v : null);
+
   const erreurs = (() => {
     const MAX = 40;
     const liste = [];
@@ -3531,7 +3530,19 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); throw e; }
     };
 
-    return { noter, garde, tout: () => liste.slice(), bilan };
+    /* CHACUN POUR SOI (4.33.0.17). Au démarrage et à chaque battement, les
+       modules s'enchaînaient : une exception dans l'un, et les suivants ne
+       tournaient pas — au démarrage, l'observateur de la barre lui-même, qui
+       vient après le zapping. L'exception reste visible : journal, et console
+       par `reportError`, comme si personne ne l'avait rattrapée. */
+    const chacun = (modules) => {
+      for (const [nom, fn] of Object.entries(modules)) {
+        try { fn(); }
+        catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); window.reportError(e); }
+      }
+    };
+
+    return { noter, garde, chacun, tout: () => liste.slice(), bilan };
   })();
 
   /* Le pont posé plus haut peut désormais servir le journal, même s'il ne
@@ -11623,8 +11634,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      deux. */
   const RE_JOURS = [
     new RegExp('(?<![\\p{L}\\p{N}])(?:' + JOUR_MOTS.join('|')
-      + ')(?![\\p{L}])\\s*[:#.\\-–—]?\\s*(\\d{1,3})(?![\\p{N}])', 'iu'),
-    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*[:#.\-]?\s*(\d{1,3})(?![\p{N}])/iu,
+      + ')(?![\\p{L}])\\s*(?:[:#.\\-–—]\\s*)?(\\d{1,3})(?![\\p{N}])', 'iu'),
+    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*(?:[:#.-]\s*)?(\d{1,3})(?![\p{N}])/iu,
     /(\d{1,3})\s*(?:日目|일차|日|일)/u,
     /第\s*(\d{1,3})\s*天/u,
   ];
@@ -11794,7 +11805,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       const byLogin = new Map();
       for (const u of list) {
-        const l = u?.login?.toLowerCase();
+        const l = typeof u?.login === 'string' ? u.login.toLowerCase() : null;
         if (l) byLogin.set(l, u);
       }
       return byLogin;
@@ -11859,7 +11870,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         return;
       }
 
-      slice.forEach((login) => {
+      const appliquer = (login) => {
         const user = byLogin.get(login);
         // Login absent de la réponse : on ne sait pas. Surtout PAS « hors
         // ligne » — ce serait masquer une carte sur une absence de preuve.
@@ -11887,18 +11898,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              motif, et seul un NOMBRE en ressort. Le popup, lui, l'affiche —
              par textContent, comme tout ce qui vient de Twitch. */
           subathon: detecterSubathon(stream?.title, tags),
-          game:    stream?.game?.name || null,
+          game:    enNom(stream?.game?.name),
           // Le libellé traduit, avec le nom canonique en repli : si Twitch ne
           // sert pas de traduction pour cette catégorie — c'est le cas des
           // titres de jeux, qui ne se traduisent pas — displayName vaut name,
           // et l'affichage est exactement celui d'avant.
-          gameLabel: stream?.game?.displayName?.trim() || stream?.game?.name || null,
+          gameLabel: enTexte(stream?.game?.displayName) || enNom(stream?.game?.name),
           viewers: Number.isFinite(stream?.viewersCount) ? stream.viewersCount : null,
           // Nom affiché et avatar : nécessaires UNIQUEMENT pour fabriquer une
           // carte que Twitch n'a pas encore posée (cf. module CARTES EN
           // AVANCE). On préserve une valeur déjà connue si la réponse ne la
           // porte pas, pour ne pas perdre l'avatar d'une carte déjà rendue.
-          name:    user?.displayName?.trim() || cache.get(login)?.name || null,
+          name:    enTexte(user?.displayName) || cache.get(login)?.name || null,
           avatar:  user?.profileImageURL || cache.get(login)?.avatar || null,
           // Sa couleur, ou null : la réponse porte la chaîne, elle dit aussi qu'elle n'en a pas.
           couleur: couleurChaine(user.primaryColorHex),
@@ -11995,7 +12006,19 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            qu'une occasion de plus de la dépenser, jamais une autorisation. */
         if (entry?.stream?.id) aSonder.push(login);
         (pending.get(login) || []).forEach(fn => fn(entry));
-      });
+      };
+      /* UNE CHAÎNE ILLISIBLE NE COÛTE QU'ELLE (4.33.0.17). Un champ d'un autre
+         type que le sien levait ici, et tout le lot partait avec : les chaînes
+         suivantes n'étaient ni lues ni répondues — leurs promesses restaient en
+         suspens —, et aucun scan ne suivait. Trouvé en rejouant le banc sur des
+         réponses abîmées au hasard. Elle est « inconnue », et le journal le dit. */
+      for (const login of slice) {
+        try { appliquer(login); }
+        catch (e) {
+          erreurs.noter('gql', 'chaîne illisible', `${login} : ${(e && e.message) || e}`);
+          (pending.get(login) || []).forEach(fn => fn(UPTIME_UNKNOWN));
+        }
+      }
     });
     preview.sonderOrigines(aSonder);
 
@@ -12559,13 +12582,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return {
         login,
         id:        node.broadcaster.id ?? null,
-        name:      node.broadcaster.displayName?.trim() || login,
+        name:      enTexte(node.broadcaster.displayName) || login,
         avatar:    node.broadcaster.profileImageURL || null,
         viewers:   vus,
         // Le nombre est-il un combiné connu ? (cf. `chutesParNature`)
         combinee:  Number.isFinite(combine),
-        game:      node.game?.name || null,
-        gameLabel: node.game?.displayName?.trim() || node.game?.name || null,
+        game:      enNom(node.game?.name),
+        gameLabel: enTexte(node.game?.displayName) || enNom(node.game?.name),
         createdAt: node.createdAt || null,
         // Tags bruts, canonicalisés à la LECTURE comme pour TseChannels :
         // c'est ce qui alimentera le filtre pays sans requête supplémentaire.
@@ -12735,11 +12758,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const list = [];
       for (const e of edges) {
         const node = e?.node;
-        if (!node?.name || !Number.isFinite(node.viewersCount)) continue;
+        if (!enNom(node?.name) || !Number.isFinite(node.viewersCount)) continue;
         list.push({
           id:      node.id ?? null,
           name:    node.name,
-          display: node.displayName?.trim() || node.name,
+          display: enTexte(node.displayName) || node.name,
           viewers: node.viewersCount
         });
       }
@@ -18636,13 +18659,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
     /* L'état du ruban : sa carte de tête (une clé) ; s'il défile — du
        premier `scroll` à `scrollend` ; et, quand c'est nous qui le menons,
-       vers quelle carte et depuis quand (`vers`, `versT`). Un tour, avant
+       vers quelle carte et depuis quand (`vers`, `versT`). Où on l'a laissé
+       (`pos`), et quand on l'a vu partir sans qu'il l'ait dit (`partiT`). Un tour, avant
        d'aller, défile lui aussi, à l'instant : sa fin ne doit pas passer pour
        celle d'un défilement à la main, qui changerait la tête. */
     const etatsRuban = new WeakMap();
     const etatRuban = (liste) => {
       let e = etatsRuban.get(liste);
-      if (!e) etatsRuban.set(liste, (e = { tete: null, defile: false, vers: null, versT: 0 }));
+      if (!e) etatsRuban.set(liste, (e = { tete: null, defile: false, vers: null, versT: 0, pos: null, partiT: -Infinity }));
       return e;
     };
     const menePar = (e) => e.vers !== null && performance.now() - e.versT < CFG.ACCUEIL_RUBAN_MENE_MS;
@@ -18708,21 +18732,31 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        peinture a déplacé ce qu'on voyait (`repere` : la carte du centre
        avant elle, et son écart), on le remet où il était ; et si c'est nous
        qui menions le ruban, on reprend le chemin vers sa carte. Un
-       défilement à la main n'est jamais ramené : sa fin dira la tête. */
+       défilement à la main n'est jamais ramené : sa fin dira la tête.
+       UN DÉFILEMENT COMMENCE AVANT DE LE DIRE (4.33.0.17) : la position change,
+       et `scroll` n'arrive qu'à l'image suivante. Une peinture tombée entre
+       les deux croyait le ruban immobile, le ramenait à sa tête, et le geste
+       était annulé. La position lue avant de peindre (`repere.pos`) n'est plus
+       celle où on l'avait laissé (`pos`) : il est parti. Un quart de seconde
+       sans `scroll`, et on n'y croit plus. */
     const poserTete = (liste, repere = null, cle = undefined) => {
       const tete = carteDeTete(liste, cle);
       if (!tete || !liste.clientWidth) return;
       const e = etatRuban(liste);
-      if (e.defile) {
+      if (repere && e.pos !== null && Math.abs(repere.pos - e.pos) >= 0.5) { e.partiT = performance.now(); e.pos = repere.pos; }
+      const parti = !!repere?.carte.isConnected && (performance.now() - e.partiT < 250 || menePar(e));
+      if (e.defile || parti) {
         if (!repere || !repere.carte.isConnected) return;
         const d = ecartAuMilieu(liste, repere.carte) - repere.ecart;
         if (Math.abs(d) < 0.5) return;
         liste.scrollLeft += d;
+        e.pos = liste.scrollLeft;
         if (menePar(e)) centrer(liste, tete);
         return;
       }
       const d = ecartAuMilieu(liste, tete);
       if (Math.abs(d) >= 0.5) liste.scrollLeft += d;
+      e.pos = liste.scrollLeft;
     };
     /* Un défilement fini. Mené par nous, il n'est fini qu'à sa carte : la
        fin du tour qui le précède ne compte pas. À la main, il a pu changer
@@ -18743,6 +18777,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         annoncer(liste, c);
       }
       tourner(liste, c);
+      e.pos = liste.scrollLeft;
     };
     /* « 2 sur 5 : Nyxaria » — la diapositive au centre, et sa chaîne. Dite
        quand on la MÈNE (allerA : une flèche, un clic, la carte voulue est
@@ -19761,6 +19796,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     /* Une <article> partout, sauf dans le ruban d'« À la une », où la carte
        est une DIAPOSITIVE — rôle « group » — et qu'une <article> ne peut pas
        porter (ARIA in HTML). */
+    /* LE NOM D'UNE VIGNETTE EST CE QU'ON Y LIT (4.33.0.17). Elle ne disait que
+       la chaîne : « en direct », sa durée et ses spectateurs, écrits dessus,
+       n'existaient pas pour un lecteur d'écran. Son nom est désormais celui de
+       la chaîne, puis son propre contenu — par renvoi, donc rien à réécrire
+       quand la durée avance. Un numéro : une chaîne est dans plusieurs rayons. */
+    let vignettesNommees = 0;
+    const nommerVignette = (vig, nom) => {
+      const n = ++vignettesNommees;
+      nom.id = `tse-acc-nom-${n}`;
+      vig.id = `tse-acc-vignette-${n}`;
+      vig.setAttribute('aria-labelledby', `${nom.id} ${vig.id}`);
+    };
     const fabriquerCarte = (login, balise = 'article') => {
       const carte = elt(balise, 'tse-acc-carte');
       carte.dataset.tseCle = login;
@@ -19789,6 +19836,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const evol = elt('span', 'tse-acc-evol');
       evol.hidden = true;
       ligne.append(nom, evol);
+      nommerVignette(vig, nom);
       const titre = elt('p', 'tse-acc-titre-carte');
       const jeu = elt('p', 'tse-acc-jeu');
       const debut = elt('a', 'tse-acc-debut');
@@ -19812,7 +19860,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (relief.style.getPropertyValue('--tse-accent') !== accent) relief.style.setProperty('--tse-accent', accent);
       const [img, , duree, spect] = vig.children;
       poserImage(img, buildThumbUrl(d.login));
-      attrSi(vig, 'aria-label', d.nom);
       texteSi(duree, d.debutLive ? formatUptime(d.debutLive) : '');
       duree.hidden = !d.debutLive;
       texteSi(spect, Number.isFinite(d.spect) ? formatViewers(d.spect) : '');
@@ -20306,7 +20353,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       // Ce qu'on voit avant de peindre : la carte du centre et son écart (cf. poserTete).
       const c0 = z.lUne.clientWidth ? auCentre(z.lUne) : null;
-      const repere = c0 && { carte: c0, ecart: ecartAuMilieu(z.lUne, c0) };
+      const repere = c0 && { carte: c0, ecart: ecartAuMilieu(z.lUne, c0), pos: z.lUne.scrollLeft };
       if (reserve) {
         if (!z.lUne.children.length) for (let i = 1; i <= UNE_ATTENTE; i++) z.lUne.append(fabriquerCarteAttente(i));
       } else {
@@ -21122,6 +21169,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const nom = elt('a', 'tse-acc-nom');
       nom.setAttribute('href', '/' + it.login);
       ligne.append(nom);
+      nommerVignette(vig, nom);
       const revoir = elt('a', 'tse-acc-debut tse-acc-absence-revoir');
       revoir.append(noeudStatique(PICTO_LECTURE), elt('span', null, S.uiAbsRevoir));
       textes.append(ligne, elt('p', 'tse-acc-titre-carte'), elt('p', 'tse-acc-jeu tse-acc-absence-clip'), revoir);
@@ -21146,7 +21194,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       vig.classList.toggle('tse-acc-vignette--avatar', !archive && !!avatar);
       if (archive || avatar) poserImage(img, archive || avatar);
       img.hidden = !(archive || avatar);
-      attrSi(vig, 'aria-label', `${it.nom} — ${it.n === null ? S.uiAbsSansRedif : S.uiAbsDirects(it.n, formatDuree(it.dureeMs))}`);
       texteSi(nb, it.n === null ? '' : S.uiAbsNDirects(it.n));
       nb.hidden = it.n === null;
       texteSi(duree, it.n === null ? '' : formatDuree(it.dureeMs));
@@ -27350,7 +27397,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           finDernier: ms(x.lastBroadcast?.startedAt),
           idDernier: chiffres(x.lastBroadcast?.id),
           titre: texte(x.broadcastSettings?.title),
-          derniere: (x.videos?.edges || []).map((e) => video(e?.node)).find(Boolean) || null,
+          derniere: enListe(x.videos?.edges).map((e) => video(e?.node)).find(Boolean) || null,
           /* Le planning voyage dans SA propre opération : on garde le précédent
              tant que la nouvelle n'a pas répondu, plutôt que de le perdre sur un
              incident qui ne le concernait pas. */
@@ -27366,7 +27413,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (douteux(l) || !u.has(l)) { noterEchec('p:' + l); continue; }
         echecs.delete('p:' + l);
         const sch = u.get(l).channel?.schedule;
-        const liste = (sch?.segmentList?.edges || []).map((e) => creneau(e?.node)).filter(Boolean);
+        const liste = enListe(sch?.segmentList?.edges).map((e) => creneau(e?.node)).filter(Boolean);
         // `nextSegment` figure aussi dans la liste quand elle est servie.
         const suivant = creneau(sch?.nextSegment);
         if (suivant && !liste.some((c) => c.id === suivant.id || c.debut === suivant.debut)) liste.push(suivant);
@@ -30746,6 +30793,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     marque.className = 'tse-lang-mark';
     marque.dataset.langue = langue;
     marque.title = langue;
+    // Seul ici, le drapeau EST l'information : la marque la dit (4.33.0.17).
+    marque.setAttribute('role', 'img');
+    marque.setAttribute('aria-label', langue);
     marque.appendChild(noeudStatique(svg));
     /* ENTRE LE PSEUDO ET LA PASTILLE DE SUBATHON quand elle est là, à la fin
        du <p> sinon. C'est l'ordre demandé, et il se lit de gauche à droite :
@@ -31744,11 +31794,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const bruts = [];
       for (const arete of aretes) {
         const n = arete?.node;
-        const jeu = n?.details?.game?.name;
+        const jeu = enNom(n?.details?.game?.name);
         if (!jeu || !Number.isFinite(n.positionMilliseconds)) continue;
         bruts.push({
           jeu,
-          libelle: n.details.game.displayName?.trim() || jeu,
+          libelle: enTexte(n.details.game.displayName) || jeu,
           debut: base + n.positionMilliseconds,
         });
       }
@@ -31868,10 +31918,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const points = [];
       for (const a of aretes) {
         const n = a?.node;
-        const jeu = n?.game?.name;
+        const jeu = enNom(n?.game?.name);
         const t = Date.parse(n?.createdAt);
         if (!jeu || !Number.isFinite(t) || t < debutStream) continue;
-        points.push({ jeu, libelle: n.game.displayName?.trim() || jeu, debut: t });
+        points.push({ jeu, libelle: enTexte(n.game.displayName) || jeu, debut: t });
       }
       if (!points.length) return null;
       points.sort((x, y) => x.debut - y.debut);
@@ -37954,7 +38004,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
            pas aussi parmi ses invités était déclaré « ne diffuse pas ». */
         const raw = session
           ? [{ u: session.host, sonde: false },
-             ...(session.guests || []).map(g => ({ u: g?.user, sonde: true }))]
+             ...enListe(session.guests).map(g => ({ u: g?.user, sonde: true }))]
           : [];
         /* ── CHAQUE MEMBRE PORTE SON COMBINÉ, ET ON LE JETAIT ────────────
            RAPPORT DE TERRAIN : « des co-streams non visibles sur Top
@@ -37990,7 +38040,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           return Number.isFinite(v) ? v : null;
         };
         for (const { u, sonde } of raw) {
-          const login = u?.login?.toLowerCase();
+          const login = enTexte(u?.login).toLowerCase();
           if (!login) continue;
           const deja = seen.get(login);
           if (deja) {
@@ -38027,7 +38077,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
              (jamais demandé — l'occurrence « hôte »). Tout ce qui écarte un
              membre n'écarte que sur `=== false` ; `null` le laisse passer,
              parce qu'on ne sait pas. */
-          const m = { login, name: (u.displayName || '').trim() || null,
+          const m = { login, name: enTexte(u.displayName) || null,
                       id: u.id || null, combined: combineDe(u),
                       enLigne: sonde ? !!u?.stream : null };
           seen.set(login, m);
@@ -38050,7 +38100,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         // invités ni en reprenant la valeur de l'hôte — ce serait inventer un
         // chiffre que Twitch n'affiche pas.
         let combined = null;
-        for (const g of (session?.guests || [])) {
+        for (const g of enListe(session?.guests)) {
           if (g?.user?.id !== e.id) continue;
           const v = g.user.stream?.collaborationViewersCount;
           if (Number.isFinite(v)) combined = v;
@@ -38558,12 +38608,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   // Globe SVG inline (OpenMoji 1F30D, licence CC BY-SA 4.0) : icône du libellé
   // « toutes les langues » (aucune langue sélectionnée). Rendu via le même
   // wrapper .tse-flag que les drapeaux → taille et centrage identiques.
-  const GLOBE_MARKUP = `<span class="tse-flag"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
+  const GLOBE_MARKUP = `<span class="tse-flag" aria-hidden="true"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
 
-  // Drapeau SVG inline d'une langue, ou null si aucun n'est défini.
+  // Drapeau SVG inline d'une langue, ou null si aucun n'est défini. Un DÉCOR,
+  // muet pour les lecteurs d'écran (4.33.0.17) : le nom de la langue est écrit
+  // à côté, ou porté par la marque qui l'entoure (cf. appliquerDrapeauLangue).
   const flagMarkup = (canonical) => {
     const svg = FLAG_SVG[LANG_CC[canonical]];
-    return svg ? `<span class="tse-flag">${svg}</span>` : null;
+    return svg ? `<span class="tse-flag" aria-hidden="true">${svg}</span>` : null;
   };
   // Icône d'une langue pour bouton/menu : drapeau SVG (toujours présent pour
   // une langue supportée), avec repli défensif sur le nom canonique.
@@ -41026,24 +41078,24 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // et déclencheraient des faux "Terminé" partout. On rattrape au retour de
     // l'utilisateur (cf. handler visibilitychange plus bas).
     // La présence d'abord, l'absence avec elle (4.30.0) : avant le premier réveil, qui la réécrit.
-    presence.init();
-    setInterval(() => {
-      if (document.hidden) return;
-      scheduleScan();
+    erreurs.chacun({ presence: () => presence.init() });
+    const BATTEMENT = {
+      scan: scheduleScan,
       // Réchauffage des miniatures. Posé ici parce que ce réveil a déjà les
       // deux propriétés voulues : il est coupé en arrière-plan, et il est plus
       // fin que la tranche de cache, donc la bascule est vue à 5 s près.
-      thumbPreload.tick();
+      miniatures: () => thumbPreload.tick(),
       // Passe structurelle du mode global. Même raison de vivre ici : coupée
       // en arrière-plan, et assez fine pour que GLOBAL_STRUCT_TICK soit tenu
       // à 5 s près. Ne fait rien tant que state.globalMode est faux.
-      globalChannels.tick();
+      global: () => globalChannels.tick(),
       // L'accueil : sa peinture et son propre classement — rien ailleurs qu'à « / ».
-      pageAccueil.tick();
+      accueil: () => pageAccueil.tick(),
       // Les rappels des rendez-vous, sur toutes les pages : l'alerte vient où l'on est.
-      rappels.tick();
-      presence.tick();
-    }, CFG.REFRESH_TICK);
+      rappels: () => rappels.tick(),
+      presence: () => presence.tick(),
+    };
+    setInterval(() => { if (!document.hidden) erreurs.chacun(BATTEMENT); }, CFG.REFRESH_TICK);
 
     // Entretien : purge mémoire + auto-diagnostic. Aucun rapport avec la
     // fraîcheur, d'où une cadence propre, bien plus lente.
@@ -41145,23 +41197,25 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     // Avant que Twitch ne peigne quoi que ce soit (cf. VOILE_ACCUEIL).
     pageAccueil.tot();
     const ready = () => {
-      // DOMContentLoaded : refreshLanguage corrige LANG si la première
-      // détection (à document_start) était trop précoce.
-      refreshLanguage();
-      loadingOverlay.init(); // doit être appelé AVANT startObserver pour
-                             // que le voile soit posé avant le premier scan
-      roster.init();         // avant startObserver : le 1er scan relève déjà
-      subs.load();           // idem : le tri doit pouvoir servir dès le 1er scan
-      subsPage.init();       // arme le relevé complet ; il part au 1er scan peuplé
-      suivies.init();        // de même pour le relevé des chaînes suivies, SUIVIES_DELAI plus tard
-      liveLag.init();
-      visitTracker.init();
-      preview.init();
-      pageAccueil.init();
-      zapping.init();        // le bouton à droite de la loupe (4.33.0)
-      startObserver();
-      startTimers();
-      salle.reprendre();     // une salle demandée depuis la page d'avant (4.24.0.8)
+      erreurs.chacun({
+        // DOMContentLoaded : refreshLanguage corrige LANG si la première
+        // détection (à document_start) était trop précoce.
+        langue:   refreshLanguage,
+        voile:    () => loadingOverlay.init(), // doit être appelé AVANT startObserver pour
+                                               // que le voile soit posé avant le premier scan
+        roster:   () => roster.init(),         // avant startObserver : le 1er scan relève déjà
+        abonnes:  () => subs.load(),           // idem : le tri doit pouvoir servir dès le 1er scan
+        page:     () => subsPage.init(),       // arme le relevé complet ; il part au 1er scan peuplé
+        suivies:  () => suivies.init(),        // de même pour le relevé des chaînes suivies, SUIVIES_DELAI plus tard
+        retards:  () => liveLag.init(),
+        visites:  () => visitTracker.init(),
+        apercu:   () => preview.init(),
+        accueil:  () => pageAccueil.init(),
+        zapping:  () => zapping.init(),        // le bouton à droite de la loupe (4.33.0)
+        barre:    startObserver,
+        minuteurs: startTimers,
+        salle:    () => salle.reprendre(),     // une salle demandée depuis la page d'avant (4.24.0.8)
+      });
       jalon('pret');
     };
     if (document.body) ready();

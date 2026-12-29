@@ -59,6 +59,16 @@ ok(`toutes ont le squelette de la fiche anglaise (${attendu.sections} sections, 
    differents.length === 0,
    differents.map(f => `${f} ${JSON.stringify(profil(lu.get(f)))}`).join(' | '));
 
+/* LA LONGUEUR (4.33.0.17). Seize mille caractères au plus : c'est la limite
+   du champ du Chrome Web Store, et celle qui avait été demandée pour ces
+   fiches. Elles en avaient jusqu'à 26 083, et rien ne le disait : justes,
+   traduites, et trop longues pour être déposées. */
+const LIMITE = 16_000;
+const longueur = (f) => [...lu.get(f)].length;
+const trop = fiches.filter(f => longueur(f) > LIMITE);
+ok(`toutes tiennent en ${LIMITE} caractères (${Math.max(...fiches.map(longueur))} au plus long)`,
+   trop.length === 0, trop.map(f => `${f} : ${longueur(f)}`).join(' | '));
+
 /* La liste des langues annoncées doit être celle des tables de content.js.
    C'est le contrôle qui aurait évité de promettre cinq langues quand le
    produit en parlait déjà dix. */

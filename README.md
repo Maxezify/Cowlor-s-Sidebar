@@ -2192,6 +2192,145 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## Un audit complet, des tests sur GitHub, des releases (v4.33.0.17)
+
+« Fais un audit super complet, cherche et ajoute des outils pour cette
+extension pour l'améliorer en tout point. Section test via GitHub, et ajout
+sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
+
+### Ce que l'audit a trouvé, et corrigé
+
+- **Une réponse abîmée de Twitch faisait perdre tout un lot.** L'API n'est pas
+  documentée : rien ne garantit qu'un champ garde son type. Un nombre à la
+  place d'une catégorie levait au milieu de la relecture, et les chaînes
+  suivantes du même lot n'étaient ni lues ni répondues — leurs promesses
+  restaient en suspens. Un texte ou une liste d'un autre type vaut désormais
+  son absence (`enTexte`, `enNom`, `enListe`), et chaque chaîne est lue pour
+  elle-même (`flushQueue`) : si sa lecture échoue malgré tout, elle est
+  « inconnue », comme une chaîne absente de la réponse, et le journal la nomme.
+- **Les co-streams de même** (`flushGuestStar`) : un participant au pseudo ou au
+  login d'un autre type, et aucune session du lot n'était écrite — ni groupe,
+  ni compteur combiné, pour personne. Il ne coûte plus que lui.
+- **Un module en panne arrêtait les suivants.** Au démarrage et à chaque
+  battement, les modules s'enchaînaient ; l'observateur de la barre venait après
+  le zapping, et une exception du second l'empêchait de démarrer.
+  `erreurs.chacun` les joue séparément. L'exception n'est pas tue : elle va au
+  journal, et à la console par `reportError`.
+- **Le ruban « À la une » perdait un geste.** Un défilement commence une image
+  avant que le navigateur ne le dise ; une peinture tombée entre les deux croyait
+  le ruban immobile et le ramenait à sa carte. Trouvé par le banc en parallèle,
+  dont la charge ouvrait cette fenêtre une fois sur quatre.
+- **Deux expressions au carré du texte.** Celles qui cherchent le jour d'un
+  subathon dans un titre pouvaient partager les mêmes espaces entre deux
+  quantificateurs. Elles sont linéaires, et reconnaissent la même chose.
+- **Le panneau au clavier.** Quinze entrées de rail précédaient la vue : un lien
+  « Aller au contenu » est le premier arrêt de la tabulation.
+- **Le panneau aux lecteurs d'écran.** Un message — « Chargement… », un échec —
+  paraissait en silence ; il arrive dans une région vivante. Le champ du rapport
+  n'avait qu'une description ; il a un nom. Le rail portait « Sections » en
+  dur ; il est nommé dans la langue du panneau.
+- **Les vignettes de l'accueil** ne disaient que la chaîne : « en direct », la
+  durée et l'audience, écrites dessus, n'existaient pas pour un lecteur d'écran.
+  Leur nom est celui de la chaîne, puis ce qu'on y lit.
+- **Les drapeaux.** Celui d'une carte est la seule trace de la langue : il la
+  dit. Ceux qui accompagnent un nom écrit se taisent.
+- **Les douze fiches du Store étaient impossibles à déposer** : jusqu'à 26 083
+  caractères, pour 16 000 au plus. Leurs versions courtes, demandées et écrites
+  auparavant, n'étaient jamais entrées au dépôt. Elles y sont, à jour — le
+  Top 15, les vingt et un chapitres —, et `npm run store` mesure leur longueur.
+
+### Ce qui a été relu sans rien donner
+
+Les canaux de messages — page, pont, worker, panneau, lecteurs — vérifient tous
+leur source et leur origine. Le stockage : dix-huit sortes de valeurs abîmées
+dans chacune de ses dix-neuf clés, et l'extension démarre. Les 336 classes de la
+feuille injectée sont toutes posées par le code. Les longueurs des fiches de
+traduction, les licences des tiers dans le paquet : en règle. `npm audit` ne
+signale que des dépendances de `web-ext`, l'outil d'empaquetage : rien n'en part
+dans l'extension.
+
+### Les outils
+
+Seuls restent ceux qui ont trouvé quelque chose.
+
+| outil | ce qu'il a trouvé | où il tourne |
+| --- | --- | --- |
+| `eslint-plugin-regexp`, `no-useless-escape` | les deux expressions au carré | `npm run lint` |
+| ESLint sur le banc et l'outillage | sept variables que plus rien ne lisait | `npm run lint` |
+| `axe-core` (`tests/axe.mjs`) | le champ du rapport sans nom, puis, sur les 1 149 écrans du banc, les vignettes muettes | `npm run axe` |
+| réponses déformées (`tests/fuzz.mjs`) | cinq lectures sans garde : trois dans les chaînes suivies, deux dans les co-streams | `npm run abime` |
+| `zizmor`, `actionlint` | un cache dans le chemin de la publication | GitHub |
+
+S'y ajoute un essai que rien ne remplaçait : `tests/firefox-reel.mjs`
+(`npm run reel`) monte le paquet dans le Firefox du commerce, par WebDriver
+BiDi. Sous Firefox, le banc chargeait jusqu'ici `content.js` comme un script de
+page : ni le manifeste, ni l'arrière-plan, ni la page `moz-extension://` du
+panneau n'étaient éprouvés.
+
+Essayés et écartés, faute d'y trouver autre chose que du style ou de fausses
+alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
+`no-unsanitized`, `stylelint`, `html-validate`.
+
+### Le banc en parallèle
+
+`npm test` joue les scénarios à la file : une heure et demie, dont l'essentiel à
+attendre. `npm run lots` (`tests/lots.mjs`) joue les mêmes, chacun dans son
+processus et son navigateur : vingt minutes sur quatre cœurs. Un échec est
+rejoué seul, deux fois ; s'il retombe, il est confirmé ; sinon il est dit
+instable, et nommé. `npm run check` s'en sert désormais.
+
+**Le banc avait vieilli sous Chromium 159**, et c'est la première chose que la
+relecture a montrée : trois scénarios (70, 122, 179) tombaient sur du code
+inchangé. Le presse-papiers existe désormais sur une page `file://`, et un cadre
+dont l'adresse ne se charge pas porte une page d'erreur d'une autre origine, où
+rien ne s'espionne. Le banc ne sort plus, non plus, sur le vrai réseau : ce qui
+n'est pas servi par lui échoue, partout pareil.
+
+### GitHub
+
+- **Actions** (`.github/workflows/tests.yml`) : à chaque envoi, les contrôles et
+  le paquet, le banc en six lots sur le code tel qu'il part, les réponses
+  abîmées, et les workflows relus. Chromium sur l'arbre Chrome, Firefox sur
+  l'arbre Firefox, les deux ailleurs — et l'extension dans le vrai Firefox de la
+  machine, partout.
+- **Releases** (`.github/workflows/release.yml`) : une étiquette `v4.33.0.17`
+  rejoue tout, empaquette les deux arbres, refuse une version, un arbre ou un
+  paquet qui ne concorde pas avec les branches `-prod`, puis publie les deux
+  `.zip`, leurs empreintes et l'attestation de provenance, avec les notes de
+  `CHANGELOG.md`.
+- Chaque action tierce est épinglée à son commit, et seul le dernier travail de
+  la publication peut écrire.
+
+### Le banc
+
+Le banc compte désormais 240 scénarios, 2461 assertions : le 241, neuf, éprouve
+les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, et la panne
+d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
+
+**Dix-neuf mutants nommés, dix-neuf pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| la garde d'une chaîne ôtée | 241 a) |
+| la garde du login ôtée | 241 a) |
+| le journal muet sur la chaîne illisible | 241 a) |
+| le login d'un participant lu sans garde | 241 a) |
+| son pseudo lu sans garde | 241 a) |
+| le lien d'évitement ôté | 241 b) le clavier |
+| la vue sans focus possible | 241 b) le clavier |
+| le lien toujours visible | 241 b) le clavier |
+| le nom du rail écrit en dur | 241 b) les lecteurs d'écran |
+| la région vivante ôtée | 241 b) les lecteurs d'écran |
+| le champ du rapport sans nom | 241 b) les lecteurs d'écran |
+| les modules à la file | 241 c) |
+| la panne tue à la console | 241 c) |
+| la panne tue au journal | 241 c) |
+| la marque de langue sans nom | 154 |
+| le dessin du drapeau dit aux lecteurs d'écran | 154, 217 |
+| la vignette nommée par la chaîne seule | 217 |
+| la vignette nommée sans la chaîne | 217 |
+| le départ d'un défilement non reconnu | 229 |
+
 ## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
 
 « Voici un zip contenant un tout nouveau mode d'emploi que je trouve nickel.
@@ -27061,7 +27200,7 @@ jamais empaquetés.
 ```bash
 npm install                        # eslint + playwright + web-ext + react (le décor du 201)
 npx playwright install chromium    # une fois
-npm run check                      # lint + parité + paquet + harnais
+npm run check                      # lint + parité + fiches + paquet + banc en parallèle
 npm run package                    # le .zip à soumettre
 ```
 
@@ -27069,11 +27208,15 @@ Quatre vérifications, indépendantes :
 
 | Commande | Ce qu'elle contrôle |
 |---|---|
-| `npm run lint` | les six fichiers JavaScript livrés — no-undef, `require-atomic-updates`, etc. |
+| `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 232 scénarios, 2362 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2461 assertions |
+| `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
+| `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
+| `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |
 
 Ces deux nombres-là ne sont pas décoratifs : `run.mjs` les confronte à ce qu'il
 vient de compter, et échoue si le tableau ment. Un banc dont on annonce la
@@ -27121,7 +27264,7 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2358 Ko | 1111 Ko | 4 890 → **2** |
+| `content.js` | 2358 Ko | 1111 Ko | 4 898 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
