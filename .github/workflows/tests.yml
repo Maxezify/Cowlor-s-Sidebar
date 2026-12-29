@@ -121,14 +121,25 @@ jobs:
       # Chromium aussi pour Firefox : une assertion lit la trace de son compositeur.
       - run: npx playwright install --with-deps chromium firefox
       - run: node tests/build.mjs --sans-commentaires
+      # Inter, la police de Twitch : sans elle, les titres se mesurent dans une autre.
+      - run: sudo apt-get install -y -q fonts-inter > /dev/null
+      # Une machine de GitHub n'a pas de carte son, et Firefox n'y démarre aucun
+      # AudioContext : le calage par le son n'aurait rien à écouter. Une sortie vide suffit.
+      - name: Une sortie son
+        if: ${{ matrix.moteur == 'firefox' }}
+        run: |
+          sudo apt-get install -y -q pulseaudio pulseaudio-utils > /dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=vide
+          pactl set-default-sink vide
       - name: Les scénarios du lot
         env:
           TSE_MOTEUR: ${{ matrix.moteur }}
           LOT: ${{ matrix.lot }}/6
-          AXE: ${{ matrix.moteur == 'chromium' && '--axe' || '' }}
-        run: node tests/lots.mjs --lot "$LOT" --ouvriers 4 --sortie "resultats/$TSE_MOTEUR.json" $AXE
+          AXE: ${{ matrix.moteur == 'chromium' && 'oui' || '' }}
+        run: node tests/lots.mjs --lot "$LOT" --ouvriers 4 --budget 25 --sortie "resultats/$TSE_MOTEUR.json" ${AXE:+--axe}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}      # les résultats s'écrivent à mesure : arrêté, il en reste
         with:
           name: resultats-${{ matrix.moteur }}-${{ matrix.lot }}
           path: resultats/

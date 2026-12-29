@@ -16,6 +16,12 @@
 // relecture des chaînes suivies, deux dans celle des co-streams. Un seul champ
 // d'un autre type, et le reste du lot n'était ni lu ni répondu.
 //
+// UNE EXCEPTION DU BANC N'EST PAS UNE EXCEPTION DU CODE. Sur des données fausses,
+// l'écran qu'un scénario attend ne vient pas toujours, et c'est alors son propre
+// « document.querySelector(…).nextElementSibling » qui lève. Une pile faite des
+// seules lignes que Playwright a évaluées ne contient rien de l'extension : elle
+// se compte à part, et ne fait pas échouer.
+//
 // LA GRAINE FAIT L'ESSAI. Les mêmes graines rendent les mêmes déformations,
 // dans l'ordre des réponses : un défaut trouvé se retrouve. Une réponse sur
 // trois reste intacte — sans quoi l'extension ne dépasserait jamais l'amorce.
@@ -83,10 +89,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (args.length || inconnus.length || graines.some((g) => !Number.isInteger(g))) { console.error(`arguments : ${[...args, ...inconnus].join(' ')}`); process.exit(2); }
   const file = graines.flatMap((g) => seuls.map((n) => [n, g]));
   const total = file.length, defauts = new Map();
-  let ouvertes = 0;
+  const duBanc = (l) => !!l.pile && l.pile.split(' < ').every((ligne) => /\(eval at (evaluate|predicate)\b/.test(ligne));
+  let ouvertes = 0, banc = 0;
   await Promise.all(Array.from({ length: ouvriers }, async () => {
     for (let essai; (essai = file.shift());) {
-      const [n, g] = essai, nom = `_lot-fuzz-${n}-${g}`, journal = join(ICI, `${nom}.jsonl`);
+      const [n, g] = essai, nom = `_lot-fuzz-${process.pid}-${n}-${g}`, journal = join(ICI, `${nom}.jsonl`);
       extraire(RACINE, [n], `${nom}.mjs`);
       rmSync(journal, { force: true });
       await new Promise((fini) => {
@@ -97,6 +104,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const lignes = existsSync(journal) ? readFileSync(journal, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
       if (lignes.some((l) => l.type === 'moteur')) ouvertes++;
       for (const l of lignes.filter((x) => x.type === 'fuzz')) {
+        if (duBanc(l)) { banc++; continue; }
         const cle = `${l.message}\n    ${l.pile.replaceAll(/file:\S*\//g, '')}`;
         const d = defauts.get(cle) || { n: 0, ou: new Set() };
         d.n++; d.ou.add(`${n} (graine ${g})`); defauts.set(cle, d);
@@ -109,6 +117,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (process.env.GITHUB_ACTIONS) console.log(`::error title=Réponse abîmée::${quoi.replaceAll('%', '%25').replaceAll('\n', '%0A')}`);
   }
   // Un essai qui n'a pas ouvert de navigateur n'a rien éprouvé : il ne passe pas pour vert.
-  console.log(`${ouvertes}/${total} essais sur des réponses abîmées, ${defauts.size} exception(s) distincte(s)`);
+  console.log(`${ouvertes}/${total} essais sur des réponses abîmées, ${defauts.size} exception(s) distincte(s)${banc ? ` ; ${banc} du banc lui-même, à part` : ''}`);
   process.exit(defauts.size || ouvertes < total ? 1 : 0);
 }

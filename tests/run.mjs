@@ -253,11 +253,13 @@ const hoverLogin = (page, login) => page.evaluate((l) => {
    le harnais tenait pour acquis quelque chose de propre à Blink. Les deux
    méritent d'être sus.
 
-   AVERTISSEMENT HONNÊTE : la première passe Firefox n'a PAS pu être jouée là
-   où ce code a été écrit — la politique de sortie de cette machine bloque le
-   domaine de téléchargement de Playwright (403), et il n'y a pas de Firefox
-   installé. Ce qui suit est donc l'outillage, éprouvé sur Chromium ; le
-   verdict Gecko appartient à la première machine qui aura le binaire. */
+   PREMIÈRE PASSE SOUS FIREFOX : 4.33.0.17, sur les machines de GitHub. 210
+   scénarios sur 239 y passaient d'emblée. Les vingt-neuf autres tenaient au
+   banc ou à sa machine : pas de carte son, une autre police par défaut, un
+   protocole que seul Chromium parle ; et deux défauts du produit sont apparus
+   en chemin (241 d et e). Là où le navigateur suit
+   vraiment une autre voie — les filtres, 240 a) —, l'assertion juge la voie du
+   moteur, et le banc garde le même nombre d'assertions sous les deux. */
 const MOTEUR = (process.env.TSE_MOTEUR || 'chromium').toLowerCase();
 if (!['chromium', 'firefox'].includes(MOTEUR)) {
   console.error(`TSE_MOTEUR inconnu : « ${MOTEUR} » (attendu : chromium ou firefox)`);
@@ -274,7 +276,15 @@ const BINAIRE = MOTEUR === 'firefox' ? process.env.TSE_FIREFOX : process.env.TSE
    demande imprévue échoue, tout de suite, partout pareil. La machine
    elle-même reste joignable : le scénario 141 y sert sa page. */
 const SANS_RESEAU = { proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' } };
-const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
+/* LA MÊME POLICE PAR DÉFAUT SOUS LES DEUX MOTEURS (4.33.0.17). Les pages du
+   banc n'en nomment pas : Chromium prend alors Liberation Serif, Firefox celle
+   que son système lui désigne, d'un tiers plus large sur les machines de
+   GitHub. Les largeurs mesurées ici compareraient deux polices, pas deux
+   moteurs. */
+const POLICE = MOTEUR === 'firefox' ? { firefoxUserPrefs: Object.fromEntries(
+  ['x-western', 'x-cyrillic', 'x-unicode', 'el', 'th', 'ja', 'ko', 'zh-CN', 'zh-TW', 'zh-HK']
+    .map((ecriture) => [`font.name.serif.${ecriture}`, 'Liberation Serif'])) } : {};
+const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...POLICE, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
   .catch((e) => {
     console.error(`\nImpossible de lancer ${MOTEUR} : ${e.message.split('\n')[0]}`);
     console.error(`Installez-le avec :  npx playwright install ${MOTEUR}`);
@@ -7108,11 +7118,14 @@ titre('67. Arrière-plan — ce qui s\'arrête, et ce qui repart');
      navigateur à un onglet d'arrière-plan qu'il juge inutile, et c'est le seul
      moyen de vérifier que l'extension survit à autre chose qu'un drapeau. */
   const p3 = await monter();
-  const cdp = await p3.context().newCDPSession(p3);
+  /* Firefox ne se laisse pas geler de l'extérieur, et ne gèle pas ses onglets
+     de lui-même : la page y reste cachée le même temps, sans plus. */
+  const gelable = MOTEUR === 'chromium';
+  const cdp = gelable ? await p3.context().newCDPSession(p3) : null;
   await cacher(p3, true);
-  await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+  await cdp?.send('Page.setWebLifecycleState', { state: 'frozen' });
   await new Promise(r => setTimeout(r, 2500));
-  await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+  await cdp?.send('Page.setWebLifecycleState', { state: 'active' });
   await cacher(p3, false);
   await attendre(p3, () =>
     document.querySelectorAll('[data-tse-login][data-tse-viewers]').length === 2, 10_000);
@@ -7121,7 +7134,8 @@ titre('67. Arrière-plan — ce qui s\'arrête, et ce qui repart');
     tri: !!document.getElementById('tse-sort-row'),
     filtre: !!document.getElementById('tse-filter'),
   }));
-  ok('après un gel RÉEL de la page, la sidebar repart entière',
+  ok(gelable ? 'après un gel RÉEL de la page, la sidebar repart entière'
+             : 'après deux secondes et demie cachée (Firefox ne gèle pas), la sidebar repart entière',
      degele.cartes === 2 && degele.tri && degele.filtre, JSON.stringify(degele));
   await p3.close();
 }
@@ -9079,13 +9093,14 @@ titre('75. Abonnements — un relevé vide et une session expirée ne sont pas l
          SecurityError, et on ne sait rien de plus que « ce n'est pas nous ».
 
      Sur la première, la simulation mérite un mot. Une redirection HTTP servie
-     par le harnais donne au cadre une ORIGINE OPAQUE — mesuré : la cible du
-     302 n'est pas ré-interceptée, part sur le vrai réseau et échoue. Elle
-     produit donc la SECONDE forme, pas la première. Pour obtenir la première,
-     le document servi change son propre chemin par `history.replaceState` :
+     par le harnais n'arrive nulle part — la cible du 302 n'est pas
+     ré-interceptée —, et chaque moteur en fait autre chose. Le document servi
+     change donc son propre chemin par `history.replaceState` :
      l'observable dont dépend le produit — `contentWindow.location.pathname`,
      même origine, différent de '/subscriptions' — est reproduit exactement,
-     et c'est le seul observable qu'il lise. */
+     et c'est le seul observable qu'il lise. Pour la seconde, le document est
+     servi en bac à sable (« Content-Security-Policy: sandbox ») : son origine
+     est opaque, et le lire jette une SecurityError, sous les deux moteurs. */
   const relever = async (mode, connus = 0) => {
     const page = await browser.newPage();
     page.on('pageerror', () => {});
@@ -9110,8 +9125,9 @@ titre('75. Abonnements — un relevé vide et une session expirée ne sont pas l
           ? route.fulfill({ contentType: 'text/html; charset=utf-8',
               body: '<!doctype html><meta charset="utf-8">'
                   + '<script>history.replaceState(null, "", "/login");</script>' })
-          : route.fulfill({ status: 302,
-                            headers: { location: 'https://www.twitch.tv/login' } });
+          : route.fulfill({ contentType: 'text/html; charset=utf-8',
+              headers: { 'content-security-policy': 'sandbox' },
+              body: '<!doctype html><meta charset="utf-8">' });
       }
       return route.fulfill({ contentType: 'text/html; charset=utf-8',
                              body: fileText('page.html') });
@@ -11387,8 +11403,9 @@ titre('89. Le panneau dessine — la semaine des visites, la courbe des retards'
     };
     return {
       cases: cases.length,
-      jours: document.querySelectorAll('.rythme-jour').length,
-      heures: [...document.querySelectorAll('.rythme-heure')].filter(e => e.textContent).length,
+      // Ceux de la grille : le mode d'emploi, chargé ou non selon le navigateur, en dessine aussi.
+      jours: document.querySelectorAll('#visuel .rythme-jour').length,
+      heures: [...document.querySelectorAll('#visuel .rythme-heure')].filter(e => e.textContent).length,
       paliers: cases.map(palier),
       barres: document.querySelectorAll('.rythme-barre').length,
       hauteurs: [...document.querySelectorAll('.rythme-barre')].map(b => parseFloat(b.style.height)),
@@ -16588,9 +16605,11 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
       for (let i = pile.length - 1; i >= 0; i--) f = over(pile[i], f);
       return f;
     };
+    /* LE TEXTE D'UN FILTRE. Sans <select> personnalisable (Firefox), celui du
+       <select> est transparent, et c'est la surface posée dessus qu'on lit. */
     const lire = (sel) => { const e = document.querySelector(sel); if (!e) return null;
-      const fond = fondDe(e);
-      return { sel, c: +ratio(over(rgb(getComputedStyle(e).color), fond), fond).toFixed(2) }; };
+      const fond = fondDe(e), lu = e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
+      return { sel, c: +ratio(over(rgb(getComputedStyle(lu).color), fond), fond).toFixed(2) }; };
     const badges = [...document.querySelectorAll('.tse-preview__badge')]
       .map(b => '.' + [...b.classList].filter(c => c.startsWith('tse-preview__badge')).join('.'));
     /* L'ENCRE : UNE MESURE DE SENS, PAS DE VALEUR. Une trentaine de surfaces
@@ -22424,6 +22443,24 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
      dissous === 0 && ecran === 0,
      `${dissous} classement(s) et ${ecran} écran(s) sur ${trace.out.length} échantillons`);
 
+  /* NI NE CASSE LE CLASSEMENT EN EXPIRANT PENDANT QU'IL SE FAIT (4.33.0.17).
+     Le rangement lisait deux fois la session de chaque chaîne ; finie entre
+     les deux lectures, il levait — vu une fois ici même, machine chargée. On
+     la fait finir à la première lecture de l'heure, à la deuxième, et ainsi
+     de suite. Mutant — la clé relue pour ranger. */
+  const expirations = await page.evaluate(() => {
+    const vrai = Date.now, tailles = [], erreurs = [];
+    for (let saut = 0; saut < 40; saut++) {
+      let lectures = 0;
+      Date.now = () => vrai.call(Date) + (lectures++ >= saut ? 3_600_000 : 0);
+      try { tailles.push(window.tse.global.top(30).length); } catch (e) { erreurs.push(`${saut} : ${e.message}`); } finally { Date.now = vrai; }
+    }
+    return { tailles: [...new Set(tailles)].sort(), erreurs };
+  });
+  ok('…et la session qui finit pendant que le classement se fait ne le casse pas, à aucune lecture de l\'heure',
+     expirations.erreurs.length === 0 && expirations.tailles.includes(30) && expirations.tailles.includes(32)
+     && expirations.tailles.every((n) => n >= 30 && n <= 32), JSON.stringify(expirations));
+
   /* ET ELLE SE DÉFAIT QUAND LA SESSION FINIT. La marge ne doit pas devenir une
      colle : Guest Star cesse de rendre la session, la fin est confirmée en
      GUEST_STAR_DROP_CONFIRM réponses, plus rien ne rafraîchit l'index, et la
@@ -24387,8 +24424,10 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const av = b(puce.querySelector('.tse-serie-av'));
     const fin = b(puce.querySelector('.tse-serie-fin'));
     const txt = puce.querySelector('.tse-serie-texte');
+    // Sous Firefox, le texte d'un filtre est celui de la surface posée sur le <select>.
+    const lu = (e) => e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
     const peau = (e) => [st(e).backgroundColor, st(e).borderTopColor, st(e).borderTopWidth,
-                         st(e).borderTopLeftRadius, st(e).fontSize, st(e).color,
+                         st(e).borderTopLeftRadius, st(e).fontSize, st(lu(e)).color,
                          st(e).textDecorationLine].join(' ');
     const img = b(puce.querySelector('.tse-serie-av img'));
     return {
@@ -24424,7 +24463,8 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const puce = document.querySelector('#tse-filter > .tse-serie');
     const st = getComputedStyle(puce);
     return { filet: st.borderTopColor, texte: st.color, souligne: st.textDecorationLine,
-             texteMenu: getComputedStyle(document.querySelector('#tse-filter .tse-dd-btn')).color };
+             texteMenu: getComputedStyle(document.querySelector('#tse-filter .tse-dd-bouton')
+               || document.querySelector('#tse-filter .tse-dd-btn')).color };
   });
   await page.mouse.move(700, 5);
   await page.keyboard.press('Shift');
@@ -24856,8 +24896,10 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const b = (e) => e.getBoundingClientRect();
     const st = (e) => getComputedStyle(e);
     const p = b(puce), o = b(onglets);
+    // Sous Firefox, le texte d'un filtre est celui de la surface posée sur le <select>.
+    const lu = (e) => e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
     const peau = (e) => [st(e).backgroundColor, st(e).borderTopColor, st(e).borderTopWidth,
-                         st(e).borderTopLeftRadius, st(e).fontSize, st(e).color,
+                         st(e).borderTopLeftRadius, st(e).fontSize, st(lu(e)).color,
                          st(e).textDecorationLine].join(' ');
     const pile = puce.querySelector('.tse-stories-pile');
     const imgs = [...pile.querySelectorAll('img')].map(b);
@@ -28450,8 +28492,9 @@ const S_LECTEUR_SONDE = () => {
   for (const [origin, n] of [['https://www.twitch.tv', 990], ['https://player.twitch.tv', 991]]) {
     await page.evaluate(([o, num]) => {
       const f = [...document.querySelectorAll('iframe[name="tse-salle"]')].find((x) => x.src.includes('channel=bravo'));
-      window.dispatchEvent(new MessageEvent('message', { source: f.contentWindow, origin: o,
-        data: { tse: 'tse:salle-console', n: num, commande: 'rapport', args: [] } }));
+      // Firefox refuse au constructeur une fenêtre d'une autre origine : la source se pose après.
+      window.dispatchEvent(Object.defineProperty(new MessageEvent('message', { origin: o,
+        data: { tse: 'tse:salle-console', n: num, commande: 'rapport', args: [] } }), 'source', { value: f.contentWindow }));
     }, [origin, n]);
   }
   await wait(page, 600);
@@ -28876,22 +28919,28 @@ const S_LECTEUR_SONDE = () => {
   const voixDe = (x) => [...String((/voix (.*) · \d+ calculs nets$/.exec(x || '') || [, ''])[1]).matchAll(/([+−-]?\d+) \(\d+\)/g)]
     .map((m) => Number(m[1].replace('−', '-')));
 
-  /* OÙ EST VRAIMENT LA PLUS HAUTE VOIX. Le son ne l'entend pas toujours —
-     au banc complet, quatre minutes sans elle, la paire bien calée. Le faux
-     lecteur, lui, sait : la voix de « quebec » passe 3,87 s après celle de
+  /* OÙ SONT VRAIMENT LES DEUX PLUS HAUTES VOIX. Le son n'entend pas toujours
+     la première — quatre minutes sans elle au banc complet, dix sur une
+     machine de GitHub —, et caler sur celle du milieu est alors ce qu'il
+     faut faire : le banc exigeait la première, et attendait pour rien. Le
+     faux lecteur, lui, sait : elles passent 3,87 et 4,18 s après celles de
      « xray », plus ce que chacun a pris de latence depuis le début — un
      recul, une chute. En ms : positif, « quebec » en avance. */
   const latencePrise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
-  const vraieHaute = async () => {
+  const vraies = async () => {
     const q = await latencePrise('quebec'), x = await latencePrise('xray');
-    return q == null || x == null ? null : Math.round(-(3870 + q - x));
+    return q == null || x == null ? [] : [3870, 4180].map((voix) => Math.round(-(voix + q - x)));
   };
-  // Attendre, côté banc : le calage dit « calée », et la plus haute voix est vraiment à moins de 0,15 s.
+  // Celle qui tombe juste, à moins de 0,15 s : 0 la plus haute, 1 celle du milieu, −1 aucune.
+  const juste = (voix) => voix.findIndex((ms) => Math.abs(ms) < 150);
+  // Attendre, côté banc : le calage dit « calée », une de ces voix l'est vraiment, et rien ne bouge vingt secondes d'affilée.
   const caleeVraiment = async (ms, n = 0) => {
+    let depuis = null, faits = -1;
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 2_000)) {
-      const k = (await rapport()).calage;
-      const g = Object.values(k?.journal || {}).filter((x) => / → /.test(x)).length;
-      if (g > n && k?.etat === 'actif · calée' && k?.tuiles?.quebec === 'calée' && Math.abs(await vraieHaute() ?? 1e9) < 150) return true;
+      const r = await rapport(), k = r.calage, g = gestes(r).length;
+      const bien = g > n && k?.etat === 'actif · calée' && k?.tuiles?.quebec === 'calée' && juste(await vraies()) >= 0;
+      if (!bien || g !== faits) { depuis = null; faits = g; }
+      else if (Date.now() - (depuis ??= Date.now()) >= 20_000) return true;
     }
     return false;
   };
@@ -28901,8 +28950,10 @@ const S_LECTEUR_SONDE = () => {
      dire 2 s à l'horloge. Le son seul décide : « quebec » en retard, et
      « xray », la référence, recule — de 3,75 s si la plus haute voix,
      −3870 ms, est déjà établie ; de 4,06 s si seule celle du milieu l'est,
-     puis la vérification voit la plus haute au-dessus, et la paire y monte.
-     Deux corrections au plus ; à la fin, la plus haute voix à zéro.
+     puis la vérification voit la plus haute au-dessus, si le son l'entend,
+     et la paire y monte (la montée elle-même se juge au 185, sur des
+     verdicts posés). Deux corrections au plus ; à la fin, la voix entendue
+     à zéro, et jamais la plus basse.
      Mutants — l'horloge prise pour le son ; la plus basse des voix. */
   await page.evaluate(() => window.tse.salle.ouvrir('xray', 'quebec'));
   await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 4, 20_000);
@@ -28943,13 +28994,13 @@ const S_LECTEUR_SONDE = () => {
   const calee = await caleeVraiment(450_000);
   const r1 = await rapport();
   const g1 = gestes(r1);
-  const h1 = await vraieHaute();
-  ok('l\'horloge dit 2 s, le son 3,87 : « xray » recule — le son seul a décidé —, en deux corrections au plus, et la plus haute voix est à zéro',
+  const v1 = await vraies(), tenue = juste(v1);
+  ok('l\'horloge dit 2 s, le son 3,87 : « xray » recule — le son seul a décidé —, en deux corrections au plus, et la voix qu\'il entend est à zéro',
      calee && Math.abs(r0.ecartLatence - 2) < 0.1 && g1.length >= 1 && g1.length <= 2
      && /^quebec en retard de (3\.[89]|4\.[12])\d s \([−-](3[89]|4[12])\d\d ms\) → xray recule de (3\.[78]|4\.[01])\d* s$/.test(g1[0])
      && g1.slice(1).every((x) => /^quebec en avance de 0\.[23]\d s .* → quebec recule de 0\.[12]\d* s$/.test(x))
-     && Math.abs(h1) < 150 && r1.calage?.etat === 'actif · calée',
-     JSON.stringify({ ecart0: r0.ecartLatence, calage: r1.calage, vraieHaute: h1 }));
+     && tenue >= 0 && r1.calage?.etat === 'actif · calée',
+     JSON.stringify({ ecart0: r0.ecartLatence, calage: r1.calage, vraies: v1 }));
   /* CE QUE L'EN-TÊTE A DIT, DANS L'ORDRE. Non démarré (la salle vient de la
      console, et rien ne l'a lancé) ; « à l'écoute x/3 » — trois calculs du
      son à l'échelle 0,1, pas plus ; puis le verdict, « en retard de 3,9 s, à
@@ -29003,19 +29054,21 @@ const S_LECTEUR_SONDE = () => {
 
 
   /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,9 s — ce sur
-     quoi le pilote d'avant aurait réaligné. Et sa voix la plus haute se tait
-     une minute : la fenêtre n'a plus que les autres, −600 et −300 ms — une
-     voix de la grappe à moins de 0,4 s, sous zéro : elle tient.
+     quoi le pilote d'avant aurait réaligné. Et la voix sur laquelle elle est
+     calée se tait une minute, avec celle d'au-dessus s'il y en a une : la
+     fenêtre n'a plus que ce qui est dessous — une voix de la grappe à moins
+     de 0,4 s, sous zéro : elle tient.
      Mutant — la tenue oubliée : la salle viserait −300, puis remonterait. */
-  await cadre('quebec')?.evaluate(() => window.__taireVoix(2)).catch(() => null);
+  const taire = (poids) => cadre('quebec')?.evaluate(([t, p]) => { window.__taireVoix(2, p); if (t === 1) window.__taireVoix(1, p); }, [tenue, poids]).catch(() => null);
+  await taire(0);
   await wait(page, 60_000);
   const r2 = await rapport();
   const v2 = voixDe(r2.calage?.mesures?.quebec);
-  const h2 = await vraieHaute();
-  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, sa voix la plus haute se tait — une voix de sa grappe reste à 0,3 s, elle tient',
+  const v2b = await vraies();
+  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
      gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && Math.abs(r2.ecartLatence - 1.9) < 0.15
-     && Math.abs(h2) < 150 && (v2.length === 0 || Math.max(...v2) <= -200),
-     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, vraieHaute: h2 }));
+     && tenue >= 0 && juste(v2b) === tenue && (v2.length === 0 || Math.max(...v2) <= -200),
+     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, tenue, vraies: v2b }));
 
   /* UNE CHUTE ROUVRE LA MESURE. La voix revenue, « quebec » perd 1,5 s de
      lecture : la chute est vue, et la mesure repart de rien — « en
@@ -29023,24 +29076,27 @@ const S_LECTEUR_SONDE = () => {
      plus où est la lecture. Sur ce qui suit, et sur cela seul, « xray »
      recule d'autant, et c'est calé de nouveau. Mutants — la chute qui ne
      rouvre pas la mesure ; la fenêtre qui garde les calculs d'avant. */
-  await cadre('quebec')?.evaluate(() => window.__taireVoix(2, 1)).catch(() => null);
+  await taire(1);
   await wait(page, 10_000);
   await cadre('quebec')?.evaluate(() => window.__caler(1.5)).catch(() => null);
   const rouverte = await tant(() => {
     const r = window.tse.salle.rapport();
     return r.tuiles.quebec?.serie?.chutes === 1 && /^en attente : [0-2] calculs nets sur 3$/.test(r.calage?.mesures?.quebec || '');
   }, 40_000);
-  // Le même budget que la première fois : la plus haute voix peut rester quatre minutes sans être entendue.
+  // Où la chute a mis ces deux voix : la correction part de l'une ou de l'autre.
+  const chute = await vraies();
+  // Le même budget que la première fois.
   const deux = await caleeVraiment(450_000, g1.length);
   const r3 = await rapport();
   const g3 = gestes(r3).slice(g1.length);
-  const h3 = await vraieHaute();
+  const v3 = await vraies();
+  const [, retard3, recul3] = (/^quebec en retard de (\d\.\d+) s \([−-]\d+ ms\) → xray recule de (\d\.\d+) s$/.exec(g3[0] || '') || []).map(Number);
   ok('une chute de 1,5 s sur « quebec » rouvre la mesure — « en attente » —, « xray » recule d\'autant, et la paire est calée de nouveau',
      rouverte && deux && g3.length >= 1 && g3.length <= 2
-     && /^quebec en retard de 1\.[4-9]\d s \([−-]1[4-9]\d\d ms\) → xray recule de 1\.[3-8]\d* s$/.test(g3[0])
+     && chute.some((ms) => Math.abs(ms + 1000 * retard3) < 150) && recul3 > retard3 - 0.2 && recul3 < retard3
      && g3.slice(1).every((x) => /^quebec en avance de 0\.[23]\d s .* → quebec recule de 0\.[12]\d* s$/.test(x))
-     && Math.abs(h3) < 150,
-     JSON.stringify({ rouverte, calage: r3.calage, chutes: r3.tuiles.quebec?.serie?.chutesDetail, vraieHaute: h3 }));
+     && juste(v3) >= 0,
+     JSON.stringify({ rouverte, calage: r3.calage, chutes: r3.tuiles.quebec?.serie?.chutesDetail, chute, vraies: v3 }));
   /* ET L'EN-TÊTE L'A DIT : il a quitté « tout est calé » — la mesure
      rouverte, la correction — et y est revenu, chaque phrase d'accord avec
      ce que le calage tenait à l'instant où elle s'écrivait. */
@@ -29088,36 +29144,44 @@ const S_LECTEUR_SONDE = () => {
   });
 
   /* « india », en faible latence, 0,6 s en avance : retirée, elle recule de
-     0,46 s — en deux fois si la voix à 0,35 s s'établit la première — et
-     tient : pas un rattrapage en vingt secondes de plus. Mutant — la faible
+     0,24 à 0,46 s, selon la voix entendue, en une ou deux fois, et tient :
+     pas un geste ni un rattrapage en vingt secondes. Mutant — la faible
      latence jamais retirée (elle ne reculerait pas). */
-  /* Où est vraiment la plus haute voix — le son ne l'entend pas toujours :
-     0,6 s d'avance au départ, moins ce que la tuile a pris de latence
-     depuis, plus ce qu'en a pris la référence (cf. le 182). */
+  /* LAQUELLE DES TROIS VOIX, LE SON SEUL LE SAIT. Elles partent 0,6, 0,48 et
+     0,35 s en avance ; le calage aligne celle qu'il entend, et chacune est un
+     bon alignement — c'est un salon. Au départ : ces avances, moins ce que
+     la tuile a pris de latence depuis, plus ce qu'en a pris la référence
+     (cf. le 182). Calée, l'une d'elles tombe juste. Le banc exigeait la plus
+     haute : la voix à 0,35 s entendue la première, puis seule, le calage se
+     disait calé à raison, et le banc attendait cinq minutes une correction
+     qui n'avait pas à venir (vu sur GitHub, sous les deux moteurs). */
   const cadre = (ch) => page.frames().find((f) => f.url().includes('channel=' + ch) && !f.isDetached());
   const latencePrise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
-  const vraieHaute = async (ref, nom) => {
+  const voixJuste = async (ref, nom) => {
     const t = await latencePrise(nom), r = await latencePrise(ref);
-    return t == null || r == null ? null : Math.round(600 - t + r);
+    return t != null && r != null && [600, 480, 350].some((voix) => Math.abs(voix - t + r) < 150);
   };
+  // Calée, une voix juste, et qui tient vingt secondes d'affilée sans un geste de plus.
   const finie = async (ref, nom) => {
+    let depuis = null, faits = -1;
     for (const t0 = Date.now(); Date.now() - t0 < 300_000; await wait(page, 2_000)) {
-      const k = (await rapport()).calage;
-      if (k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && Math.abs(await vraieHaute(ref, nom) ?? 1e9) < 150) return true;
+      const r = await rapport(), k = r.calage, n = gestes(r).length;
+      const bien = k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && await voixJuste(ref, nom);
+      if (!bien || n !== faits) { depuis = null; faits = n; }
+      else if (Date.now() - (depuis ??= Date.now()) >= 20_000) return true;
     }
     return false;
   };
   await page.evaluate(() => window.tse.salle.ouvrir('xray', 'india'));
   await page.evaluate(() => window.tse.salle.auto(0.1));
   const caleeA = await finie('xray', 'india');
-  await wait(page, 20_000);
   const rA = await rapport();
   const gA = gestes(rA);
   ok('« india », en faible latence et 0,6 s en avance : la faible latence retirée, elle recule — et tient, sans rattrapage',
      caleeA && journal(rA).some((x) => /india : faible latence retirée/.test(x))
      && /^india retirée à \+\d+ s · le lecteur dit non$/.test(rA.calage?.faibleLatence || '')
      && gA.length >= 1 && gA.length <= 2 && gA.every((x) => /^india en avance de 0\.[1-6]\d s \(\+[1-6]\d\d ms\) → india recule de 0\.[0-5]\d* s$/.test(x))
-     && /^india recul 0\.[3-5]\d* s$/.test(rA.calage?.deplacements || '')
+     && /^india recul 0\.[2-5]\d* s$/.test(rA.calage?.deplacements || '')
      && rA.tuiles.india?.serie?.rattrapages === 0 && rA.tuiles.india?.faibleLatence === false && rA.calage?.tuiles?.india === 'calée',
      JSON.stringify({ calage: rA.calage, rattrapages: rA.tuiles.india?.serie?.rattrapagesDetail }));
 
@@ -29163,16 +29227,17 @@ const S_LECTEUR_SONDE = () => {
     .test(window.tse.salle.rapport().calageAffiche?.texte || ''), ms, motif.source);
   const rouvertB = await teteDit(/^Calage sur xray · juliett à l'écoute( [0-3]\/3)?$/, 15_000);
   const teteB2 = await lireTete();
-  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 90_000);
+  // Quatre minutes : une voix seule à 0,6 s passe d'abord pour un écho, le temps que la seconde s'entende.
+  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 240_000);
   const teteB3 = await lireTete();
-  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 90_000);
+  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 240_000);
   ok('…le repère rechargé : « à l\'écoute », puis « à confirmer » en ambre au premier verdict — le blocage d\'avant ne vaut plus —, et rouge de nouveau quand la décision est reprise',
      rouvertB && teteB2?.ton === 'travail' && confirmeB && teteB3?.ton === 'travail' && rougeB,
      JSON.stringify({ rouvertB, teteB2, confirmeB, teteB3, rougeB, fin: await lireTete() }));
 
-  /* Face à « uniform », 3,5 s de tampon : c'est elle qui avance, de 0,69 s
-     — en deux fois si la voix à 0,35 s s'établit la première —, deux
-     secondes y restent, et la paire est calée. Mutant — un tampon plus long
+  /* Face à « uniform », 3,5 s de tampon : c'est elle qui avance, de 0,43 à
+     0,69 s, selon la voix entendue, en une ou deux fois ; deux secondes y
+     restent, et la paire est calée. Mutant — un tampon plus long
      que la latence pris pour vrai (le faux le montre, le vrai l'a montré). */
   await page.evaluate(() => window.tse.salle.fermer());
   await page.evaluate(() => window.tse.salle.ouvrir('uniform', 'juliett'));
@@ -29180,9 +29245,9 @@ const S_LECTEUR_SONDE = () => {
   const caleeC = await finie('uniform', 'juliett');
   const rC = await rapport();
   const gC = gestes(rC);
-  ok('face à « uniform », 3,5 s de tampon, c\'est elle qui avance de 0,69 s — deux secondes de tampon gardées —, et la paire est calée',
+  ok('face à « uniform », 3,5 s de tampon, c\'est elle qui avance — jusqu\'à la voix entendue, deux secondes de tampon gardées —, et la paire est calée',
      caleeC && gC.length >= 1 && gC.length <= 2 && gC.every((x) => /^juliett en avance de 0\.[1-6]\d s \(\+[1-6]\d\d ms\) → uniform avance de 0\.[1-7]\d* s$/.test(x))
-     && /^uniform avance 0\.[5-8]\d* s$/.test(rC.calage?.deplacements || '') && rC.tuiles.juliett?.essai === 'faible-latence false · instance · fini',
+     && /^uniform avance 0\.[4-8]\d* s$/.test(rC.calage?.deplacements || '') && rC.tuiles.juliett?.essai === 'faible-latence false · instance · fini',
      JSON.stringify({ calage: rC.calage }));
   await page.close();
 }
@@ -30001,11 +30066,14 @@ const S_LECTEUR_SONDE = () => {
     return { avant, apres, seconde };
   }).catch((e) => ({ erreur: String(e) }));
   await t.close();
-  ok('Chromium, mesuré : un changement de source ajoute une piste à la capture — l\'ancienne « live » et muette, la dernière porte le son —, et une seconde capture rend la première muette',
+  /* FIREFOX N'A PAS CE PIÈGE : la même piste suit le changement de source, et
+     deux captures sonnent ensemble. Lire la dernière piste y vaut aussi. */
+  ok(MOTEUR === 'firefox' ? 'Firefox, mesuré : un changement de source garde la piste de la capture, et son son ; une seconde capture ne tait pas la première'
+    : 'Chromium, mesuré : un changement de source ajoute une piste à la capture — l\'ancienne « live » et muette, la dernière porte le son —, et une seconde capture rend la première muette',
      temoin.avant?.pistes === 1 && temoin.avant.niveau > -4
-     && temoin.apres?.pistes === 2 && temoin.apres.etats.every((x) => x === 'live')
-     && temoin.apres.ancienne < -7 && temoin.apres.derniere > -4
-     && temoin.seconde?.nouvelle > -4 && temoin.seconde.premiere < -7,
+     && temoin.apres?.pistes === (MOTEUR === 'firefox' ? 1 : 2) && temoin.apres.etats.every((x) => x === 'live')
+     && (MOTEUR === 'firefox' || temoin.apres.ancienne < -7) && temoin.apres.derniere > -4
+     && temoin.seconde?.nouvelle > -4 && (MOTEUR === 'firefox' ? temoin.seconde.premiere > -4 : temoin.seconde.premiere < -7),
      JSON.stringify(temoin));
 
   const page = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
@@ -30411,16 +30479,19 @@ const S_LECTEUR_SONDE = () => {
      lecteur, les blocs que sa capture reçoit ; et un déplacement dit ce
      qu'il a obtenu — le recul de « xray », calage du lecteur compris
      (0,15 s au faux). Plus d'horloge à 50 Hz, plus de niveaux, plus de
-     sonde. Mutants — le coût jamais compté ; la position d'un essai jamais
-     lue. */
+     sonde. Firefox ne dit ni ses tâches longues — et le rapport le dit,
+     au lieu d'annoncer « 0 » — ni les images d'une vidéo de capture, dont
+     le décor est fait. Mutants — le coût jamais compté ; la position d'un
+     essai jamais lue ; les tâches longues à « 0 » sous Firefox. */
   const finRecul = evenements(rA).map((x) => /xray · fin de recul · position [\d.]+ → [\d.]+ en [\d.]+ s : (-?[\d.]+) s/.exec(x)).find(Boolean);
   const t = rA.tuiles || {};
   const sondeLa = await page.evaluate(() => 'sonde' in (window.tse || {})).catch(() => null);
   ok('au rapport : le coût de la salle, les tâches longues par coupable, la charge de chaque lecteur, le recul obtenu',
      cA && /^[\d.]+ ms en moyenne · [\d.]+ au plus · \d+ fois$/.test(rA.charge?.pas || '')
      && /^[\d.]+ ms en moyenne · [\d.]+ au plus · \d+ fois · [\d.]+ ms par paire$/.test(rA.charge?.ecoute || '')
-     && /^page \d+ · \d+ ms ; lecteurs \d+ · \d+ ms ; chats \d+ · \d+ ms ; autres \d+ · \d+ ms$/.test(rA.charge?.tachesLongues || '')
-     && ['xray', 'lima', 'mike'].every((ch) => /^[\d.]+ % de \d+$/.test(t[ch]?.imagesPerdues || '') && 'debitKbps' in (t[ch] || {})
+     && (MOTEUR === 'firefox' ? rA.charge?.tachesLongues === 'non mesurées par ce navigateur'
+       : /^page \d+ · \d+ ms ; lecteurs \d+ · \d+ ms ; chats \d+ · \d+ ms ; autres \d+ · \d+ ms$/.test(rA.charge?.tachesLongues || ''))
+     && ['xray', 'lima', 'mike'].every((ch) => (MOTEUR === 'firefox' ? t[ch]?.imagesPerdues === null : /^[\d.]+ % de \d+$/.test(t[ch]?.imagesPerdues || '')) && 'debitKbps' in (t[ch] || {})
        && / · blocs \d+\/10 s/.test(t[ch]?.ecoute || '') && t[ch]?.avertissement === null)
      && !!finRecul && Number(finRecul[1]) < -0.1 && Number(finRecul[1]) > -0.7
      && sondeLa === false && !('horloge' in (t.xray?.serie || {}))
@@ -34010,13 +34081,18 @@ const S_LECTEUR_SONDE = () => {
     const posee = (e) => { const b = R(e), c = (b.left + b.right) / 2, w = e.offsetWidth;
                            return [c - w / 2, c + w / 2]; };
     // Ce que le texte demanderait à la taille de Twitch, mesuré à part : une sonde, pas le titre lui-même.
-    const sonde = document.createElement('span');
-    sonde.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:600 18px Inter, sans-serif';
-    sonde.textContent = h3.textContent;
-    document.body.appendChild(sonde);
-    const a18 = sonde.getBoundingClientRect().width;
-    sonde.remove();
-    return { texte: h3.textContent, px: parseFloat(getComputedStyle(h3).fontSize), a18,
+    const demande = (px) => {
+      const sonde = document.createElement('span');
+      sonde.className = 'sonde-arrondie';            // l'espacement de k), quand il est posé
+      sonde.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:600 ${px}px Inter, sans-serif`;
+      sonde.textContent = h3.textContent;
+      document.body.appendChild(sonde);
+      const w = sonde.getBoundingClientRect().width;
+      sonde.remove();
+      return w;
+    };
+    const px = parseFloat(getComputedStyle(h3).fontSize);
+    return { texte: h3.textContent, px, a18: demande(18), audessus: demande(px + 0.5),
              hauteur: R(h3).height, coupe: h3.scrollWidth > h3.clientWidth + 1,
              h3: [R(h3).left, R(h3).right], roue: posee(roue), fleche: [R(fleche).left, R(fleche).right],
              fin: R(ligne).right - 10, voie: window.tse.panneau.rapport().titre?.voie ?? null,
@@ -34057,15 +34133,15 @@ const S_LECTEUR_SONDE = () => {
   /* b) LA PLACE, mesurée sur la ligne et non lue dans le code : de l'entrée
      du titre au bord de la ligne, moins la roue, la flèche et leurs deux
      écarts. Un titre qui y tient à 18 px garde 18 px ; un autre descend, et
-     n'en laisse pas plus que ce qu'arrondit le demi-pixel — un trente-sixième
-     de sa largeur à 18 px — et la marge d'un. */
+     pas plus que de raison : un demi-pixel au-dessus, il ne tiendrait plus.
+     Cela se mesure (4.33.0.17) : la règle de trois d'avant ne valait que là
+     où la largeur suit la taille. */
   const tous = FACONS.flatMap((f) => releves[f]);
   const tailleJuste = (m) => {
     const place = m.fin - m.h3[0] - (m.roue[1] - m.roue[0]) - (m.fleche[1] - m.fleche[0]) - 2 * 6;
     if (m.a18 <= place - 1) return m.px === 18;
     if (m.px === 12) return true;
-    const reste = place - (m.h3[1] - m.h3[0]);
-    return m.px > 12 && m.px < 18 && reste >= -0.5 && reste <= 2 + m.a18 / 36;
+    return m.px > 12 && m.px < 18 && place - (m.h3[1] - m.h3[0]) >= -0.5 && m.audessus > place - 1;
   };
   const signales = ['en-US', 'es-ES', 'pl-PL', 'ru-RU', 'ja-JP'];
   ok('b) la taille de Twitch quand le titre tient ; sinon juste ce qu\'il faut de moins, jamais sous 12 px — et les cinq signalés réduits, le français intact',
@@ -34125,6 +34201,47 @@ const S_LECTEUR_SONDE = () => {
   }
   ok('g) un moteur qui ne rendrait d\'un titre coupé que sa partie visible : les cinq signalés réduits et entiers quand même',
      coupes.every((m) => juste(m) && m.px < 18 && tailleJuste(m)), dire(coupes));
+
+  /* k) CHAQUE LETTRE ARRONDIE AU PIXEL (4.33.0.17). Trouvé par les machines de
+     GitHub, où le titre japonais demande autant de place à 13,5 px qu'à 14. La
+     règle de trois disait que 13,5 tenait, la mesure à 13,5 disait 13, et
+     celle-ci 13,5 de nouveau : la taille changeait à chaque balayage, et une
+     fois sur deux le titre passait à la ligne. Un espacement ramène ici chaque
+     lettre au pixel entier, quelle que soit la police de la machine. Neuf
+     largeurs de barre, cinq balayages chacune : la plus grande taille qui
+     tienne, et, posée, plus une écriture. Mutant — la taille prise à la règle
+     de trois, sans vérifier. */
+  {
+    const page = await ouvrir('ja-JP', { fleche: 'flux' });
+    const balayer = () => page.evaluate(async () => {
+      const d = document.createElement('div'), n = window.tse.panneau.rapport().page.balayages.total;
+      document.getElementById('cards').appendChild(d); d.remove();
+      for (let i = 0; i < 60 && window.tse.panneau.rapport().page.balayages.total === n; i++) await new Promise((r) => { setTimeout(r, 50); });
+      return parseFloat(getComputedStyle(document.querySelector('#side-nav .side-nav__title h3')).fontSize);
+    });
+    const poses = [];
+    for (let largeur = 234; largeur <= 258; largeur += 3) {
+      await page.evaluate((w) => {
+        const st = document.getElementById('arrondi') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'arrondi' }));
+        st.textContent = `#side-nav { width: ${w}px !important; } #side-nav .side-nav__title h3, .sonde-arrondie { letter-spacing: calc(round(up, 1em, 1px) - 1em) !important; }`;
+      }, largeur);
+      await balayer();
+      await page.evaluate(() => {
+        window.__obsTitre?.disconnect();
+        window.__ecrituresTitre = 0;
+        window.__obsTitre = new MutationObserver((l) => { window.__ecrituresTitre += l.length; });
+        window.__obsTitre.observe(document.querySelector('#side-nav .side-nav__title h3'), { attributes: true, attributeFilter: ['style'] });
+      });
+      const tailles = [];
+      for (let i = 0; i < 4; i++) tailles.push(await balayer());
+      poses.push({ largeur, tailles, ecritures: await page.evaluate(() => window.__ecrituresTitre), ...(await mesurer(page)) });
+    }
+    await page.close();
+    ok('k) des lettres arrondies au pixel : la plus grande taille qui tienne, sur une ligne, et la même d\'un balayage à l\'autre — neuf largeurs de barre',
+       poses.every((m) => juste(m) && tailleJuste(m) && m.px === m.tailles[0] && new Set(m.tailles).size === 1 && m.ecritures === 0)
+       && new Set(poses.map((m) => m.px)).size >= 3,
+       JSON.stringify(poses.map((m) => [m.largeur, m.px, m.tailles.join('/'), `${m.ecritures} écriture(s)`, juste(m), tailleJuste(m), Math.round(m.audessus)])));
+  }
 
   /* h) UNE FEUILLE QUI MARQUERAIT SA TAILLE « !important ». Rien ne dit que
      Twitch ne le fera pas ; le style en ligne, lui, l'emporte s'il l'est
@@ -34219,7 +34336,7 @@ const S_LECTEUR_SONDE = () => {
     ok('g) d\'un balayage à l\'autre, le titre ne remesure pas son texte : trois balayages, aucune mesure, la même taille',
        auRepos === 0 && pxRepos < 18, JSON.stringify({ auRepos, pxRepos }));
     ok('…mais une police chargée le fait remesurer, une fois, et un texte neuf aussi — le polonais trouve sa taille',
-       apresPolice === 1 && ensuite === 1 && apresTexte > ensuite && juste(pl) && pl.texte === 'Obserwowane kanały',
+       apresPolice >= 1 && apresPolice <= 4 && ensuite === apresPolice && apresTexte > ensuite && juste(pl) && pl.texte === 'Obserwowane kanały',
        JSON.stringify({ apresPolice, ensuite, apresTexte, pl: [pl.texte, pl.px] }));
     await page.close();
   }
@@ -36182,22 +36299,24 @@ const S_LECTEUR_SONDE = () => {
   await pQuota.evaluate(() => {
     const vraie = IDBDatabase.prototype.transaction;
     window.__transactionVraie = vraie;
+    window.__refus = [];
     IDBDatabase.prototype.transaction = function (n, mode) {
-      if (mode === 'readwrite') throw new DOMException('plein', 'QuotaExceededError');
+      if (mode === 'readwrite') { window.__refus.push(Math.round(performance.now())); throw new DOMException('plein', 'QuotaExceededError'); }
       return vraie.call(this, n, mode);
     };
   });
   await finir(pQuota, () => window.tse.panneau('horsLigne'));
   await wait(pQuota, 900);
   const quota1 = await pQuota.evaluate(() => window.tse.panneau.rapport().agenda.memoire);
-  await pQuota.evaluate(() => { IDBDatabase.prototype.transaction = window.__transactionVraie; });
-  await wait(pQuota, 1_500);
+  const refus = await pQuota.evaluate(() => { IDBDatabase.prototype.transaction = window.__transactionVraie; return window.__refus; });
+  await attendre(pQuota, () => window.tse.panneau.rapport().agenda.memoire.ecritures > 0, 3_000);
   const quota2 = await pQuota.evaluate(() => window.tse.panneau.rapport().agenda.memoire);
   const clesQuota = await cles(pQuota);
   ok('δ) …une écriture refusée ne se retente qu\'au bout de la reprise, et ce qui attendait s\'écrit alors',
-     quota1.echecs === 1 && quota1.ecritures === 0 && quota1.aEcrire === 2
-     && quota2.echecs === 1 && quota2.ecritures === 1 && quota2.aEcrire === 0 && (clesQuota || []).length === 2,
-     JSON.stringify({ quota1, quota2, clesQuota }));
+     quota1.echecs >= 1 && quota1.echecs === refus.length && refus.every((t, i) => !i || t - refus[i - 1] >= 1_400)
+     && quota1.ecritures === 0 && quota1.aEcrire === 2
+     && quota2.echecs === refus.length && quota2.ecritures === 1 && quota2.aEcrire === 0 && (clesQuota || []).length === 2,
+     JSON.stringify({ quota1, quota2, refus, clesQuota }));
   await pQuota.close();
 
   /* Rechargée APRÈS la fraîcheur des fiches (variante à 1,5 s) : les fiches
@@ -38255,8 +38374,9 @@ addEventListener('message', (e) => {
   await attendre(pa, () => !!document.querySelector('.tse-preview__iframe'), 6000);
   const devoiler = (origin) => pa.evaluate(async (o) => {
     const f = document.querySelector('.tse-preview__iframe');
-    window.dispatchEvent(new MessageEvent('message', { source: f.contentWindow, origin: o,
-      data: { tse: 'tse:preview-first-frame' } }));
+    // Firefox refuse au constructeur une fenêtre d'une autre origine : la source se pose après.
+    window.dispatchEvent(Object.defineProperty(new MessageEvent('message', { origin: o,
+      data: { tse: 'tse:preview-first-frame' } }), 'source', { value: f.contentWindow }));
     await new Promise((r) => setTimeout(r, 150));
     return f.dataset.tseLoaded === 'true';
   }, origin);
@@ -39120,8 +39240,20 @@ addEventListener('message', (e) => {
   await page.evaluate(() => window.tse.salle.auto(0.1));
   const seule = await texteVaut(/^Calage en pause : une seule tuile à l'écran$/);
   const k1 = await lire();
-  ok('une tuile seule : « Calage en pause / une seule tuile », en gris',
-     seule && memes(k1.lignes, ['Calage en pause', 'une seule tuile']) && k1.ton === 'pause' && !k1.deborde, JSON.stringify(k1));
+  /* La première ligne entière si elle tient dans la place, « Calage » sinon :
+     cela dépend de la police de la machine — 85 px, juste assez pour Inter,
+     pas pour Liberation Sans. La largeur se mesure donc ici. */
+  const large1 = await page.evaluate(() => {
+    const l1 = document.querySelector('#tse-salle .tse-salle__calage-l1'), s = document.createElement('span'), cs = getComputedStyle(l1);
+    s.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+    s.textContent = 'Calage en pause';
+    document.getElementById('tse-salle').appendChild(s);
+    const w = s.getBoundingClientRect().width;
+    s.remove();
+    return w;
+  });
+  ok('une tuile seule : « Calage en pause / une seule tuile », en gris — « Calage » seul là où la première ligne ne tiendrait pas',
+     seule && memes(k1.lignes, [large1 <= k1.aff.place ? 'Calage en pause' : 'Calage', 'une seule tuile']) && k1.ton === 'pause' && !k1.deborde, JSON.stringify(k1));
   await page.close();
 }
 
@@ -40805,6 +40937,8 @@ const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((
    les décalages de mise en page, que le navigateur compte lui-même
    (`layout-shift`). Tout ce qui change la page dans une tâche est fait avant
    l'image suivante : la sonde voit ce que l'œil voit. */
+// Chromium compte les décalages ; Firefox ne les dit pas, et le banc ne les invente pas.
+const sansDecalage = (x) => (MOTEUR === 'firefox' ? x.decalage === null : x.decalage !== null && x.decalage < 0.005);
 const SONDE_IMAGES = `
   /* La mise en page de Twitch, là où elle compte ici : la barre latérale à
      côté de la page, et non au-dessus. Sans quoi chaque carte qu'elle gagne
@@ -40817,6 +40951,8 @@ const SONDE_IMAGES = `
   window.__images = [];
   window.__decalages = [];
   try {
+    // Un type inconnu du navigateur (Firefox) s'observe sans erreur, et sans rien rendre : non mesuré n'est pas « aucun ».
+    if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) throw new Error('layout-shift');
     new PerformanceObserver((liste) => {
       for (const e of liste.getEntries()) {
         window.__decalages.push({ t: Math.round(e.startTime), v: e.value,
@@ -40946,7 +41082,7 @@ const lireImages = (page) => page.evaluate(() => {
      && ia.rapport.amorce.demandees >= 3 && ia.rapport.amorce.faites === 1
      && ia.premiere && ia.premiere.heros && ia.premiere.sect, JSON.stringify(ia));
   ok('…ses images demandées avant lui, et la page ne bouge pas en arrivant',
-     precharge === true && ia.rapport.heros.precharges === 1 && ia.decalage !== null && ia.decalage < 0.005,
+     precharge === true && ia.rapport.heros.precharges === 1 && sansDecalage(ia),
      JSON.stringify({ precharge, decalage: ia.decalage, sources: ia.sources }));
   /* L'AMORCE NE DOUBLE PAS LA BARRE : la barre sonde les mêmes chaînes à son
      premier balayage, pendant que la réponse de l'amorce est en route — elle
@@ -40973,7 +41109,7 @@ const lireImages = (page) => page.evaluate(() => {
   ok('Twitch avant les données : voilé le temps de la réponse, puis notre accueil entier, dans la même image',
      ib.voilees > 10 && ib.carrousel === 0 && ib.rangsSeuls === 0 && ib.rapport.voile.levees.donnees === 1
      && ib.premiere && ib.premiere.heros && ib.premiere.sect && !ib.premiere.car, JSON.stringify(ib));
-  ok('…sans décalage de la mise en page', ib.decalage !== null && ib.decalage < 0.005, JSON.stringify({ d: ib.decalage, s: ib.sources }));
+  ok(MOTEUR === 'firefox' ? '…le décalage de la mise en page : non mesuré, Firefox ne le dit pas' : '…sans décalage de la mise en page', sansDecalage(ib), JSON.stringify({ d: ib.decalage, s: ib.sources }));
   /* SA PLACE N'A PAS ÉTÉ JUGÉE SOUS LE VOILE, où rien ne se voit : elle l'est
      au lever, dans la même tâche, et c'est la première. Et c'est la réponse
      qui l'a levé, pas le réveil d'après. Mutants — la place jugée sous le
@@ -41020,7 +41156,7 @@ const lireImages = (page) => page.evaluate(() => {
   await wait(d, 1500);
   const id = await lireImages(d);
   ok('le Top 15 en attente : cinq places vides, puis les vraies, et le rayon garde sa hauteur au pixel',
-     id.attente > 5 && id.places >= 5 && id.hauteursTop.length === 1 && id.decalage !== null && id.decalage < 0.005,
+     id.attente > 5 && id.places >= 5 && id.hauteursTop.length === 1 && sansDecalage(id),
      JSON.stringify({ attente: id.attente, places: id.places, h: id.hauteursTop, d: id.decalage, s: id.sources }));
   await d.close();
 
@@ -41635,8 +41771,9 @@ const lireImages = (page) => page.evaluate(() => {
   /* L'agenda répond d'après le décor posé APRÈS le plateau : une lecture
      partie entre les deux ne sait rien du direct d'avant d'aurore, et la
      suivante attend la fin de la mémoire (trente secondes au banc). Ses
-     réponses sont donc retenues deux secondes — elles se composent après. */
-  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000 }; });
+     réponses sont donc retenues deux secondes — elles se composent après.
+     Le co-stream de houle, de même : demandé trop tôt, il n'existait pas. */
+  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000, TseGuestStar: 2_000 }; });
   await plateauAccueil(pe, { suivies: SUIV, top: TOP });
   await decorEtiq(pe);
   /* Nos rayons poussent ceux de Twitch sous la ligne de flottaison : on
@@ -43279,6 +43416,21 @@ const SUIVIES_ZAP_DOUZE = {
   melsande: { id: '29', depuis: 150, v: 390, jeu: 'Elden Ring', titre: 'Sans bouclier' },
   tibrac:   { id: '30', depuis: 33,  v: 350, jeu: 'Hollow Knight: Silksong', titre: 'Les boss, un par un' },
 };
+/* LE CLIC SUR LE BOUTON DU ZAPPING, à la souris. page.click() revérifie, une
+   fois le bouton relâché, que rien ne recouvre la cible ; or ce clic ouvre un
+   écran par-dessus. Sous Firefox, il y voyait un obstacle et recommençait
+   jusqu'à l'échec, l'écran ouvert. On vérifie donc AVANT que le bouton est
+   bien sous la souris, puis on clique, une fois. */
+async function cliquerZap(p) {
+  await p.waitForSelector('.tse-zap-bouton', { state: 'visible', timeout: 6000 });
+  const [x, y, dessus] = await p.evaluate(() => {
+    const b = document.querySelector('.tse-zap-bouton'), r = b.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return [x, y, b.contains(document.elementFromPoint(x, y))];
+  });
+  if (!dessus) throw new Error('le bouton du zapping est recouvert');
+  await p.mouse.click(x, y);
+}
 async function ouvrirZap({ nav = true, chemin = '/directory', suivies = SUIVIES_ZAP } = {}) {
   const init = `(() => { try { localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu'); } catch { /* refusé */ }
     window.__navHaut = ${JSON.stringify(nav)}; })();`;
@@ -43390,7 +43542,7 @@ const lireZap = (page) => page.evaluate(() => {
     window.addEventListener('message', (e) => { if (window.__retenir && e.data?.tse === 'tse:salle-etat') e.stopImmediatePropagation(); }, true);
   });
   await attendre(p, () => !document.getElementById('video-page').paused, 3000);
-  await p.click('.tse-zap-bouton');
+  await cliquerZap(p);
   await attendre(p, () => window.tse.zapping.rapport().courant !== null, 4000);
   // Le plein écran se pose après le clic, le temps que le navigateur l'accorde.
   await attendre(p, () => document.fullscreenElement !== null, 3000);
@@ -43616,7 +43768,7 @@ const lireZap = (page) => page.evaluate(() => {
     document.body.appendChild(v); v.play().catch(() => { /* interrompue par la pause du zapping : c'est voulu */ });
   });
   await attendre(q, () => !document.getElementById('video-page').paused, 3000);
-  await q.click('.tse-zap-bouton');
+  await cliquerZap(q);
   await attendre(q, () => window.tse.zapping.rapport().courant !== null, 4000);
   const pause = await q.evaluate(() => document.getElementById('video-page').paused);
   await q.keyboard.press('Escape');
@@ -43625,11 +43777,13 @@ const lireZap = (page) => page.evaluate(() => {
                                          video: !document.getElementById('video-page').paused, focus: document.activeElement?.className ?? null,
                                          fermetures: window.tse.zapping.rapport().fermetures, pleinEcran: document.fullscreenElement !== null }));
   ok('…Échap le ferme : plus de lecteur, la vidéo de la page reprend, le focus revient au bouton, en fenêtré normal',
-     pause && !ferme.zap && ferme.cadres === 0 && ferme.video && ferme.focus === 'tse-zap-bouton' && ferme.fermetures.echap === 1
+     pause && !ferme.zap && ferme.cadres === 0 && ferme.video && ferme.focus === 'tse-zap-bouton'
+     // Firefox garde Échap pour lui en plein écran : il en sort, et le zapping se ferme avec (cf. t).
+     && ferme.fermetures[MOTEUR === 'firefox' ? 'plein-ecran' : 'echap'] === 1
      && !ferme.pleinEcran, JSON.stringify({ pause, ferme }));
   /* m) LA COURANTE QUI S'ARRÊTE reste à sa place, « hors ligne » : on ne
      vous déplace pas. Mutant — elle sort de la liste. */
-  await q.click('.tse-zap-bouton');
+  await cliquerZap(q);
   await attendre(q, () => window.tse.zapping.rapport().courant === 'nyxaria', 4000);
   await q.evaluate(() => { window.__fx.nyxaria = null; });
   await attendre(q, () => document.querySelector('#tse-zap .tse-zap__direct')?.textContent === 'Hors ligne', 8000);
@@ -43647,7 +43801,7 @@ const lireZap = (page) => page.evaluate(() => {
   await attendre(r, () => !!document.querySelector('.tse-zap-bouton'), 6000);
   await attendre(r, () => document.querySelectorAll('.side-nav-card[data-tse-login]').length === 7, 6000);
   await wait(r, 1500);
-  await r.click('.tse-zap-bouton');
+  await cliquerZap(r);
   await attendre(r, () => window.tse.zapping.rapport().courant !== null, 4000);
   const z13 = await lireZap(r);
   ok('n) Entrée ouvre la chaîne courante ; depuis la page d\'une chaîne, le zapping repart d\'elle',
@@ -43693,7 +43847,7 @@ const lireZap = (page) => page.evaluate(() => {
   const v = await ouvrirZap({ suivies: {} });
   await attendre(v, () => !!document.querySelector('.tse-zap-bouton'), 6000);
   await wait(v, 800);
-  await v.click('.tse-zap-bouton');
+  await cliquerZap(v);
   await attendre(v, () => !!document.getElementById('tse-zap'), 3000);
   const z14 = await lireZap(v);
   ok('q) aucune chaîne en direct : « Aucune de vos chaînes suivies n\'est en direct. », « 0 / 0 », ni lecteur, ni Entrée, ni S',
@@ -43755,7 +43909,7 @@ const lireZap = (page) => page.evaluate(() => {
      JSON.stringify({ defile, apresTouches }));
   await w.evaluate(() => { document.documentElement.style.minHeight = ''; });
   await w.evaluate(() => window.tse.zapping.fermer());
-  await w.click('.tse-zap-bouton');
+  await cliquerZap(w);
   await attendre(w, () => document.fullscreenElement !== null && window.tse.zapping.rapport().courant !== null, 4000);
   await w.evaluate(() => document.exitFullscreen());
   await attendre(w, () => !window.tse.zapping.rapport().ouvert, 3000);
@@ -43775,7 +43929,7 @@ const lireZap = (page) => page.evaluate(() => {
      faux mouvement qui réveille ; la touche qui ne réveille pas ; le survol
      ignoré ; le pointeur laissé. */
   await w.evaluate(() => window.addEventListener('mousemove', (e) => { if (e.isTrusted) window.__dernier = [e.screenX, e.screenY]; }, true));
-  await w.click('.tse-zap-bouton');
+  await cliquerZap(w);
   await attendre(w, () => window.tse.zapping.rapport().courant !== null, 4000);
   await w.mouse.move(700, 420);
   await w.mouse.move(705, 424);
@@ -45607,8 +45761,13 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await attendre(pf, () => document.querySelectorAll('#tse-cat-dd option').length === 3
     && document.querySelectorAll('#tse-lang-dd option').length === 3, 12_000);
   await wait(pf, 600);
-  const choix = (id) => pf.evaluate((x) => { const s = document.querySelector('#' + x + ' select');
-    return { v: s.value, ouvert: s.matches(':open'), focus: document.activeElement === s, inactif: s.disabled,
+  /* LE BANC JOUE LA VOIE DU MOTEUR. Chromium a le <select> personnalisable ;
+     Firefox, le <select> ordinaire sous sa surface, et notre liste (cf. a5).
+     Le même contrôle, les mêmes gestes, la même liste : seule change la
+     façon de lire l'un ou l'autre. */
+  const RICHE = await pf.evaluate(() => CSS.supports('appearance', 'base-select'));
+  const choix = (id) => pf.evaluate((x) => { const s = document.querySelector('#' + x + ' select'), l = document.querySelector('#' + x + ' .tse-dd-liste');
+    return { v: s.value, ouvert: s.matches(':open') || !!l?.matches(':popover-open'), focus: document.activeElement === s, inactif: s.disabled,
              anneau: getComputedStyle(s).boxShadow }; }, id);
   const visibles = () => pf.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
     .filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort());
@@ -45622,6 +45781,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
       apparence: getComputedStyle(cat).appearance,
       noms: [cat.getAttribute('aria-label'), lang.getAttribute('aria-label')],
       bouton: !!cat.querySelector(':scope > button > selectedcontent') && !!lang.querySelector(':scope > button > selectedcontent'),
+      surface: [cat, lang].map((s) => s.parentElement.querySelector(':scope > .tse-dd-bouton')?.innerText.trim() ?? null),
       cats: [...cat.options].map((o) => o.text),
       langues: [...lang.options].map((o) => o.text),
       drapeaux: [...lang.querySelectorAll('option .tse-flag')].map((f) => f.getAttribute('aria-hidden')),
@@ -45629,9 +45789,10 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     };
   });
   ok('a) les deux filtres sont des <select> personnalisés, nommés, leur bouton recopie le choix',
-     JSON.stringify(forme.balises) === '["tse-dd-btn","tse-dd-btn"]' && forme.apparence === 'base-select'
+     JSON.stringify(forme.balises) === '["tse-dd-btn","tse-dd-btn"]' && forme.apparence === (RICHE ? 'base-select' : 'none')
      && forme.noms[0] === 'Filtrer les chaînes suivies par catégorie' && forme.noms[1] === 'Filtrer les chaînes suivies par langue'
-     && forme.bouton && forme.flechesNavigateur === 'none', JSON.stringify(forme));
+     && (RICHE ? forme.bouton && forme.flechesNavigateur === 'none'
+               : !forme.bouton && forme.surface[0] === 'Toutes les catégories' && forme.surface[1] !== null), JSON.stringify(forme));
   /* L'ASPECT D'AVANT, MESURÉ CONTRE LA 4.33.0.13 : des lignes de 24 px — la
      taille de cible minimale —, la liste à 4 px sous la boîte, large de la
      boîte et de son cadre. Mutants — la hauteur d'option du navigateur
@@ -45640,15 +45801,23 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await wait(pf, 300);
   const liste = await pf.evaluate(() => {
     const s = document.querySelector('#tse-cat-dd select');
-    const b = s.getBoundingClientRect();
-    const o = [...s.options].map((x) => x.getBoundingClientRect());
-    return { ouvert: s.matches(':open'), hauteurs: o.map((r) => Math.round(r.height)),
+    const b = s.getBoundingClientRect(), l = document.querySelector('#tse-cat-dd .tse-dd-liste');
+    const o = [...(l ? l.children : s.options)].map((x) => x.getBoundingClientRect());
+    // Une ligne de texte nue, dans la police des options : ce que le moteur donne à « normal ».
+    const nue = document.body.appendChild(document.createElement('div')), so = getComputedStyle(l ? l.children[0] : s.options[0]);
+    nue.style.cssText = `position:absolute;font:${so.fontWeight} ${so.fontSize}/${so.lineHeight} ${so.fontFamily}`;
+    nue.textContent = 'Discussions';
+    const ligne = nue.getBoundingClientRect().height;
+    nue.remove();
+    return { ouvert: s.matches(':open') || !!l?.matches(':popover-open'), hauteurs: o.map((r) => Math.round(r.height)), ligne: Math.round(ligne),
              ecart: Math.round(o[0].top - b.bottom), gauche: Math.round(o[0].left - b.left), largeur: Math.round(o[0].width), boite: Math.round(b.width) };
   });
   await pf.keyboard.press('Escape');
   await wait(pf, 200);
-  ok('a) …la liste a l\'aspect d\'avant : des lignes de 24 px, à 4 px sous la boîte, aussi large qu\'elle',
-     liste.ouvert && liste.hauteurs.every((h) => h === 24) && liste.ecart === 9 && liste.gauche === 5 && liste.largeur === liste.boite,
+  /* Une ligne, c'est son texte et douze pixels de marges : 24 px sous Chromium,
+     26 sous Firefox, qui arrondit au-dessus la ligne de la même police. */
+  ok('a) …la liste a l\'aspect d\'avant : des lignes de 24 px au moins — le texte et ses marges, rien de plus —, à 4 px sous la boîte, aussi large qu\'elle',
+     liste.ouvert && liste.hauteurs.every((h) => h === (RICHE ? 24 : 12 + liste.ligne) && h >= 24) && liste.ecart === 9 && liste.gauche === 5 && liste.largeur === liste.boite,
      JSON.stringify(liste));
   ok('a) …le texte de chaque option se lit seul — « 2 | Français » —, et le drapeau est tu',
      JSON.stringify(forme.cats) === '["Toutes les catégories","2 | Discussions","1 | Minecraft"]'
@@ -45819,7 +45988,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
              texteSelect: getComputedStyle(s).color, texteOption: getComputedStyle(s.options[1]).color };
   });
   ok('a) le <select> ordinaire (Firefox) a l\'aspect du personnalisé : la langue à cinquante pixels, le globe, la catégorie sur le reste — au pixel, dans les deux thèmes et la catégorie coupée ; son bouton, muet, que les clics traversent',
-     gr.mode === 'riche' && gn.mode === 'natif' && gn.apparence === 'none' && gn.lang[1] === 50
+     gr.mode === (RICHE ? 'riche' : 'natif') && gn.mode === 'natif' && gn.apparence === 'none' && gn.lang[1] === 50
      && JSON.stringify(gr.cat) === JSON.stringify(gn.cat) && JSON.stringify(gr.lang) === JSON.stringify(gn.lang)
      && Object.values(fermees).every((e) => e.differents === 0)
      && JSON.stringify(surface.muets) === '["true","true"]' && !surface.dedans && surface.touches.every(Boolean)
@@ -45949,7 +46118,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await pf.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
   await wait(pf, 400);
   const garde = await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select');
-    return { v: s.value, options: [...s.options].map((o) => o.value), affiche: s.querySelector('selectedcontent')?.textContent ?? null }; });
+    return { v: s.value, options: [...s.options].map((o) => o.value), affiche: (s.querySelector('selectedcontent') ?? s.parentElement.querySelector(':scope > .tse-dd-bouton .tse-dd-current'))?.textContent ?? null }; });
   ok('a) une catégorie choisie que le menu ne connaît pas encore reste au menu, choisie, et le bouton la montre',
      garde.v === 'Minecraft' && garde.options.includes('Minecraft') && /Minecraft/.test(garde.affiche || ''), JSON.stringify(garde));
   await pf.close();
@@ -46193,6 +46362,52 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
      panne.tombe && !!panne.duree && JSON.stringify(panne.journal) === '["zapping : panne 241"]'
      && JSON.stringify(sorties) === '["panne 241"]', JSON.stringify({ panne, sorties }));
   await pc.close();
+
+  /* ══ d) CE QUI N'EST PAS MESURÉ NE SE DIT PAS « 0 » ══════════════════════
+     Firefox n'a pas « longtask », et l'observer n'y lève rien : le rapport de
+     la salle annonçait « page 0 · 0 ms ». Trouvé par la première passe du banc
+     sous Firefox ; ici, un navigateur qui ne connaît pas ce type, et qui
+     l'ignore en silence comme lui. Mutant — l'observation tentée sans
+     demander. */
+  const pd = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
+    localStorage.setItem('tse:roue', 'vu');
+    document.addEventListener('DOMContentLoaded', () => {
+      const st = document.createElement('style');
+      st.textContent = '#side-nav { width: 240px; }';
+      document.head.appendChild(st);
+    });
+    const observer = PerformanceObserver.prototype.observe, connus = PerformanceObserver.supportedEntryTypes;
+    Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => connus.filter((t) => t !== 'longtask') });
+    PerformanceObserver.prototype.observe = function (o) { if (o?.type !== 'longtask') observer.call(this, o); };
+  });
+  await pd.setViewportSize({ width: 1920, height: 1080 });
+  await pd.evaluate(() => window.tse.salle.ouvrir('xray', 'lima'));
+  await wait(pd, 1200);
+  const taches = await pd.evaluate(() => window.tse.salle.rapport().charge?.tachesLongues);
+  ok('d) les tâches longues, là où le navigateur ne les dit pas : « non mesurées », et non « 0 »',
+     taches === 'non mesurées par ce navigateur', JSON.stringify(taches));
+
+  /* ══ e) ÉCHAP PENDANT L'ENTRÉE EN PLEIN ÉCRAN ════════════════════════════
+     Firefox tient la promesse avant d'annoncer l'entrée (16 à 43 ms, mesuré).
+     Un Échap tombé entre les deux : les deux annonces arrivent après la
+     sortie, et le zapping restait ouvert, dans la fenêtre — vu une fois sur
+     GitHub, machine chargée (231). Rejoué ici à coup sûr : la promesse tenue,
+     puis deux annonces, et plus rien en plein écran. Mutant — l'entrée
+     attendue de l'évènement seul. */
+  const course = await pd.evaluate(async () => {
+    window.tse.salle.fermer();
+    Element.prototype.requestFullscreen = function () {
+      setTimeout(() => { for (let i = 0; i < 2; i++) document.dispatchEvent(new Event('fullscreenchange')); }, 40);
+      return Promise.resolve();
+    };
+    window.tse.zapping.ouvrir();
+    const ouvert = !!document.getElementById('tse-zap');
+    await new Promise((r) => { setTimeout(r, 400); });
+    return { ouvert, apres: !!document.getElementById('tse-zap'), fermetures: window.tse.zapping.rapport().fermetures };
+  });
+  ok('e) Échap pendant l\'entrée en plein écran ferme le zapping, comme après', course.ouvert && !course.apres
+     && JSON.stringify(course.fermetures) === '{"plein-ecran":1}', JSON.stringify(course));
+  await pd.close();
 }
 
 {

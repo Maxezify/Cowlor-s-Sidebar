@@ -2102,6 +2102,24 @@ Inspect every corner of this extension."
   browser says so; a repaint falling in between thought the ribbon was still, and
   brought it back to its card. Found by the parallel bench, whose load opened
   that window one time in four.
+- **The sidebar title changed size at every pass** wherever the browser places
+  letters on whole pixels. The size came from a rule of three: 13.5px seemed to
+  fit, measuring at 13.5 said 13, and so on; every other time, the Japanese title
+  wrapped. The size is now checked once applied, then kept. Found by the first
+  run on GitHub, whose fonts are not the ones here.
+- **The room's report invented a measure under Firefox**: "page 0 · 0 ms" of long
+  tasks, where this browser does not report them. Observing a type it does not
+  know raises nothing there; the code expected an error. It now writes "not
+  measured by this browser" (in French, like the rest of the report). Found by
+  the bench's first pass under Firefox.
+- **The Top Channels ranking threw** when a co-stream expired while it was being
+  sorted: each channel's session was read twice, and the second reading no longer
+  found the place. It is now read only once. Seen once in the bench, on a loaded
+  machine.
+- **Escape pressed while going full screen** left the zapping open, in the
+  window. Firefox keeps its promise 16 to 43 ms before announcing the entry; an
+  exit falling between the two went unnoticed. The entry now counts as soon as
+  the promise is kept. Seen once on GitHub, on a loaded machine.
 - **Two expressions quadratic in the text.** Those that look for a subathon's day
   in a title could share the same spaces between two quantifiers. They are
   linear now, and recognize the same thing.
@@ -2146,7 +2164,9 @@ One more test, which nothing replaced: `tests/firefox-reel.mjs` (`npm run reel`)
 mounts the package in the released Firefox, through WebDriver BiDi. Under
 Firefox, the bench used to load `content.js` as a page script: neither the
 manifest, nor the background, nor the panel's `moz-extension://` page was ever
-exercised.
+exercised. BiDi shows nothing of what is inside an extension frame: the panel is
+judged from outside, its rail clicked from top to bottom, and every section that
+asks the page for its data.
 
 Tried and set aside, for finding nothing but style or false alarms: read-only
 TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
@@ -2158,13 +2178,43 @@ TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
 waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
 process and browser: twenty minutes on four cores. A failure is replayed alone,
 twice; if it falls again, it is confirmed; otherwise it is called unstable, and
-named. `npm run check` now uses it.
+named. An error thrown in the page, though, is confirmed at once, whether it
+comes back or not: the ranking's did not. `npm run check` now uses it.
 
 **The bench had aged under Chromium 159**, and that is the first thing the review
 showed: three scenarios (70, 122, 179) failed on unchanged code. The clipboard
 now exists on a `file://` page, and a frame whose address does not load holds an
 error page of another origin, which cannot be spied on. Nor does the bench reach
 the real network anymore: what it does not serve fails, the same everywhere.
+
+### The bench under Firefox, for the first time
+
+It could choose its engine, and had never been able to run under Firefox: no
+machine had one. GitHub's do. First pass: 210 scenarios green out of 239, and
+twenty-nine red, reread one by one.
+
+- **Fourteen needed sound.** A GitHub machine has no sound card, and Firefox then
+  starts no `AudioContext` there. An empty output (PulseAudio) is enough: the
+  sync by sound measures under Firefox as it does under Chromium.
+- **Four measured another font.** The bench's pages name none, and the two
+  engines have different defaults. It is now the same, and GitHub's machines have
+  Inter, Twitch's font.
+- **Eleven assumed Chromium**: its debugging protocol, its customizable
+  `<select>`, Escape left to the page in full screen, its pace. Where Firefox
+  takes another path, the assertion judges that path.
+- **And two real defects** showed up on the way: the invented measure, and Escape
+  while going full screen, above.
+
+Two scenarios of the sync by sound (182, 183) also failed, under both engines,
+when the machine was loaded. They required the highest of a call's voices; the
+sound can go ten minutes without hearing it, and the sync then aligns on the one
+it hears — as it should. The bench waited to the end for a correction that was
+not due, then replayed. It accepts the voice that was kept, and requires it to be
+right and nothing to move for twenty seconds.
+
+Both engines now play the same number of assertions. What Firefox cannot tell —
+layout shifts, long tasks — is announced there as "not measured", and not taken
+for granted.
 
 ### GitHub
 
@@ -2182,11 +2232,12 @@ the real network anymore: what it does not serve fails, the same everywhere.
 
 ### The bench
 
-The bench now has 240 scenarios, 2461 assertions: 241, new, exercises the
-malformed answers, the panel with the keyboard and for screen readers, and a
-module's failure; 154 and 217 require what the flags say.
+The bench now has 240 scenarios, 2465 assertions: 241, new, exercises the
+malformed answers, the panel with the keyboard and for screen readers, a
+module's failure, what the browser does not measure, and Escape while going full
+screen; 154 and 217 require what the flags say.
 
-**Nineteen named mutants, nineteen caught.**
+**Twenty-three named mutants, twenty-three caught.**
 
 | mutant | what fails |
 | --- | --- |
@@ -2209,6 +2260,10 @@ module's failure; 154 and 217 require what the flags say.
 | the thumbnail named by the channel alone | 217 |
 | the thumbnail named without the channel | 217 |
 | the start of a scroll not recognized | 229 |
+| the title size taken from the rule of three, unchecked | 204 |
+| long tasks observed without asking | 241 d) |
+| the full screen entry awaited from the event alone | 241 e) |
+| the place's key read again to sort | 155 |
 
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
@@ -26443,7 +26498,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2461 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2465 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -26494,7 +26549,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2358 KB | 1111 KB | 4,898 → **2** |
+| `content.js` | 2358 KB | 1111 KB | 4,900 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |

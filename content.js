@@ -12599,7 +12599,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     /* Les n premières PLACES d'une liste déjà triée, membres compris. Une
        place se reconnaît à sa clé (cf. `placeDeRec`) ; ses membres sortent
-       groupés, à la position de son meilleur d'entre eux. */
+       groupés, à la position de son meilleur d'entre eux. LA CLÉ N'EST LUE
+       QU'UNE FOIS par chaîne (4.33.0.17) : relue pour ranger, elle changeait
+       quand la session expirait entre les deux lectures, et le classement
+       levait. Une Map rend ses clés dans l'ordre où elles sont entrées. */
     const parPlaces = (liste, n) => {
       const membres = new Map();
       for (const r of liste) {
@@ -12609,13 +12612,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         a.push(r);
       }
       const out = [];
-      const prises = new Set();
-      for (const r of liste) {
-        const p = placeDeRec(r);
-        if (prises.has(p)) continue;
-        prises.add(p);
-        out.push(...completer(p, membres.get(p)));
-        if (prises.size >= n) break;
+      let places = 0;
+      for (const [p, presents] of membres) {
+        out.push(...completer(p, presents));
+        if (++places >= n) break;
       }
       return out;
     };
@@ -22218,7 +22218,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        coupable — la page elle-même (la salle y compris), les lecteurs, les
        chats. Les lecteurs (player.twitch.tv) sont du même site que la page,
        souvent du même processus : leur travail la bloque aussi, et le
-       navigateur l'attribue à l'iframe, par son nom. Chromium seul. */
+       navigateur l'attribue à l'iframe, par son nom. Chromium seul : Firefox
+       n'a pas « longtask », et l'observer n'y lève rien — le type inconnu est
+       ignoré en silence. Le rapport y disait « page 0 · 0 ms », une mesure
+       qu'il n'avait pas prise ; il dit désormais qu'il ne la prend pas
+       (4.33.0.17). */
     const COUPABLES = ['page', 'lecteurs', 'chats', 'autres'];
     const coupable = (x) => {
       if (x.name === 'self') return 'page';
@@ -22226,16 +22230,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return nom === TSE_SALLE_FRAME_NAME ? 'lecteurs' : nom === TSE_SALLE_CHAT_NAME ? 'chats' : 'autres';
     };
     const observerTaches = (c) => {
+      c.longues = null; c.obsLongues = null;
       try {
+        if (!PerformanceObserver.supportedEntryTypes.includes('longtask')) return;
         const l = Object.fromEntries(COUPABLES.map((k) => [k, { n: 0, ms: 0 }]));
         const obs = new PerformanceObserver((liste) => {
           for (const x of liste.getEntries()) { const k = l[coupable(x)]; k.n += 1; k.ms += Math.round(x.duration); }
         });
         obs.observe({ type: 'longtask' });
         c.longues = l; c.obsLongues = obs;
-      } catch { c.longues = null; c.obsLongues = null; }   // pas de « longtask » : Firefox
+      } catch { /* sans PerformanceObserver, rien ne se mesure */ }
     };
-    const texteTaches = (l) => (!l ? null : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
+    const texteTaches = (l) => (!l ? 'non mesurées par ce navigateur' : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
     /* LA NATURE D'UN SAUT, lue à la position (4.24.0.14). Au troisième
        rapport réel, dix « sauts » sur une tuile, et un seul vrai : la lecture
        y avait calé 2,2 s ; les neuf autres, c'était l'estimation du lecteur
@@ -25804,13 +25810,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        ÉCHAP EN PLEIN ÉCRAN est au navigateur : il en sort, et la page ne voit
        pas la touche. Sortir du plein écran sans nous — Échap, ou le bandeau
        du navigateur —, c'est donc quitter le zapping, comme Échap le fait
-       en fenêtré : une seule touche, pas deux. */
+       en fenêtré : une seule touche, pas deux.
+       ENTRÉ DÈS QUE LA PROMESSE EST TENUE (4.33.0.17), sans attendre
+       l'évènement : Firefox l'annonce 16 à 43 ms plus tard, et un Échap tombé
+       entre les deux ne laissait voir que la sortie — l'écran restait ouvert,
+       dans la fenêtre. */
     const pleinEcran = (c) => {
       const f = c.boite.requestFullscreen;
       if (typeof f !== 'function') { bilan.pleinEcranRefus++; return; }
       let p;
       try { p = f.call(c.boite, { navigationUI: 'hide' }); } catch { bilan.pleinEcranRefus++; return; }
-      Promise.resolve(p).then(() => { if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
+      Promise.resolve(p).then(() => { c.pleinEcran = true; if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
     };
     const surPleinEcran = () => {
       const c = z;
@@ -36889,6 +36899,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  pas d'oscillation, pas d'écriture pour rien. Un titre qui tient
    *  garde la taille de Twitch, au pixel ; un titre trop long descend
    *  d'autant qu'il dépasse, jusqu'à TITRE_MIN_PX, puis l'ellipse.
+   *
+   *  ET LA TAILLE POSÉE SE VÉRIFIE (4.33.0.17). La règle de trois
+   *  suppose que la largeur suit la taille ; là où le navigateur pose
+   *  chaque lettre au pixel entier, elle avance par paliers. Le titre
+   *  japonais y passait de 13 à 13,5 px et retour, à chaque balayage,
+   *  et à la ligne une fois sur deux. On part donc d'un demi-pixel
+   *  au-dessus de l'estimation, et on descend jusqu'à ce qui TIENT,
+   *  mesuré à la taille même ; le résultat est retenu.
    * ============================================================ */
   const TITRE_MIN_PX = 12;
   // Ce que le dernier réglage a mesuré, pour le rapport (cf. `titre`).
@@ -36937,14 +36955,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
      canevas, qui doit analyser la police qu'on lui donne. MESURÉ sur le banc :
      environ 4 ms au démarrage, puis 0,1 ms par balayage, pour la même
      largeur. Elle ne dépend que du texte, de sa police — chaque propriété
-     qui change la forme ou l'espacement des lettres —, des deux tailles, de
-     la largeur que nous lui avons posée, et des polices chargées : une police
-     web qui arrive après coup change les lettres sans changer la déclaration,
-     d'où le compteur, que chaque fin de chargement avance. Tant que rien de
-     cela ne bouge, la largeur retenue est celle qu'une nouvelle mesure
-     rendrait. Le reste du réglage — la place, les obstacles — se relit à
-     chaque fois : la ligne, elle, change sans que le texte change. */
-  let texteMesure = { cle: null, parRange: 0, parToile: 0 };
+     qui change la forme ou l'espacement des lettres —, de la taille native,
+     de la place, et des polices chargées : une police web qui arrive après
+     coup change les lettres sans changer la déclaration, d'où le compteur,
+     que chaque fin de chargement avance. Tant que rien de cela ne bouge, la
+     taille retenue est celle qu'une nouvelle mesure rendrait. La place et les
+     obstacles, eux, se relisent à chaque fois : la ligne change sans que le
+     texte change. La clé se lit la taille posée (cf. la fin du réglage). */
+  let texteMesure = { cle: null, parRange: 0, parToile: 0, voulu: 0, large: 0 };
   let policesChargees = 0;
   try { document.fonts.addEventListener('loadingdone', () => { policesChargees += 1; }); }
   catch { /* pas de FontFaceSet : la clé reste sans ce terme */ }
@@ -36962,21 +36980,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (!h3.style.fontSize) h3.dataset.tseTitrePx = String(actuel);
     const natif = Number(h3.dataset.tseTitrePx) || actuel;
     if (!natif || !actuel) return;
-    const brut = (h3.textContent || '').trim();
-    const cle = [brut, ch.fontStyle, ch.fontVariant, ch.fontWeight, ch.fontStretch, ch.fontFamily, ch.fontFeatureSettings,
-                 ch.fontKerning, ch.letterSpacing, ch.wordSpacing, ch.textTransform, natif, actuel, h3.style.maxWidth,
-                 policesChargees].join('|');
-    let parRange, parToile;
-    if (texteMesure.cle === cle) ({ parRange, parToile } = texteMesure);
-    else {
-      const r = document.createRange();
-      r.selectNodeContents(h3);
-      parRange = (r.getBoundingClientRect().width * natif) / actuel;
-      parToile = largeurToile(brut, ch, natif, actuel);
-      texteMesure = { cle, parRange, parToile };
-    }
-    const texte = Math.max(parRange, parToile);
-
     const cs = getComputedStyle(ligne);
     const ecart = parseFloat(cs.columnGap) || 0;
     const rh = h3.getBoundingClientRect();
@@ -37023,9 +37026,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
     }
     const place = droite - rh.left - reserve;
-    // Un pixel de marge : les largeurs mesurées sont fractionnaires, l'arrondi du rendu non.
-    const voulu = texte <= place - 1 ? natif
-      : Math.max(TITRE_MIN_PX, Math.floor(((natif * (place - 1)) / texte) * 2) / 2);
     /* EN « !important », DANS LE STYLE EN LIGNE (4.24.0.42) : il l'emporte sur
        toute feuille, celle de Twitch comprise s'il lui prenait d'en marquer
        une. Le rapport dit la taille que le navigateur a retenue
@@ -37035,14 +37035,40 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (h3.style.getPropertyValue(prop) === valeur && (!valeur || h3.style.getPropertyPriority(prop) === 'important')) return;
       if (valeur) h3.style.setProperty(prop, valeur, 'important'); else h3.style.removeProperty(prop);
     };
-    poser('font-size', voulu === natif ? '' : `${voulu}px`);
+    const brut = (h3.textContent || '').trim();
+    const cleDe = () => [brut, ch.fontStyle, ch.fontVariant, ch.fontWeight, ch.fontStretch, ch.fontFamily, ch.fontFeatureSettings,
+                         ch.fontKerning, ch.letterSpacing, ch.wordSpacing, ch.textTransform, natif, place.toFixed(2),
+                         policesChargees].join('|');
+    const poserTaille = (px) => poser('font-size', px === natif ? '' : `${px}px`);
+    if (texteMesure.cle !== cleDe()) {
+      const r = document.createRange();
+      r.selectNodeContents(h3);
+      // Les deux mesures, à une taille qu'on pose ; la plus grande décide.
+      const mesurer = (px) => {
+        poserTaille(px);
+        return [r.getBoundingClientRect().width, largeurToile(brut, ch, px, parseFloat(ch.fontSize) || px)];
+      };
+      poser('max-width', '');
+      const [parRange, parToile] = mesurer(natif);
+      const texte = Math.max(parRange, parToile);
+      let voulu = natif, large = texte;
+      // Un pixel de marge : les largeurs mesurées sont fractionnaires, l'arrondi du rendu non.
+      if (texte > place - 1) {
+        voulu = Math.min(natif, Math.max(TITRE_MIN_PX, Math.floor(((natif * (place - 1)) / texte) * 2) / 2 + 0.5));
+        while ((large = Math.max(...mesurer(voulu))) > place - 1 && voulu > TITRE_MIN_PX) voulu = Math.max(TITRE_MIN_PX, voulu - 0.5);
+      }
+      // La clé se lit la taille posée : un espacement en « em » s'y calcule autrement qu'à la native.
+      texteMesure = { cle: cleDe(), parRange, parToile, voulu, large };
+    }
+    const { parRange, parToile, voulu, large } = texteMesure;
+    poserTaille(voulu);
     /* SOUS LA TAILLE MINIMALE, LA LARGEUR AUSSI. Le titre ne se rétrécissait
        alors que par le jeu du flex, qui ignore une flèche posée par-dessus :
        la roue venait sur elle. Borné à la place, il s'ellipse avant la roue. */
-    poser('max-width', (texte * voulu) / natif > place - 1 ? `${Math.max(0, Math.floor(place - 1))}px` : '');
+    poser('max-width', large > place - 1 ? `${Math.max(0, Math.floor(place - 1))}px` : '');
     const nom = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}`
       + `${el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label').slice(0, 40)}]` : ''}` : null);
-    mesureTitre = { natifPx: natif, posePx: voulu, placePx: place, textePx: texte,
+    mesureTitre = { natifPx: natif, posePx: voulu, placePx: place, textePx: Math.max(parRange, parToile),
                     rangePx: parRange, toilePx: parToile, voie, obstacle: nom(obstacle),
                     obstacleGauchePx: obstacle ? obstacle.getBoundingClientRect().left - rh.left : null };
   }
