@@ -29053,8 +29053,9 @@ const S_LECTEUR_SONDE = () => {
      JSON.stringify(tete1));
 
 
-  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,9 s — ce sur
-     quoi le pilote d'avant aurait réaligné. Et la voix sur laquelle elle est
+  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,75 ou 2,06 s,
+     selon la voix qui l'a calée — ce sur quoi le pilote d'avant aurait
+     réaligné. Et la voix sur laquelle elle est
      calée se tait une minute, avec celle d'au-dessus s'il y en a une : la
      fenêtre n'a plus que ce qui est dessous — une voix de la grappe à moins
      de 0,4 s, sous zéro : elle tient.
@@ -29065,10 +29066,10 @@ const S_LECTEUR_SONDE = () => {
   const r2 = await rapport();
   const v2 = voixDe(r2.calage?.mesures?.quebec);
   const v2b = await vraies();
-  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
-     gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && Math.abs(r2.ecartLatence - 1.9) < 0.15
+  ok('calée, elle ne bouge plus : l\'horloge la dit à près de 2 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
+     gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && r2.ecartLatence > 1.65 && r2.ecartLatence < 2.15
      && tenue >= 0 && juste(v2b) === tenue && (v2.length === 0 || Math.max(...v2) <= -200),
-     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, tenue, vraies: v2b }));
+     JSON.stringify({ ecart: r2.ecartLatence, v2, tenue, vraies: v2b, calage: r2.calage }));
 
   /* UNE CHUTE ROUVRE LA MESURE. La voix revenue, « quebec » perd 1,5 s de
      lecture : la chute est vue, et la mesure repart de rien — « en
