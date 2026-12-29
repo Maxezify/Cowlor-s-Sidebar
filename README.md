@@ -2327,13 +2327,14 @@ scénarios verts sur 239, et vingt-neuf rouges, relus un par un.
 - **Et deux vrais défauts** sont apparus en chemin : la mesure inventée et Échap
   pendant l'entrée en plein écran, plus haut.
 
-Deux scénarios du calage par le son (182, 183) tombaient aussi, sous les deux
-moteurs, quand la machine était chargée. Ils exigeaient la plus haute des voix
+Trois scénarios du calage par le son (182, 183, 188) tombaient aussi, de loin en
+loin, sous les deux moteurs. Ils exigeaient la plus haute des voix
 d'un salon ; le son peut rester dix minutes sans l'entendre, et le calage
 s'aligne alors sur celle qu'il entend — ce qu'il doit faire. Le banc attendait
 jusqu'au bout une correction qui n'avait pas à venir, puis rejouait. Il accepte
-la voix retenue, et exige qu'elle tombe juste et que rien ne bouge vingt
-secondes durant.
+la voix retenue, et exige qu'elle tombe juste. Et la troisième tuile du 188 se
+décide en 45 s d'ordinaire, mais en 246 s une fois sur vingt et une mesurées : le
+banc n'en attendait que 200.
 
 Les deux moteurs jouent désormais le même nombre d'assertions. Ce que Firefox ne
 sait pas dire — les décalages de mise en page, les tâches longues — y est
