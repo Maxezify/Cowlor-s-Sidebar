@@ -2112,6 +2112,10 @@ Inspect every corner of this extension."
   know raises nothing there; the code expected an error. It now writes "not
   measured by this browser" (in French, like the rest of the report). Found by
   the bench's first pass under Firefox.
+- **The Top Channels ranking threw** when a co-stream expired while it was being
+  sorted: each channel's session was read twice, and the second reading no longer
+  found the place. It is now read only once. Seen once in the bench, on a loaded
+  machine.
 - **Escape pressed while going full screen** left the zapping open, in the
   window. Firefox keeps its promise 16 to 43 ms before announcing the entry; an
   exit falling between the two went unnoticed. The entry now counts as soon as
@@ -2174,7 +2178,8 @@ TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
 waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
 process and browser: twenty minutes on four cores. A failure is replayed alone,
 twice; if it falls again, it is confirmed; otherwise it is called unstable, and
-named. `npm run check` now uses it.
+named. An error thrown in the page, though, is confirmed at once, whether it
+comes back or not: the ranking's did not. `npm run check` now uses it.
 
 **The bench had aged under Chromium 159**, and that is the first thing the review
 showed: three scenarios (70, 122, 179) failed on unchanged code. The clipboard
@@ -2227,12 +2232,12 @@ for granted.
 
 ### The bench
 
-The bench now has 240 scenarios, 2464 assertions: 241, new, exercises the
+The bench now has 240 scenarios, 2465 assertions: 241, new, exercises the
 malformed answers, the panel with the keyboard and for screen readers, a
 module's failure, what the browser does not measure, and Escape while going full
 screen; 154 and 217 require what the flags say.
 
-**Twenty-two named mutants, twenty-two caught.**
+**Twenty-three named mutants, twenty-three caught.**
 
 | mutant | what fails |
 | --- | --- |
@@ -2258,6 +2263,7 @@ screen; 154 and 217 require what the flags say.
 | the title size taken from the rule of three, unchecked | 204 |
 | long tasks observed without asking | 241 d) |
 | the full screen entry awaited from the event alone | 241 e) |
+| the place's key read again to sort | 155 |
 
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
@@ -26492,7 +26498,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2464 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2465 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

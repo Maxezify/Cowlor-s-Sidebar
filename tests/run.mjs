@@ -22443,6 +22443,24 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
      dissous === 0 && ecran === 0,
      `${dissous} classement(s) et ${ecran} écran(s) sur ${trace.out.length} échantillons`);
 
+  /* NI NE CASSE LE CLASSEMENT EN EXPIRANT PENDANT QU'IL SE FAIT (4.33.0.17).
+     Le rangement lisait deux fois la session de chaque chaîne ; finie entre
+     les deux lectures, il levait — vu une fois ici même, machine chargée. On
+     la fait finir à la première lecture de l'heure, à la deuxième, et ainsi
+     de suite. Mutant — la clé relue pour ranger. */
+  const expirations = await page.evaluate(() => {
+    const vrai = Date.now, tailles = [], erreurs = [];
+    for (let saut = 0; saut < 40; saut++) {
+      let lectures = 0;
+      Date.now = () => vrai.call(Date) + (lectures++ >= saut ? 3_600_000 : 0);
+      try { tailles.push(window.tse.global.top(30).length); } catch (e) { erreurs.push(`${saut} : ${e.message}`); } finally { Date.now = vrai; }
+    }
+    return { tailles: [...new Set(tailles)].sort(), erreurs };
+  });
+  ok('…et la session qui finit pendant que le classement se fait ne le casse pas, à aucune lecture de l\'heure',
+     expirations.erreurs.length === 0 && expirations.tailles.includes(30) && expirations.tailles.includes(32)
+     && expirations.tailles.every((n) => n >= 30 && n <= 32), JSON.stringify(expirations));
+
   /* ET ELLE SE DÉFAIT QUAND LA SESSION FINIT. La marge ne doit pas devenir une
      colle : Guest Star cesse de rendre la session, la fin est confirmée en
      GUEST_STAR_DROP_CONFIRM réponses, plus rien ne rafraîchit l'index, et la

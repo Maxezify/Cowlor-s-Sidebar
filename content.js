@@ -12599,7 +12599,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     /* Les n premières PLACES d'une liste déjà triée, membres compris. Une
        place se reconnaît à sa clé (cf. `placeDeRec`) ; ses membres sortent
-       groupés, à la position de son meilleur d'entre eux. */
+       groupés, à la position de son meilleur d'entre eux. LA CLÉ N'EST LUE
+       QU'UNE FOIS par chaîne (4.33.0.17) : relue pour ranger, elle changeait
+       quand la session expirait entre les deux lectures, et le classement
+       levait. Une Map rend ses clés dans l'ordre où elles sont entrées. */
     const parPlaces = (liste, n) => {
       const membres = new Map();
       for (const r of liste) {
@@ -12609,13 +12612,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         a.push(r);
       }
       const out = [];
-      const prises = new Set();
-      for (const r of liste) {
-        const p = placeDeRec(r);
-        if (prises.has(p)) continue;
-        prises.add(p);
-        out.push(...completer(p, membres.get(p)));
-        if (prises.size >= n) break;
+      let places = 0;
+      for (const [p, presents] of membres) {
+        out.push(...completer(p, presents));
+        if (++places >= n) break;
       }
       return out;
     };

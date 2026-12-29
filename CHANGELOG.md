@@ -26,6 +26,8 @@ Un audit complet de l'extension, et les défauts qu'il a trouvés.
   de l'accueil dit la durée et l'audience qu'elle affiche, les messages
   du panneau s'annoncent, et le champ du rapport a un nom.
 - **Un titre de direct démesuré** ne peut plus ralentir la page.
+- **Top Chaînes** ne manque plus une mise à jour quand un co-stream se termine à
+  l'instant même où le classement se range.
 - **Échap pressé pendant que le zapping passe en plein écran** le ferme, au lieu
   de le laisser ouvert dans la fenêtre.
 - **Sous Firefox**, le rapport de la salle n'annonce plus « 0 » pour les tâches
@@ -53,6 +55,8 @@ A full audit of the extension, and the defects it found.
   thumbnail says the uptime and audience it shows, the panel's
   messages are announced, and the report field has a name.
 - **An oversized stream title** can no longer slow the page down.
+- **Top Channels** no longer misses an update when a co-stream ends at the very
+  moment the ranking is being sorted.
 - **Escape pressed while the zapping is going full screen** closes it, instead of
   leaving it open in the window.
 - **Under Firefox**, the room's report no longer announces "0" long tasks, which

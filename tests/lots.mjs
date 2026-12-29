@@ -23,6 +23,10 @@
 // « Pendant votre absence » tombent ainsi, de loin en loin, sur une machine
 // chargée ; un rouge à chaque fois ferait un voyant que plus personne ne lit.
 //
+// SAUF UNE ERREUR LEVÉE DANS LA PAGE : confirmée sur-le-champ. Une attente trop
+// courte dépend de la machine ; une exception, du code. Celle du classement de
+// Top Chaînes (4.33.0.17) ne revenait pas au rejeu, et n'était qu'« instable ».
+//
 // UN BANC QUI ATTEND LE DIT. Un scénario tombé montre pourquoi sur-le-champ, et
 // les résultats s'écrivent à mesure : la première exécution sous Firefox a passé
 // une demi-heure à rejouer en silence des scénarios de vingt minutes, et arrêtée,
@@ -82,10 +86,11 @@ const jouer = (num, marque = '') => new Promise((fini) => {
     const axe = lignes.filter((l) => /^axe/.test(l.type));
     const echecs = ass.filter((l) => !l.ok).map((l) => ({ assertion: l.nom, detail: l.detail }));
     // Une erreur de page se compte sans passer par ok() : le bilan la porte, le journal non.
-    if (bilan && bilan.echoues > echecs.length) echecs.push({ assertion: `${bilan.echoues - echecs.length} erreur(s) de page`, detail: sortie.split('\n').filter((l) => l.includes('ERREUR PAGE')).slice(0, 5).join('\n') });
+    const erreurPage = !!bilan && bilan.echoues > echecs.length;
+    if (erreurPage) echecs.push({ assertion: `${bilan.echoues - echecs.length} erreur(s) de page`, detail: sortie.split('\n').filter((l) => l.includes('ERREUR PAGE')).slice(0, 5).join('\n') });
     const mort = bilan ? null : `code ${code}\n${sortie.trim().split('\n').slice(-15).join('\n')}`;
     rmSync(join(ICI, `${nom}.mjs`), { force: true }); rmSync(journal, { force: true });
-    fini({ ms: Date.now() - t0, reussies: ass.length - ass.filter((l) => !l.ok).length, echecs, mort, moteur: moteur && `${moteur.moteur} ${moteur.version}`, ...(axe.length && { axe }) });
+    fini({ ms: Date.now() - t0, assertions: ass.length, reussies: ass.length - ass.filter((l) => !l.ok).length, echecs, erreurPage, mort, moteur: moteur && `${moteur.moteur} ${moteur.version}`, ...(axe.length && { axe }) });
   });
 });
 const tombe = (r) => !!r.mort || r.echecs.length > 0;
@@ -135,7 +140,7 @@ const juger = (res, attendus, { complet }) => {
   const vus = Object.keys(res);
   const manquants = attendus.filter((n) => !vus.includes(n));
   const confirmes = vus.filter((n) => res[n].statut === 'confirmé'), instables = vus.filter((n) => res[n].statut === 'instable');
-  const assertions = vus.reduce((s, n) => s + res[n].reussies + res[n].echecs.length, 0);
+  const assertions = vus.reduce((s, n) => s + res[n].assertions, 0);
   const fautes = [];
   for (const n of confirmes) {
     const r = res[n];
@@ -200,6 +205,11 @@ await Promise.all(Array.from({ length: ouvriers }, async () => {
 }));
 /* Les rejeux, un à la fois : c'est la machine tranquille qui juge. */
 for (const n of voulus.filter((x) => res[x].statut === 'à rejouer')) {
+  if (res[n].erreurPage) {
+    res[n].statut = 'confirmé';
+    console.log(`✗ ${n} une erreur levée dans la page : confirmé, qu'elle revienne ou non`);
+    continue;
+  }
   // Une fois suffit s'il retombe : il est confirmé.
   let essais = 0, retombe = false;
   if (Date.now() - t0 < budget) console.log(`… ${n} rejoué seul, deux fois s'il passe — environ ${Math.max(1, Math.ceil(res[n].ms / 60_000))} min chacune`);

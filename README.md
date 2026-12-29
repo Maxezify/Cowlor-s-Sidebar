@@ -2231,6 +2231,10 @@ sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
   ne connaît pas n'y lève rien ; le code attendait une erreur. Il écrit
   désormais « non mesurées par ce navigateur ». Trouvé par la première passe du
   banc sous Firefox.
+- **Le classement de Top Chaînes levait** quand un co-stream expirait pendant qu'il
+  se rangeait : la session de chaque chaîne y était lue deux fois, et la seconde
+  lecture ne retrouvait plus la place. Elle n'est plus lue qu'une fois. Vu une
+  fois au banc, machine chargée.
 - **Échap pressé pendant l'entrée en plein écran** laissait le zapping ouvert,
   dans la fenêtre. Firefox tient sa promesse 16 à 43 ms avant d'annoncer
   l'entrée ; une sortie tombée entre les deux passait inaperçue. L'entrée compte
@@ -2294,7 +2298,9 @@ alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
 attendre. `npm run lots` (`tests/lots.mjs`) joue les mêmes, chacun dans son
 processus et son navigateur : vingt minutes sur quatre cœurs. Un échec est
 rejoué seul, deux fois ; s'il retombe, il est confirmé ; sinon il est dit
-instable, et nommé. `npm run check` s'en sert désormais.
+instable, et nommé. Une erreur levée dans la page, elle, est confirmée aussitôt,
+qu'elle revienne ou non : celle du classement ne revenait pas. `npm run check`
+s'en sert désormais.
 
 **Le banc avait vieilli sous Chromium 159**, et c'est la première chose que la
 relecture a montrée : trois scénarios (70, 122, 179) tombaient sur du code
@@ -2350,12 +2356,12 @@ annoncé « non mesuré », et non tenu pour bon.
 
 ### Le banc
 
-Le banc compte désormais 240 scénarios, 2464 assertions : le 241, neuf, éprouve
+Le banc compte désormais 240 scénarios, 2465 assertions : le 241, neuf, éprouve
 les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, la panne d'un
 module, ce que le navigateur ne mesure pas, et Échap pendant l'entrée en plein
 écran ; le 154 et le 217 exigent ce que disent les drapeaux.
 
-**Vingt-deux mutants nommés, vingt-deux pris.**
+**Vingt-trois mutants nommés, vingt-trois pris.**
 
 | mutant | ce qui tombe |
 | --- | --- |
@@ -2381,6 +2387,7 @@ module, ce que le navigateur ne mesure pas, et Échap pendant l'entrée en plein
 | la taille du titre prise à la règle de trois, sans vérifier | 204 |
 | les tâches longues observées sans demander | 241 d) |
 | l'entrée en plein écran attendue de l'évènement seul | 241 e) |
+| la clé de la place relue pour ranger | 155 |
 
 ## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
 
@@ -27262,7 +27269,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2464 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2465 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
