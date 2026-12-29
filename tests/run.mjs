@@ -28901,22 +28901,28 @@ const S_LECTEUR_SONDE = () => {
   const voixDe = (x) => [...String((/voix (.*) · \d+ calculs nets$/.exec(x || '') || [, ''])[1]).matchAll(/([+−-]?\d+) \(\d+\)/g)]
     .map((m) => Number(m[1].replace('−', '-')));
 
-  /* OÙ EST VRAIMENT LA PLUS HAUTE VOIX. Le son ne l'entend pas toujours —
-     au banc complet, quatre minutes sans elle, la paire bien calée. Le faux
-     lecteur, lui, sait : la voix de « quebec » passe 3,87 s après celle de
+  /* OÙ SONT VRAIMENT LES DEUX PLUS HAUTES VOIX. Le son n'entend pas toujours
+     la première — quatre minutes sans elle au banc complet, dix sur une
+     machine de GitHub —, et caler sur celle du milieu est alors ce qu'il
+     faut faire : le banc exigeait la première, et attendait pour rien. Le
+     faux lecteur, lui, sait : elles passent 3,87 et 4,18 s après celles de
      « xray », plus ce que chacun a pris de latence depuis le début — un
      recul, une chute. En ms : positif, « quebec » en avance. */
   const latencePrise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
-  const vraieHaute = async () => {
+  const vraies = async () => {
     const q = await latencePrise('quebec'), x = await latencePrise('xray');
-    return q == null || x == null ? null : Math.round(-(3870 + q - x));
+    return q == null || x == null ? [] : [3870, 4180].map((voix) => Math.round(-(voix + q - x)));
   };
-  // Attendre, côté banc : le calage dit « calée », et la plus haute voix est vraiment à moins de 0,15 s.
+  // Celle qui tombe juste, à moins de 0,15 s : 0 la plus haute, 1 celle du milieu, −1 aucune.
+  const juste = (voix) => voix.findIndex((ms) => Math.abs(ms) < 150);
+  // Attendre, côté banc : le calage dit « calée », une de ces voix l'est vraiment, et rien ne bouge vingt secondes d'affilée.
   const caleeVraiment = async (ms, n = 0) => {
+    let depuis = null, faits = -1;
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 2_000)) {
-      const k = (await rapport()).calage;
-      const g = Object.values(k?.journal || {}).filter((x) => / → /.test(x)).length;
-      if (g > n && k?.etat === 'actif · calée' && k?.tuiles?.quebec === 'calée' && Math.abs(await vraieHaute() ?? 1e9) < 150) return true;
+      const r = await rapport(), k = r.calage, g = gestes(r).length;
+      const bien = g > n && k?.etat === 'actif · calée' && k?.tuiles?.quebec === 'calée' && juste(await vraies()) >= 0;
+      if (!bien || g !== faits) { depuis = null; faits = g; }
+      else if (Date.now() - (depuis ??= Date.now()) >= 20_000) return true;
     }
     return false;
   };
@@ -28926,8 +28932,10 @@ const S_LECTEUR_SONDE = () => {
      dire 2 s à l'horloge. Le son seul décide : « quebec » en retard, et
      « xray », la référence, recule — de 3,75 s si la plus haute voix,
      −3870 ms, est déjà établie ; de 4,06 s si seule celle du milieu l'est,
-     puis la vérification voit la plus haute au-dessus, et la paire y monte.
-     Deux corrections au plus ; à la fin, la plus haute voix à zéro.
+     puis la vérification voit la plus haute au-dessus, si le son l'entend,
+     et la paire y monte (la montée elle-même se juge au 185, sur des
+     verdicts posés). Deux corrections au plus ; à la fin, la voix entendue
+     à zéro, et jamais la plus basse.
      Mutants — l'horloge prise pour le son ; la plus basse des voix. */
   await page.evaluate(() => window.tse.salle.ouvrir('xray', 'quebec'));
   await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 4, 20_000);
@@ -28968,13 +28976,13 @@ const S_LECTEUR_SONDE = () => {
   const calee = await caleeVraiment(450_000);
   const r1 = await rapport();
   const g1 = gestes(r1);
-  const h1 = await vraieHaute();
-  ok('l\'horloge dit 2 s, le son 3,87 : « xray » recule — le son seul a décidé —, en deux corrections au plus, et la plus haute voix est à zéro',
+  const v1 = await vraies(), tenue = juste(v1);
+  ok('l\'horloge dit 2 s, le son 3,87 : « xray » recule — le son seul a décidé —, en deux corrections au plus, et la voix qu\'il entend est à zéro',
      calee && Math.abs(r0.ecartLatence - 2) < 0.1 && g1.length >= 1 && g1.length <= 2
      && /^quebec en retard de (3\.[89]|4\.[12])\d s \([−-](3[89]|4[12])\d\d ms\) → xray recule de (3\.[78]|4\.[01])\d* s$/.test(g1[0])
      && g1.slice(1).every((x) => /^quebec en avance de 0\.[23]\d s .* → quebec recule de 0\.[12]\d* s$/.test(x))
-     && Math.abs(h1) < 150 && r1.calage?.etat === 'actif · calée',
-     JSON.stringify({ ecart0: r0.ecartLatence, calage: r1.calage, vraieHaute: h1 }));
+     && tenue >= 0 && r1.calage?.etat === 'actif · calée',
+     JSON.stringify({ ecart0: r0.ecartLatence, calage: r1.calage, vraies: v1 }));
   /* CE QUE L'EN-TÊTE A DIT, DANS L'ORDRE. Non démarré (la salle vient de la
      console, et rien ne l'a lancé) ; « à l'écoute x/3 » — trois calculs du
      son à l'échelle 0,1, pas plus ; puis le verdict, « en retard de 3,9 s, à
@@ -29028,19 +29036,21 @@ const S_LECTEUR_SONDE = () => {
 
 
   /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,9 s — ce sur
-     quoi le pilote d'avant aurait réaligné. Et sa voix la plus haute se tait
-     une minute : la fenêtre n'a plus que les autres, −600 et −300 ms — une
-     voix de la grappe à moins de 0,4 s, sous zéro : elle tient.
+     quoi le pilote d'avant aurait réaligné. Et la voix sur laquelle elle est
+     calée se tait une minute, avec celle d'au-dessus s'il y en a une : la
+     fenêtre n'a plus que ce qui est dessous — une voix de la grappe à moins
+     de 0,4 s, sous zéro : elle tient.
      Mutant — la tenue oubliée : la salle viserait −300, puis remonterait. */
-  await cadre('quebec')?.evaluate(() => window.__taireVoix(2)).catch(() => null);
+  const taire = (poids) => cadre('quebec')?.evaluate(([t, p]) => { window.__taireVoix(2, p); if (t === 1) window.__taireVoix(1, p); }, [tenue, poids]).catch(() => null);
+  await taire(0);
   await wait(page, 60_000);
   const r2 = await rapport();
   const v2 = voixDe(r2.calage?.mesures?.quebec);
-  const h2 = await vraieHaute();
-  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, sa voix la plus haute se tait — une voix de sa grappe reste à 0,3 s, elle tient',
+  const v2b = await vraies();
+  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
      gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && Math.abs(r2.ecartLatence - 1.9) < 0.15
-     && Math.abs(h2) < 150 && (v2.length === 0 || Math.max(...v2) <= -200),
-     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, vraieHaute: h2 }));
+     && tenue >= 0 && juste(v2b) === tenue && (v2.length === 0 || Math.max(...v2) <= -200),
+     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, tenue, vraies: v2b }));
 
   /* UNE CHUTE ROUVRE LA MESURE. La voix revenue, « quebec » perd 1,5 s de
      lecture : la chute est vue, et la mesure repart de rien — « en
@@ -29048,24 +29058,27 @@ const S_LECTEUR_SONDE = () => {
      plus où est la lecture. Sur ce qui suit, et sur cela seul, « xray »
      recule d'autant, et c'est calé de nouveau. Mutants — la chute qui ne
      rouvre pas la mesure ; la fenêtre qui garde les calculs d'avant. */
-  await cadre('quebec')?.evaluate(() => window.__taireVoix(2, 1)).catch(() => null);
+  await taire(1);
   await wait(page, 10_000);
   await cadre('quebec')?.evaluate(() => window.__caler(1.5)).catch(() => null);
   const rouverte = await tant(() => {
     const r = window.tse.salle.rapport();
     return r.tuiles.quebec?.serie?.chutes === 1 && /^en attente : [0-2] calculs nets sur 3$/.test(r.calage?.mesures?.quebec || '');
   }, 40_000);
-  // Le même budget que la première fois : la plus haute voix peut rester quatre minutes sans être entendue.
+  // Où la chute a mis ces deux voix : la correction part de l'une ou de l'autre.
+  const chute = await vraies();
+  // Le même budget que la première fois.
   const deux = await caleeVraiment(450_000, g1.length);
   const r3 = await rapport();
   const g3 = gestes(r3).slice(g1.length);
-  const h3 = await vraieHaute();
+  const v3 = await vraies();
+  const [, retard3, recul3] = (/^quebec en retard de (\d\.\d+) s \([−-]\d+ ms\) → xray recule de (\d\.\d+) s$/.exec(g3[0] || '') || []).map(Number);
   ok('une chute de 1,5 s sur « quebec » rouvre la mesure — « en attente » —, « xray » recule d\'autant, et la paire est calée de nouveau',
      rouverte && deux && g3.length >= 1 && g3.length <= 2
-     && /^quebec en retard de 1\.[4-9]\d s \([−-]1[4-9]\d\d ms\) → xray recule de 1\.[3-8]\d* s$/.test(g3[0])
+     && chute.some((ms) => Math.abs(ms + 1000 * retard3) < 150) && recul3 > retard3 - 0.2 && recul3 < retard3
      && g3.slice(1).every((x) => /^quebec en avance de 0\.[23]\d s .* → quebec recule de 0\.[12]\d* s$/.test(x))
-     && Math.abs(h3) < 150,
-     JSON.stringify({ rouverte, calage: r3.calage, chutes: r3.tuiles.quebec?.serie?.chutesDetail, vraieHaute: h3 }));
+     && juste(v3) >= 0,
+     JSON.stringify({ rouverte, calage: r3.calage, chutes: r3.tuiles.quebec?.serie?.chutesDetail, chute, vraies: v3 }));
   /* ET L'EN-TÊTE L'A DIT : il a quitté « tout est calé » — la mesure
      rouverte, la correction — et y est revenu, chaque phrase d'accord avec
      ce que le calage tenait à l'instant où elle s'écrivait. */

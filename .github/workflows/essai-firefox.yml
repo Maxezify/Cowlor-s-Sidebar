@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seuls: ['183', '183,184,193,241']
+        seuls: ['182', '182,183,184,193']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -44,4 +44,4 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-fund
       - run: npm run -s addon
-      - run: node .github/essai/reel.mjs dist/paquet
+      - run: npm run -s reel

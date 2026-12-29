@@ -115,24 +115,30 @@ try {
   ok('dans un lecteur : l\'anti-pub et les ponts, jamais le module principal',
      dans?.antipub === 'boolean' && dans.ponts === 'object' && dans.tse === 'undefined', JSON.stringify(dans));
 
-  /* LE PANNEAU, dans son vrai cadre moz-extension:// : il demande une section à
-     la page, de son origine, et la page la lui sert. */
+  /* LE PANNEAU, dans son vrai cadre moz-extension://. WebDriver BiDi ne dit
+     rien d'un cadre d'extension — ni son adresse, ni son contenu — : on le
+     juge du dehors, comme on s'en sert. On clique tout le long de son rail, et
+     chaque section demande ses données à la page, de son origine à lui. */
   await page.evaluate(() => {
     window.__panneau = [];
     addEventListener('message', (ev) => { if (ev.data?.tse === 'tse-incruste-req') window.__panneau.push({ origine: ev.origin, section: ev.data.section || null }); });
     document.getElementById('tse-roue').click();
   });
-  const cadre = await jusqua(async () => page.frames().find((f) => f.url().startsWith('moz-extension://')));
-  const rail = cadre ? await jusqua(() => cadre.evaluate(() => {
-    const n = document.querySelectorAll('.rail-item').length, g = document.querySelectorAll('.guide-chapitre').length;
-    return n && g ? { sections: n, chapitres: g, langue: document.documentElement.lang } : null;
-  })) : null;
-  ok('la roue ouvre le panneau dans un cadre moz-extension:// : ses sections, et le guide en vingt et un chapitres',
-     rail?.sections > 10 && rail.chapitres === 21, JSON.stringify({ cadre: cadre?.url() || null, rail }));
-  if (cadre) await cadre.evaluate(() => document.querySelector('.rail-item[data-id="scores"]').click()).catch(() => {});
-  const demandes = await jusqua(() => page.evaluate(() => (window.__panneau.some((d) => d.section === 'scores') ? window.__panneau : null)), 8_000);
-  ok('…et demande ses données à la page, de sa propre origine',
-     !!demandes?.length && demandes.every((d) => /^moz-extension:\/\/[0-9a-f-]{36}$/.test(d.origine)), JSON.stringify(demandes));
+  const cadre = await jusqua(() => page.evaluate(() => {
+    const f = document.querySelector('#tse-incruste[open] .tse-incruste-frame'), r = f?.getBoundingClientRect();
+    return r?.height > 0 ? { adresse: f.src, x: r.x, y: r.y, bas: r.bottom } : null;
+  }));
+  ok('la roue ouvre le panneau, dans un cadre moz-extension://',
+     /^moz-extension:\/\/[0-9a-f-]{36}\/panneau\.html$/.test(cadre?.adresse || ''), JSON.stringify(cadre));
+  const sections = ['options', 'semaine', 'scores', 'roster'];
+  const demandes = cadre ? await jusqua(async () => {
+    for (let y = cadre.y + 100; y < Math.min(cadre.y + 540, cadre.bas); y += 20) { await page.mouse.click(cadre.x + 90, y); await attendre(60); }
+    const d = await page.evaluate(() => window.__panneau);
+    return sections.every((n) => d.some((x) => x.section === n)) ? d : null;
+  }, 20_000) : null;
+  ok('…son rail se parcourt à la souris, et chaque section demande ses données à la page, de sa propre origine',
+     !!demandes && demandes.every((d) => d.origine === cadre.adresse.replace('/panneau.html', '')),
+     JSON.stringify(demandes ?? await page.evaluate(() => window.__panneau)));
 
   ok('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 5).join(' | '));
 } finally { await navigateur.close(); rmSync(PAQUET, { recursive: true, force: true }); }
