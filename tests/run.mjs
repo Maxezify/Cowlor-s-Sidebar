@@ -41771,8 +41771,9 @@ const lireImages = (page) => page.evaluate(() => {
   /* L'agenda répond d'après le décor posé APRÈS le plateau : une lecture
      partie entre les deux ne sait rien du direct d'avant d'aurore, et la
      suivante attend la fin de la mémoire (trente secondes au banc). Ses
-     réponses sont donc retenues deux secondes — elles se composent après. */
-  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000 }; });
+     réponses sont donc retenues deux secondes — elles se composent après.
+     Le co-stream de houle, de même : demandé trop tôt, il n'existait pas. */
+  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000, TseGuestStar: 2_000 }; });
   await plateauAccueil(pe, { suivies: SUIV, top: TOP });
   await decorEtiq(pe);
   /* Nos rayons poussent ceux de Twitch sous la ligne de flottaison : on
