@@ -121,6 +121,15 @@ jobs:
       # Chromium aussi pour Firefox : une assertion lit la trace de son compositeur.
       - run: npx playwright install --with-deps chromium firefox
       - run: node tests/build.mjs --sans-commentaires
+      # Une machine de GitHub n'a pas de carte son, et Firefox n'y démarre aucun
+      # AudioContext : le calage par le son n'aurait rien à écouter. Une sortie vide suffit.
+      - name: Une sortie son
+        if: ${{ matrix.moteur == 'firefox' }}
+        run: |
+          sudo apt-get install -y -q pulseaudio pulseaudio-utils > /dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=vide
+          pactl set-default-sink vide
       - name: Les scénarios du lot
         env:
           TSE_MOTEUR: ${{ matrix.moteur }}

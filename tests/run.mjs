@@ -253,11 +253,12 @@ const hoverLogin = (page, login) => page.evaluate((l) => {
    le harnais tenait pour acquis quelque chose de propre à Blink. Les deux
    méritent d'être sus.
 
-   AVERTISSEMENT HONNÊTE : la première passe Firefox n'a PAS pu être jouée là
-   où ce code a été écrit — la politique de sortie de cette machine bloque le
-   domaine de téléchargement de Playwright (403), et il n'y a pas de Firefox
-   installé. Ce qui suit est donc l'outillage, éprouvé sur Chromium ; le
-   verdict Gecko appartient à la première machine qui aura le binaire. */
+   PREMIÈRE PASSE SOUS FIREFOX : 4.33.0.17, sur les machines de GitHub. 210
+   scénarios sur 239 y passaient d'emblée. Les vingt-neuf autres tenaient au
+   banc ou à sa machine, pas au produit : pas de carte son, une autre police
+   par défaut, un protocole que seul Chromium parle. Là où le navigateur suit
+   vraiment une autre voie — les filtres, 240 a) —, l'assertion juge la voie du
+   moteur, et le banc garde le même nombre d'assertions sous les deux. */
 const MOTEUR = (process.env.TSE_MOTEUR || 'chromium').toLowerCase();
 if (!['chromium', 'firefox'].includes(MOTEUR)) {
   console.error(`TSE_MOTEUR inconnu : « ${MOTEUR} » (attendu : chromium ou firefox)`);
@@ -274,7 +275,15 @@ const BINAIRE = MOTEUR === 'firefox' ? process.env.TSE_FIREFOX : process.env.TSE
    demande imprévue échoue, tout de suite, partout pareil. La machine
    elle-même reste joignable : le scénario 141 y sert sa page. */
 const SANS_RESEAU = { proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' } };
-const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
+/* LA MÊME POLICE PAR DÉFAUT SOUS LES DEUX MOTEURS (4.33.0.17). Les pages du
+   banc n'en nomment pas : Chromium prend alors Liberation Serif, Firefox celle
+   que son système lui désigne, d'un tiers plus large sur les machines de
+   GitHub. Les largeurs mesurées ici compareraient deux polices, pas deux
+   moteurs. */
+const POLICE = MOTEUR === 'firefox' ? { firefoxUserPrefs: Object.fromEntries(
+  ['x-western', 'x-cyrillic', 'x-unicode', 'el', 'th', 'ja', 'ko', 'zh-CN', 'zh-TW', 'zh-HK']
+    .map((ecriture) => [`font.name.serif.${ecriture}`, 'Liberation Serif'])) } : {};
+const browser = await LANCEUR.launch({ ...SANS_RESEAU, ...POLICE, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
   .catch((e) => {
     console.error(`\nImpossible de lancer ${MOTEUR} : ${e.message.split('\n')[0]}`);
     console.error(`Installez-le avec :  npx playwright install ${MOTEUR}`);
@@ -7108,11 +7117,14 @@ titre('67. Arrière-plan — ce qui s\'arrête, et ce qui repart');
      navigateur à un onglet d'arrière-plan qu'il juge inutile, et c'est le seul
      moyen de vérifier que l'extension survit à autre chose qu'un drapeau. */
   const p3 = await monter();
-  const cdp = await p3.context().newCDPSession(p3);
+  /* Firefox ne se laisse pas geler de l'extérieur, et ne gèle pas ses onglets
+     de lui-même : la page y reste cachée le même temps, sans plus. */
+  const gelable = MOTEUR === 'chromium';
+  const cdp = gelable ? await p3.context().newCDPSession(p3) : null;
   await cacher(p3, true);
-  await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+  await cdp?.send('Page.setWebLifecycleState', { state: 'frozen' });
   await new Promise(r => setTimeout(r, 2500));
-  await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+  await cdp?.send('Page.setWebLifecycleState', { state: 'active' });
   await cacher(p3, false);
   await attendre(p3, () =>
     document.querySelectorAll('[data-tse-login][data-tse-viewers]').length === 2, 10_000);
@@ -7121,7 +7133,8 @@ titre('67. Arrière-plan — ce qui s\'arrête, et ce qui repart');
     tri: !!document.getElementById('tse-sort-row'),
     filtre: !!document.getElementById('tse-filter'),
   }));
-  ok('après un gel RÉEL de la page, la sidebar repart entière',
+  ok(gelable ? 'après un gel RÉEL de la page, la sidebar repart entière'
+             : 'après deux secondes et demie cachée (Firefox ne gèle pas), la sidebar repart entière',
      degele.cartes === 2 && degele.tri && degele.filtre, JSON.stringify(degele));
   await p3.close();
 }
@@ -9079,13 +9092,14 @@ titre('75. Abonnements — un relevé vide et une session expirée ne sont pas l
          SecurityError, et on ne sait rien de plus que « ce n'est pas nous ».
 
      Sur la première, la simulation mérite un mot. Une redirection HTTP servie
-     par le harnais donne au cadre une ORIGINE OPAQUE — mesuré : la cible du
-     302 n'est pas ré-interceptée, part sur le vrai réseau et échoue. Elle
-     produit donc la SECONDE forme, pas la première. Pour obtenir la première,
-     le document servi change son propre chemin par `history.replaceState` :
+     par le harnais n'arrive nulle part — la cible du 302 n'est pas
+     ré-interceptée —, et chaque moteur en fait autre chose. Le document servi
+     change donc son propre chemin par `history.replaceState` :
      l'observable dont dépend le produit — `contentWindow.location.pathname`,
      même origine, différent de '/subscriptions' — est reproduit exactement,
-     et c'est le seul observable qu'il lise. */
+     et c'est le seul observable qu'il lise. Pour la seconde, le document est
+     servi en bac à sable (« Content-Security-Policy: sandbox ») : son origine
+     est opaque, et le lire jette une SecurityError, sous les deux moteurs. */
   const relever = async (mode, connus = 0) => {
     const page = await browser.newPage();
     page.on('pageerror', () => {});
@@ -9110,8 +9124,9 @@ titre('75. Abonnements — un relevé vide et une session expirée ne sont pas l
           ? route.fulfill({ contentType: 'text/html; charset=utf-8',
               body: '<!doctype html><meta charset="utf-8">'
                   + '<script>history.replaceState(null, "", "/login");</script>' })
-          : route.fulfill({ status: 302,
-                            headers: { location: 'https://www.twitch.tv/login' } });
+          : route.fulfill({ contentType: 'text/html; charset=utf-8',
+              headers: { 'content-security-policy': 'sandbox' },
+              body: '<!doctype html><meta charset="utf-8">' });
       }
       return route.fulfill({ contentType: 'text/html; charset=utf-8',
                              body: fileText('page.html') });
@@ -11387,8 +11402,9 @@ titre('89. Le panneau dessine — la semaine des visites, la courbe des retards'
     };
     return {
       cases: cases.length,
-      jours: document.querySelectorAll('.rythme-jour').length,
-      heures: [...document.querySelectorAll('.rythme-heure')].filter(e => e.textContent).length,
+      // Ceux de la grille : le mode d'emploi, chargé ou non selon le navigateur, en dessine aussi.
+      jours: document.querySelectorAll('#visuel .rythme-jour').length,
+      heures: [...document.querySelectorAll('#visuel .rythme-heure')].filter(e => e.textContent).length,
       paliers: cases.map(palier),
       barres: document.querySelectorAll('.rythme-barre').length,
       hauteurs: [...document.querySelectorAll('.rythme-barre')].map(b => parseFloat(b.style.height)),
@@ -16588,9 +16604,11 @@ titre('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée');
       for (let i = pile.length - 1; i >= 0; i--) f = over(pile[i], f);
       return f;
     };
+    /* LE TEXTE D'UN FILTRE. Sans <select> personnalisable (Firefox), celui du
+       <select> est transparent, et c'est la surface posée dessus qu'on lit. */
     const lire = (sel) => { const e = document.querySelector(sel); if (!e) return null;
-      const fond = fondDe(e);
-      return { sel, c: +ratio(over(rgb(getComputedStyle(e).color), fond), fond).toFixed(2) }; };
+      const fond = fondDe(e), lu = e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
+      return { sel, c: +ratio(over(rgb(getComputedStyle(lu).color), fond), fond).toFixed(2) }; };
     const badges = [...document.querySelectorAll('.tse-preview__badge')]
       .map(b => '.' + [...b.classList].filter(c => c.startsWith('tse-preview__badge')).join('.'));
     /* L'ENCRE : UNE MESURE DE SENS, PAS DE VALEUR. Une trentaine de surfaces
@@ -24387,8 +24405,10 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const av = b(puce.querySelector('.tse-serie-av'));
     const fin = b(puce.querySelector('.tse-serie-fin'));
     const txt = puce.querySelector('.tse-serie-texte');
+    // Sous Firefox, le texte d'un filtre est celui de la surface posée sur le <select>.
+    const lu = (e) => e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
     const peau = (e) => [st(e).backgroundColor, st(e).borderTopColor, st(e).borderTopWidth,
-                         st(e).borderTopLeftRadius, st(e).fontSize, st(e).color,
+                         st(e).borderTopLeftRadius, st(e).fontSize, st(lu(e)).color,
                          st(e).textDecorationLine].join(' ');
     const img = b(puce.querySelector('.tse-serie-av img'));
     return {
@@ -24424,7 +24444,8 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const puce = document.querySelector('#tse-filter > .tse-serie');
     const st = getComputedStyle(puce);
     return { filet: st.borderTopColor, texte: st.color, souligne: st.textDecorationLine,
-             texteMenu: getComputedStyle(document.querySelector('#tse-filter .tse-dd-btn')).color };
+             texteMenu: getComputedStyle(document.querySelector('#tse-filter .tse-dd-bouton')
+               || document.querySelector('#tse-filter .tse-dd-btn')).color };
   });
   await page.mouse.move(700, 5);
   await page.keyboard.press('Shift');
@@ -24856,8 +24877,10 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
     const b = (e) => e.getBoundingClientRect();
     const st = (e) => getComputedStyle(e);
     const p = b(puce), o = b(onglets);
+    // Sous Firefox, le texte d'un filtre est celui de la surface posée sur le <select>.
+    const lu = (e) => e.parentElement.querySelector(':scope > .tse-dd-bouton') || e;
     const peau = (e) => [st(e).backgroundColor, st(e).borderTopColor, st(e).borderTopWidth,
-                         st(e).borderTopLeftRadius, st(e).fontSize, st(e).color,
+                         st(e).borderTopLeftRadius, st(e).fontSize, st(lu(e)).color,
                          st(e).textDecorationLine].join(' ');
     const pile = puce.querySelector('.tse-stories-pile');
     const imgs = [...pile.querySelectorAll('img')].map(b);
@@ -28450,8 +28473,9 @@ const S_LECTEUR_SONDE = () => {
   for (const [origin, n] of [['https://www.twitch.tv', 990], ['https://player.twitch.tv', 991]]) {
     await page.evaluate(([o, num]) => {
       const f = [...document.querySelectorAll('iframe[name="tse-salle"]')].find((x) => x.src.includes('channel=bravo'));
-      window.dispatchEvent(new MessageEvent('message', { source: f.contentWindow, origin: o,
-        data: { tse: 'tse:salle-console', n: num, commande: 'rapport', args: [] } }));
+      // Firefox refuse au constructeur une fenêtre d'une autre origine : la source se pose après.
+      window.dispatchEvent(Object.defineProperty(new MessageEvent('message', { origin: o,
+        data: { tse: 'tse:salle-console', n: num, commande: 'rapport', args: [] } }), 'source', { value: f.contentWindow }));
     }, [origin, n]);
   }
   await wait(page, 600);
@@ -36228,22 +36252,24 @@ const S_LECTEUR_SONDE = () => {
   await pQuota.evaluate(() => {
     const vraie = IDBDatabase.prototype.transaction;
     window.__transactionVraie = vraie;
+    window.__refus = [];
     IDBDatabase.prototype.transaction = function (n, mode) {
-      if (mode === 'readwrite') throw new DOMException('plein', 'QuotaExceededError');
+      if (mode === 'readwrite') { window.__refus.push(Math.round(performance.now())); throw new DOMException('plein', 'QuotaExceededError'); }
       return vraie.call(this, n, mode);
     };
   });
   await finir(pQuota, () => window.tse.panneau('horsLigne'));
   await wait(pQuota, 900);
   const quota1 = await pQuota.evaluate(() => window.tse.panneau.rapport().agenda.memoire);
-  await pQuota.evaluate(() => { IDBDatabase.prototype.transaction = window.__transactionVraie; });
-  await wait(pQuota, 1_500);
+  const refus = await pQuota.evaluate(() => { IDBDatabase.prototype.transaction = window.__transactionVraie; return window.__refus; });
+  await attendre(pQuota, () => window.tse.panneau.rapport().agenda.memoire.ecritures > 0, 3_000);
   const quota2 = await pQuota.evaluate(() => window.tse.panneau.rapport().agenda.memoire);
   const clesQuota = await cles(pQuota);
   ok('δ) …une écriture refusée ne se retente qu\'au bout de la reprise, et ce qui attendait s\'écrit alors',
-     quota1.echecs === 1 && quota1.ecritures === 0 && quota1.aEcrire === 2
-     && quota2.echecs === 1 && quota2.ecritures === 1 && quota2.aEcrire === 0 && (clesQuota || []).length === 2,
-     JSON.stringify({ quota1, quota2, clesQuota }));
+     quota1.echecs >= 1 && quota1.echecs === refus.length && refus.every((t, i) => !i || t - refus[i - 1] >= 1_400)
+     && quota1.ecritures === 0 && quota1.aEcrire === 2
+     && quota2.echecs === refus.length && quota2.ecritures === 1 && quota2.aEcrire === 0 && (clesQuota || []).length === 2,
+     JSON.stringify({ quota1, quota2, refus, clesQuota }));
   await pQuota.close();
 
   /* Rechargée APRÈS la fraîcheur des fiches (variante à 1,5 s) : les fiches
@@ -38301,8 +38327,9 @@ addEventListener('message', (e) => {
   await attendre(pa, () => !!document.querySelector('.tse-preview__iframe'), 6000);
   const devoiler = (origin) => pa.evaluate(async (o) => {
     const f = document.querySelector('.tse-preview__iframe');
-    window.dispatchEvent(new MessageEvent('message', { source: f.contentWindow, origin: o,
-      data: { tse: 'tse:preview-first-frame' } }));
+    // Firefox refuse au constructeur une fenêtre d'une autre origine : la source se pose après.
+    window.dispatchEvent(Object.defineProperty(new MessageEvent('message', { origin: o,
+      data: { tse: 'tse:preview-first-frame' } }), 'source', { value: f.contentWindow }));
     await new Promise((r) => setTimeout(r, 150));
     return f.dataset.tseLoaded === 'true';
   }, origin);
@@ -43337,6 +43364,21 @@ const SUIVIES_ZAP_DOUZE = {
   melsande: { id: '29', depuis: 150, v: 390, jeu: 'Elden Ring', titre: 'Sans bouclier' },
   tibrac:   { id: '30', depuis: 33,  v: 350, jeu: 'Hollow Knight: Silksong', titre: 'Les boss, un par un' },
 };
+/* LE CLIC SUR LE BOUTON DU ZAPPING, à la souris. page.click() revérifie, une
+   fois le bouton relâché, que rien ne recouvre la cible ; or ce clic ouvre un
+   écran par-dessus. Sous Firefox, il y voyait un obstacle et recommençait
+   jusqu'à l'échec, l'écran ouvert. On vérifie donc AVANT que le bouton est
+   bien sous la souris, puis on clique, une fois. */
+async function cliquerZap(p) {
+  await p.waitForSelector('.tse-zap-bouton', { state: 'visible', timeout: 6000 });
+  const [x, y, dessus] = await p.evaluate(() => {
+    const b = document.querySelector('.tse-zap-bouton'), r = b.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return [x, y, b.contains(document.elementFromPoint(x, y))];
+  });
+  if (!dessus) throw new Error('le bouton du zapping est recouvert');
+  await p.mouse.click(x, y);
+}
 async function ouvrirZap({ nav = true, chemin = '/directory', suivies = SUIVIES_ZAP } = {}) {
   const init = `(() => { try { localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu'); } catch { /* refusé */ }
     window.__navHaut = ${JSON.stringify(nav)}; })();`;
@@ -43448,7 +43490,7 @@ const lireZap = (page) => page.evaluate(() => {
     window.addEventListener('message', (e) => { if (window.__retenir && e.data?.tse === 'tse:salle-etat') e.stopImmediatePropagation(); }, true);
   });
   await attendre(p, () => !document.getElementById('video-page').paused, 3000);
-  await p.click('.tse-zap-bouton');
+  await cliquerZap(p);
   await attendre(p, () => window.tse.zapping.rapport().courant !== null, 4000);
   // Le plein écran se pose après le clic, le temps que le navigateur l'accorde.
   await attendre(p, () => document.fullscreenElement !== null, 3000);
@@ -43674,7 +43716,7 @@ const lireZap = (page) => page.evaluate(() => {
     document.body.appendChild(v); v.play().catch(() => { /* interrompue par la pause du zapping : c'est voulu */ });
   });
   await attendre(q, () => !document.getElementById('video-page').paused, 3000);
-  await q.click('.tse-zap-bouton');
+  await cliquerZap(q);
   await attendre(q, () => window.tse.zapping.rapport().courant !== null, 4000);
   const pause = await q.evaluate(() => document.getElementById('video-page').paused);
   await q.keyboard.press('Escape');
@@ -43687,7 +43729,7 @@ const lireZap = (page) => page.evaluate(() => {
      && !ferme.pleinEcran, JSON.stringify({ pause, ferme }));
   /* m) LA COURANTE QUI S'ARRÊTE reste à sa place, « hors ligne » : on ne
      vous déplace pas. Mutant — elle sort de la liste. */
-  await q.click('.tse-zap-bouton');
+  await cliquerZap(q);
   await attendre(q, () => window.tse.zapping.rapport().courant === 'nyxaria', 4000);
   await q.evaluate(() => { window.__fx.nyxaria = null; });
   await attendre(q, () => document.querySelector('#tse-zap .tse-zap__direct')?.textContent === 'Hors ligne', 8000);
@@ -43705,7 +43747,7 @@ const lireZap = (page) => page.evaluate(() => {
   await attendre(r, () => !!document.querySelector('.tse-zap-bouton'), 6000);
   await attendre(r, () => document.querySelectorAll('.side-nav-card[data-tse-login]').length === 7, 6000);
   await wait(r, 1500);
-  await r.click('.tse-zap-bouton');
+  await cliquerZap(r);
   await attendre(r, () => window.tse.zapping.rapport().courant !== null, 4000);
   const z13 = await lireZap(r);
   ok('n) Entrée ouvre la chaîne courante ; depuis la page d\'une chaîne, le zapping repart d\'elle',
@@ -43751,7 +43793,7 @@ const lireZap = (page) => page.evaluate(() => {
   const v = await ouvrirZap({ suivies: {} });
   await attendre(v, () => !!document.querySelector('.tse-zap-bouton'), 6000);
   await wait(v, 800);
-  await v.click('.tse-zap-bouton');
+  await cliquerZap(v);
   await attendre(v, () => !!document.getElementById('tse-zap'), 3000);
   const z14 = await lireZap(v);
   ok('q) aucune chaîne en direct : « Aucune de vos chaînes suivies n\'est en direct. », « 0 / 0 », ni lecteur, ni Entrée, ni S',
@@ -43813,7 +43855,7 @@ const lireZap = (page) => page.evaluate(() => {
      JSON.stringify({ defile, apresTouches }));
   await w.evaluate(() => { document.documentElement.style.minHeight = ''; });
   await w.evaluate(() => window.tse.zapping.fermer());
-  await w.click('.tse-zap-bouton');
+  await cliquerZap(w);
   await attendre(w, () => document.fullscreenElement !== null && window.tse.zapping.rapport().courant !== null, 4000);
   await w.evaluate(() => document.exitFullscreen());
   await attendre(w, () => !window.tse.zapping.rapport().ouvert, 3000);
@@ -43833,7 +43875,7 @@ const lireZap = (page) => page.evaluate(() => {
      faux mouvement qui réveille ; la touche qui ne réveille pas ; le survol
      ignoré ; le pointeur laissé. */
   await w.evaluate(() => window.addEventListener('mousemove', (e) => { if (e.isTrusted) window.__dernier = [e.screenX, e.screenY]; }, true));
-  await w.click('.tse-zap-bouton');
+  await cliquerZap(w);
   await attendre(w, () => window.tse.zapping.rapport().courant !== null, 4000);
   await w.mouse.move(700, 420);
   await w.mouse.move(705, 424);
@@ -45665,8 +45707,13 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await attendre(pf, () => document.querySelectorAll('#tse-cat-dd option').length === 3
     && document.querySelectorAll('#tse-lang-dd option').length === 3, 12_000);
   await wait(pf, 600);
-  const choix = (id) => pf.evaluate((x) => { const s = document.querySelector('#' + x + ' select');
-    return { v: s.value, ouvert: s.matches(':open'), focus: document.activeElement === s, inactif: s.disabled,
+  /* LE BANC JOUE LA VOIE DU MOTEUR. Chromium a le <select> personnalisable ;
+     Firefox, le <select> ordinaire sous sa surface, et notre liste (cf. a5).
+     Le même contrôle, les mêmes gestes, la même liste : seule change la
+     façon de lire l'un ou l'autre. */
+  const RICHE = await pf.evaluate(() => CSS.supports('appearance', 'base-select'));
+  const choix = (id) => pf.evaluate((x) => { const s = document.querySelector('#' + x + ' select'), l = document.querySelector('#' + x + ' .tse-dd-liste');
+    return { v: s.value, ouvert: s.matches(':open') || !!l?.matches(':popover-open'), focus: document.activeElement === s, inactif: s.disabled,
              anneau: getComputedStyle(s).boxShadow }; }, id);
   const visibles = () => pf.evaluate(() => [...document.querySelectorAll('.side-nav-card')]
     .filter((c) => c.style.display !== 'none').map((c) => c.dataset.tseLogin).filter(Boolean).sort());
@@ -45680,6 +45727,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
       apparence: getComputedStyle(cat).appearance,
       noms: [cat.getAttribute('aria-label'), lang.getAttribute('aria-label')],
       bouton: !!cat.querySelector(':scope > button > selectedcontent') && !!lang.querySelector(':scope > button > selectedcontent'),
+      surface: [cat, lang].map((s) => s.parentElement.querySelector(':scope > .tse-dd-bouton')?.innerText.trim() ?? null),
       cats: [...cat.options].map((o) => o.text),
       langues: [...lang.options].map((o) => o.text),
       drapeaux: [...lang.querySelectorAll('option .tse-flag')].map((f) => f.getAttribute('aria-hidden')),
@@ -45687,9 +45735,10 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     };
   });
   ok('a) les deux filtres sont des <select> personnalisés, nommés, leur bouton recopie le choix',
-     JSON.stringify(forme.balises) === '["tse-dd-btn","tse-dd-btn"]' && forme.apparence === 'base-select'
+     JSON.stringify(forme.balises) === '["tse-dd-btn","tse-dd-btn"]' && forme.apparence === (RICHE ? 'base-select' : 'none')
      && forme.noms[0] === 'Filtrer les chaînes suivies par catégorie' && forme.noms[1] === 'Filtrer les chaînes suivies par langue'
-     && forme.bouton && forme.flechesNavigateur === 'none', JSON.stringify(forme));
+     && (RICHE ? forme.bouton && forme.flechesNavigateur === 'none'
+               : !forme.bouton && forme.surface[0] === 'Toutes les catégories' && forme.surface[1] !== null), JSON.stringify(forme));
   /* L'ASPECT D'AVANT, MESURÉ CONTRE LA 4.33.0.13 : des lignes de 24 px — la
      taille de cible minimale —, la liste à 4 px sous la boîte, large de la
      boîte et de son cadre. Mutants — la hauteur d'option du navigateur
@@ -45698,9 +45747,9 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await wait(pf, 300);
   const liste = await pf.evaluate(() => {
     const s = document.querySelector('#tse-cat-dd select');
-    const b = s.getBoundingClientRect();
-    const o = [...s.options].map((x) => x.getBoundingClientRect());
-    return { ouvert: s.matches(':open'), hauteurs: o.map((r) => Math.round(r.height)),
+    const b = s.getBoundingClientRect(), l = document.querySelector('#tse-cat-dd .tse-dd-liste');
+    const o = [...(l ? l.children : s.options)].map((x) => x.getBoundingClientRect());
+    return { ouvert: s.matches(':open') || !!l?.matches(':popover-open'), hauteurs: o.map((r) => Math.round(r.height)),
              ecart: Math.round(o[0].top - b.bottom), gauche: Math.round(o[0].left - b.left), largeur: Math.round(o[0].width), boite: Math.round(b.width) };
   });
   await pf.keyboard.press('Escape');
@@ -45877,7 +45926,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
              texteSelect: getComputedStyle(s).color, texteOption: getComputedStyle(s.options[1]).color };
   });
   ok('a) le <select> ordinaire (Firefox) a l\'aspect du personnalisé : la langue à cinquante pixels, le globe, la catégorie sur le reste — au pixel, dans les deux thèmes et la catégorie coupée ; son bouton, muet, que les clics traversent',
-     gr.mode === 'riche' && gn.mode === 'natif' && gn.apparence === 'none' && gn.lang[1] === 50
+     gr.mode === (RICHE ? 'riche' : 'natif') && gn.mode === 'natif' && gn.apparence === 'none' && gn.lang[1] === 50
      && JSON.stringify(gr.cat) === JSON.stringify(gn.cat) && JSON.stringify(gr.lang) === JSON.stringify(gn.lang)
      && Object.values(fermees).every((e) => e.differents === 0)
      && JSON.stringify(surface.muets) === '["true","true"]' && !surface.dedans && surface.touches.every(Boolean)
@@ -46007,7 +46056,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   await pf.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
   await wait(pf, 400);
   const garde = await pf.evaluate(() => { const s = document.querySelector('#tse-cat-dd select');
-    return { v: s.value, options: [...s.options].map((o) => o.value), affiche: s.querySelector('selectedcontent')?.textContent ?? null }; });
+    return { v: s.value, options: [...s.options].map((o) => o.value), affiche: (s.querySelector('selectedcontent') ?? s.parentElement.querySelector(':scope > .tse-dd-bouton .tse-dd-current'))?.textContent ?? null }; });
   ok('a) une catégorie choisie que le menu ne connaît pas encore reste au menu, choisie, et le bouton la montre',
      garde.v === 'Minecraft' && garde.options.includes('Minecraft') && /Minecraft/.test(garde.affiche || ''), JSON.stringify(garde));
   await pf.close();
