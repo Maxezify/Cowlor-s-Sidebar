@@ -30281,8 +30281,9 @@ const S_LECTEUR_SONDE = () => {
   const tant = (fn, ms, arg = null) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true).catch(() => false);
   const taire = (ch, poids) => cadre(ch)?.evaluate((p) => { for (let i = 0; i < 3; i++) window.__taireVoix(i, p); }, poids).catch(() => null);
   /* OÙ SONT VRAIMENT LES VOIX, lu dans les faux lecteurs : celle de « mike »
-     passe 300 ms après « xray », la plus haute de « lima » 2,9 s après — plus
-     ce que chacun a pris de latence depuis. En ms, positif : en avance. */
+     passe 300 ms après « xray », les deux plus hautes de « lima » 2,9 et
+     3,05 s après — le calage s'aligne sur celle qu'il entend (cf. le 182) —,
+     plus ce que chacun a pris de latence depuis. En ms, positif : en avance. */
   const prise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
   const vraie = async (ch, D) => {
     const t = await prise(ch), r = await prise('xray');
@@ -30292,7 +30293,8 @@ const S_LECTEUR_SONDE = () => {
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 2_000)) {
       const k = (await rapport()).calage;
       if (k?.etat === 'actif · calée' && k?.tuiles?.mike === 'calée' && k?.tuiles?.lima === 'calée'
-        && Math.abs(await vraie('mike', 300) ?? 1e9) < 150 && Math.abs(await vraie('lima', 2900) ?? 1e9) < 150) return true;
+        && Math.abs(await vraie('mike', 300) ?? 1e9) < 150
+        && (Math.abs(await vraie('lima', 2900) ?? 1e9) < 150 || Math.abs(await vraie('lima', 3050) ?? 1e9) < 150)) return true;
     }
     return false;
   };
@@ -30322,14 +30324,15 @@ const S_LECTEUR_SONDE = () => {
   await taire('mike', 0);
   await taire('lima', 1);
   /* Le salon de « lima » est loin : tant qu'une seule de ses voix s'entend, la
-     règle de l'écho attend la seconde, et c'est ce qu'elle doit faire. Presque
-     toujours une minute ; plus de trois, deux fois de suite, sur une machine
-     de GitHub. */
+     règle de l'écho attend la seconde, et c'est ce qu'elle doit faire. Mesuré
+     vingt et une fois sur GitHub : 45 s d'ordinaire, 111 une fois, 246 une
+     autre — deux cents ne suffisaient pas. L'attente s'arrête dès que c'est
+     décidé. */
   const deux = await tant(() => Object.values(window.tse.salle.rapport().calage?.journal || {})
     .some((x) => /lima en retard de .* → /.test(x)), 420_000);
   const rA = await rapport();
   await taire('mike', 1);
-  const calA = await calees(200_000);
+  const calA = await calees(420_000);
   const rB = await rapport();
   const gA = gestes(rA), gB = gestes(rB);
   const m = /^lima en retard de 2\.[3-7]\d s \([−-]2[3-7]\d\d ms\) → xray recule de (2\.\d+) s · mike recule de (2\.\d+) s \(suit la référence\)$/.exec(gA[1] || '');
@@ -30344,7 +30347,7 @@ const S_LECTEUR_SONDE = () => {
      && gB.slice(2).every((x) => /lima en avance de 0\.[1-3]\d s \(\+[1-3]\d\d ms\) → lima recule de 0\.[0-2]\d* s$/.test(x) && !/mike (recule|avance)/.test(x))
      && !journal(rB).some((x) => /source seule/.test(x)) && rB.tuiles?.xray?.serie?.rechargements === 0,
      JSON.stringify({ calA, gestes: gB, mesures: rB.calage?.mesures, rechargementsReference: rB.tuiles?.xray?.serie?.rechargements,
-                      vraies: [await vraie('mike', 300), await vraie('lima', 2900)] }));
+                      vraies: [await vraie('mike', 300), await vraie('lima', 2900), await vraie('lima', 3050)] }));
 
   /* UN RECHARGEMENT DÉLIE. Le lecteur de « mike » recharge : ce que le son
      savait de sa relation à la référence ne vaut plus — elle redevient
@@ -30357,7 +30360,7 @@ const S_LECTEUR_SONDE = () => {
     const r = window.tse.salle.rapport();
     return r.tuiles?.mike?.serie?.rechargements >= 1 && r.calage?.tuiles?.mike === 'libre';
   }, 40_000);
-  const calC = await calees(200_000);
+  const calC = await calees(420_000);
   const rC = await rapport();
   ok('un rechargement délie : « mike » redevient libre, se remesure, et se recale — sans un geste',
      libre && calC && gestes(rC).length === gB.length,

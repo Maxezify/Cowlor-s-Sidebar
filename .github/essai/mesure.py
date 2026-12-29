@@ -1,6 +1,6 @@
 # Provisoire : combien de temps « lima » attend sa seconde voix (188).
 f='tests/run.mjs'; s=open(f,encoding='utf-8').read()
-a="  await taire('mike', 1);\n  const calA = await calees(200_000);\n"
+a="  await taire('mike', 1);\n  const calA = await calees(420_000);\n"
 assert s.count(a)==1
 b="  await taire('lima', 1);\n"
 assert s.count(b)==1

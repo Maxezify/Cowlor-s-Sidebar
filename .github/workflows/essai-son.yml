@@ -26,6 +26,6 @@ jobs:
       - run: python3 .github/essai/mesure.py
       - run: node tests/build.mjs --sans-commentaires
       - run: |
-          for i in 1 2 3; do node tests/lots.mjs --seuls 188 --ouvriers 1 --budget 0 --sortie r/$i.json > $i.log 2>&1 & done
+          for i in 1 2; do node tests/lots.mjs --seuls 188,182 --ouvriers 2 --budget 0 --sortie r/$i.json > $i.log 2>&1 & done
           wait
-          cat 1.log 2.log 3.log
+          cat 1.log 2.log
