@@ -191,7 +191,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAccNouveau:              'Nouveau',
       uiAccHausse:               (n, m) => `${n} place${n > 1 ? 's' : ''} gagnée${n > 1 ? 's' : ''} en ${m} min`,
       uiAccBaisse:               (n, m) => `${n} place${n > 1 ? 's' : ''} perdue${n > 1 ? 's' : ''} en ${m} min`,
-      uiAccStable:               (m) => `Même place qu\'il y a ${m} min`,
+      uiAccStable:               (m) => `Même place qu'il y a ${m} min`,
       uiAccEntree:               (m) => `Hors du Top 15 il y a ${m} min`,
       uiAccAttente:              'Classement en cours…',
       uiAccVide:                 'Aucune chaîne à classer pour l\'instant',
@@ -231,7 +231,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Pendant votre absence',
       uiAbsSous:                 (j, borne) => (borne ? `Depuis votre dernière visite, il y a ${j} jours — les sept derniers`
                                                       : `Depuis votre dernière visite, il y a ${j} jour${j > 1 ? 's' : ''}`),
-      uiAbsDirects:              (n, d) => `${n} direct${n > 1 ? 's' : ''} · ${d}`,
       uiAbsSansRedif:            'A diffusé, sans rediffusion',
       uiAbsRevoir:               'Revoir le dernier',
       uiAbsPlusVu:               (t, v, nv) => `clip le plus vu : « ${t} » (${v} vue${nv > 1 ? 's' : ''})`,
@@ -472,7 +471,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAccTop:                  'Top 15',
       uiAccDirect:               'Live',
       uiAccDebut:                'From the start',
-      uiAccDebutTitre:           (nom) => `Watch ${nom}\'s stream from its very first second`,
+      uiAccDebutTitre:           (nom) => `Watch ${nom}'s stream from its very first second`,
       uiAccSpect:                (n, v) => `${v} viewer${n === 1 ? '' : 's'}`,
       uiAccNouveau:              'New',
       uiAccHausse:               (n, m) => `Up ${n} place${n === 1 ? '' : 's'} in ${m} min`,
@@ -514,7 +513,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'While you were away',
       uiAbsSous:                 (j, borne) => (borne ? `Since your last visit, ${j} days ago — the last seven`
                                                       : `Since your last visit, ${j} day${j === 1 ? '' : 's'} ago`),
-      uiAbsDirects:              (n, d) => `${n} stream${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Streamed, no replay',
       uiAbsRevoir:               'Watch the last one',
       uiAbsPlusVu:               (t, v, nv) => `most viewed clip: “${t}” (${v} view${nv === 1 ? '' : 's'})`,
@@ -791,7 +789,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Während du weg warst',
       uiAbsSous:                 (j, borne) => (borne ? `Seit deinem letzten Besuch vor ${j} Tagen – die letzten sieben`
                                                       : `Seit deinem letzten Besuch vor ${j} Tag${j === 1 ? '' : 'en'}`),
-      uiAbsDirects:              (n, d) => `${n} Stream${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Hat gestreamt, ohne Aufzeichnung',
       uiAbsRevoir:               'Den letzten ansehen',
       uiAbsPlusVu:               (t, v, nv) => `meistgesehener Clip: „${t}“ (${v} Aufruf${nv === 1 ? '' : 'e'})`,
@@ -1068,7 +1065,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Mientras no estabas',
       uiAbsSous:                 (j, borne) => (borne ? `Desde tu última visita, hace ${j} días — los siete últimos`
                                                       : `Desde tu última visita, hace ${j} día${j === 1 ? '' : 's'}`),
-      uiAbsDirects:              (n, d) => `${n} directo${n === 1 ? '' : 's'} · ${d}`,
       uiAbsSansRedif:            'Emitió, sin repetición',
       uiAbsRevoir:               'Ver el último',
       uiAbsPlusVu:               (t, v, nv) => `el clip más visto: «${t}» (${v} vista${nv === 1 ? '' : 's'})`,
@@ -1345,7 +1341,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Enquanto você esteve fora',
       uiAbsSous:                 (j, borne) => (borne ? `Desde a sua última visita, há ${j} dias — os últimos sete`
                                                       : `Desde a sua última visita, há ${j} dia${j === 1 ? '' : 's'}`),
-      uiAbsDirects:              (n, d) => `${n} transmiss${n === 1 ? 'ão' : 'ões'} · ${d}`,
       uiAbsSansRedif:            'Transmitiu, sem reprise',
       uiAbsRevoir:               'Rever a última',
       uiAbsPlusVu:               (t, v, nv) => `o clipe mais visto: «${t}» (${v} visualizaç${nv === 1 ? 'ão' : 'ões'})`,
@@ -1622,7 +1617,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Mentre eri via',
       uiAbsSous:                 (j, borne) => (borne ? `Dalla tua ultima visita, ${j} giorni fa — gli ultimi sette`
                                                       : `Dalla tua ultima visita, ${j} giorn${j === 1 ? 'o' : 'i'} fa`),
-      uiAbsDirects:              (n, d) => `${n} dirett${n === 1 ? 'a' : 'e'} · ${d}`,
       uiAbsSansRedif:            'Ha trasmesso, senza replica',
       uiAbsRevoir:               'Rivedi l\'ultima',
       uiAbsPlusVu:               (t, v, nv) => `la clip più vista: «${t}» (${v} visualizzazion${nv === 1 ? 'e' : 'i'})`,
@@ -1900,7 +1894,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsTitre:                'Podczas twojej nieobecności',
       uiAbsSous:                 (j, borne) => (borne ? `Od ostatniej wizyty, ${j} dni temu — ostatnie siedem`
                                                       : `Od ostatniej wizyty, ${j === 1 ? 'dzień' : j + ' dni'} temu`),
-      uiAbsDirects:              (n, d) => `${n} ${plurielSlave(n, ['transmisja', 'transmisje', 'transmisji'])} · ${d}`,
       uiAbsSansRedif:            'Nadawał, bez powtórki',
       uiAbsRevoir:               'Obejrzyj ostatnią',
       uiAbsPlusVu:               (t, v) => `najczęściej oglądany klip: „${t}” (${v} wyśw.)`,
@@ -2181,7 +2174,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `Совместный стрим: ${n} ${plurielSlave(n, ['канал', 'канала', 'каналов'])}`,
       uiAbsTitre:                'Пока вас не было',
       uiAbsSous:                 (j, borne) => `С вашего последнего визита, ${j} ${plurielSlave(j, ['день', 'дня', 'дней'])} назад${borne ? ' — последние семь' : ''}`,
-      uiAbsDirects:              (n, d) => `${n} ${plurielSlave(n, ['трансляция', 'трансляции', 'трансляций'])} · ${d}`,
       uiAbsSansRedif:            'Был в эфире, без записи',
       uiAbsRevoir:               'Смотреть последнюю',
       uiAbsPlusVu:               (t, v) => `самый просматриваемый клип: «${t}» (${v} просм.)`,
@@ -2461,7 +2453,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `${n} チャンネルでコラボ配信`,
       uiAbsTitre:                'お留守の間に',
       uiAbsSous:                 (j, borne) => `前回の訪問から ${j} 日${borne ? ' — 直近 7 日分' : ''}`,
-      uiAbsDirects:              (n, d) => `配信 ${n} 回 · ${d}`,
       uiAbsSansRedif:            '配信あり（アーカイブなし）',
       uiAbsRevoir:               '最新の配信を見る',
       uiAbsPlusVu:               (t, v) => `最多再生クリップ：「${t}」（${v} 回）`,
@@ -2735,7 +2726,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiEtiqCostream:            (n) => `${n} 个频道联合直播`,
       uiAbsTitre:                '你不在的时候',
       uiAbsSous:                 (j, borne) => `距上次访问 ${j} 天${borne ? '——仅显示最近 7 天' : ''}`,
-      uiAbsDirects:              (n, d) => `${n} 场直播 · ${d}`,
       uiAbsSansRedif:            '有直播，无回放',
       uiAbsRevoir:               '观看最近一场',
       uiAbsPlusVu:               (t, v) => `播放最多的剪辑：「${t}」（${v} 次）`,
@@ -2958,6 +2948,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     } catch { return null; }
   })();
 
+  const enTexte = (v) => (typeof v === 'string' ? v.trim() : '');
+  const enListe = (v) => (Array.isArray(v) ? v : []);
+
+  const enNom = (v) => (typeof v === 'string' && v ? v : null);
+
   const erreurs = (() => {
     const MAX = 40;
     const liste = [];
@@ -3012,7 +3007,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); throw e; }
     };
 
-    return { noter, garde, tout: () => liste.slice(), bilan };
+    const chacun = (modules) => {
+      for (const [nom, fn] of Object.entries(modules)) {
+        try { fn(); }
+        catch (e) { noter('interne', `${nom} : ${(e && e.message) || e}`); window.reportError(e); }
+      }
+    };
+
+    return { noter, garde, chacun, tout: () => liste.slice(), bilan };
   })();
 
   journalErreurs = erreurs.tout;
@@ -7196,8 +7198,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
   const RE_JOURS = [
     new RegExp('(?<![\\p{L}\\p{N}])(?:' + JOUR_MOTS.join('|')
-      + ')(?![\\p{L}])\\s*[:#.\\-–—]?\\s*(\\d{1,3})(?![\\p{N}])', 'iu'),
-    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*[:#.\-]?\s*(\d{1,3})(?![\p{N}])/iu,
+      + ')(?![\\p{L}])\\s*(?:[:#.\\-–—]\\s*)?(\\d{1,3})(?![\\p{N}])', 'iu'),
+    /(?<![\p{L}\p{N}])(?:день|дня|дней)(?![\p{L}])\s*(?:[:#.-]\s*)?(\d{1,3})(?![\p{N}])/iu,
     /(\d{1,3})\s*(?:日目|일차|日|일)/u,
     /第\s*(\d{1,3})\s*天/u,
   ];
@@ -7301,7 +7303,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       const byLogin = new Map();
       for (const u of list) {
-        const l = u?.login?.toLowerCase();
+        const l = typeof u?.login === 'string' ? u.login.toLowerCase() : null;
         if (l) byLogin.set(l, u);
       }
       return byLogin;
@@ -7348,7 +7350,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         return;
       }
 
-      slice.forEach((login) => {
+      const appliquer = (login) => {
         const user = byLogin.get(login);
 
         if (!user) {
@@ -7368,12 +7370,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           tags,
 
           subathon: detecterSubathon(stream?.title, tags),
-          game:    stream?.game?.name || null,
+          game:    enNom(stream?.game?.name),
 
-          gameLabel: stream?.game?.displayName?.trim() || stream?.game?.name || null,
+          gameLabel: enTexte(stream?.game?.displayName) || enNom(stream?.game?.name),
           viewers: Number.isFinite(stream?.viewersCount) ? stream.viewersCount : null,
 
-          name:    user?.displayName?.trim() || cache.get(login)?.name || null,
+          name:    enTexte(user?.displayName) || cache.get(login)?.name || null,
           avatar:  user?.profileImageURL || cache.get(login)?.avatar || null,
 
           couleur: couleurChaine(user.primaryColorHex),
@@ -7396,7 +7398,15 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
         if (entry?.stream?.id) aSonder.push(login);
         (pending.get(login) || []).forEach(fn => fn(entry));
-      });
+      };
+
+      for (const login of slice) {
+        try { appliquer(login); }
+        catch (e) {
+          erreurs.noter('gql', 'chaîne illisible', `${login} : ${(e && e.message) || e}`);
+          (pending.get(login) || []).forEach(fn => fn(UPTIME_UNKNOWN));
+        }
+      }
     });
     preview.sonderOrigines(aSonder);
 
@@ -7635,13 +7645,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return {
         login,
         id:        node.broadcaster.id ?? null,
-        name:      node.broadcaster.displayName?.trim() || login,
+        name:      enTexte(node.broadcaster.displayName) || login,
         avatar:    node.broadcaster.profileImageURL || null,
         viewers:   vus,
 
         combinee:  Number.isFinite(combine),
-        game:      node.game?.name || null,
-        gameLabel: node.game?.displayName?.trim() || node.game?.name || null,
+        game:      enNom(node.game?.name),
+        gameLabel: enTexte(node.game?.displayName) || enNom(node.game?.name),
         createdAt: node.createdAt || null,
 
         tags,
@@ -7658,13 +7668,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         a.push(r);
       }
       const out = [];
-      const prises = new Set();
-      for (const r of liste) {
-        const p = placeDeRec(r);
-        if (prises.has(p)) continue;
-        prises.add(p);
-        out.push(...completer(p, membres.get(p)));
-        if (prises.size >= n) break;
+      let places = 0;
+      for (const [p, presents] of membres) {
+        out.push(...completer(p, presents));
+        if (++places >= n) break;
       }
       return out;
     };
@@ -7724,11 +7731,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const list = [];
       for (const e of edges) {
         const node = e?.node;
-        if (!node?.name || !Number.isFinite(node.viewersCount)) continue;
+        if (!enNom(node?.name) || !Number.isFinite(node.viewersCount)) continue;
         list.push({
           id:      node.id ?? null,
           name:    node.name,
-          display: node.displayName?.trim() || node.name,
+          display: enTexte(node.displayName) || node.name,
           viewers: node.viewersCount
         });
       }
@@ -11089,7 +11096,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const etatsRuban = new WeakMap();
     const etatRuban = (liste) => {
       let e = etatsRuban.get(liste);
-      if (!e) etatsRuban.set(liste, (e = { tete: null, defile: false, vers: null, versT: 0 }));
+      if (!e) etatsRuban.set(liste, (e = { tete: null, defile: false, vers: null, versT: 0, pos: null, partiT: -Infinity }));
       return e;
     };
     const menePar = (e) => e.vers !== null && performance.now() - e.versT < CFG.ACCUEIL_RUBAN_MENE_MS;
@@ -11147,16 +11154,20 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const tete = carteDeTete(liste, cle);
       if (!tete || !liste.clientWidth) return;
       const e = etatRuban(liste);
-      if (e.defile) {
+      if (repere && e.pos !== null && Math.abs(repere.pos - e.pos) >= 0.5) { e.partiT = performance.now(); e.pos = repere.pos; }
+      const parti = !!repere?.carte.isConnected && (performance.now() - e.partiT < 250 || menePar(e));
+      if (e.defile || parti) {
         if (!repere || !repere.carte.isConnected) return;
         const d = ecartAuMilieu(liste, repere.carte) - repere.ecart;
         if (Math.abs(d) < 0.5) return;
         liste.scrollLeft += d;
+        e.pos = liste.scrollLeft;
         if (menePar(e)) centrer(liste, tete);
         return;
       }
       const d = ecartAuMilieu(liste, tete);
       if (Math.abs(d) >= 0.5) liste.scrollLeft += d;
+      e.pos = liste.scrollLeft;
     };
 
     const finDefilement = (liste) => {
@@ -11174,6 +11185,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         annoncer(liste, c);
       }
       tourner(liste, c);
+      e.pos = liste.scrollLeft;
     };
 
     const annoncer = (liste, c) => {
@@ -11995,6 +12007,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       placerCs();
     };
 
+    let vignettesNommees = 0;
+    const nommerVignette = (vig, nom) => {
+      const n = ++vignettesNommees;
+      nom.id = `tse-acc-nom-${n}`;
+      vig.id = `tse-acc-vignette-${n}`;
+      vig.setAttribute('aria-labelledby', `${nom.id} ${vig.id}`);
+    };
     const fabriquerCarte = (login, balise = 'article') => {
       const carte = elt(balise, 'tse-acc-carte');
       carte.dataset.tseCle = login;
@@ -12023,6 +12042,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const evol = elt('span', 'tse-acc-evol');
       evol.hidden = true;
       ligne.append(nom, evol);
+      nommerVignette(vig, nom);
       const titre = elt('p', 'tse-acc-titre-carte');
       const jeu = elt('p', 'tse-acc-jeu');
       const debut = elt('a', 'tse-acc-debut');
@@ -12043,7 +12063,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (relief.style.getPropertyValue('--tse-accent') !== accent) relief.style.setProperty('--tse-accent', accent);
       const [img, , duree, spect] = vig.children;
       poserImage(img, buildThumbUrl(d.login));
-      attrSi(vig, 'aria-label', d.nom);
       texteSi(duree, d.debutLive ? formatUptime(d.debutLive) : '');
       duree.hidden = !d.debutLive;
       texteSi(spect, Number.isFinite(d.spect) ? formatViewers(d.spect) : '');
@@ -12436,7 +12455,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
 
       const c0 = z.lUne.clientWidth ? auCentre(z.lUne) : null;
-      const repere = c0 && { carte: c0, ecart: ecartAuMilieu(z.lUne, c0) };
+      const repere = c0 && { carte: c0, ecart: ecartAuMilieu(z.lUne, c0), pos: z.lUne.scrollLeft };
       if (reserve) {
         if (!z.lUne.children.length) for (let i = 1; i <= UNE_ATTENTE; i++) z.lUne.append(fabriquerCarteAttente(i));
       } else {
@@ -13107,6 +13126,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const nom = elt('a', 'tse-acc-nom');
       nom.setAttribute('href', '/' + it.login);
       ligne.append(nom);
+      nommerVignette(vig, nom);
       const revoir = elt('a', 'tse-acc-debut tse-acc-absence-revoir');
       revoir.append(noeudStatique(PICTO_LECTURE), elt('span', null, S.uiAbsRevoir));
       textes.append(ligne, elt('p', 'tse-acc-titre-carte'), elt('p', 'tse-acc-jeu tse-acc-absence-clip'), revoir);
@@ -13131,7 +13151,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       vig.classList.toggle('tse-acc-vignette--avatar', !archive && !!avatar);
       if (archive || avatar) poserImage(img, archive || avatar);
       img.hidden = !(archive || avatar);
-      attrSi(vig, 'aria-label', `${it.nom} — ${it.n === null ? S.uiAbsSansRedif : S.uiAbsDirects(it.n, formatDuree(it.dureeMs))}`);
       texteSi(nb, it.n === null ? '' : S.uiAbsNDirects(it.n));
       nb.hidden = it.n === null;
       texteSi(duree, it.n === null ? '' : formatDuree(it.dureeMs));
@@ -13929,16 +13948,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return nom === TSE_SALLE_FRAME_NAME ? 'lecteurs' : nom === TSE_SALLE_CHAT_NAME ? 'chats' : 'autres';
     };
     const observerTaches = (c) => {
+      c.longues = null; c.obsLongues = null;
       try {
+        if (!PerformanceObserver.supportedEntryTypes.includes('longtask')) return;
         const l = Object.fromEntries(COUPABLES.map((k) => [k, { n: 0, ms: 0 }]));
         const obs = new PerformanceObserver((liste) => {
           for (const x of liste.getEntries()) { const k = l[coupable(x)]; k.n += 1; k.ms += Math.round(x.duration); }
         });
         obs.observe({ type: 'longtask' });
         c.longues = l; c.obsLongues = obs;
-      } catch { c.longues = null; c.obsLongues = null; }
+      } catch {   }
     };
-    const texteTaches = (l) => (!l ? null : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
+    const texteTaches = (l) => (!l ? 'non mesurées par ce navigateur' : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
 
     const natureSaut = (prec, ech, dt) => {
       if (prec.po === null || ech.po === null) return 'inconnue';
@@ -16637,7 +16658,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (typeof f !== 'function') { bilan.pleinEcranRefus++; return; }
       let p;
       try { p = f.call(c.boite, { navigationUI: 'hide' }); } catch { bilan.pleinEcranRefus++; return; }
-      Promise.resolve(p).then(() => { if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
+      Promise.resolve(p).then(() => { c.pleinEcran = true; if (z === c) bilan.pleinsEcrans++; }, () => { bilan.pleinEcranRefus++; });
     };
     const surPleinEcran = () => {
       const c = z;
@@ -17822,7 +17843,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           finDernier: ms(x.lastBroadcast?.startedAt),
           idDernier: chiffres(x.lastBroadcast?.id),
           titre: texte(x.broadcastSettings?.title),
-          derniere: (x.videos?.edges || []).map((e) => video(e?.node)).find(Boolean) || null,
+          derniere: enListe(x.videos?.edges).map((e) => video(e?.node)).find(Boolean) || null,
 
           planning: avant && !avant.inconnue ? avant.planning : undefined,
         });
@@ -17836,7 +17857,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (douteux(l) || !u.has(l)) { noterEchec('p:' + l); continue; }
         echecs.delete('p:' + l);
         const sch = u.get(l).channel?.schedule;
-        const liste = (sch?.segmentList?.edges || []).map((e) => creneau(e?.node)).filter(Boolean);
+        const liste = enListe(sch?.segmentList?.edges).map((e) => creneau(e?.node)).filter(Boolean);
 
         const suivant = creneau(sch?.nextSegment);
         if (suivant && !liste.some((c) => c.id === suivant.id || c.debut === suivant.debut)) liste.push(suivant);
@@ -20059,6 +20080,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     marque.className = 'tse-lang-mark';
     marque.dataset.langue = langue;
     marque.title = langue;
+
+    marque.setAttribute('role', 'img');
+    marque.setAttribute('aria-label', langue);
     marque.appendChild(noeudStatique(svg));
 
     const puce = p.querySelector(':scope > .tse-subathon-jour');
@@ -20544,11 +20568,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const bruts = [];
       for (const arete of aretes) {
         const n = arete?.node;
-        const jeu = n?.details?.game?.name;
+        const jeu = enNom(n?.details?.game?.name);
         if (!jeu || !Number.isFinite(n.positionMilliseconds)) continue;
         bruts.push({
           jeu,
-          libelle: n.details.game.displayName?.trim() || jeu,
+          libelle: enTexte(n.details.game.displayName) || jeu,
           debut: base + n.positionMilliseconds,
         });
       }
@@ -20591,10 +20615,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const points = [];
       for (const a of aretes) {
         const n = a?.node;
-        const jeu = n?.game?.name;
+        const jeu = enNom(n?.game?.name);
         const t = Date.parse(n?.createdAt);
         if (!jeu || !Number.isFinite(t) || t < debutStream) continue;
-        points.push({ jeu, libelle: n.game.displayName?.trim() || jeu, debut: t });
+        points.push({ jeu, libelle: enTexte(n.game.displayName) || jeu, debut: t });
       }
       if (!points.length) return null;
       points.sort((x, y) => x.debut - y.debut);
@@ -23237,7 +23261,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     } catch { return 0; }
   };
 
-  let texteMesure = { cle: null, parRange: 0, parToile: 0 };
+  let texteMesure = { cle: null, parRange: 0, parToile: 0, voulu: 0, large: 0 };
   let policesChargees = 0;
   try { document.fonts.addEventListener('loadingdone', () => { policesChargees += 1; }); }
   catch {   }
@@ -23252,21 +23276,6 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     if (!h3.style.fontSize) h3.dataset.tseTitrePx = String(actuel);
     const natif = Number(h3.dataset.tseTitrePx) || actuel;
     if (!natif || !actuel) return;
-    const brut = (h3.textContent || '').trim();
-    const cle = [brut, ch.fontStyle, ch.fontVariant, ch.fontWeight, ch.fontStretch, ch.fontFamily, ch.fontFeatureSettings,
-                 ch.fontKerning, ch.letterSpacing, ch.wordSpacing, ch.textTransform, natif, actuel, h3.style.maxWidth,
-                 policesChargees].join('|');
-    let parRange, parToile;
-    if (texteMesure.cle === cle) ({ parRange, parToile } = texteMesure);
-    else {
-      const r = document.createRange();
-      r.selectNodeContents(h3);
-      parRange = (r.getBoundingClientRect().width * natif) / actuel;
-      parToile = largeurToile(brut, ch, natif, actuel);
-      texteMesure = { cle, parRange, parToile };
-    }
-    const texte = Math.max(parRange, parToile);
-
     const cs = getComputedStyle(ligne);
     const ecart = parseFloat(cs.columnGap) || 0;
     const rh = h3.getBoundingClientRect();
@@ -23306,19 +23315,42 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     }
     const place = droite - rh.left - reserve;
 
-    const voulu = texte <= place - 1 ? natif
-      : Math.max(TITRE_MIN_PX, Math.floor(((natif * (place - 1)) / texte) * 2) / 2);
-
     const poser = (prop, valeur) => {
       if (h3.style.getPropertyValue(prop) === valeur && (!valeur || h3.style.getPropertyPriority(prop) === 'important')) return;
       if (valeur) h3.style.setProperty(prop, valeur, 'important'); else h3.style.removeProperty(prop);
     };
-    poser('font-size', voulu === natif ? '' : `${voulu}px`);
+    const brut = (h3.textContent || '').trim();
+    const cleDe = () => [brut, ch.fontStyle, ch.fontVariant, ch.fontWeight, ch.fontStretch, ch.fontFamily, ch.fontFeatureSettings,
+                         ch.fontKerning, ch.letterSpacing, ch.wordSpacing, ch.textTransform, natif, place.toFixed(2),
+                         policesChargees].join('|');
+    const poserTaille = (px) => poser('font-size', px === natif ? '' : `${px}px`);
+    if (texteMesure.cle !== cleDe()) {
+      const r = document.createRange();
+      r.selectNodeContents(h3);
 
-    poser('max-width', (texte * voulu) / natif > place - 1 ? `${Math.max(0, Math.floor(place - 1))}px` : '');
+      const mesurer = (px) => {
+        poserTaille(px);
+        return [r.getBoundingClientRect().width, largeurToile(brut, ch, px, parseFloat(ch.fontSize) || px)];
+      };
+      poser('max-width', '');
+      const [parRange, parToile] = mesurer(natif);
+      const texte = Math.max(parRange, parToile);
+      let voulu = natif, large = texte;
+
+      if (texte > place - 1) {
+        voulu = Math.min(natif, Math.max(TITRE_MIN_PX, Math.floor(((natif * (place - 1)) / texte) * 2) / 2 + 0.5));
+        while ((large = Math.max(...mesurer(voulu))) > place - 1 && voulu > TITRE_MIN_PX) voulu = Math.max(TITRE_MIN_PX, voulu - 0.5);
+      }
+
+      texteMesure = { cle: cleDe(), parRange, parToile, voulu, large };
+    }
+    const { parRange, parToile, voulu, large } = texteMesure;
+    poserTaille(voulu);
+
+    poser('max-width', large > place - 1 ? `${Math.max(0, Math.floor(place - 1))}px` : '');
     const nom = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}`
       + `${el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label').slice(0, 40)}]` : ''}` : null);
-    mesureTitre = { natifPx: natif, posePx: voulu, placePx: place, textePx: texte,
+    mesureTitre = { natifPx: natif, posePx: voulu, placePx: place, textePx: Math.max(parRange, parToile),
                     rangePx: parRange, toilePx: parToile, voie, obstacle: nom(obstacle),
                     obstacleGauchePx: obstacle ? obstacle.getBoundingClientRect().left - rh.left : null };
   }
@@ -23797,7 +23829,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
         const raw = session
           ? [{ u: session.host, sonde: false },
-             ...(session.guests || []).map(g => ({ u: g?.user, sonde: true }))]
+             ...enListe(session.guests).map(g => ({ u: g?.user, sonde: true }))]
           : [];
 
         const seen = new Map();
@@ -23807,7 +23839,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           return Number.isFinite(v) ? v : null;
         };
         for (const { u, sonde } of raw) {
-          const login = u?.login?.toLowerCase();
+          const login = enTexte(u?.login).toLowerCase();
           if (!login) continue;
           const deja = seen.get(login);
           if (deja) {
@@ -23820,7 +23852,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
             continue;
           }
 
-          const m = { login, name: (u.displayName || '').trim() || null,
+          const m = { login, name: enTexte(u.displayName) || null,
                       id: u.id || null, combined: combineDe(u),
                       enLigne: sonde ? !!u?.stream : null };
           seen.set(login, m);
@@ -23828,7 +23860,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         }
 
         let combined = null;
-        for (const g of (session?.guests || [])) {
+        for (const g of enListe(session?.guests)) {
           if (g?.user?.id !== e.id) continue;
           const v = g.user.stream?.collaborationViewersCount;
           if (Number.isFinite(v)) combined = v;
@@ -24082,11 +24114,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   const LANG_SET = new Set(Object.keys(LANG_CC));
   // Globe SVG inline (OpenMoji 1F30D, licence CC BY-SA 4.0) : icône du libellé
 
-  const GLOBE_MARKUP = `<span class="tse-flag"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
+  const GLOBE_MARKUP = `<span class="tse-flag" aria-hidden="true"><svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><g><circle cx="36" cy="36" r="28" fill="#92D3F5"/><path fill="#B1CC33" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206"/></g><g><circle cx="36" cy="36" r="28" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M49.4394,11.4301C48.9012,12.3361,47.7952,13.5726,47,14c-1.2452,0.6692-1.904,0.2672-3,1c-1.2689,0.8484-1.2095,1.9379-2,2 c-0.8018,0.063-0.6879-1.993-1-3c-0.4521-1.4585-0.2307-1.5267-1-2c-1.0834-0.6665-3.2121-1.0502-5,0 c-0.7094,0.4167-0.7506,0.682-3,4c-1.7096,2.5218-2.188,3.1093-2,4c0.1989,0.9419,0.0427,1.7474,1,2 c1.1873,0.3132,1.3661-0.2722,2-1c1.3282-1.525,2.3581-3.7828,3-4c0.5713-0.1933,2.0656,1.3495,2,3c-0.0463,1.1654-0.852,1.922-2,3 c-0.7417,0.6965-2.875,1.5-6,2c-1.719,0.275-1.4083,0.8524-2.0625,1.5938c-0.8427,0.955-0.4615,2.1691-1.2812,3.3125 c-1.0252,1.43-3.4727,1.7917-3.6564,2.7188C22.8432,33.4154,24.9604,33.9845,26,34c0.8505,0.0127,1.0644-0.7721,3-2 c0.7408-0.47,1.75-1.2812,2.6875-1.25c0.5041,0.0168,1.8289,0.2852,2.3438,0.7188c0.5938,0.5-0.1562,1.8438-0.4062,3.1562 s-2.8976,1.8646-3.8542,2.0208c-1.5737,0.257-4.1439-0.5228-5.6042,0.9375c-1,1-1.1155,1.766-1.1667,3.4167 c-0.0129,0.4172,0.937,3.0323,2,4c1.1442,1.0416,2.2939-0.8356,4,0c1.7456,0.8549,2.493,2.7288,3,4 c0.5078,1.2731,0.1756,1.1679,1,5c0.4146,1.9271,0.3191,1.1194,1,4c0.5632,2.3826,0.5889,2.7678,1,3 c1.1732,0.6628,3.8997-0.8162,5-3c0.6895-1.3683,0.2111-1.9625,1-5c0.3928-1.5123,0.5892-2.2685,1-3 c1.7332-3.0861,4.8828-3.1256,5-5c0.0802-1.2824-1.3573-1.8515-1-3c0.3421-1.0997,1.8099-1.0603,2-2 c0.2579-1.2752-2.2492-2.316-2-3c0.2822-0.7746,4.0696-1.0098,6,1c0.6397,0.666,0.4982,0.9775,2,4c1.3839,2.7851,1.7637,3.0431,2,3 c0.4287-0.0782,0.3223-1.1355,1-3c0.3243-0.8922,1.0927-3.0062,2-3c0.6247,0.0043,0.7386,1.0097,2,2 c0.7103,0.5576,1.7908,0.8806,2.3474,1.0378C63.7747,40.0932,64,38.0729,64,36c0-10.6315-5.9252-19.8791-14.6535-24.6206 z"/></g></svg></span>`;
 
   const flagMarkup = (canonical) => {
     const svg = FLAG_SVG[LANG_CC[canonical]];
-    return svg ? `<span class="tse-flag">${svg}</span>` : null;
+    return svg ? `<span class="tse-flag" aria-hidden="true">${svg}</span>` : null;
   };
 
   const langIcon = (canonical) => {
@@ -25403,20 +25435,20 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       rafraichirAffichage();
     }, CFG.UI_TICK);
 
-    presence.init();
-    setInterval(() => {
-      if (document.hidden) return;
-      scheduleScan();
+    erreurs.chacun({ presence: () => presence.init() });
+    const BATTEMENT = {
+      scan: scheduleScan,
 
-      thumbPreload.tick();
+      miniatures: () => thumbPreload.tick(),
 
-      globalChannels.tick();
+      global: () => globalChannels.tick(),
 
-      pageAccueil.tick();
+      accueil: () => pageAccueil.tick(),
 
-      rappels.tick();
-      presence.tick();
-    }, CFG.REFRESH_TICK);
+      rappels: () => rappels.tick(),
+      presence: () => presence.tick(),
+    };
+    setInterval(() => { if (!document.hidden) erreurs.chacun(BATTEMENT); }, CFG.REFRESH_TICK);
 
     setInterval(() => {
 
@@ -25465,22 +25497,24 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     pageAccueil.tot();
     const ready = () => {
+      erreurs.chacun({
 
-      refreshLanguage();
-      loadingOverlay.init();
+        langue:   refreshLanguage,
+        voile:    () => loadingOverlay.init(),
 
-      roster.init();
-      subs.load();
-      subsPage.init();
-      suivies.init();
-      liveLag.init();
-      visitTracker.init();
-      preview.init();
-      pageAccueil.init();
-      zapping.init();
-      startObserver();
-      startTimers();
-      salle.reprendre();
+        roster:   () => roster.init(),
+        abonnes:  () => subs.load(),
+        page:     () => subsPage.init(),
+        suivies:  () => suivies.init(),
+        retards:  () => liveLag.init(),
+        visites:  () => visitTracker.init(),
+        apercu:   () => preview.init(),
+        accueil:  () => pageAccueil.init(),
+        zapping:  () => zapping.init(),
+        barre:    startObserver,
+        minuteurs: startTimers,
+        salle:    () => salle.reprendre(),
+      });
       jalon('pret');
     };
     if (document.body) ready();
