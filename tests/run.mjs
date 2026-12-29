@@ -29112,36 +29112,44 @@ const S_LECTEUR_SONDE = () => {
   });
 
   /* « india », en faible latence, 0,6 s en avance : retirée, elle recule de
-     0,46 s — en deux fois si la voix à 0,35 s s'établit la première — et
-     tient : pas un rattrapage en vingt secondes de plus. Mutant — la faible
+     0,24 à 0,46 s, selon la voix entendue, en une ou deux fois, et tient :
+     pas un geste ni un rattrapage en vingt secondes. Mutant — la faible
      latence jamais retirée (elle ne reculerait pas). */
-  /* Où est vraiment la plus haute voix — le son ne l'entend pas toujours :
-     0,6 s d'avance au départ, moins ce que la tuile a pris de latence
-     depuis, plus ce qu'en a pris la référence (cf. le 182). */
+  /* LAQUELLE DES TROIS VOIX, LE SON SEUL LE SAIT. Elles partent 0,6, 0,48 et
+     0,35 s en avance ; le calage aligne celle qu'il entend, et chacune est un
+     bon alignement — c'est un salon. Au départ : ces avances, moins ce que
+     la tuile a pris de latence depuis, plus ce qu'en a pris la référence
+     (cf. le 182). Calée, l'une d'elles tombe juste. Le banc exigeait la plus
+     haute : la voix à 0,35 s entendue la première, puis seule, le calage se
+     disait calé à raison, et le banc attendait cinq minutes une correction
+     qui n'avait pas à venir (vu sur GitHub, sous les deux moteurs). */
   const cadre = (ch) => page.frames().find((f) => f.url().includes('channel=' + ch) && !f.isDetached());
   const latencePrise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
-  const vraieHaute = async (ref, nom) => {
+  const voixJuste = async (ref, nom) => {
     const t = await latencePrise(nom), r = await latencePrise(ref);
-    return t == null || r == null ? null : Math.round(600 - t + r);
+    return t != null && r != null && [600, 480, 350].some((voix) => Math.abs(voix - t + r) < 150);
   };
+  // Calée, une voix juste, et qui tient vingt secondes d'affilée sans un geste de plus.
   const finie = async (ref, nom) => {
+    let depuis = null, faits = -1;
     for (const t0 = Date.now(); Date.now() - t0 < 300_000; await wait(page, 2_000)) {
-      const k = (await rapport()).calage;
-      if (k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && Math.abs(await vraieHaute(ref, nom) ?? 1e9) < 150) return true;
+      const r = await rapport(), k = r.calage, n = gestes(r).length;
+      const bien = k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && await voixJuste(ref, nom);
+      if (!bien || n !== faits) { depuis = bien ? Date.now() : null; faits = n; }
+      else if (depuis !== null && Date.now() - depuis >= 20_000) return true;
     }
     return false;
   };
   await page.evaluate(() => window.tse.salle.ouvrir('xray', 'india'));
   await page.evaluate(() => window.tse.salle.auto(0.1));
   const caleeA = await finie('xray', 'india');
-  await wait(page, 20_000);
   const rA = await rapport();
   const gA = gestes(rA);
   ok('« india », en faible latence et 0,6 s en avance : la faible latence retirée, elle recule — et tient, sans rattrapage',
      caleeA && journal(rA).some((x) => /india : faible latence retirée/.test(x))
      && /^india retirée à \+\d+ s · le lecteur dit non$/.test(rA.calage?.faibleLatence || '')
      && gA.length >= 1 && gA.length <= 2 && gA.every((x) => /^india en avance de 0\.[1-6]\d s \(\+[1-6]\d\d ms\) → india recule de 0\.[0-5]\d* s$/.test(x))
-     && /^india recul 0\.[3-5]\d* s$/.test(rA.calage?.deplacements || '')
+     && /^india recul 0\.[2-5]\d* s$/.test(rA.calage?.deplacements || '')
      && rA.tuiles.india?.serie?.rattrapages === 0 && rA.tuiles.india?.faibleLatence === false && rA.calage?.tuiles?.india === 'calée',
      JSON.stringify({ calage: rA.calage, rattrapages: rA.tuiles.india?.serie?.rattrapagesDetail }));
 
@@ -29194,9 +29202,9 @@ const S_LECTEUR_SONDE = () => {
      rouvertB && teteB2?.ton === 'travail' && confirmeB && teteB3?.ton === 'travail' && rougeB,
      JSON.stringify({ rouvertB, teteB2, confirmeB, teteB3, rougeB, fin: await lireTete() }));
 
-  /* Face à « uniform », 3,5 s de tampon : c'est elle qui avance, de 0,69 s
-     — en deux fois si la voix à 0,35 s s'établit la première —, deux
-     secondes y restent, et la paire est calée. Mutant — un tampon plus long
+  /* Face à « uniform », 3,5 s de tampon : c'est elle qui avance, de 0,43 à
+     0,69 s, selon la voix entendue, en une ou deux fois ; deux secondes y
+     restent, et la paire est calée. Mutant — un tampon plus long
      que la latence pris pour vrai (le faux le montre, le vrai l'a montré). */
   await page.evaluate(() => window.tse.salle.fermer());
   await page.evaluate(() => window.tse.salle.ouvrir('uniform', 'juliett'));
@@ -29204,9 +29212,9 @@ const S_LECTEUR_SONDE = () => {
   const caleeC = await finie('uniform', 'juliett');
   const rC = await rapport();
   const gC = gestes(rC);
-  ok('face à « uniform », 3,5 s de tampon, c\'est elle qui avance de 0,69 s — deux secondes de tampon gardées —, et la paire est calée',
+  ok('face à « uniform », 3,5 s de tampon, c\'est elle qui avance — jusqu\'à la voix entendue, deux secondes de tampon gardées —, et la paire est calée',
      caleeC && gC.length >= 1 && gC.length <= 2 && gC.every((x) => /^juliett en avance de 0\.[1-6]\d s \(\+[1-6]\d\d ms\) → uniform avance de 0\.[1-7]\d* s$/.test(x))
-     && /^uniform avance 0\.[5-8]\d* s$/.test(rC.calage?.deplacements || '') && rC.tuiles.juliett?.essai === 'faible-latence false · instance · fini',
+     && /^uniform avance 0\.[4-8]\d* s$/.test(rC.calage?.deplacements || '') && rC.tuiles.juliett?.essai === 'faible-latence false · instance · fini',
      JSON.stringify({ calage: rC.calage }));
   await page.close();
 }
@@ -30025,11 +30033,14 @@ const S_LECTEUR_SONDE = () => {
     return { avant, apres, seconde };
   }).catch((e) => ({ erreur: String(e) }));
   await t.close();
-  ok('Chromium, mesuré : un changement de source ajoute une piste à la capture — l\'ancienne « live » et muette, la dernière porte le son —, et une seconde capture rend la première muette',
+  /* FIREFOX N'A PAS CE PIÈGE : la même piste suit le changement de source, et
+     deux captures sonnent ensemble. Lire la dernière piste y vaut aussi. */
+  ok(MOTEUR === 'firefox' ? 'Firefox, mesuré : un changement de source garde la piste de la capture, et son son ; une seconde capture ne tait pas la première'
+    : 'Chromium, mesuré : un changement de source ajoute une piste à la capture — l\'ancienne « live » et muette, la dernière porte le son —, et une seconde capture rend la première muette',
      temoin.avant?.pistes === 1 && temoin.avant.niveau > -4
-     && temoin.apres?.pistes === 2 && temoin.apres.etats.every((x) => x === 'live')
-     && temoin.apres.ancienne < -7 && temoin.apres.derniere > -4
-     && temoin.seconde?.nouvelle > -4 && temoin.seconde.premiere < -7,
+     && temoin.apres?.pistes === (MOTEUR === 'firefox' ? 1 : 2) && temoin.apres.etats.every((x) => x === 'live')
+     && (MOTEUR === 'firefox' || temoin.apres.ancienne < -7) && temoin.apres.derniere > -4
+     && temoin.seconde?.nouvelle > -4 && (MOTEUR === 'firefox' ? temoin.seconde.premiere > -4 : temoin.seconde.premiere < -7),
      JSON.stringify(temoin));
 
   const page = await freshTwitch(S_LECTEUR_SONDE(), [], '/directory', () => {
@@ -30435,16 +30446,19 @@ const S_LECTEUR_SONDE = () => {
      lecteur, les blocs que sa capture reçoit ; et un déplacement dit ce
      qu'il a obtenu — le recul de « xray », calage du lecteur compris
      (0,15 s au faux). Plus d'horloge à 50 Hz, plus de niveaux, plus de
-     sonde. Mutants — le coût jamais compté ; la position d'un essai jamais
-     lue. */
+     sonde. Firefox ne dit ni ses tâches longues — et le rapport le dit,
+     au lieu d'annoncer « 0 » — ni les images d'une vidéo de capture, dont
+     le décor est fait. Mutants — le coût jamais compté ; la position d'un
+     essai jamais lue ; les tâches longues à « 0 » sous Firefox. */
   const finRecul = evenements(rA).map((x) => /xray · fin de recul · position [\d.]+ → [\d.]+ en [\d.]+ s : (-?[\d.]+) s/.exec(x)).find(Boolean);
   const t = rA.tuiles || {};
   const sondeLa = await page.evaluate(() => 'sonde' in (window.tse || {})).catch(() => null);
   ok('au rapport : le coût de la salle, les tâches longues par coupable, la charge de chaque lecteur, le recul obtenu',
      cA && /^[\d.]+ ms en moyenne · [\d.]+ au plus · \d+ fois$/.test(rA.charge?.pas || '')
      && /^[\d.]+ ms en moyenne · [\d.]+ au plus · \d+ fois · [\d.]+ ms par paire$/.test(rA.charge?.ecoute || '')
-     && /^page \d+ · \d+ ms ; lecteurs \d+ · \d+ ms ; chats \d+ · \d+ ms ; autres \d+ · \d+ ms$/.test(rA.charge?.tachesLongues || '')
-     && ['xray', 'lima', 'mike'].every((ch) => /^[\d.]+ % de \d+$/.test(t[ch]?.imagesPerdues || '') && 'debitKbps' in (t[ch] || {})
+     && (MOTEUR === 'firefox' ? rA.charge?.tachesLongues === 'non mesurées par ce navigateur'
+       : /^page \d+ · \d+ ms ; lecteurs \d+ · \d+ ms ; chats \d+ · \d+ ms ; autres \d+ · \d+ ms$/.test(rA.charge?.tachesLongues || ''))
+     && ['xray', 'lima', 'mike'].every((ch) => (MOTEUR === 'firefox' ? t[ch]?.imagesPerdues === null : /^[\d.]+ % de \d+$/.test(t[ch]?.imagesPerdues || '')) && 'debitKbps' in (t[ch] || {})
        && / · blocs \d+\/10 s/.test(t[ch]?.ecoute || '') && t[ch]?.avertissement === null)
      && !!finRecul && Number(finRecul[1]) < -0.1 && Number(finRecul[1]) > -0.7
      && sondeLa === false && !('horloge' in (t.xray?.serie || {}))
@@ -40890,6 +40904,8 @@ const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((
    les décalages de mise en page, que le navigateur compte lui-même
    (`layout-shift`). Tout ce qui change la page dans une tâche est fait avant
    l'image suivante : la sonde voit ce que l'œil voit. */
+// Chromium compte les décalages ; Firefox ne les dit pas, et le banc ne les invente pas.
+const sansDecalage = (x) => (MOTEUR === 'firefox' ? x.decalage === null : x.decalage !== null && x.decalage < 0.005);
 const SONDE_IMAGES = `
   /* La mise en page de Twitch, là où elle compte ici : la barre latérale à
      côté de la page, et non au-dessus. Sans quoi chaque carte qu'elle gagne
@@ -40902,6 +40918,8 @@ const SONDE_IMAGES = `
   window.__images = [];
   window.__decalages = [];
   try {
+    // Un type inconnu du navigateur (Firefox) s'observe sans erreur, et sans rien rendre : non mesuré n'est pas « aucun ».
+    if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) throw new Error('layout-shift');
     new PerformanceObserver((liste) => {
       for (const e of liste.getEntries()) {
         window.__decalages.push({ t: Math.round(e.startTime), v: e.value,
@@ -41031,7 +41049,7 @@ const lireImages = (page) => page.evaluate(() => {
      && ia.rapport.amorce.demandees >= 3 && ia.rapport.amorce.faites === 1
      && ia.premiere && ia.premiere.heros && ia.premiere.sect, JSON.stringify(ia));
   ok('…ses images demandées avant lui, et la page ne bouge pas en arrivant',
-     precharge === true && ia.rapport.heros.precharges === 1 && ia.decalage !== null && ia.decalage < 0.005,
+     precharge === true && ia.rapport.heros.precharges === 1 && sansDecalage(ia),
      JSON.stringify({ precharge, decalage: ia.decalage, sources: ia.sources }));
   /* L'AMORCE NE DOUBLE PAS LA BARRE : la barre sonde les mêmes chaînes à son
      premier balayage, pendant que la réponse de l'amorce est en route — elle
@@ -41058,7 +41076,7 @@ const lireImages = (page) => page.evaluate(() => {
   ok('Twitch avant les données : voilé le temps de la réponse, puis notre accueil entier, dans la même image',
      ib.voilees > 10 && ib.carrousel === 0 && ib.rangsSeuls === 0 && ib.rapport.voile.levees.donnees === 1
      && ib.premiere && ib.premiere.heros && ib.premiere.sect && !ib.premiere.car, JSON.stringify(ib));
-  ok('…sans décalage de la mise en page', ib.decalage !== null && ib.decalage < 0.005, JSON.stringify({ d: ib.decalage, s: ib.sources }));
+  ok(MOTEUR === 'firefox' ? '…le décalage de la mise en page : non mesuré, Firefox ne le dit pas' : '…sans décalage de la mise en page', sansDecalage(ib), JSON.stringify({ d: ib.decalage, s: ib.sources }));
   /* SA PLACE N'A PAS ÉTÉ JUGÉE SOUS LE VOILE, où rien ne se voit : elle l'est
      au lever, dans la même tâche, et c'est la première. Et c'est la réponse
      qui l'a levé, pas le réveil d'après. Mutants — la place jugée sous le
@@ -41105,7 +41123,7 @@ const lireImages = (page) => page.evaluate(() => {
   await wait(d, 1500);
   const id = await lireImages(d);
   ok('le Top 15 en attente : cinq places vides, puis les vraies, et le rayon garde sa hauteur au pixel',
-     id.attente > 5 && id.places >= 5 && id.hauteursTop.length === 1 && id.decalage !== null && id.decalage < 0.005,
+     id.attente > 5 && id.places >= 5 && id.hauteursTop.length === 1 && sansDecalage(id),
      JSON.stringify({ attente: id.attente, places: id.places, h: id.hauteursTop, d: id.decalage, s: id.sources }));
   await d.close();
 
@@ -43725,7 +43743,9 @@ const lireZap = (page) => page.evaluate(() => {
                                          video: !document.getElementById('video-page').paused, focus: document.activeElement?.className ?? null,
                                          fermetures: window.tse.zapping.rapport().fermetures, pleinEcran: document.fullscreenElement !== null }));
   ok('…Échap le ferme : plus de lecteur, la vidéo de la page reprend, le focus revient au bouton, en fenêtré normal',
-     pause && !ferme.zap && ferme.cadres === 0 && ferme.video && ferme.focus === 'tse-zap-bouton' && ferme.fermetures.echap === 1
+     pause && !ferme.zap && ferme.cadres === 0 && ferme.video && ferme.focus === 'tse-zap-bouton'
+     // Firefox garde Échap pour lui en plein écran : il en sort, et le zapping se ferme avec (cf. t).
+     && ferme.fermetures[MOTEUR === 'firefox' ? 'plein-ecran' : 'echap'] === 1
      && !ferme.pleinEcran, JSON.stringify({ pause, ferme }));
   /* m) LA COURANTE QUI S'ARRÊTE reste à sa place, « hors ligne » : on ne
      vous déplace pas. Mutant — elle sort de la liste. */
@@ -45749,13 +45769,21 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     const s = document.querySelector('#tse-cat-dd select');
     const b = s.getBoundingClientRect(), l = document.querySelector('#tse-cat-dd .tse-dd-liste');
     const o = [...(l ? l.children : s.options)].map((x) => x.getBoundingClientRect());
-    return { ouvert: s.matches(':open') || !!l?.matches(':popover-open'), hauteurs: o.map((r) => Math.round(r.height)),
+    // Une ligne de texte nue, dans la police des options : ce que le moteur donne à « normal ».
+    const nue = document.body.appendChild(document.createElement('div')), so = getComputedStyle(l ? l.children[0] : s.options[0]);
+    nue.style.cssText = `position:absolute;font:${so.fontWeight} ${so.fontSize}/${so.lineHeight} ${so.fontFamily}`;
+    nue.textContent = 'Discussions';
+    const ligne = nue.getBoundingClientRect().height;
+    nue.remove();
+    return { ouvert: s.matches(':open') || !!l?.matches(':popover-open'), hauteurs: o.map((r) => Math.round(r.height)), ligne: Math.round(ligne),
              ecart: Math.round(o[0].top - b.bottom), gauche: Math.round(o[0].left - b.left), largeur: Math.round(o[0].width), boite: Math.round(b.width) };
   });
   await pf.keyboard.press('Escape');
   await wait(pf, 200);
-  ok('a) …la liste a l\'aspect d\'avant : des lignes de 24 px, à 4 px sous la boîte, aussi large qu\'elle',
-     liste.ouvert && liste.hauteurs.every((h) => h === 24) && liste.ecart === 9 && liste.gauche === 5 && liste.largeur === liste.boite,
+  /* Une ligne, c'est son texte et douze pixels de marges : 24 px sous Chromium,
+     26 sous Firefox, qui arrondit au-dessus la ligne de la même police. */
+  ok('a) …la liste a l\'aspect d\'avant : des lignes de 24 px au moins — le texte et ses marges, rien de plus —, à 4 px sous la boîte, aussi large qu\'elle',
+     liste.ouvert && liste.hauteurs.every((h) => h === (RICHE ? 24 : 12 + liste.ligne) && h >= 24) && liste.ecart === 9 && liste.gauche === 5 && liste.largeur === liste.boite,
      JSON.stringify(liste));
   ok('a) …le texte de chaque option se lit seul — « 2 | Français » —, et le drapeau est tu',
      JSON.stringify(forme.cats) === '["Toutes les catégories","2 | Discussions","1 | Minecraft"]'

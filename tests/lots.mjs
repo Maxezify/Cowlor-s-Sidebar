@@ -202,6 +202,7 @@ await Promise.all(Array.from({ length: ouvriers }, async () => {
 for (const n of voulus.filter((x) => res[x].statut === 'à rejouer')) {
   // Une fois suffit s'il retombe : il est confirmé.
   let essais = 0, retombe = false;
+  if (Date.now() - t0 < budget) console.log(`… ${n} rejoué seul, deux fois s'il passe — environ ${Math.max(1, Math.ceil(res[n].ms / 60_000))} min chacune`);
   while (essais < 2 && !retombe && Date.now() - t0 < budget) { retombe = tombe(await jouer(n, '-rejeu')); essais++; }
   res[n].statut = retombe || essais < 2 ? 'confirmé' : 'instable';
   console.log(`${res[n].statut === 'confirmé' ? '✗' : '⚠'} ${n} ${retombe ? 'rejoué seul : confirmé' : essais < 2 ? 'non rejoué, le temps est épuisé : tenu pour confirmé' : 'rejoué seul deux fois : instable'}`);

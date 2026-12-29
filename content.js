@@ -22218,7 +22218,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        coupable — la page elle-même (la salle y compris), les lecteurs, les
        chats. Les lecteurs (player.twitch.tv) sont du même site que la page,
        souvent du même processus : leur travail la bloque aussi, et le
-       navigateur l'attribue à l'iframe, par son nom. Chromium seul. */
+       navigateur l'attribue à l'iframe, par son nom. Chromium seul : Firefox
+       n'a pas « longtask », et l'observer n'y lève rien — le type inconnu est
+       ignoré en silence. Le rapport y disait « page 0 · 0 ms », une mesure
+       qu'il n'avait pas prise ; il dit désormais qu'il ne la prend pas
+       (4.33.0.17). */
     const COUPABLES = ['page', 'lecteurs', 'chats', 'autres'];
     const coupable = (x) => {
       if (x.name === 'self') return 'page';
@@ -22226,16 +22230,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return nom === TSE_SALLE_FRAME_NAME ? 'lecteurs' : nom === TSE_SALLE_CHAT_NAME ? 'chats' : 'autres';
     };
     const observerTaches = (c) => {
+      c.longues = null; c.obsLongues = null;
       try {
+        if (!PerformanceObserver.supportedEntryTypes.includes('longtask')) return;
         const l = Object.fromEntries(COUPABLES.map((k) => [k, { n: 0, ms: 0 }]));
         const obs = new PerformanceObserver((liste) => {
           for (const x of liste.getEntries()) { const k = l[coupable(x)]; k.n += 1; k.ms += Math.round(x.duration); }
         });
         obs.observe({ type: 'longtask' });
         c.longues = l; c.obsLongues = obs;
-      } catch { c.longues = null; c.obsLongues = null; }   // pas de « longtask » : Firefox
+      } catch { /* sans PerformanceObserver, rien ne se mesure */ }
     };
-    const texteTaches = (l) => (!l ? null : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
+    const texteTaches = (l) => (!l ? 'non mesurées par ce navigateur' : COUPABLES.map((k) => `${k} ${l[k].n} · ${l[k].ms} ms`).join(' ; '));
     /* LA NATURE D'UN SAUT, lue à la position (4.24.0.14). Au troisième
        rapport réel, dix « sauts » sur une tuile, et un seul vrai : la lecture
        y avait calé 2,2 s ; les neuf autres, c'était l'estimation du lecteur

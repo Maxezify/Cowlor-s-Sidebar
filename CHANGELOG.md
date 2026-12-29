@@ -18,6 +18,8 @@ Un audit complet de l'extension, et les défauts qu'il a trouvés.
   partie secondaire empêchait la barre latérale d'être suivie.
 - **Le ruban « À la une »** ne perd plus un défilement commencé pendant qu'il se
   met à jour.
+- **Le titre de la barre** ne change plus de taille d'un instant à l'autre sur
+  les machines qui posent les lettres au pixel près.
 - **Au clavier**, le panneau s'ouvre sur un lien « Aller au contenu » : plus
   besoin de traverser toutes les sections.
 - **Aux lecteurs d'écran**, le drapeau d'une carte dit sa langue, une vignette
@@ -39,6 +41,8 @@ A full audit of the extension, and the defects it found.
   part was starting kept the sidebar from being watched at all.
 - **The "Featured" ribbon** no longer loses a scroll that starts while it is
   updating.
+- **The sidebar title** no longer changes size from one moment to the next on
+  machines that place letters on whole pixels.
 - **With the keyboard**, the panel opens on a "Skip to content" link: no more
   going through every section.
 - **For screen readers**, the flag on a card says its language, a home page

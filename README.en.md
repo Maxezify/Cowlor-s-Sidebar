@@ -2102,6 +2102,11 @@ Inspect every corner of this extension."
   browser says so; a repaint falling in between thought the ribbon was still, and
   brought it back to its card. Found by the parallel bench, whose load opened
   that window one time in four.
+- **The sidebar title changed size at every pass** wherever the browser places
+  letters on whole pixels. The size came from a rule of three: 13.5px seemed to
+  fit, measuring at 13.5 said 13, and so on; every other time, the Japanese title
+  wrapped. The size is now checked once applied, then kept. Found by the first
+  run on GitHub, whose fonts are not the ones here.
 - **Two expressions quadratic in the text.** Those that look for a subathon's day
   in a title could share the same spaces between two quantifiers. They are
   linear now, and recognize the same thing.
@@ -2182,11 +2187,11 @@ the real network anymore: what it does not serve fails, the same everywhere.
 
 ### The bench
 
-The bench now has 240 scenarios, 2461 assertions: 241, new, exercises the
+The bench now has 240 scenarios, 2462 assertions: 241, new, exercises the
 malformed answers, the panel with the keyboard and for screen readers, and a
 module's failure; 154 and 217 require what the flags say.
 
-**Nineteen named mutants, nineteen caught.**
+**Twenty named mutants, twenty caught.**
 
 | mutant | what fails |
 | --- | --- |
@@ -2209,6 +2214,7 @@ module's failure; 154 and 217 require what the flags say.
 | the thumbnail named by the channel alone | 217 |
 | the thumbnail named without the channel | 217 |
 | the start of a scroll not recognized | 229 |
+| the title size taken from the rule of three, unchecked | 204 |
 
 ## The new user guide, shipped as delivered (v4.33.0.16)
 
@@ -26443,7 +26449,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2461 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2462 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -26494,7 +26500,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2358 KB | 1111 KB | 4,898 → **2** |
+| `content.js` | 2358 KB | 1111 KB | 4,900 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |

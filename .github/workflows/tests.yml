@@ -121,6 +121,8 @@ jobs:
       # Chromium aussi pour Firefox : une assertion lit la trace de son compositeur.
       - run: npx playwright install --with-deps chromium firefox
       - run: node tests/build.mjs --sans-commentaires
+      # Inter, la police de Twitch : sans elle, les titres se mesurent dans une autre.
+      - run: sudo apt-get install -y -q fonts-inter > /dev/null
       # Une machine de GitHub n'a pas de carte son, et Firefox n'y démarre aucun
       # AudioContext : le calage par le son n'aurait rien à écouter. Une sortie vide suffit.
       - name: Une sortie son

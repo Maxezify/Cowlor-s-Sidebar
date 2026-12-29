@@ -2220,6 +2220,12 @@ sur la partie release de GitHub. Inspecte chaque recoin de cette extension. »
   avant que le navigateur ne le dise ; une peinture tombée entre les deux croyait
   le ruban immobile et le ramenait à sa carte. Trouvé par le banc en parallèle,
   dont la charge ouvrait cette fenêtre une fois sur quatre.
+- **Le titre de la barre changeait de taille à chaque passage**, là où le
+  navigateur pose les lettres au pixel entier. La taille venait d'une règle de
+  trois : 13,5 px semblait tenir, la mesure à 13,5 disait 13, et ainsi de suite ;
+  une fois sur deux, le titre japonais passait à la ligne. La taille est
+  désormais vérifiée une fois posée, puis retenue. Trouvé par la première
+  exécution sur GitHub, dont les polices ne sont pas celles d'ici.
 - **Deux expressions au carré du texte.** Celles qui cherchent le jour d'un
   subathon dans un titre pouvaient partager les mêmes espaces entre deux
   quantificateurs. Elles sont linéaires, et reconnaissent la même chose.
@@ -2303,11 +2309,11 @@ n'est pas servi par lui échoue, partout pareil.
 
 ### Le banc
 
-Le banc compte désormais 240 scénarios, 2461 assertions : le 241, neuf, éprouve
+Le banc compte désormais 240 scénarios, 2462 assertions : le 241, neuf, éprouve
 les réponses abîmées, le panneau au clavier et aux lecteurs d'écran, et la panne
 d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
 
-**Dix-neuf mutants nommés, dix-neuf pris.**
+**Vingt mutants nommés, vingt pris.**
 
 | mutant | ce qui tombe |
 | --- | --- |
@@ -2330,6 +2336,7 @@ d'un module ; le 154 et le 217 exigent ce que disent les drapeaux.
 | la vignette nommée par la chaîne seule | 217 |
 | la vignette nommée sans la chaîne | 217 |
 | le départ d'un défilement non reconnu | 229 |
+| la taille du titre prise à la règle de trois, sans vérifier | 204 |
 
 ## Le nouveau mode d'emploi, livré tel quel (v4.33.0.16)
 
@@ -27211,7 +27218,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2461 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2462 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
@@ -27264,7 +27271,7 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2358 Ko | 1111 Ko | 4 898 → **2** |
+| `content.js` | 2358 Ko | 1111 Ko | 4 900 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
