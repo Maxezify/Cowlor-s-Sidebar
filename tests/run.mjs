@@ -30321,8 +30321,12 @@ const S_LECTEUR_SONDE = () => {
     .some((x) => / → xray recule de /.test(x)), 150_000);
   await taire('mike', 0);
   await taire('lima', 1);
+  /* Le salon de « lima » est loin : tant qu'une seule de ses voix s'entend, la
+     règle de l'écho attend la seconde, et c'est ce qu'elle doit faire. Presque
+     toujours une minute ; plus de trois, deux fois de suite, sur une machine
+     de GitHub. */
   const deux = await tant(() => Object.values(window.tse.salle.rapport().calage?.journal || {})
-    .some((x) => /lima en retard de .* → /.test(x)), 200_000);
+    .some((x) => /lima en retard de .* → /.test(x)), 420_000);
   const rA = await rapport();
   await taire('mike', 1);
   const calA = await calees(200_000);
@@ -30332,7 +30336,7 @@ const S_LECTEUR_SONDE = () => {
   ok('trois streams : « mike » calée la première ; « lima » décidée ensuite, la référence recule — et « mike », sans verdict, recule avec elle, du même pas',
      un && deux && gA.length === 2 && /^mike en retard de 0\.[23]\d s \([−-][23]\d\d ms\) → xray recule de 0\.[12]\d* s$/.test(gA[0])
      && !!m && m[1] === m[2] && rA.calage?.corrections === 2,
-     JSON.stringify({ un, deux, gestes: gA, etats: rA.calage?.tuiles, corrections: rA.calage?.corrections }));
+     JSON.stringify({ un, deux, gestes: gA, etats: rA.calage?.tuiles, corrections: rA.calage?.corrections, mesures: rA.calage?.mesures }));
   /* « lima » peut encore monter d'une voix — décidée sur celle du milieu,
      la plus haute établie ensuite (cf. le 182) : elle seule, alors. */
   ok('…et tout est calé — les voix vraiment à zéro —, « mike » sans une correction à elle, sans « source seule » au journal, le recul de la référence jamais pris pour un rechargement',
