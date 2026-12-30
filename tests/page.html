@@ -1647,7 +1647,14 @@ if (location.pathname === '/subscriptions' && !window.__noSubsPage) {
 //             réponse a la même forme — et un login qui ne doit pas entrer ;
 //   pannes    numéros des lots rendus en erreur (la page les redemande) ;
 //   sansFin   Twitch ne dit jamais « pas de suite » ;
-//   operation un autre nom d'opération ;   renvoi  le chemin où la page renvoie.
+//   operation un autre nom d'opération ;   renvoi  le chemin où la page renvoie ;
+//   masquer   le numéro du lot après lequel l'onglet passe en arrière-plan ;
+//   fige      { chargement : lot } — à ce chargement-là, ce lot tombe en erreur
+//             et la page n'en demande plus aucun ;
+//   lent      { lot : ms } — ce lot-là se fait attendre d'autant.
+// Onglet masqué, un navigateur ne fait plus rien paraître : l'observateur du
+// bas de la liste se tait, ici comme sur Twitch. La première page, elle, se
+// demande toute seule.
 // Chargements et lots se comptent dans window.top.__suiviesChargements / __suiviesLots.
 if (location.pathname === '/directory/following/channels') {
   const cfg = (() => { try { return window.top.__suivies || null; } catch { return null; } })();
@@ -1668,11 +1675,12 @@ if (location.pathname === '/directory/following/channels') {
       const debut = Number(body[i].variables.cursor || 0);
       const rep = body.map((o, k) => {
         if (k !== i) return suivies([{ cursor: 'x', node: { login: 'leurre_du_lot' } }], false);
-        if ((cfg.pannes || []).includes(lot)) return { errors: [{ message: 'service error' }], data: { user: null } };
+        if ((cfg.pannes || []).includes(lot) || (cfg.fige || {})[window.top.__suiviesChargements] === lot) return { errors: [{ message: 'service error' }], data: { user: null } };
         const tranche = logins.slice(debut, debut + PAGE);
         return suivies(tranche.map((l, j) => ({ cursor: String(debut + j + 1), node: { login: l } })),
                        cfg.sansFin ? true : debut + PAGE < logins.length);
       });
+      if (cfg.masquer === lot) window.top.__masquer(true);
       return new Response(JSON.stringify(rep), { headers: { 'Content-Type': 'application/json' } });
     };
     setTimeout(() => {
@@ -1689,9 +1697,10 @@ if (location.pathname === '/directory/following/channels') {
       document.getElementById('root').appendChild(principal);
       let curseur = 0, suite = true, enVol = false;
       const charger = async () => {
-        if (enVol || !suite) return;
+        if (enVol || !suite || (lot && window.top.document.hidden) || (cfg.fige || {})[window.top.__suiviesChargements] <= lot) return;
         enVol = true;
         try {
+          if ((cfg.lent || {})[lot + 1]) await new Promise((r) => setTimeout(r, cfg.lent[lot + 1]));
           const ops = [{ operationName: OP, variables: { limit: PAGE, cursor: curseur ? String(curseur) : null } }];
           if (cfg.leurre && !curseur) ops.unshift({ operationName: 'PersonalSections', variables: {} });
           const r = await window.fetch('https://gql.twitch.tv/gql', { method: 'POST', body: JSON.stringify(ops) });

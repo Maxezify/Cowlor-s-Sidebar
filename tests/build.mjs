@@ -228,6 +228,7 @@ const subs = [
   [/SUIVIES_TIMEOUT:\s*120_000/,     'SUIVIES_TIMEOUT:      12_000'],
   [/SUIVIES_LEASE:\s*150_000/,       'SUIVIES_LEASE:        15_000'],
   [/SUIVIES_CLAIM:\s*400/,           'SUIVIES_CLAIM:        150'],
+  [/SUIVIES_ABSENCE:\s*10 \* 60_000/, 'SUIVIES_ABSENCE:      4_000'],
 ];
 for (const [re, to] of subs) {
   if (!re.test(src)) { console.error('SUBSTITUTION INTROUVABLE:', re); process.exit(1); }

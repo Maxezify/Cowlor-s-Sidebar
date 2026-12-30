@@ -2074,6 +2074,67 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## The followed-channels list, read to the end (v4.33.0.18)
+
+"It is stuck at 22" — for an account that follows one hundred and eighty-five.
+
+### The cause
+
+Twenty-two is fifteen plus seven: the first two pages Twitch gives of
+"Followed channels". The rest only loads when the bottom of the list **appears**
+on screen. But a browser no longer makes anything appear in a hidden tab: it
+draws no frame there, and Twitch's observer stays silent. The reading kept
+counting. Thirty seconds without a new channel, and it concluded — "nothing new",
+incomplete, to be tried again in half an hour at best, then one hour, then two.
+
+So switching to another tab while it was reading was enough. A single missed
+answer had the same effect: Twitch's page never asks again by itself.
+
+Reproduced in a real browser with a list of 185 channels, both ways: it stopped
+at 22, exactly.
+
+### What changes
+
+- **In a hidden tab, the reading waits** (`paraitre`). The time away counts
+  towards none of its limits, and it carries on where it was, without reloading
+  the page. Ten minutes at most: beyond that, it removes its frame and will start
+  again when you come back. That is not a failure, and nothing is recorded.
+- **It gives up its lease meanwhile.** Another tab, a visible one, can read the
+  list instead; on return, the first one sees it and stops there, without
+  touching the other's timestamp.
+- **Stopped in the middle of its list, it starts again** twenty seconds later, in
+  the same page — as long as it reads more than the time before, and twice at
+  most. Two stops at the same place are not a hiccup: the ordinary wait applies,
+  and the new attempt does not double it.
+
+The schedule waits for these attempts as it waited for the reading. What does not
+change: a page with no account, a redirect or a renamed operation are not tried
+again any more than before.
+
+### The bench
+
+The mock followed-channels page now stays silent in a hidden tab, like the real
+one, and can freeze after a given batch. 209 gains five cases, nine assertions.
+The bench now has 240 scenarios, 2474 assertions.
+
+**Thirteen named mutants, thirteen caught.**
+
+| mutant | what fails |
+| --- | --- |
+| the previous module | 209 k) l) m) n) o) |
+| the lease kept while away | 209 k) |
+| the time away counted as quiet | 209 k) |
+| the time away counted in the total time | 209 k) |
+| the time away counted in the wait for the first page | 209 k) |
+| the time away counted as a failure | 209 l) m) |
+| no new attempt on return | 209 l) |
+| a list read by another tab, ignored | 209 m) |
+| no new attempt | 209 l) n) o) |
+| the schedule no longer waiting for the new attempt | 209 n) |
+| a new attempt without progress | 209 o) |
+| the new attempt doubling the wait | 209 o) |
+| endless new attempts | 209 o) |
+
 ## A full audit, tests on GitHub, releases (v4.33.0.17)
 
 "Do a really complete audit, find and add tools for this extension to improve
@@ -26505,7 +26566,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2465 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2474 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -26556,7 +26617,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2358 KB | 1111 KB | 4,900 → **2** |
+| `content.js` | 2358 KB | 1111 KB | 4,905 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
