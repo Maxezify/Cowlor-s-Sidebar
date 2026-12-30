@@ -2232,6 +2232,8 @@ for granted.
   everything, packages both trees, refuses a version, a tree or a package that
   does not match the `-prod` branches, then publishes the two `.zip` files, their
   checksums and the provenance attestation, with the notes from `CHANGELOG.md`.
+  The tag comes from the command line, or from GitHub's site by publishing an
+  empty release there: it is then filled in.
 - Every third-party action is pinned to its commit, and only the last job of the
   publication can write.
 
