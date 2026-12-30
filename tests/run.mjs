@@ -37914,6 +37914,137 @@ addEventListener('message', (e) => {
   ok('j) le relevé des chaînes suivies en cours ailleurs : celui des abonnements attend, puis se fait',
      jAttente.cadres === 0 && jAttente.differes >= 1 && jFait, JSON.stringify({ jAttente, jFait }));
   await ctx4.close();
+
+  /* ── k) L'ONGLET MASQUÉ PENDANT LA LECTURE (4.33.0.18) ───────────────────────
+     SIGNALÉ AINSI : « c'est bloqué à 22 », pour un compte qui suit 185 chaînes.
+     Un navigateur ne fait plus rien paraître dans un onglet masqué : la page de
+     Twitch n'y demande plus la suite, et le relevé concluait après deux pages.
+     Le décor fait de même, et masque l'onglet juste après un lot choisi. */
+  const seul = async (cfg, ctxk, src = VARIANTE) => {
+    const p = await onglet(ctxk, src);
+    await preparer(p);
+    await p.evaluate((c) => {
+      window.__masquer = (cache) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => cache });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (cache ? 'hidden' : 'visible') });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      window.__suivies = c;
+    }, { logins: LISTE, page: 15, ...cfg });
+    await barre(p, ['aube']);
+    return p;
+  };
+  const revenir = (p) => p.evaluate(() => { window.__suivies.masquer = 0; window.__masquer(false); });
+  const etat = async (p) => ({ ...(await compteurs(p)), ...(await releve(p)), roster: (await roster(p)).filter((l) => LISTE.includes(l)).length,
+                               timbre: await p.evaluate(() => localStorage.getItem('tse:suiviests')),
+                               bail: await p.evaluate(() => localStorage.getItem('tse:suiviesrun')),
+                               cadre: await p.evaluate(() => !!document.querySelector('iframe[name="tse-suivies"]')) });
+  const complet = (p, ms = 8_000) => attendre(p, () => (window.tse.panneau.rapport().relevesSuivies.dernier || {}).complet === true, ms);
+  const ctx6 = await browser.newContext();
+  const k1 = await seul({ masquer: 2, lent: { 3: 600 } }, ctx6);
+  await attendre(k1, () => document.hidden, 6_000);
+  await wait(k1, 2_600);   // bien au-delà des 1 500 ms sans chaîne nouvelle qui suffisaient à conclure
+  const kPendant = await etat(k1);
+  ok('k) onglet masqué après deux pages : le relevé n\'en conclut rien — il attend, n\'écrit aucun échec, et rend son bail aux autres onglets',
+     kPendant.enCours === true && kPendant.lots === 2 && kPendant.cadre && kPendant.timbre === null && kPendant.bail === null,
+     JSON.stringify(kPendant));
+  await revenir(k1);
+  await complet(k1);
+  const kApres = await etat(k1);
+  ok('k) …au retour il continue où il en était : la liste entière, sans recharger la page',
+     kApres.dernier.complet === true && kApres.dernier.chaines === 40 && kApres.chargements === 1 && kApres.lots === 3
+     && kApres.dernier.absenceMs >= 2_000 && kApres.dernier.interrompu === false && /^1:\d+:0$/.test(kApres.timbre || ''),
+     JSON.stringify(kApres));
+  await ctx6.close();
+
+  /* La première page se fait attendre, et l'onglet se masque avant elle. Ni les
+     3 s qu'on lui laisse, ni les 4 s du relevé entier — ici — ne courent
+     pendant l'absence. */
+  const PRESSEE = VARIANTE.replace(/SUIVIES_TIMEOUT:\s*12_000/, 'SUIVIES_TIMEOUT: 4_000');
+  const ctx12 = await browser.newContext();
+  const k2 = await seul({ lent: { 1: 4_200 } }, ctx12, PRESSEE);
+  await attendre(k2, () => window.__suiviesChargements === 1, 6_000);
+  await k2.evaluate(() => window.__masquer(true));
+  await wait(k2, 3_300);
+  await revenir(k2);
+  await complet(k2);
+  const kTot = await etat(k2);
+  ok('k) …masqué avant même la première page : l\'absence ne compte ni dans son attente, ni dans la durée du relevé',
+     PRESSEE !== VARIANTE && kTot.dernier.complet === true && kTot.dernier.absenceMs >= 3_000 && kTot.dernier.dureeMs > 4_000 && kTot.chargements === 1,
+     JSON.stringify(kTot));
+  await ctx12.close();
+
+  /* ── l) PARTI TROP LONGTEMPS : LE CADRE EST RENDU, ET RIEN N'EST COMPTÉ ─────── */
+  const ctx7 = await browser.newContext();
+  const l1 = await seul({ masquer: 1 }, ctx7);
+  await attendre(l1, () => document.hidden, 6_000);
+  await attendre(l1, () => !document.querySelector('iframe[name="tse-suivies"]'), 8_000);
+  await wait(l1, 900);     // au-delà du délai de départ : masqué, il ne repart pas
+  const lPendant = await etat(l1);
+  ok('l) masqué au-delà de sa patience : le cadre est retiré, les chaînes lues restent, et ce n\'est pas un échec',
+     !lPendant.cadre && lPendant.dernier.arret === 'onglet masqué trop longtemps' && lPendant.dernier.interrompu === true
+     && lPendant.roster === 15 && lPendant.timbre === null && lPendant.chargements === 1, JSON.stringify(lPendant));
+  await revenir(l1);
+  await complet(l1);
+  const lApres = await etat(l1);
+  ok('l) …au retour, il recommence de lui-même et va au bout',
+     lApres.dernier.complet === true && lApres.roster === 40 && lApres.chargements === 2 && /^1:\d+:0$/.test(lApres.timbre || ''),
+     JSON.stringify(lApres));
+  await ctx7.close();
+
+  /* ── m) UN AUTRE ONGLET LIT TOUT PENDANT L'ABSENCE ───────────────────────────── */
+  const ctx8 = await browser.newContext();
+  const m1 = await seul({ masquer: 1 }, ctx8);
+  await attendre(m1, () => document.hidden, 6_000);
+  await wait(m1, 700);
+  const m2 = await onglet(ctx8);
+  await forcer(m2, { logins: LISTE, page: 15 });
+  const mTimbre = await m2.evaluate(() => localStorage.getItem('tse:suiviests'));
+  await revenir(m1);
+  await attendre(m1, () => !window.tse.panneau.rapport().relevesSuivies.enCours, 5_000);
+  await wait(m1, 1_300);
+  const mApres = await etat(m1);
+  const mNote = await note(m1);
+  ok('m) un autre onglet a tout lu entre-temps : celui-ci s\'arrête là, garde l\'horodatage de l\'autre, et n\'attend plus rien',
+     mApres.dernier.arret === 'liste lue par une autre page' && mApres.timbre === mTimbre && /^1:\d+:0$/.test(mTimbre || '')
+     && mApres.chargements === 1 && !mApres.cadre && mApres.roster === 40 && mNote === false, JSON.stringify({ mApres, mTimbre, mNote }));
+  await ctx8.close();
+
+  /* ── n) UNE SEULE RÉPONSE MANQUÉE, ET LA PAGE NE DEMANDE PLUS RIEN ─────────────
+     Le relevé s'arrêtait à la première page, pour une demi-heure au moins. */
+  const ctx9 = await browser.newContext();
+  const n1 = await seul({ fige: { 1: 2 } }, ctx9);
+  await attendre(n1, () => (window.tse.panneau.rapport().relevesSuivies.dernier || {}).arret === 'plus rien de neuf', 8_000);
+  const nPendant = await etat(n1);
+  const nNote = await note(n1);
+  await complet(n1);
+  const nApres = await etat(n1);
+  ok('n) une réponse manquée arrête la page : le relevé se reprend dans la même page, et lit tout',
+     nPendant.roster === 15 && nPendant.incompletsDeSuite === 1 && nNote === true
+     && nApres.dernier.complet === true && nApres.roster === 40 && nApres.chargements === 2 && nApres.incompletsDeSuite === 0,
+     JSON.stringify({ nPendant, nNote, nApres }));
+  await ctx9.close();
+
+  /* ── o) CE QUI NE TIENT PAS AU HASARD NE SE MARTÈLE PAS ──────────────────────── */
+  const ctx10 = await browser.newContext();
+  const o1 = await seul({ fige: { 1: 2, 2: 2, 3: 2 } }, ctx10);
+  await attendre(o1, () => window.__suiviesChargements >= 2 && !window.tse.panneau.rapport().relevesSuivies.enCours, 14_000);
+  await wait(o1, 1_300);
+  const oMeme = await etat(o1);
+  const oNote = await note(o1);
+  ok('o) arrêté deux fois au même endroit : pas de troisième essai, et une demi-heure d\'attente — la reprise ne la double pas',
+     oMeme.chargements === 2 && oMeme.roster === 15 && oMeme.incompletsDeSuite === 1
+     && oMeme.prochainDansMs > 0.45 * H && oMeme.prochainDansMs <= 0.5 * H && oNote === false, JSON.stringify({ oMeme, oNote }));
+  await ctx10.close();
+  const ctx11 = await browser.newContext();
+  const LONGUE = [...LISTE, ...Array.from({ length: 35 }, (_, i) => `suite_${String(i + 1).padStart(2, '0')}`)];
+  const o2 = await seul({ logins: LONGUE, fige: { 1: 2, 2: 3, 3: 4 } }, ctx11);
+  await attendre(o2, () => window.__suiviesChargements >= 3 && !window.tse.panneau.rapport().relevesSuivies.enCours, 18_000);
+  await wait(o2, 1_300);
+  const oLoin = await etat(o2);
+  ok('o) …et même en avançant un peu à chaque fois, deux reprises au plus dans une page',
+     oLoin.chargements === 3 && oLoin.dernier.chaines === 45 && oLoin.incompletsDeSuite === 1, JSON.stringify(oLoin));
+  await ctx11.close();
 }
 
 /* ═════════ LE DÉPLIAGE DE LA LISTE SUIVIE (4.25.0.6) ══════════════════════

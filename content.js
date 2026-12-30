@@ -4365,6 +4365,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     SUIVIES_RUN_KEY:      'tse:suiviesrun',
     SUIVIES_LEASE:        150_000,
     SUIVIES_CLAIM:        400,
+    /* Onglet masqué, le relevé attend (4.33.0.18) : dix minutes au plus. Et un
+       relevé arrêté au milieu de sa liste se reprend dans la même page, deux
+       fois au plus, SUIVIES_DELAI plus tard. */
+    SUIVIES_ABSENCE:      10 * 60_000,
+    SUIVIES_REPRISES:     2,
 
     // === Cartes en avance sur Twitch (cf. module CARTES EN AVANCE) ===
     // Interrupteur unique de la fonctionnalité. À false, l'extension se
@@ -17357,6 +17362,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  ce que Twitch dise « pas de suite », SUIVIES_CALME sans chaîne
    *  nouvelle, ou SUIVIES_TIMEOUT en tout.
    *
+   *  L'ONGLET MASQUÉ (4.33.0.18). Le navigateur n'y fait plus rien
+   *  paraître : Twitch ne charge plus la suite, et SUIVIES_CALME
+   *  concluait. SIGNALÉ AINSI : « bloqué à 22 » — quinze et sept, les
+   *  deux premières pages —, pour un compte qui en suit 185. Le relevé
+   *  attend donc le retour, et continue où il en était.
+   *
    *  CE QU'IL EN FAIT. Chaque chaîne lue entre au roster. Un relevé
    *  COMPLET dit aussi qui on ne suit plus : la chaîne qu'il ne liste
    *  pas, et que la barre n'a pas montrée depuis SUIVIES_MARGE, en
@@ -17365,8 +17376,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  QUAND. Au premier balayage qui voit une carte suivie — une
    *  session connectée —, SUIVIES_DELAI plus tard, onglet visible, et
    *  jamais pendant le relevé des abonnements. Puis toutes les
-   *  SUIVIES_TTL, plus tôt après un relevé incomplet. Un bail empêche
-   *  deux onglets de relever ensemble (cf. SUBS_PAGE_RUN_KEY).
+   *  SUIVIES_TTL, plus tôt après un relevé incomplet — et dans la même
+   *  page quand il s'est arrêté au milieu de sa liste : une seule
+   *  réponse manquée y suffit. Un bail empêche deux onglets de relever
+   *  ensemble (cf. SUBS_PAGE_RUN_KEY).
    *
    *  Vie privée : la liste rejoint le roster, local, effacé avec lui.
    *  Le rapport n'en porte que des comptes.
@@ -17400,6 +17413,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const n = incompletsDeSuite();
       return n > 0 ? Math.min(CFG.SUIVIES_TTL, CFG.SUIVIES_REPRISE * 2 ** (n - 1)) : CFG.SUIVIES_TTL;
     };
+    /* LA REPRISE. Un relevé parti de lui-même et arrêté au milieu de sa liste
+       n'attend pas une demi-heure : le suivant part dans cette page. Tant
+       qu'il en lit PLUS que le précédent, et SUIVIES_REPRISES fois au plus ;
+       sans quoi ce n'est pas un accroc, et l'attente ordinaire vaut. Qu'une
+       autre page lise tout, et il n'y a plus rien à reprendre. */
+    let aReprendre = false, reprises = 0, lues = 0;
+    const du = () => Date.now() - horodatage() >= attente() || (aReprendre && incompletsDeSuite() > 0);
     const marquer = (n) => {
       try { localStorage.setItem(CFG.SUIVIES_STAMP_KEY, `${LECTEUR}:${Date.now()}:${n}`); }
       catch (e) { erreurs.noter('stockage', 'horodatage des suivies : ' + ((e && e.name) || e)); }
@@ -17458,7 +17478,28 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       };
       window.addEventListener('message', recevoir);
       const t0 = Date.now();
-      const reste = () => CFG.SUIVIES_TIMEOUT - (Date.now() - t0);
+      const reste = () => CFG.SUIVIES_TIMEOUT - (Date.now() - t0 - b.absenceMs);
+      let tCharge = t0;
+      /* L'ONGLET MASQUÉ : on rend le bail, pour qu'un onglet visible puisse
+         relever à notre place, et on attend — ce temps ne compte dans aucune
+         borne. Au retour, on continue ; sauf si un autre onglet relève, ou a
+         tout lu. Rend faux quand il faut s'arrêter là : `b.interrompu`, ce
+         n'est pas un échec, et rien ne se marque. */
+      const paraitre = async () => {
+        if (!document.hidden) return true;
+        const debut = Date.now();
+        rendreBail();
+        while (document.hidden && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
+        const absence = Date.now() - debut;
+        b.absenceMs += absence;
+        nouvelle += absence;
+        tCharge += absence;
+        if (document.hidden) b.arret = 'onglet masqué trop longtemps';
+        else if (bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE) || horodatage() > t0) b.arret = 'liste lue par une autre page';
+        else { prendreBail(); return true; }
+        b.interrompu = true;
+        return false;
+      };
       try {
         // Le nom AVANT l'adresse : c'est lui qui éveille le bloc du cadre.
         cadre.name = TSE_SUIVIES_FRAME_NAME;
@@ -17492,8 +17533,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           return null;
         }
         // La première page, que l'application demande d'elle-même.
-        const tCharge = Date.now();
-        while (!b.pages && Date.now() - tCharge < CFG.SUIVIES_PREMIERE && reste() > 0) await pause(250);
+        tCharge = Date.now();
+        while (!b.pages && Date.now() - tCharge < CFG.SUIVIES_PREMIERE && reste() > 0 && await paraitre()) await pause(250);
+        if (!b.pages && b.interrompu) return null;
         if (!b.pages) {
           b.arret = 'aucune réponse ChannelFollows';
           erreurs.noter('suivies', 'la page des chaînes suivies n\'a rendu aucune réponse ChannelFollows lisible',
@@ -17502,7 +17544,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         }
         let defileur = null;
         nouvelle = Date.now();
-        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0) {
+        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0 && await paraitre()) {
           if (!defileur?.isConnected) defileur = defileurDe(doc);
           if (!defileur) { await pause(CFG.SUIVIES_PAS); continue; }
           b.tours += 1;
@@ -17517,7 +17559,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
             await pause(CFG.SUIVIES_PAS);
           }
         }
-        b.arret = suite === false ? 'fin de liste' : reste() <= 0 ? 'délai maximal' : 'plus rien de neuf';
+        if (!b.interrompu) b.arret = suite === false ? 'fin de liste' : reste() <= 0 ? 'délai maximal' : 'plus rien de neuf';
         return { logins, complet: suite === false };
       } finally {
         window.removeEventListener('message', recevoir);
@@ -17527,7 +17569,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     const refresh = async (force = false) => {
       if (!CFG.SUIVIES_ENABLED || enCours) return null;
-      if (!force && Date.now() - horodatage() < attente()) return null;
+      if (!force && !du()) return null;
       // Un relevé tourne déjà, ici ou ailleurs — le nôtre, ou celui des abonnements.
       if (!force && (subsPage.occupe() || bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE))) {
         differes += 1;
@@ -17538,7 +17580,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       enCours = true;
       const t0 = Date.now();
       const b = { debut: t0, chaines: 0, pages: 0, illisibles: 0, tours: 0, complet: false,
-                  arret: '', ajoutees: 0, retirees: 0, dureeMs: 0 };
+                  arret: '', ajoutees: 0, retirees: 0, dureeMs: 0, absenceMs: 0, interrompu: false };
       bilan = b;
       try {
         prendreBail();
@@ -17553,7 +17595,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           Object.assign(b, { chaines: r.logins.size, complet: r.complet, ajoutees, retirees });
           if (ajoutees || retirees) scheduleScan();
         }
-        marquer(r && r.complet ? 0 : incompletsDeSuite() + 1);
+        const complet = !!r && r.complet;
+        // Une reprise n'est pas un échec de plus : l'attente ne double pas.
+        if (!b.interrompu) marquer(complet ? 0 : Math.max(1, incompletsDeSuite() + (aReprendre ? 0 : 1)));
+        if (complet || force) aReprendre = false;
+        else if (!b.interrompu) {
+          aReprendre = !!r && r.logins.size > lues && reprises < CFG.SUIVIES_REPRISES;
+          if (aReprendre) { reprises += 1; lues = r.logins.size; }
+        } else aReprendre = true;
         return r ? [...r.logins] : null;
       } finally {
         b.dureeMs = Date.now() - t0;
@@ -17576,8 +17625,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         return;
       }
       refresh().then((r) => {
+        // Arrêté au milieu de sa liste : il se reprend, sans entamer les reports.
+        if (r !== null && aReprendre) { setTimeout(() => tenter(reste), CFG.SUIVIES_DELAI); return; }
         // Fait, abandonné, fait ailleurs, ou pas encore dû : plus rien n'est attendu ici.
-        if (r !== null || reste <= 0 || enCours || Date.now() - horodatage() < attente()) {
+        if (r !== null || reste <= 0 || enCours || !du()) {
           prevu = false;
           return;
         }
@@ -17590,12 +17641,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const notifySidebar = (aDesChainesSuivies) => {
       if (!enAttente() || !aDesChainesSuivies) return;
       parti = true;
-      prevu = Date.now() - horodatage() >= attente();
+      prevu = du();
       setTimeout(() => tenter(5), CFG.SUIVIES_DELAI);
     };
     const init = () => { if (CFG.SUIVIES_ENABLED) arme = true; };
     // Le roster effacé (cf. roster.clear) : cette page relève de nouveau, au balayage suivant.
-    const rearmer = () => { parti = false; };
+    const rearmer = () => { parti = false; aReprendre = false; reprises = lues = 0; };
 
     return {
       init, refresh, notifySidebar, enAttente, rearmer,
@@ -17603,7 +17654,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       /* En cours, ou attendu dans cette page et toujours dû : un relevé fait
          entre-temps — forcé, ou par un autre onglet, l'horodatage étant
          partagé — n'est plus à venir. L'agenda se relit jusqu'à lui. */
-      aVenir: () => enCours || (prevu && Date.now() - horodatage() >= attente()),
+      aVenir: () => enCours || (prevu && du()),
       bilan: () => {
         const t = horodatage();
         return { horodatage: t, enCours, differes, incompletsDeSuite: incompletsDeSuite(),
