@@ -3242,6 +3242,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     SUIVIES_LEASE:        150_000,
     SUIVIES_CLAIM:        400,
 
+    SUIVIES_ABSENCE:      10 * 60_000,
+    SUIVIES_REPRISES:     2,
+
     AHEAD_ENABLED:        true,
 
     AHEAD_MAX:            15,
@@ -10199,6 +10202,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const n = incompletsDeSuite();
       return n > 0 ? Math.min(CFG.SUIVIES_TTL, CFG.SUIVIES_REPRISE * 2 ** (n - 1)) : CFG.SUIVIES_TTL;
     };
+
+    let aReprendre = false, reprises = 0, lues = 0;
+    const du = () => Date.now() - horodatage() >= attente() || (aReprendre && incompletsDeSuite() > 0);
     const marquer = (n) => {
       try { localStorage.setItem(CFG.SUIVIES_STAMP_KEY, `${LECTEUR}:${Date.now()}:${n}`); }
       catch (e) { erreurs.noter('stockage', 'horodatage des suivies : ' + ((e && e.name) || e)); }
@@ -10251,7 +10257,24 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       };
       window.addEventListener('message', recevoir);
       const t0 = Date.now();
-      const reste = () => CFG.SUIVIES_TIMEOUT - (Date.now() - t0);
+      const reste = () => CFG.SUIVIES_TIMEOUT - (Date.now() - t0 - b.absenceMs);
+      let tCharge = t0;
+
+      const paraitre = async () => {
+        if (!document.hidden) return true;
+        const debut = Date.now();
+        rendreBail();
+        while (document.hidden && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
+        const absence = Date.now() - debut;
+        b.absenceMs += absence;
+        nouvelle += absence;
+        tCharge += absence;
+        if (document.hidden) b.arret = 'onglet masqué trop longtemps';
+        else if (bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE) || horodatage() > t0) b.arret = 'liste lue par une autre page';
+        else { prendreBail(); return true; }
+        b.interrompu = true;
+        return false;
+      };
       try {
 
         cadre.name = TSE_SUIVIES_FRAME_NAME;
@@ -10282,8 +10305,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           return null;
         }
 
-        const tCharge = Date.now();
-        while (!b.pages && Date.now() - tCharge < CFG.SUIVIES_PREMIERE && reste() > 0) await pause(250);
+        tCharge = Date.now();
+        while (!b.pages && Date.now() - tCharge < CFG.SUIVIES_PREMIERE && reste() > 0 && await paraitre()) await pause(250);
+        if (!b.pages && b.interrompu) return null;
         if (!b.pages) {
           b.arret = 'aucune réponse ChannelFollows';
           erreurs.noter('suivies', 'la page des chaînes suivies n\'a rendu aucune réponse ChannelFollows lisible',
@@ -10292,7 +10316,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         }
         let defileur = null;
         nouvelle = Date.now();
-        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0) {
+        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0 && await paraitre()) {
           if (!defileur?.isConnected) defileur = defileurDe(doc);
           if (!defileur) { await pause(CFG.SUIVIES_PAS); continue; }
           b.tours += 1;
@@ -10307,7 +10331,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
             await pause(CFG.SUIVIES_PAS);
           }
         }
-        b.arret = suite === false ? 'fin de liste' : reste() <= 0 ? 'délai maximal' : 'plus rien de neuf';
+        if (!b.interrompu) b.arret = suite === false ? 'fin de liste' : reste() <= 0 ? 'délai maximal' : 'plus rien de neuf';
         return { logins, complet: suite === false };
       } finally {
         window.removeEventListener('message', recevoir);
@@ -10317,7 +10341,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     const refresh = async (force = false) => {
       if (!CFG.SUIVIES_ENABLED || enCours) return null;
-      if (!force && Date.now() - horodatage() < attente()) return null;
+      if (!force && !du()) return null;
 
       if (!force && (subsPage.occupe() || bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE))) {
         differes += 1;
@@ -10328,7 +10352,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       enCours = true;
       const t0 = Date.now();
       const b = { debut: t0, chaines: 0, pages: 0, illisibles: 0, tours: 0, complet: false,
-                  arret: '', ajoutees: 0, retirees: 0, dureeMs: 0 };
+                  arret: '', ajoutees: 0, retirees: 0, dureeMs: 0, absenceMs: 0, interrompu: false };
       bilan = b;
       try {
         prendreBail();
@@ -10343,7 +10367,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           Object.assign(b, { chaines: r.logins.size, complet: r.complet, ajoutees, retirees });
           if (ajoutees || retirees) scheduleScan();
         }
-        marquer(r && r.complet ? 0 : incompletsDeSuite() + 1);
+        const complet = !!r && r.complet;
+
+        if (!b.interrompu) marquer(complet ? 0 : Math.max(1, incompletsDeSuite() + (aReprendre ? 0 : 1)));
+        if (complet || force) aReprendre = false;
+        else if (!b.interrompu) {
+          aReprendre = !!r && r.logins.size > lues && reprises < CFG.SUIVIES_REPRISES;
+          if (aReprendre) { reprises += 1; lues = r.logins.size; }
+        } else aReprendre = true;
         return r ? [...r.logins] : null;
       } finally {
         b.dureeMs = Date.now() - t0;
@@ -10362,7 +10393,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
       refresh().then((r) => {
 
-        if (r !== null || reste <= 0 || enCours || Date.now() - horodatage() < attente()) {
+        if (r !== null && aReprendre) { setTimeout(() => tenter(reste), CFG.SUIVIES_DELAI); return; }
+
+        if (r !== null || reste <= 0 || enCours || !du()) {
           prevu = false;
           return;
         }
@@ -10375,18 +10408,18 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     const notifySidebar = (aDesChainesSuivies) => {
       if (!enAttente() || !aDesChainesSuivies) return;
       parti = true;
-      prevu = Date.now() - horodatage() >= attente();
+      prevu = du();
       setTimeout(() => tenter(5), CFG.SUIVIES_DELAI);
     };
     const init = () => { if (CFG.SUIVIES_ENABLED) arme = true; };
 
-    const rearmer = () => { parti = false; };
+    const rearmer = () => { parti = false; aReprendre = false; reprises = lues = 0; };
 
     return {
       init, refresh, notifySidebar, enAttente, rearmer,
       enCours: () => enCours,
 
-      aVenir: () => enCours || (prevu && Date.now() - horodatage() >= attente()),
+      aVenir: () => enCours || (prevu && du()),
       bilan: () => {
         const t = horodatage();
         return { horodatage: t, enCours, differes, incompletsDeSuite: incompletsDeSuite(),
