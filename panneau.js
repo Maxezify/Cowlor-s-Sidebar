@@ -1930,6 +1930,7 @@ const confirmer = (titre, texte, suite) => {
 
 const construireRail = () => {
   const rail = $('rail');
+  rail.setAttribute('aria-label', T('panelSections'));
   let groupe = null;
   for (const s of SECTIONS) {
     if (s.groupe !== groupe) {
