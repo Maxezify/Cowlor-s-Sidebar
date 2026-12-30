@@ -4,6 +4,43 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.18
+
+### Français
+
+La liste des chaînes que vous suivez se lit désormais jusqu'au bout.
+
+- **Changer d'onglet pendant la lecture ne l'arrête plus.** Au-delà des cent
+  chaînes de la barre, l'extension lit votre liste sur la page de Twitch. Dans
+  un onglet masqué, cette page ne charge plus rien, et la lecture concluait
+  après vingt-deux chaînes. Elle attend maintenant votre retour, et continue où
+  elle en était.
+- **Une réponse manquée de Twitch ne coûte plus une demi-heure.** La lecture se
+  reprend vingt secondes plus tard, deux fois au plus.
+- **Un autre onglet peut prendre le relais** pendant qu'un premier est masqué.
+
+Votre agenda des chaînes suivies n'oublie donc plus personne faute d'avoir vu la
+fin de la liste.
+
+Aucune permission demandée, aucun réglage changé.
+
+### English
+
+The list of channels you follow is now read to the end.
+
+- **Switching tabs while it is being read no longer stops it.** Beyond the
+  sidebar's hundred channels, the extension reads your list on Twitch's page. In
+  a hidden tab that page stops loading, and the reading gave up after twenty-two
+  channels. It now waits for you to come back, and carries on where it was.
+- **One missed answer from Twitch no longer costs half an hour.** The reading
+  starts again twenty seconds later, twice at most.
+- **Another tab can take over** while the first one is hidden.
+
+Your schedule of followed channels therefore no longer leaves anyone out for want
+of having seen the end of the list.
+
+No permission requested, no setting changed.
+
 ## 4.33.0.17
 
 ### Français

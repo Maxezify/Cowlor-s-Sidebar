@@ -2192,6 +2192,69 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## La liste des chaînes suivies, lue jusqu'au bout (v4.33.0.18)
+
+« C'est bloqué à 22 » — pour un compte qui en suit cent quatre-vingt-cinq.
+
+### La cause
+
+Vingt-deux, c'est quinze et sept : les deux premières pages que Twitch rend de
+« Chaînes suivies ». La suite ne se charge que quand le bas de la liste
+**paraît** à l'écran. Or un navigateur ne fait plus rien paraître dans un onglet
+masqué : il n'y dessine plus d'image, et l'observateur de Twitch se tait. Le
+relevé, lui, comptait toujours. Trente secondes sans chaîne nouvelle, et il
+concluait — « plus rien de neuf », incomplet, à reprendre dans une demi-heure au
+mieux, puis une heure, puis deux.
+
+Il suffisait donc de passer sur un autre onglet pendant la lecture. Une seule
+réponse manquée avait le même effet : la page de Twitch ne redemande rien
+d'elle-même.
+
+Reproduit dans un vrai navigateur avec une liste de 185 chaînes, des deux
+façons : arrêt à 22, exactement.
+
+### Ce qui change
+
+- **Onglet masqué, le relevé attend** (`paraitre`). Le temps de l'absence ne
+  compte dans aucune de ses bornes, et il continue où il en était, sans
+  recharger la page. Dix minutes au plus : au-delà, il retire son cadre et
+  recommencera au retour. Ce n'est pas un échec, et rien ne se note.
+- **Il rend son bail pendant ce temps.** Un autre onglet, visible celui-là, peut
+  lire la liste à sa place ; au retour, le premier le voit et s'arrête là, sans
+  toucher à l'horodatage de l'autre.
+- **Arrêté au milieu de sa liste, il se reprend** vingt secondes plus tard, dans
+  la même page — tant qu'il en lit plus que la fois d'avant, et deux fois au
+  plus. Deux arrêts au même endroit ne sont pas un accroc : l'attente ordinaire
+  vaut, et la reprise ne la double pas.
+
+L'agenda attend ces reprises comme il attendait le relevé. Ce qui ne change pas :
+une page sans compte, un renvoi, une opération renommée ne se reprennent pas
+davantage qu'avant.
+
+### Le banc
+
+Le décor des chaînes suivies se tait désormais dans un onglet masqué, comme le
+vrai, et sait figer une page après un lot. Le 209 y gagne cinq cas, neuf
+assertions. Le banc compte désormais 240 scénarios, 2474 assertions.
+
+**Treize mutants nommés, treize pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| l'ancien module | 209 k) l) m) n) o) |
+| le bail gardé pendant l'absence | 209 k) |
+| l'absence comptée comme du calme | 209 k) |
+| l'absence comptée dans la durée totale | 209 k) |
+| l'absence comptée dans l'attente de la première page | 209 k) |
+| l'absence comptée comme un échec | 209 l) m) |
+| aucun nouvel essai au retour | 209 l) |
+| une liste lue par un autre onglet, ignorée | 209 m) |
+| aucune reprise | 209 l) n) o) |
+| l'agenda qui n'attend plus la reprise | 209 n) |
+| une reprise sans progrès | 209 o) |
+| la reprise qui double l'attente | 209 o) |
+| des reprises sans fin | 209 o) |
+
 ## Un audit complet, des tests sur GitHub, des releases (v4.33.0.17)
 
 « Fais un audit super complet, cherche et ajoute des outils pour cette
@@ -27275,7 +27338,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2465 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2474 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
@@ -27328,7 +27391,7 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2358 Ko | 1111 Ko | 4 900 → **2** |
+| `content.js` | 2358 Ko | 1111 Ko | 4 905 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
