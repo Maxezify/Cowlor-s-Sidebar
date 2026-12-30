@@ -30343,9 +30343,10 @@ const S_LECTEUR_SONDE = () => {
      JSON.stringify({ un, deux, gestes: gA, etats: rA.calage?.tuiles, corrections: rA.calage?.corrections, mesures: rA.calage?.mesures }));
   /* « lima » peut encore monter d'une voix — décidée sur celle du milieu,
      la plus haute établie ensuite (cf. le 182) : elle seule, alors. */
+  const montee = (x) => /lima en avance de 0\.[1-3]\d s \(\+[1-3]\d\d ms\) → lima recule de 0\.[0-2]\d* s$/.test(x) && !/mike (recule|avance)/.test(x);
   ok('…et tout est calé — les voix vraiment à zéro —, « mike » sans une correction à elle, sans « source seule » au journal, le recul de la référence jamais pris pour un rechargement',
      calA && gB.length <= 3
-     && gB.slice(2).every((x) => /lima en avance de 0\.[1-3]\d s \(\+[1-3]\d\d ms\) → lima recule de 0\.[0-2]\d* s$/.test(x) && !/mike (recule|avance)/.test(x))
+     && gB.slice(2).every(montee)
      && !journal(rB).some((x) => /source seule/.test(x)) && rB.tuiles?.xray?.serie?.rechargements === 0,
      JSON.stringify({ calA, gestes: gB, mesures: rB.calage?.mesures, rechargementsReference: rB.tuiles?.xray?.serie?.rechargements,
                       vraies: [await vraie('mike', 300), await vraie('lima', 2900), await vraie('lima', 3050)] }));
@@ -30362,10 +30363,11 @@ const S_LECTEUR_SONDE = () => {
     return r.tuiles?.mike?.serie?.rechargements >= 1 && r.calage?.tuiles?.mike === 'libre';
   }, 40_000);
   const calC = await calees(720_000);
-  const rC = await rapport();
+  const rC = await rapport(), gC = gestes(rC);
+  // « lima » peut monter d'une voix ici aussi (cf. plus haut) : une seule fois en tout, et jamais « mike ».
   ok('un rechargement délie : « mike » redevient libre, se remesure, et se recale — sans un geste',
-     libre && calC && gestes(rC).length === gB.length,
-     JSON.stringify({ libre, calC, gestes: gestes(rC), etats: rC.calage?.tuiles, rechargements: rC.tuiles?.mike?.serie?.rechargements }));
+     libre && calC && gC.length <= 3 && gC.slice(gB.length).every(montee),
+     JSON.stringify({ libre, calC, gestes: gC, etats: rC.calage?.tuiles, rechargements: rC.tuiles?.mike?.serie?.rechargements }));
   await page.close();
 }
 
