@@ -4,6 +4,31 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.19
+
+### Français
+
+- **Une seule lecture à la fois.** De retour sur l'onglet, la lecture de vos
+  chaînes suivies pouvait reprendre pendant qu'un autre onglet lisait vos
+  abonnements : deux pages de Twitch chargées en même temps, pour rien. Elle
+  attend maintenant que l'autre ait fini.
+- **Les boutons du panneau restent lisibles sous la souris.** En thème clair, un
+  bouton gris devenait presque noir, son texte noir dessus. Les boutons violets
+  et rouges gagnent eux aussi en contraste.
+
+Aucune permission demandée, aucun réglage changé.
+
+### English
+
+- **One reading at a time.** Back on the tab, the reading of your followed
+  channels could resume while another tab was reading your subscriptions: two
+  Twitch pages loaded at once, for nothing. It now waits for the other to finish.
+- **The panel's buttons stay legible under the mouse.** In the light theme, a grey
+  button turned almost black, with its black text on top. The purple and red
+  buttons gain contrast too.
+
+No permission requested, no setting changed.
+
 ## 4.33.0.18
 
 ### Français

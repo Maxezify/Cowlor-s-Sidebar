@@ -8183,6 +8183,36 @@ titre('70. Panneau — la page rendue, mesurée');
                       ecartes: Object.values(contrastesPanneau).reduce((o, m) => { for (const [k, v] of Object.entries(m.ecartes)) o[k] = (o[k] || 0) + v; return o; }, {}) }));
 
 
+  /* ── ET SOUS LA SOURIS (4.33.0.19) ─────────────────────────────────────────
+     La mesure ci-dessus prend chaque texte au repos. TROUVÉ À L'ŒIL, sur une
+     capture prise juste après un clic : en clair, un bouton gris devient presque
+     noir sous la souris, son texte noir dessus. Mesuré ensuite : 3,85:1, et deux
+     autres sous le seuil — le violet, dans les deux thèmes (3,26), le rouge en
+     sombre (4,25). Les trois genres de boutons, gris, rouge et violet, survolés
+     pour de vrai. Mutants — chacun des trois fonds d'avant. */
+  const survols = [];
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme);
+    const survoler = async (id) => {
+      const repos = await page.evaluate((x) => getComputedStyle(document.getElementById(x)).backgroundColor, id);
+      await page.hover('#' + id);
+      await wait(page, 300);   // la teinte glisse en 150 ms
+      const m = await page.evaluate(mesurerContrastes, { selecteur: '#' + id });
+      const change = await page.evaluate((x) => getComputedStyle(document.getElementById(x)).backgroundColor, id) !== repos;
+      survols.push({ theme, id, mesures: m.mesures, change, echecs: m.echecs.map((e) => e.r) });
+    };
+    await survoler('btn-rapport');
+    await survoler('btn-reset');
+    await page.click('#btn-rapport');
+    await survoler('rapport-copier');
+    await survoler('rapport-fermer');
+    await page.evaluate(() => { const r = document.getElementById('rapport'); if (r?.open) r.close(); });
+  }
+  await page.mouse.move(2, 2);
+  ok('…et sous la souris aussi : les boutons gris, rouges et violets changent de fond, et leur texte tient le seuil dans les deux thèmes',
+     survols.length === 8 && survols.every((s) => s.mesures === 1 && s.change && s.echecs.length === 0), JSON.stringify(survols));
+
+
   /* ── LE TABLEAU, LU PAR UN LECTEUR D'ÉCRAN (4.33.0.14) ────────────────────
      Sa légende — le titre de la vue —, ses en-têtes de colonne, une zone
      nommée qui prend le focus pour défiler au clavier. Mutant — la légende
@@ -38009,6 +38039,50 @@ addEventListener('message', (e) => {
      mApres.dernier.arret === 'liste lue par une autre page' && mApres.timbre === mTimbre && /^1:\d+:0$/.test(mTimbre || '')
      && mApres.chargements === 1 && !mApres.cadre && mApres.roster === 40 && mNote === false, JSON.stringify({ mApres, mTimbre, mNote }));
   await ctx8.close();
+
+  /* ── m bis) AU RETOUR, UN AUTRE ONGLET LIT LES ABONNEMENTS (4.33.0.19) ─────────
+     Le bail rendu pendant l'absence laisse partir le relevé des abonnements,
+     qui n'attend que lui. Au retour, le nôtre repartait aussitôt : deux
+     applications Twitch cachées à la fois — ce que les cas h) et j) refusent au
+     départ. Il attend la fin de l'autre, sans reprendre son bail, et sans rien
+     compter comme un échec. */
+  const ctx13 = await browser.newContext();
+  const q1 = await seul({ masquer: 2 }, ctx13);
+  await attendre(q1, () => document.hidden, 6_000);
+  await wait(q1, 700);
+  const abonnements = (p, oui) => p.evaluate((x) => (x ? localStorage.setItem('tse:subsrun', 'autre:' + Date.now()) : localStorage.removeItem('tse:subsrun')), oui);
+  await abonnements(q1, true);
+  await revenir(q1);
+  await wait(q1, 1_700);
+  const qPendant = await etat(q1);
+  await abonnements(q1, false);
+  await complet(q1);
+  const qApres = await etat(q1);
+  ok('m bis) au retour, les abonnements se lisent dans un autre onglet : le relevé attend son tour, sans rien demander ni reprendre son bail…',
+     qPendant.enCours === true && qPendant.cadre && qPendant.lots === 2 && qPendant.bail === null && qPendant.timbre === null, JSON.stringify(qPendant));
+  ok('m bis) …puis continue où il en était, jusqu\'au bout',
+     qApres.dernier.complet === true && qApres.roster === 40 && qApres.chargements === 1 && qApres.lots === 3
+     && qApres.dernier.absenceMs >= 2_300 && /^1:\d+:0$/.test(qApres.timbre || ''), JSON.stringify(qApres));
+  await ctx13.close();
+
+  /* Et s'ils n'en finissent pas : passé sa patience — quatre secondes ici —, il
+     rend son cadre. Ce n'est pas un échec : il recommence après eux. */
+  const ctx14 = await browser.newContext();
+  const q2 = await seul({ masquer: 1 }, ctx14);
+  await attendre(q2, () => document.hidden, 6_000);
+  await wait(q2, 700);
+  await abonnements(q2, true);
+  await revenir(q2);
+  await attendre(q2, () => !document.querySelector('iframe[name="tse-suivies"]'), 8_000);
+  const qLong = await etat(q2);
+  await abonnements(q2, false);
+  await complet(q2);
+  const qFin = await etat(q2);
+  ok('m bis) …et s\'ils n\'en finissent pas, il rend son cadre, ne compte rien, et recommence après eux',
+     !qLong.cadre && qLong.dernier.arret === 'relevé des abonnements en cours' && qLong.dernier.interrompu === true
+     && qLong.timbre === null && qLong.roster === 15 && qLong.chargements === 1
+     && qFin.dernier.complet === true && qFin.roster === 40 && qFin.chargements === 2, JSON.stringify({ qLong, qFin }));
+  await ctx14.close();
 
   /* ── n) UNE SEULE RÉPONSE MANQUÉE, ET LA PAGE NE DEMANDE PLUS RIEN ─────────────
      Le relevé s'arrêtait à la première page, pour une demi-heure au moins. */
