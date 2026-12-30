@@ -2644,6 +2644,10 @@ not due, then replayed. It accepts the voice that was kept, and requires it to b
 right. And 188's third tile is usually decided in 45 s, but took 246 s once out of
 twenty-one measured: the bench only waited 200.
 
+And 226, one time in seven, clicked beside "Show again": the cards' uptimes, as
+they arrived, pushed its fixture down 18 pixels between the aim and the click. It
+now waits for them, then aims. On Twitch's real cards, nothing moves.
+
 Both engines now play the same number of assertions. What Firefox cannot tell —
 layout shifts, long tasks — is announced there as "not measured", and not taken
 for granted.

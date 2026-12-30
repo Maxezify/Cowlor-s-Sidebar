@@ -2782,6 +2782,10 @@ la voix retenue, et exige qu'elle tombe juste. Et la troisième tuile du 188 se
 décide en 45 s d'ordinaire, mais en 246 s une fois sur vingt et une mesurées : le
 banc n'en attendait que 200.
 
+Et le 226, une fois sur sept, cliquait à côté de « Réafficher » : les durées des
+cartes, en arrivant, poussaient son décor de 18 pixels entre la visée et le clic.
+Il les attend, puis vise. Sur les cartes du vrai Twitch, rien ne bouge.
+
 Les deux moteurs jouent désormais le même nombre d'assertions. Ce que Firefox ne
 sait pas dire — les décalages de mise en page, les tâches longues — y est
 annoncé « non mesuré », et non tenu pour bon.

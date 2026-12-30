@@ -42540,7 +42540,14 @@ const lireImages = (page) => page.evaluate(() => {
       rapport: window.tse.accueil.rapport().ranger,
     };
   });
+  /* LE TITRE POSÉ, D'ABORD (4.33.0.17). Les durées arrivent d'une requête, et
+     le premier rayon de ce décor — des liens de 160 × 90 en `inline-block`, le
+     nom sur la même ligne — y grandit de 36 pixels ; le rayon visé descend de
+     18, et le clic tombait à côté deux fois sur six. Les cartes du vrai Twitch,
+     elles, n'en bougent pas d'un pixel : leur lien entoure déjà un bloc. */
   const cliquerApres = async (p) => {
+    await attendre(p, () => [...document.querySelectorAll('main .find-me > article > a[data-a-target="preview-card-image-link"]')]
+      .every((l) => l.hasAttribute('data-tse-duree')), 15_000);
     const r = await p.evaluate(() => { const b = document.getElementById('e-cat').getBoundingClientRect(); return { x: b.right, y: b.top + b.height / 2 }; });
     await p.mouse.click(r.x + 24, r.y);
   };
