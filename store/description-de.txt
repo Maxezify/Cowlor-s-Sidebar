@@ -11,6 +11,7 @@ Kostenlos, ohne Konto, nichts einzurichten: installieren, Seite neu laden, ferti
 - Deine Live-Kanäle im Vollbild, einer nach dem anderen, mit ↑ und ↓.
 - Auf der Startseite: dein Kanal Nr. 1, die Top 15 deiner Sprache, deine geplanten Streams.
 - Die Woche jedes gefolgten Kanals: vergangene Streams und ihre Aufzeichnungen, laufende, geplante.
+- Die YouTube-Aufzeichnungen deiner Kanäle, ohne Twitch zu verlassen, und jedes Wort darin wiederfinden.
 - Zehn Sprachen, helles oder dunkles Design, und jeder Teil lässt sich abschalten.
 
 _______________________________
@@ -96,10 +97,20 @@ Die Gruppe „Zeitplan“ des Panels leistet für alle deine gefolgten Kanäle a
 - Ehrlich bei Aufzeichnungen: Ein letzter Stream ohne Aufzeichnung sagt es („Ohne Aufzeichnung“), und eine Aufzeichnung, die du ohne Abo nicht sehen kannst, ebenso, mit einem Schloss, vor dem Klick.
 - Nur, wenn du hinschaust: Nichts wird angefragt, solange du ihn nicht öffnest oder die Startseite deine geplanten Streams zeigt, und was der Zeitplan gelesen hat, bleibt in deinem Browser: Ein Neuladen macht dort weiter, wo er aufgehört hat.
 
+➤ 📼 YOUTUBE-AUFZEICHNUNGEN, DIREKT IN TWITCH
+Viele Streamer behalten ihre Streams auf YouTube, lange nachdem sie von Twitch verschwunden sind. Mit deiner Zustimmung versammelt ein Knopf „Archiv“ sie oben auf der Seite, für die Kanäle, denen du folgst, und für keine anderen.
+
+- Nach Playlist oder die neuesten zuerst, auf Seiten im Stil von Twitch. Das Video öffnet sich an Ort und Stelle, im Player von YouTube.
+- „Neueste Archivvideos“: die zehn jüngsten, unten in der Seitenleiste.
+- Ein Häkchen auf dem, was du gesehen hast, und dein Fortschritt in jeder Playlist: „21/24 Videos gesehen“.
+- Repère: Such ein Wort in dem, was gesagt wird, und das Video startet in der Sekunde, in der es fällt. Es liest die Untertitel: Ein Video ohne Untertitel liefert nichts.
+- Der YouTube-Kanal findet sich von selbst; ist es nicht der richtige, füge die richtige Adresse unter „Einstellungen“ ein.
+- Freiwillig: Ohne deine Zustimmung wird bei YouTube nichts angefragt, und ein Schalter unter „Einstellungen“ lässt dich jederzeit umentscheiden.
+
 ➤ 🎛️ EIN PANEL FÜR ALLES
 Ein Zahnrad rechts neben dem Titel der Seitenleiste öffnet das Panel über der Seite, und das Symbol der Erweiterung in der Symbolleiste öffnet dasselbe. Vom Zahnrad aus geöffnet ist es größer — ein Symbolleisten-Pop-up wird vom Browser begrenzt, nicht von uns.
 
-- Ein Leitfaden in einundzwanzig Kapiteln mit gezeichneten Beispielen, lesbar auch ohne offenen Tab der Seite.
+- Ein Leitfaden in sechsundzwanzig Kapiteln mit gezeichneten Beispielen, lesbar auch ohne offenen Tab der Seite.
 - Deine Daten: die Kanäle, die du am meisten besuchst, wann du sie öffnest, Stunde für Stunde über die Woche, deine Abos.
 - „Bericht exportieren“: ein Text, den du vor dem Senden liest, mit Zahlen und ohne Listen — weder deine Kanäle noch deine Abos.
 
@@ -116,13 +127,13 @@ Alles ist von Anfang an aktiv, und es gibt nichts einzurichten. Der Bereich „E
 _______________________________
 
 ➤ 🔒 DATENSCHUTZ, KLAR GESAGT
-- Kein fremder Server: Die Erweiterung spricht nur mit Twitch, über die öffentliche API, die die Seite selbst schon nutzt.
+- Kein fremder Server: Die Erweiterung spricht mit Twitch, über die öffentliche API, die die Seite ohnehin selbst nutzt, und mit YouTube nur, wenn du das Archiv einschaltest.
 - Anonyme Aufrufe: kein Sitzungs-Token, kein Cookie. Sie lassen sich nicht deinem Konto zuordnen.
 - Zwei Ausnahmen, laut gesagt. Um deine Abos zu kennen, öffnet die Erweiterung DEINE Seite twitch.tv/subscriptions in einem unsichtbaren Rahmen, standardmäßig alle sechs Stunden (drei, zwölf oder vierundzwanzig unter „Einstellungen“), früher nur, wenn der letzte Durchgang nichts gefunden hat oder wenn du „Jetzt erfassen“ klickst, und nie, wenn du abgemeldet bist. Um alle Kanäle zu kennen, denen du folgst, öffnet sie auf dieselbe Weise deine Seite der gefolgten Kanäle, alle zwölf Stunden, früher nur, wenn das letzte Lesen nicht bis zum Ende der Liste gekommen ist. Dein Browser authentifiziert diese Seiten selbst: Die Erweiterung liest dein Token nie und gibt es nie weiter.
 - Was sie sich merkt, bleibt in deinem Browser (localStorage und IndexedDB). Lösche die Websitedaten, und nichts davon bleibt übrig.
-- Keine Berechtigung angefragt, kein Tracker, keine Telemetrie. Sie läuft nur auf twitch.tv.
+- Keine Berechtigung bei der Installation, kein Tracker, keine Telemetrie. Sie läuft nur auf twitch.tv. Eine einzige Berechtigung kann dir später angeboten werden, und du kannst sie ablehnen: youtube.com zu lesen, für das Archiv.
 - Der Werbeblocker bleibt in seiner Spur: die Vorschau beim Darüberfahren und das Video deines Kanals Nr. 1, sonst nichts. Der Stream, den du schaust, bleibt unberührt.
-- Der vollständige Quellcode ist im Ordner der Erweiterung lesbar. Keine Blackbox.
+- Der Code ist im Ordner der Erweiterung lesbar, nie minifiziert; der des Archivs ist dort kompiliert, seine Quellen liegen im öffentlichen Repository. Keine Blackbox.
 
 ➤ 🌍 ZEHN SPRACHEN
 Die Erweiterung spricht die Sprache deiner Oberfläche, in jeder Beschriftung, jedem Abzeichen und jedem Tooltip:

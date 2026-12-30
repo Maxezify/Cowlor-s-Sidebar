@@ -1,0 +1,18 @@
+/* Le groupe « Archives YouTube » des options : les pièces du panneau, et le peu qui lui manquait. */
+.yt-champs { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 6px; margin-top: 8px; }
+.yt-champs input { width: 100%; }
+.yt-ok { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--filet-fort); border-radius: var(--r-petit); background: var(--fond-creux); font-size: 12.5px; }
+.yt-ok span { flex: 1 1 180px; }
+.yt-ok:empty { display: none; }
+.yt-ok--erreur { color: var(--texte-doux); }
+.yt-liste { margin: 10px 0 0; padding: 0; list-style: none; }
+.yt-l { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--filet); }
+.yt-t { flex: 1; min-width: 0; }
+.yt-t b, .yt-t small { display: block; overflow: hidden; overflow-wrap: anywhere; }
+.yt-t b { text-overflow: ellipsis; white-space: nowrap; }
+.yt-t b { font-weight: 600; font-size: 13px; }
+.yt-t small { font-size: 11.5px; color: var(--texte-doux); }
+.yt-o { flex: none; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--filet-fort); font-size: 11px; color: var(--texte-doux); }
+.yt-o--vous { border-color: var(--violet); color: var(--violet-doux, var(--violet)); }
+.yt-journal { margin: 10px 0 0; font-size: 11.5px; color: var(--texte-doux); }
+@media (max-width: 480px) { .yt-champs { grid-template-columns: 1fr; } }

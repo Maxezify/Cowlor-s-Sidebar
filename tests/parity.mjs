@@ -94,9 +94,11 @@ for (const [loc, m] of messages) {
    d'une majuscule. Un littéral qui a cette forme est une clé, où qu'il soit
    écrit — ternaire compris ; et une clé qui a cette forme sans exister dans
    _locales est une faute de frappe, que ce relevé attrape aussi. */
-const PREFIXES = /^(nav|desc|col|sum|btn|state|status|val|health|reset|report|grp|panel|ext|guide|opt|purge)[A-Z]/;
-const html = readFileSync(join(ICI, '..', 'panneau.html'), 'utf8');
-const js   = readFileSync(join(ICI, '..', 'panneau.js'), 'utf8');
+const PREFIXES = /^(nav|desc|col|sum|btn|state|status|val|health|reset|report|grp|panel|ext|guide|opt|purge|yt)[A-Z]/;
+// Les archives ajoutent deux pages à la lecture (4.33.0.27) : leur groupe d'options, et l'onglet qui demande l'accès à YouTube.
+const lire = (...f) => f.map(x => readFileSync(join(ICI, '..', x), 'utf8')).join('\n');
+const html = lire('panneau.html', 'autoriser.html');
+const js   = lire('panneau.js', 'archives-panneau.js', 'autoriser.js');
 const MAJ  = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 /* TROIS SORTES DE LITTÉRAUX RESSEMBLENT À DES CLÉS SANS EN ÊTRE, et le relevé
    large les ramassait toutes les trois :

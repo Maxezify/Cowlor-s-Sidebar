@@ -1,6 +1,6 @@
 {
   "name": "cowlors-sidebar",
-  "version": "4.33.0.19",
+  "version": "4.33.0.27",
   "private": true,
   "description": "Outillage de vérification de l'extension. Le produit livré est la liste blanche de tests/addon.mjs ; rien d'ici n'est empaqueté.",
   "scripts": {
@@ -11,8 +11,10 @@
     "abime": "node tests/build.mjs && node tests/fuzz.mjs",
     "reel": "node tests/firefox-reel.mjs",
     "test-livre": "node tests/build.mjs --sans-commentaires && node tests/run.mjs",
-    "lint": "eslint --max-warnings 0 content.js cadres.js adblock.js bridge.js background.js panneau.js tests promo.mjs promo-*.mjs eslint.config.mjs",
+    "lint": "eslint --max-warnings 0 content.js cadres.js adblock.js bridge.js background.js panneau.js archives-panneau.js autoriser.js archives/batir.mjs tests promo.mjs promo-*.mjs eslint.config.mjs",
     "parity": "node tests/parity.mjs",
+    "archives": "node archives/batir.mjs",
+    "archives-controle": "node tests/archives.mjs",
     "store": "node tests/store.mjs",
     "polices": "node promo-polices.mjs",
     "promo": "node tests/build.mjs && node promo-run.mjs",
@@ -22,17 +24,26 @@
     "addon": "node tests/addon.mjs",
     "package": "node tests/addon.mjs && npx web-ext build --source-dir dist/paquet --artifacts-dir dist --overwrite-dest",
     "prod": "node tests/prod.mjs",
-    "check": "npm run lint && npm run parity && npm run store && npm run addon && npm run lots"
+    "check": "npm run lint && npm run parity && npm run store && npm run addon && npm run archives-controle && npm run lots"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/chrome": "0.3.10",
+    "@types/dom-chromium-ai": "0.0.18",
     "axe-core": "^4.14.1",
     "eslint": "^10.1.0",
     "eslint-plugin-regexp": "^3.3.3",
     "globals": "^17.15.1",
+    "idb": "8.0.4",
     "playwright": "^1.56.1",
     "puppeteer-core": "^26.3.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
     "web-ext": "^10.6.0"
   }
 }

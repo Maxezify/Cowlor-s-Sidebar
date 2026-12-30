@@ -52,8 +52,8 @@ se saisit pas ici : elle vient du manifeste, clé `extDescription` de
 
 ## Ce qui doit rester vrai
 
-Les douze fiches se tiennent par leur structure : **16 sections `➤`**, **5
-séparateurs**, **71 puces** et **2 étoiles**. C'est le profil de la fiche
+Les douze fiches se tiennent par leur structure : **17 sections `➤`**, **5
+séparateurs**, **78 puces** et **2 étoiles**. C'est le profil de la fiche
 anglaise, et `npm run store` le compare à celui des onze autres : une section
 oubliée en traduisant se voit à ce compte-là, immédiatement. Ces nombres ne se
 recopient pas : le script les DÉDUIT de la fiche anglaise, si bien qu'ajouter
@@ -75,8 +75,12 @@ jour où le code change :
    qu'il pointe bien sur `panneau.html`. La console n'est pas remplacée pour
    autant — le panneau en est un client de plus, et la fiche ne doit pas
    laisser croire l'inverse.
-3. **« Aucune permission louche — l'extension ne tourne QUE sur twitch.tv »** —
+3. **« Aucune permission à l'installation »** —
    `manifest.json` ne porte aucune clé `permissions` ni `host_permissions` ;
+   depuis la 4.33.0.27 il porte `optional_permissions` (`scripting`) et
+   `optional_host_permissions` (`https://www.youtube.com/*`), que la fiche
+   annonce comme la seule permission proposée, plus tard, et refusable. Hors
+   de cet accord,
    seuls les `matches` des content scripts donnent accès à `www.twitch.tv`,
    `twitch.tv` et `player.twitch.tv`, tous trois sous le même domaine. Le
    panneau de la 3.62 n'a rien changé à cela, et ce n'était pas gratuit : la
@@ -106,9 +110,13 @@ jour où le code change :
    était touché aussi : la phrase de la fiche n'était pas exacte.
 7. **« Code source entièrement lisible »** — `content.js` et `adblock.js` sont
    livrés **ni minifiés ni obscurcis** : mêmes noms, mêmes lignes, même
-   indentation que dans le dépôt. Depuis la 3.59 le paquet part en revanche
+   indentation que dans le dépôt. `archives.js` et `archives-cadre.js`
+   (4.33.0.27) sont COMPILÉS depuis `archives/`, sans être minifiés ; les
+   sources sont publiques, `npm run archives` refait les deux fichiers et
+   `npm run archives-controle` prouve qu'ils en sortent à l'octet près — c'est
+   ce qu'il faut répondre à une revue qui les demande. Depuis la 3.59 le paquet part en revanche
    **sans les commentaires** — ceux du JavaScript, et depuis la 3.60 ceux du
-   CSS aussi (2737 → 1329 Ko) ; la phrase reste vraie au mot près — c'est de
+   CSS aussi (3679 → 2126 Ko) ; la phrase reste vraie au mot près — c'est de
    lisibilité qu'elle parle, pas d'annotations — et les commentaires, eux,
    sont dans le dépôt public. Ce chiffre-là est confronté à la mesure par
    `npm run addon` : il a été faux, et personne ne l'a vu. Les mentions
@@ -297,11 +305,20 @@ de la description**. Ce que le code permet de répondre :
   termes-là si la question est posée.
 - **Justification des permissions d'hôte** — `www.twitch.tv`, `twitch.tv` et
   `player.twitch.tv` : l'extension modifie la barre latérale de Twitch et ouvre
-  l'aperçu vidéo sur `player.twitch.tv`. Elle n'a accès à aucun autre domaine.
+  l'aperçu vidéo sur `player.twitch.tv`.
+- **Justification de `scripting` et de `www.youtube.com` (facultatives,
+  4.33.0.27)** — montrer dans Twitch les rediffusions YouTube des chaînes
+  suivies. `www.youtube.com` : lire les playlists publiques et leurs
+  sous-titres, sans cookie. `scripting` : poser le script de lecture
+  (`archives-cadre.js`, dans le paquet) dans les seuls cadres
+  `youtube.com/embed/` que l'extension ouvre. Demandées après un clic, jamais
+  à l'installation ; refuser n'enlève rien au reste.
 - **Usage à distance du code** — non. Aucun script n'est chargé depuis le
   réseau ; tout ce qui s'exécute est dans le paquet.
-- **Collecte de données** — l'extension n'envoie **rien** nulle part. Ce qu'elle
-  mémorise (historique de visites, abonnements repérés et leur ancienneté) vit
+- **Collecte de données** — l'extension n'envoie **rien** nulle part : ce qu'elle
+  demande à Twitch, et à YouTube si vous l'avez accepté, sert à afficher, et
+  aucune donnée ne part vers son auteur. Ce qu'elle mémorise (historique de
+  visites, abonnements repérés et leur ancienneté, vidéos vues) vit
   dans le `localStorage` de `twitch.tv` et ne quitte jamais la machine. Les
   trois certifications de la fin du formulaire — pas de revente, pas d'usage
   étranger à l'objectif unique, pas d'évaluation de solvabilité — sont donc

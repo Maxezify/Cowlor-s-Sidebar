@@ -11,6 +11,7 @@ Za darmo, bez konta, nic do ustawiania: zainstaluj, odśwież stronę i gotowe.
 - Twoje kanały na żywo na pełnym ekranie, jeden po drugim, strzałkami ↑ i ↓.
 - Na stronie głównej: twój kanał nr 1, Top 15 twojego języka, twoje zaplanowane transmisje.
 - Tydzień każdego obserwowanego kanału: minione transmisje i ich powtórki, trwające, zaplanowane.
+- Powtórki twoich kanałów z YouTube bez wychodzenia z Twitcha i każde słowo odnalezione w tym, co powiedziano.
 - Dziesięć języków, jasny lub ciemny motyw, a każdą część można wyłączyć.
 
 _______________________________
@@ -96,10 +97,20 @@ Grupa „Harmonogram” w panelu robi dla wszystkich obserwowanych kanałów nar
 - Uczciwie o powtórkach: ostatnia transmisja bez powtórki to mówi („Bez powtórki”), a powtórka, której nie obejrzysz bez subskrypcji, też, kłódką, jeszcze przed kliknięciem.
 - Tylko gdy patrzysz: nic nie jest pobierane, dopóki nie otworzysz harmonogramu albo strona główna nie pokaże twoich zaplanowanych transmisji, a to, co harmonogram odczytał, zostaje w twojej przeglądarce: odświeżenie wraca tam, gdzie skończył.
 
+➤ 📼 POWTÓRKI Z YOUTUBE, WPROST NA TWITCHU
+Wielu streamerów trzyma swoje transmisje na YouTube długo po tym, jak znikną z Twitcha. Za twoją zgodą przycisk „Archiwum” gromadzi je u góry strony, tylko dla kanałów, które obserwujesz.
+
+- Według playlist albo od najnowszych, na stronach w stylu Twitcha. Film otwiera się na miejscu, w odtwarzaczu YouTube.
+- „Najnowsze z archiwum”: dziesięć najświeższych, na dole paska bocznego.
+- Znacznik na tym, co już za tobą, i twoje postępy w każdej playliście: „Obejrzane filmy: 21/24”.
+- Repère: poszukaj słowa w tym, co zostało powiedziane, a film ruszy od sekundy, w której pada. Czyta napisy: film bez napisów nic nie da.
+- Kanał YouTube każdego streamera znajduje się sam; jeśli to nie ten, wklej właściwy adres w „Ustawienia”.
+- Dobrowolnie: bez twojej zgody YouTube nie jest o nic pytany, a przełącznik w „Ustawienia” pozwala zmienić zdanie w obie strony.
+
 ➤ 🎛️ JEDEN PANEL NA WSZYSTKO
 Kółko zębate na prawo od tytułu paska bocznego otwiera panel nad stroną, a ikona rozszerzenia na pasku narzędzi otwiera ten sam. Otwarty z kółka jest większy — okienko paska narzędzi ogranicza przeglądarka, nie my.
 
-- Przewodnik w dwudziestu jeden rozdziałach z rysowanymi przykładami, czytelny nawet bez otwartej karty serwisu.
+- Przewodnik w dwudziestu sześciu rozdziałach z rysowanymi przykładami, czytelny nawet bez otwartej karty serwisu.
 - Twoje dane: kanały, które odwiedzasz najczęściej, o jakich godzinach je otwierasz w ciągu tygodnia, twoje subskrypcje.
 - „Eksportuj raport”: tekst do przeczytania przed wysłaniem, z liczbami i bez list — ani twoich kanałów, ani subskrypcji.
 
@@ -116,13 +127,13 @@ Wszystko działa od początku i nie ma nic do ustawiania. Sekcja „Ustawienia�
 _______________________________
 
 ➤ 🔒 PRYWATNOŚĆ BEZ OWIJANIA W BAWEŁNĘ
-- Żadnego zewnętrznego serwera: rozszerzenie rozmawia tylko z Twitchem, przez publiczne API, którego sama strona już używa.
+- Żadnego zewnętrznego serwera: rozszerzenie rozmawia z Twitchem, przez publiczne API, z którego strona i tak korzysta sama, a z YouTube tylko wtedy, gdy włączysz archiwum.
 - Anonimowe wywołania: bez tokena sesji, bez ciasteczek. Nie da się ich powiązać z twoim kontem.
 - Dwa wyjątki, powiedziane głośno. Aby poznać twoje subskrypcje, rozszerzenie otwiera TWOJĄ stronę twitch.tv/subscriptions w niewidocznej ramce, domyślnie co sześć godzin (co trzy, dwanaście lub dwadzieścia cztery w „Ustawieniach”), wcześniej tylko wtedy, gdy poprzedni odczyt niczego nie znalazł albo gdy klikniesz „Odczytaj teraz”, i nigdy, gdy jesteś wylogowany. Aby poznać wszystkie obserwowane kanały, w ten sam sposób otwiera twoją stronę obserwowanych kanałów, co dwanaście godzin, wcześniej tylko wtedy, gdy poprzedni odczyt nie dotarł do końca listy. Twoja przeglądarka sama uwierzytelnia te strony: rozszerzenie nigdy nie czyta twojego tokena i nigdy go nie przekazuje.
 - To, co zapamiętuje, zostaje w twojej przeglądarce (localStorage i IndexedDB). Wyczyść dane witryny, a nic nie zostanie.
-- Żadnych uprawnień, żadnych trackerów, żadnej telemetrii. Działa tylko na twitch.tv.
+- Żadnych uprawnień przy instalacji, żadnych trackerów, żadnej telemetrii. Działa tylko na twitch.tv. Później może pojawić się prośba o jedno jedyne uprawnienie i możesz odmówić: czytanie youtube.com, dla archiwum.
 - Blokada reklam zostaje na swoim miejscu: podgląd po najechaniu i wideo twojego kanału nr 1, nic więcej. Transmisja, którą oglądasz, pozostaje nietknięta.
-- Pełny kod źródłowy można przeczytać w folderze rozszerzenia. Żadnej czarnej skrzynki.
+- Kod można przeczytać w folderze rozszerzenia, nigdy nie jest zminifikowany; kod archiwum jest tam skompilowany, a jego źródła są w publicznym repozytorium. Żadnej czarnej skrzynki.
 
 ➤ 🌍 DZIESIĘĆ JĘZYKÓW
 Rozszerzenie mówi językiem twojego interfejsu, w każdym napisie, odznace i podpowiedzi:

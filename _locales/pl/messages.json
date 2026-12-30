@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — Twoje dane i ustawienia"
+  },
+  "ytTitre": {
+    "message": "Archiwum YouTube"
+  },
+  "ytNom": {
+    "message": "Archiwum YouTube na Twitchu"
+  },
+  "ytDesc": {
+    "message": "Pokazuje przycisk „Archiwum”, wyszukiwarkę Repère, a na pasku najnowsze filmy z archiwum zamiast kanałów proponowanych przez Twitch. Czyta youtube.com z twojej przeglądarki, bez serwera i bez twojego konta."
+  },
+  "ytReste": {
+    "message": "Pozostaje zezwolić na dostęp do youtube.com: przeglądarka cię o to zapyta."
+  },
+  "ytAutoriser": {
+    "message": "Zezwól"
+  },
+  "ytLienNom": {
+    "message": "Link YouTube do VOD-ów streamera"
+  },
+  "ytLienDesc": {
+    "message": "Wklej adres kanału lub playlisty. Twój link ma pierwszeństwo przed znalezionym automatycznie."
+  },
+  "ytVerification": {
+    "message": "Sprawdzanie…"
+  },
+  "ytAjouter": {
+    "message": "Dodaj"
+  },
+  "ytChampStreamer": {
+    "message": "Streamer"
+  },
+  "ytChampStreamerNom": {
+    "message": "Nazwa streamera"
+  },
+  "ytChampAdresse": {
+    "message": "Adres YouTube"
+  },
+  "ytSansNom": {
+    "message": "Wpisz nazwę streamera albo adres jego kanału Twitch."
+  },
+  "ytSansAdresse": {
+    "message": "Wklej adres YouTube kanału lub playlisty."
+  },
+  "ytMuette": {
+    "message": "Strona Twitch nie odpowiedziała. Odśwież ją i spróbuj ponownie."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2: $3. Zgadza się?"
+  },
+  "ytOuiAjouter": {
+    "message": "Tak, dodaj"
+  },
+  "ytNon": {
+    "message": "Nie"
+  },
+  "ytPlaylist": {
+    "message": "Playlista YouTube"
+  },
+  "ytChaine": {
+    "message": "Kanał YouTube"
+  },
+  "ytRetirer": {
+    "message": "Usuń"
+  },
+  "ytRetirerDe": {
+    "message": "Usuń link YouTube kanału $1"
+  },
+  "ytParVous": {
+    "message": "Dodany przez ciebie"
+  },
+  "ytParYoutube": {
+    "message": "Znaleziony na YouTube"
+  },
+  "ytParTwitch": {
+    "message": "Znaleziony na stronie Twitch"
+  },
+  "ytToutVoir": {
+    "message": "Pokaż wszystkie linki ($1)"
+  },
+  "ytLecture": {
+    "message": "Odczyt pełnej listy obserwowanych kanałów… Znane do tej pory: $1."
+  },
+  "ytConnues": {
+    "message": "Znane obserwowane kanały: $1."
+  },
+  "ytListeEntiere": {
+    "message": "Pełna lista odczytana: $1."
+  },
+  "ytListeIncomplete": {
+    "message": "Lista może być niepełna."
+  },
+  "ytReprend": {
+    "message": "Odczyt wznowi się sam."
+  },
+  "ytRelire": {
+    "message": "Odczytaj ponownie"
+  },
+  "ytRelireListe": {
+    "message": "Odczytaj ponownie listę moich obserwowanych kanałów"
+  },
+  "ytDemandes": {
+    "message": "Zapytania do YouTube: $1 dzisiaj, $2 w ciągu siedmiu dni, odrzucone: $3."
+  },
+  "ytPause": {
+    "message": "Trwa dziesięciominutowa przerwa."
+  },
+  "ytJour": {
+    "message": "$1: udane $2, nieudane $3, odrzucone $4"
+  },
+  "ytGarde": {
+    "message": "Przechowywane na tym komputerze: odpowiedzi YouTube."
+  },
+  "ytGardeSt": {
+    "message": "Przechowywane na tym komputerze: odpowiedzi YouTube i napisy odczytane przez Repère (filmy: $1)."
+  },
+  "ytEffacer": {
+    "message": "Wyczyść"
+  },
+  "ytEffacerNom": {
+    "message": "Wyczyść to, co archiwum przechowuje na tym komputerze"
+  },
+  "ytEffaceFait": {
+    "message": "Wyczyszczono. Strona odczytuje ponownie tylko to, co pokazuje."
+  },
+  "ytEffacerAvis": {
+    "message": "Wszystko zostanie w razie potrzeby odczytane z YouTube ponownie. Dodane linki, ustawienia i znaczniki „Obejrzane” pozostaną."
+  },
+  "ytOuiEffacer": {
+    "message": "Tak, wyczyść"
+  },
+  "ytPageTitre": {
+    "message": "Zezwól na dostęp do YouTube"
+  },
+  "ytPageTexte": {
+    "message": "Archiwum jest czytane na youtube.com, z twojej przeglądarki: bez serwera i bez twojego konta YouTube. Przeglądarka zapyta cię o zgodę."
+  },
+  "ytPageNote": {
+    "message": "Ten dostęp możesz cofnąć w każdej chwili w opcjach Cowlor's Sidebar."
+  },
+  "ytPageFait": {
+    "message": "Gotowe. Możesz zamknąć tę kartę i wrócić do Twitcha."
+  },
+  "ytPageRefus": {
+    "message": "Nie przyznano dostępu: archiwum jest wyłączone. Możesz je włączyć tutaj albo później w opcjach."
+  },
+  "ytPageErreur": {
+    "message": "Przeglądarka odrzuciła prośbę: $1"
   }
 }

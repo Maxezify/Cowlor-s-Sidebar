@@ -311,6 +311,7 @@ if (process.env.TSE_FUZZ) await (await import('./fuzz.mjs')).poserFuzz(browser, 
 const PANNEAU_SERVI = { 'panneau.html': 'text/html; charset=utf-8', 'panneau.css': 'text/css; charset=utf-8',
                         'guide.css': 'text/css; charset=utf-8',
                         'panneau.js': 'application/javascript; charset=utf-8', 'icons/icon48.png': 'image/png',
+                        'archives-panneau.js': 'application/javascript; charset=utf-8', 'archives-panneau.css': 'text/css; charset=utf-8',
                         ...Object.fromEntries(readdirSync(join(ICI, '..', 'guide'))
                           .map((f) => [`guide/${f}`, 'application/json; charset=utf-8'])) };
 /* LE MODE D'EMPLOI EN file:// (4.33.0.16). Le panneau lit
@@ -7653,7 +7654,7 @@ titre('70. Panneau — la page rendue, mesurée');
     document.querySelector('.tete-titre').textContent,
     document.querySelector('.tete-sous').textContent,
   ]);
-  const CLE = /^(nav|desc|col|sum|btn|state|status|val|health|reset|grp|panel|ext|guide)[A-Z]/;
+  const CLE = /^(nav|desc|col|sum|btn|state|status|val|health|reset|grp|panel|ext|guide|yt)[A-Z]/;
   const brutes = libelles.filter(t => CLE.test(t.trim()));
   const vides  = libelles.filter(t => !t.trim());
   ok(`les ${libelles.length} libellés visibles sont traduits, aucun n'est un nom de clé`,
@@ -8177,7 +8178,7 @@ titre('70. Panneau — la page rendue, mesurée');
   const mesuresPanneau = Object.values(contrastesPanneau).reduce((n, m) => n + m.mesures, 0);
   ok('chaque texte du panneau tient le seuil AA, dans chaque vue et les deux thèmes — dégradés lus arrêt par arrêt ; le mode d\'emploi livré, ses écarts consignés et eux seuls',
      Object.keys(contrastesPanneau).length >= 20 && mesuresPanneau > 500 && echecsPanneau.length === 0
-     && guideMesure.light === 21 && guideMesure.dark === 21 && ecartsConformes,
+     && guideMesure.light === 26 && guideMesure.dark === 26 && ecartsConformes,
      JSON.stringify({ vues: Object.keys(contrastesPanneau).length, mesures: mesuresPanneau, guideMesure, echecs: echecsPanneau.slice(0, 8),
                       ecartsGuide: ecartsConformes ? 'conformes' : ecartsGuide,
                       ecartes: Object.values(contrastesPanneau).reduce((o, m) => { for (const [k, v] of Object.entries(m.ecartes)) o[k] = (o[k] || 0) + v; return o; }, {}) }));
@@ -8694,7 +8695,12 @@ titre('73. Le transport — les trois sauts doivent se comprendre');
   const contexteTransport = ({ marque = 'pret', firefox = false } = {}) => {
     const journal = { versPage: [], cibles: [], reponses: [] };
     let ecouteurPage = null;      // l'écouteur 'message' posé par bridge.js
-    let onConnect = null, onMessageFond = null;
+    let onConnect = null;
+    /* Le fond a deux écouteurs depuis la 4.33.0.27 — le panneau, les archives.
+       Le navigateur les appelle tous, et retient la réponse de celui qui en
+       donne une : le second ne doit pas masquer le premier. */
+    const ecouteursFond = [];
+    const onMessageFond = (...a) => ecouteursFond.map((l) => l(...a)).find((x) => x !== undefined);
     /* Le côté fond du dernier port ouvert, et ce que `lastError` vaut — et
        combien de fois on l'a lu (4.24.0.26, cf. plus bas). */
     let coteFondDernier = null, erreurPort = null, lecturesErreur = 0;
@@ -8726,14 +8732,18 @@ titre('73. Le transport — les trois sauts doivent se comprendre');
 
        CET ÉCOUTEUR A DISPARU À LA 4.12 avec l'onglet d'installation ; ce qui
        reste est la règle, et elle vaut pour la prochaine API que le fond
-       touchera. */
+       touchera. Elle a resservi à la 4.33.0.27 : les archives écoutent les
+       permissions, l'installation et le démarrage. */
+    const muet = { addListener: () => {} };
     const chromeFond = {
       runtime: {
         onConnect: { addListener: (l) => { onConnect = l; } },
-        onMessage: { addListener: (l) => { onMessageFond = l; } },
+        onMessage: { addListener: (l) => { ecouteursFond.push(l); } },
+        onInstalled: muet, onStartup: muet,
         getURL: (c) => 'chrome-extension://tse/' + c,
         get lastError() { lecturesErreur++; return erreurPort; },
       },
+      permissions: { onAdded: muet, onRemoved: muet },
     };
     const ctxFond = createContext({
       chrome: chromeFond,
@@ -13590,7 +13600,7 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
   ok('…et rien ne déborde en largeur, japonais et chinois compris',
      debords.length === 0, debords.join(' · '));
 
-  /* ── 4. VINGT ET UN CHAPITRES, DANS LEUR ORDRE, ET LEUR SOMMAIRE ──────────
+  /* ── 4. VINGT-SIX CHAPITRES, DANS LEUR ORDRE, ET LEUR SOMMAIRE ────────────
      Chaque chapitre porte son ancre (chap-N), son numéro et un titre, et du
      texte hors de sa maquette ; le sommaire les désigne tous, dans l'ordre,
      sous le même numéro. Les douze langues ont la même charpente : un
@@ -13598,27 +13608,27 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
   const charpentes = [];
   for (const loc of LOCALES) {
     const r = releves[loc];
-    const bons = r.chapitres.length === 21
+    const bons = r.chapitres.length === 26
       && r.chapitres.every((c, i) => c.id === `chap-${i + 1}` && c.num.trim() === String(i + 1)
                                      && c.titre.replace(/^\d+/, '').trim().length > 2 && c.corps.trim().length > 40)
-      && r.sommaire.length === 21
+      && r.sommaire.length === 26
       && r.sommaire.every((s, i) => s.href === `#chap-${i + 1}` && s.n.trim() === String(i + 1));
     if (!bons) charpentes.push(`${loc} ${r.chapitres.length} chapitres, ${r.sommaire.length} entrées`);
   }
-  ok('vingt et un chapitres, numérotés et ancrés de 1 à 21, chacun avec un titre et du texte, et le sommaire les suit',
+  ok('vingt-six chapitres, numérotés et ancrés de 1 à 26, chacun avec un titre et du texte, et le sommaire les suit',
      charpentes.length === 0, charpentes.join(' · '));
   /* LES DOUZE FICHES DU STORE ANNONCENT CE NOMBRE, en toutes lettres. Il y
      était recopié à la main, et rien ne liait la phrase au guide : on le lie
      ici, comme le compte des réglages (117). Le mot change avec le nombre ;
      un chapitre ajouté sans toucher aux fiches fait tomber cette ligne. */
-  const VINGT_ET_UN = { de: 'einundzwanzig Kapiteln', en: 'twenty-one-chapter', es: 'veintiún capítulos',
-                        es_419: 'veintiún capítulos', fr: 'vingt et un chapitres', it: 'ventuno capitoli',
-                        ja: '二十一章', pl: 'dwudziestu jeden rozdziałach', pt_BR: 'vinte e um capítulos',
-                        pt_PT: 'vinte e um capítulos', ru: 'двадцати одной главы', zh_CN: '二十一章' };
-  const fichesMuettes = Object.entries(VINGT_ET_UN).filter(([loc, mot]) => !readFileSync(
+  const VINGT_SIX = { de: 'sechsundzwanzig Kapiteln', en: 'twenty-six-chapter', es: 'veintiséis capítulos',
+                      es_419: 'veintiséis capítulos', fr: 'vingt-six chapitres', it: 'ventisei capitoli',
+                      ja: '二十六章', pl: 'dwudziestu sześciu rozdziałach', pt_BR: 'vinte e seis capítulos',
+                      pt_PT: 'vinte e seis capítulos', ru: 'двадцати шести глав', zh_CN: '二十六章' };
+  const fichesMuettes = Object.entries(VINGT_SIX).filter(([loc, mot]) => !readFileSync(
     join(ICI, '..', 'store', `description-${loc.replace('_', '-')}.txt`), 'utf8').includes(mot)).map(([loc]) => loc);
   ok('…et les douze fiches du Store annoncent ce nombre de chapitres',
-     releves.en.chapitres.length === 21 && Object.keys(VINGT_ET_UN).length === LOCALES.length
+     releves.en.chapitres.length === 26 && Object.keys(VINGT_SIX).length === LOCALES.length
      && fichesMuettes.length === 0, fichesMuettes.join(', ') || String(releves.en.chapitres.length));
 
   /* ── 5. AUCUN NOM DE CLÉ, AUCUNE PUCE RECOPIÉE ────────────────────────────
@@ -13713,11 +13723,22 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
     'navSemaine', 'navHorsLigne', 'navSubs', 'btnToday', 'btnReplay', 'btnSeeWeek', 'btnRefreshSubs',
     'valNoReplay', 'valLive', 'valPlanned', 'valUnavailable', 'optSalleAuto', 'optZapping', 'optValDiscret',
     'optTriViewers', 'optTriSubs', 'optTriPopular', 'optTriUptime', 'optTriAlpha', 'optTriCostream',
-    'optGrpAccueil', 'optValTwitch', 'optValRien'];
+    'optGrpAccueil', 'optValTwitch', 'optValRien', 'navOptions', 'ytTitre', 'ytNom', 'ytAjouter', 'ytOuiAjouter',
+    'ytParVous', 'ytParTwitch', 'ytParYoutube', 'ytRetirer', 'ytRelire', 'ytEffacer'];
+  /* LES ARCHIVES (4.33.0.27) ont leurs propres tables, hors des fiches : les
+     chapitres 22 à 26 citent les pages « Archives » et Repère, et la même
+     exigence vaut pour elles. Chaque libellé est cité sans ses variables. */
+  const CITES_ARCHIVES = ['archives', 'playlists', 'dernieresVideos', 'dernieresArchives', 'plus', 'moins', 'trierPar',
+    'toucheEntree', 'toutLire', 'ouvrirYT', 'marquerVue', 'marquerNonVue', 'retirerCoche', 'partager', 'toutVu',
+    'scopeVideo', 'scopePlaylist', 'scopeChannel', 'reel', 'optFuzzy', 'optWhole', 'optTranslate', 'optMeaning',
+    'suggestions', 'autoriser', 'nonMerci'];
   const absents = [];
+  const sansInsecables = (s) => s.replace(/\u00a0/g, ' ');
   for (const loc of LOCALES) {
-    const f = fiche(loc);
-    for (const k of CITES) if (!releves[loc].prose.includes(f[k].message)) absents.push(`${loc} ${k} « ${f[k].message} »`);
+    const f = fiche(loc), prose = sansInsecables(releves[loc].prose);
+    const a = JSON.parse(readFileSync(join(ICI, '..', 'archives', 'src', 'langues', `${loc}.json`), 'utf8'));
+    for (const k of CITES) if (!prose.includes(sansInsecables(f[k].message))) absents.push(`${loc} ${k} « ${f[k].message} »`);
+    for (const k of CITES_ARCHIVES) if (!prose.includes(sansInsecables(a[k]))) absents.push(`${loc} ${k} « ${a[k]} »`);
   }
   ok('dans les douze langues, le guide cite chaque groupe, bouton et tri par son libellé exact',
      absents.length === 0, absents.slice(0, 12).join(' · '));
@@ -13801,7 +13822,7 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
              texteDedans: cadres.some(c => c.querySelector('.guide-p, .guide-liste')) };
   });
   ok('les maquettes sont masquées à la synthèse vocale, sans rien à cliquer ni à survoler, et ne portent aucun texte du guide',
-     muettes.n === 21 && muettes.nues === 0 && muettes.focusables === 0 && muettes.infobulles === 0
+     muettes.n === 26 && muettes.nues === 0 && muettes.focusables === 0 && muettes.infobulles === 0
      && muettes.texteDedans === false,
      JSON.stringify(muettes));
 
@@ -14077,7 +14098,7 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
   }));
   ok('une autre section le range et demande la page ; y revenir le repose intact, en haut, sans relire le fichier',
      parti.guide === true && parti.message === true && parti.queries > 0
-     && revenu.guide === true && revenu.chapitres === 21 && revenu.message === false
+     && revenu.guide === true && revenu.chapitres === 26 && revenu.message === false
      && descendu > 0 && revenu.haut === 0 && revenu.demandes === 1,
      JSON.stringify({ descendu, parti, revenu }));
   await page.close();
@@ -14115,7 +14136,7 @@ titre('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait besoin
     demandes: window.__guideDemandes,
   }));
   ok('…et y revenir le redemande, et l\'affiche',
-     repris.guide && repris.chapitres === 21 && !repris.message
+     repris.guide && repris.chapitres === 26 && !repris.message
      && JSON.stringify(repris.demandes) === '["guide/en.json","guide/en.json"]',
      JSON.stringify(repris));
   await pe.close();
@@ -38461,8 +38482,8 @@ addEventListener('message', (e) => {
                violations: window.__violations || null };
     });
     const guideIncruste = panneau ? await guideDans(panneau) : null;
-    ok('le mode d\'emploi se charge et se construit dans le vrai cadre incrusté : vingt et un chapitres, sa feuille, ses tracés',
-       !!guideIncruste && guideIncruste.visible && guideIncruste.chapitres === 21 && guideIncruste.feuille === '8px'
+    ok('le mode d\'emploi se charge et se construit dans le vrai cadre incrusté : vingt-six chapitres, sa feuille, ses tracés',
+       !!guideIncruste && guideIncruste.visible && guideIncruste.chapitres === 26 && guideIncruste.feuille === '8px'
        && guideIncruste.svg && guideIncruste.message === null,
        JSON.stringify(guideIncruste));
     const recu = panneau ? await panneau.evaluate(async () => {
@@ -38507,7 +38528,7 @@ addEventListener('message', (e) => {
     await popup.goto(`chrome-extension://${new URL(panneau.url()).host}/panneau.html`);
     const guidePopup = await guideDans(popup);
     ok('…et dans la popup, sous la même politique, sans une violation ni une erreur',
-       guidePopup.visible && guidePopup.chapitres === 21 && guidePopup.feuille === '8px' && guidePopup.svg
+       guidePopup.visible && guidePopup.chapitres === 26 && guidePopup.feuille === '8px' && guidePopup.svg
        && guidePopup.message === null && Array.isArray(guidePopup.violations) && guidePopup.violations.length === 0
        && erreursPopup.length === 0,
        JSON.stringify({ guidePopup, erreursPopup }));
@@ -46630,6 +46651,225 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
   ok('e) Échap pendant l\'entrée en plein écran ferme le zapping, comme après', course.ouvert && !course.apres
      && JSON.stringify(course.fermetures) === '{"plein-ecran":1}', JSON.stringify(course));
   await pd.close();
+}
+
+/* ═════════ LES ARCHIVES YOUTUBE ET REPÈRE (4.33.0.27) ══════════════════════
+   L'extension réelle, encore, comme au 211 : les archives vivent dans un
+   monde isolé, parlent au fond de tâche et à un script posé dans des cadres
+   youtube.com — rien de tout cela ne se simule en chargeant un fichier à la
+   main. Twitch est page.html, YouTube est tests/youtube-factice.mjs, qui
+   répond comme le site répond ; le script des cadres est le vrai.
+
+   DEUX MONTAGES. Le premier garde le manifeste tel qu'il part : l'accès à
+   YouTube y est facultatif, et n'a pas été donné. C'est lui qui prouve la
+   promesse qui compte : avant un oui, rien n'est demandé, à personne. Le
+   second a l'accord d'avance — la question du navigateur ne se presse pas
+   d'ici —, et déroule tout le reste. */
+{
+  titre('242. Les archives YouTube et Repère — l\'accord, la barre, les playlists, la coche, la recherche dans ce qui se dit');
+  const { brancherYoutube, uc } = await import('./youtube-factice.mjs');
+  const RACINE = join(ICI, '..');
+  const LIVRE = new Function(`return ${readFileSync(join(ICI, 'addon.mjs'), 'utf8')
+    .match(/const LIVRE = (\[[\s\S]*?\]);/)[1]};`)();
+  const decor = readFileSync(join(ICI, 'page.html'), 'utf8')
+    .replace(/<script src="\.\/adblock\.test\.js"><\/script>[\s\S]*?<\/body>/, '<main></main></body>');
+  const T = JSON.parse(readFileSync(join(RACINE, 'archives', 'src', 'langues', 'fr.json'), 'utf8'));
+  const monter = async (accord) => {
+    const dossier = mkdtempSync(join(tmpdir(), 'tse-archives-'));
+    const ext = join(dossier, 'extension');
+    mkdirSync(ext);
+    for (const f of LIVRE) cpSync(join(RACINE, f), join(ext, f), { recursive: true });
+    const man = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'));
+    if (man.background?.scripts) man.background = { service_worker: man.background.scripts[0] };
+    delete man.browser_specific_settings;
+    if (accord) {
+      man.permissions = man.optional_permissions;
+      man.host_permissions = man.optional_host_permissions;
+      delete man.optional_permissions;
+      delete man.optional_host_permissions;
+    }
+    writeFileSync(join(ext, 'manifest.json'), JSON.stringify(man, null, 2));
+    // Le voile du démarrage attend quinze secondes un relevé que ce décor ne rend pas : la bulle, elle, attend le voile.
+    const voile = readFileSync(join(ext, 'content.js'), 'utf8').replace(/LOADING_TIMEOUT_MS:\s*15_000/, 'LOADING_TIMEOUT_MS: 1_200');
+    writeFileSync(join(ext, 'content.js'), voile);
+    const ctx = await chromium.launchPersistentContext(join(dossier, 'profil'), {
+      ...SANS_RESEAU,
+      ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : { channel: 'chromium' }),
+      headless: true, viewport: { width: 1440, height: 900 },
+      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+    });
+    await ctx.route('https://www.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: decor }));
+    await ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+    const demandes = await brancherYoutube(ctx);
+    await ctx.addInitScript(() => {
+      if (location.hostname !== 'www.twitch.tv' || top !== window || localStorage.getItem('banc')) return;
+      const t = Date.now();
+      for (const [k, v] of Object.entries({ banc: '1', 'tse:indice': 'vu', 'tse:roue': 'vu',
+        'tse:roster': JSON.stringify({ korbek: t, nyxolia: t - 1, petitorage: t - 2 }) })) localStorage.setItem(k, v);
+    });
+    // Une carte dans la barre : sans elle, le voile du démarrage attend quinze secondes.
+    await ctx.addInitScript(() => {
+      if (location.hostname !== 'www.twitch.tv' || top !== window) return;
+      addEventListener('DOMContentLoaded', () => {
+        window.__fx = { korbek: { id: 'k', createdAt: new Date(Date.now() - 3600e3).toISOString(), viewers: 900, game: 'G', tags: [] } };
+        window.__addCard('korbek', 'G', '900');
+      });
+    });
+    const page = await ctx.newPage();
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && /archives/.test(m.location().url)) erreurs.push(m.text()); });
+    const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker', { timeout: 15_000 });
+    return { ctx, page, demandes, erreurs, id: new URL(sw.url()).host,
+      fin: async () => { await ctx.close(); rmSync(dossier, { recursive: true, force: true }); } };
+  };
+  const quand = (p, f, arg, ms = 15_000) => p.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
+  const textes = (p, sel) => p.locator(sel).allInnerTexts();
+  /** Les réglages du panneau, dans une page de l'extension : le groupe des archives. */
+  const reglages = async (m) => {
+    const p = await m.ctx.newPage();
+    p.on('pageerror', (e) => m.erreurs.push(e.message));
+    await p.addInitScript(() => {
+      // Une page de l'extension tient le rôle de la popup : l'onglet « affiché » reste celui de Twitch.
+      const d = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = async (q) => {
+        const moi = (await chrome.tabs.getCurrent()).id;
+        return q.active ? (await d({})).filter((x) => x.id !== moi).slice(-1) : d(q);
+      };
+    });
+    await p.goto(`chrome-extension://${m.id}/panneau.html`);
+    await p.locator('.rail-item[data-id="options"]').click();
+    await p.waitForSelector('[data-grp="archives"]', { timeout: 10_000 }).catch(() => {});
+    return p;
+  };
+
+  /* ══ a) SANS ACCORD : UNE PROPOSITION, ET PAS UNE DEMANDE ════════════════ */
+  const a = await monter(false);
+  try {
+    await a.page.goto('https://www.twitch.tv/');
+    const proposee = await quand(a.page, () => !!document.querySelector('#tse-bulle-archives'));
+    const dit = proposee ? await a.page.locator('#tse-bulle-archives').innerText() : '';
+    await wait(a.page, 1_500);
+    ok('a) sans accord : la bulle propose, dit ce qu\'elle demande, et rien n\'est parti vers YouTube ni pour les archives',
+       proposee && dit.includes(T.bulleTexte) && dit.includes(T.autoriser) && dit.includes(T.nonMerci)
+       && a.demandes.youtube.length === 0 && a.demandes.twitch.length === 0
+       && await a.page.locator('#tse-archives-barre').count() === 0, JSON.stringify({ dit: dit.slice(0, 80), d: a.demandes }));
+    await a.page.locator('#tse-bulle-archives').getByText(T.nonMerci).click();
+    const refus = await a.page.evaluate(() => localStorage.getItem('tse:archives:refus'));
+    await a.page.reload();
+    await quand(a.page, () => !!document.getElementById('tse-roue'));
+    await wait(a.page, 2_000);
+    ok('…« Non merci » éteint les archives : la bulle ne revient pas, et toujours aucune demande',
+       refus === a.id && await a.page.locator('#tse-bulle-archives').count() === 0
+       && a.demandes.youtube.length + a.demandes.twitch.length === 0, JSON.stringify({ refus, d: a.demandes }));
+    const pa = await reglages(a);
+    const eteinte = await pa.evaluate(() => { const g = document.querySelector('#reglages').firstElementChild; const i = g.querySelector('input[type=checkbox]');
+      return { premier: g.dataset.grp, allumee: i?.checked, bloquee: i?.disabled, lignes: g.querySelectorAll('.reg-ligne').length }; });
+    ok('…et l\'option, en tête des réglages, se montre éteinte et prête à rallumer',
+       eteinte.premier === 'archives' && eteinte.allumee === false && eteinte.bloquee === false && eteinte.lignes === 1, JSON.stringify(eteinte));
+    await pa.close();
+    /* LA TOUTE PREMIÈRE FOIS : la proposition est DANS la bulle de bienvenue. */
+    await a.page.evaluate(() => { localStorage.removeItem('tse:archives:refus'); localStorage.removeItem('tse:roue'); });
+    await a.page.reload();
+    const jointe = await quand(a.page, () => !!document.querySelector('#tse-bulle .ta-bulle--jointe'));
+    ok('…chez qui vient d\'installer, la proposition est dans la bulle de bienvenue, sans en ouvrir une seconde',
+       jointe && await a.page.locator('#tse-bulle-archives').count() === 0);
+    await a.page.locator('#tse-bulle .tse-bulle-croix').first().click();
+    const ferme = await quand(a.page, (id) => localStorage.getItem('tse:archives:refus') === id, a.id, 6_000);
+    ok('…refermer cette bulle sans répondre vaut un non', ferme && a.demandes.youtube.length === 0);
+    ok('…sans une erreur', a.erreurs.length === 0, a.erreurs.join(' | '));
+  } finally { await a.fin(); }
+
+  /* ══ b) ACCORD DONNÉ : LA BARRE ═════════════════════════════════════════ */
+  const b = await monter(true);
+  try {
+    const p = b.page;
+    await p.goto('https://www.twitch.tv/');
+    await quand(p, () => document.querySelectorAll('.ta-bl-carte').length === 8, null, 30_000);
+    const barre = await p.evaluate(() => ({ titre: document.querySelector('.ta-bl-titre span')?.textContent,
+      cartes: [...document.querySelectorAll('.ta-bl-carte small')].map((x) => x.textContent),
+      dans: document.querySelector('#tse-archives-barre')?.closest('.side-nav-section')?.getAttribute('aria-label'),
+      derniere: document.querySelector('#tse-archives-barre')?.nextElementSibling === null,
+      proposees: [...document.querySelectorAll('.side-nav-section')].filter((s) => s.getAttribute('aria-label') === 'Chaînes live').map((s) => getComputedStyle(s).display) }));
+    ok('b) la barre : les dernières archives des chaînes suivies, la plus récente d\'abord, sans Short ni vidéo montée',
+       barre.titre === T.dernieresArchives && JSON.stringify(barre.cartes) === JSON.stringify(['Soirée questions', 'Hollow Drift #3',
+         'Le live de jeudi', 'Le live de mardi', 'Hollow Drift #2', 'Soirée dessin', 'Hollow Drift #1', 'Granite Siege, la nuit']), JSON.stringify(barre));
+    ok('…tout en bas des chaînes suivies', barre.dans === 'Chaînes suivies' && barre.derniere, JSON.stringify(barre));
+
+    /* ══ c) LES PLAYLISTS ═══════════════════════════════════════════════════ */
+    await p.goto('https://www.twitch.tv/directory?tse=archives');
+    await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 4, null, 30_000);
+    const cartes = await textes(p, '#tse-archives .ta-grille .ta-carte h4');
+    ok('c) « Playlists » : celles des chaînes de rediffusions, la seule playlist de rediffusions d\'une chaîne principale, toutes les vidéos de celle qui n\'en range aucune',
+       JSON.stringify([...cartes].sort()) === JSON.stringify(['Granite Siege', 'Hollow Drift — l’intégrale', T.toutesVideos, 'VOD Twitch'].sort()),
+       JSON.stringify(cartes));
+    /* LA PROMESSE : tovarno a une chaîne YouTube et n'est pas suivie. Sa page
+       ouverte à la main ne la fait pas lire davantage. */
+    await p.goto('https://www.twitch.tv/directory?tse=archives&chaine=tovarno');
+    await wait(p, 2_500);
+    ok('…une chaîne que l\'on ne suit pas n\'a pas d\'archives : elle n\'est cherchée ni sur Twitch ni sur YouTube',
+       await p.locator('#tse-archives .ta-carte:not(.ta-fantome)').count() === 0
+       && !b.demandes.youtube.some((x) => /tovarno/i.test(x)) && !b.demandes.twitch.slice(0, -1).includes('tovarno'),
+       JSON.stringify({ tw: b.demandes.twitch, yt: b.demandes.youtube.filter((x) => /tovarno/i.test(x)) }));
+
+    /* ══ d) LA COCHE ════════════════════════════════════════════════════════
+       La vidéo tourne pour de vrai, six fois plus vite. Mutants — la coche
+       posée dès que la fin est atteinte ; la moitié regardée jamais exigée ;
+       le compte montré sur une playlist dont on ne connaît pas toutes les
+       vidéos. */
+    const liste = 'PLkorbek00000001';
+    const lecture = (video, t = 0) => `https://www.twitch.tv/directory?tse=archives&chaine=korbek&liste=${liste}&video=${video}${t ? `&t=${t}` : ''}`;
+    const cochees = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tse:archives:vues') ?? '{}')));
+    await p.goto(lecture('korbekVid02', 185));
+    await quand(p, () => /«|#2/.test(document.querySelector('.ta-infos h1')?.textContent ?? ''));
+    await wait(p, 6_000);
+    const sautee = await cochees();
+    await p.goto(lecture('korbekVid01', 80));
+    const posee = await quand(p, () => 'korbekVid01' in JSON.parse(localStorage.getItem('tse:archives:vues') ?? '{}'), null, 60_000);
+    ok('d) la coche se pose quand la vidéo a vraiment été regardée jusqu\'au bout, pas quand on saute à la fin',
+       !sautee.includes('korbekVid02') && posee, JSON.stringify({ sautee, posee }));
+    await p.goto(lecture('korbekVid03'));
+    await quand(p, () => !!document.querySelector('.ta-infos-gestes'));
+    await p.getByRole('button', { name: T.marquerVue }).first().click();
+    const aLaMain = await cochees();
+    await p.goto(`https://www.twitch.tv/directory?tse=archives&chaine=korbek&liste=${liste}`);
+    const compte = await quand(p, () => /2\/3/.test(document.querySelector('#tse-archives .ta-avancee')?.textContent ?? ''));
+    ok('…ou à la main ; et la playlist dit où l\'on en est, à côté de son titre',
+       aLaMain.includes('korbekVid03') && compte, JSON.stringify({ aLaMain, dit: await textes(p, '.ta-avancee') }));
+
+    /* ══ e) REPÈRE ══════════════════════════════════════════════════════════ */
+    await p.goto(lecture('korbekVid02'));
+    await quand(p, () => !!document.querySelector('.ta-rep input[type=search]'));
+    await p.locator('.ta-rep-onglets').getByText(T.scopePlaylist).click();
+    await p.locator('.ta-rep input[type=search]').fill('marteau de granite');
+    await quand(p, () => document.querySelectorAll('.ta-rep .ta-passage').length === 2, null, 25_000);
+    const passages = await textes(p, '.ta-rep .ta-passage time');
+    ok('e) Repère : le mot prononcé est trouvé dans toute la playlist, à la seconde où il se dit, et non au début de la phrase',
+       JSON.stringify([...passages].sort()) === JSON.stringify(['1:15', '2:21']), JSON.stringify(passages));
+    await p.locator('.ta-rep .ta-passage', { hasText: '2:21' }).click();
+    await quand(p, () => new URL(location.href).searchParams.get('video') === 'korbekVid01');
+    const cadre = () => p.frames().find((f) => /\/embed\/korbekVid01/.test(f.url()));
+    let ou = -1;
+    for (let i = 0; i < 40 && ou < 130; i++) { await wait(p, 250); ou = await cadre()?.evaluate(() => document.querySelector('video')?.currentTime ?? -1).catch(() => -1) ?? -1; }
+    ok('…et un clic ouvre la bonne vidéo juste avant ce moment', ou >= 130 && ou < 175, String(ou));
+
+    /* ══ f) LE LIEN DONNÉ À LA MAIN ═════════════════════════════════════════ */
+    const o = await reglages(b);
+    // La liste arrive par une seconde demande, après le champ.
+    await o.waitForSelector('[data-grp="archives"] .yt-l', { timeout: 10_000 }).catch(() => {});
+    const connus = await textes(o, '[data-grp="archives"] .yt-l b');
+    await o.fill('[data-yt="login"]', 'nyxolia');
+    await o.fill('[data-yt="url"]', 'youtube.com/@korbekvod');
+    await o.press('[data-yt="url"]', 'Enter');
+    await quand(o, () => document.querySelectorAll('[data-grp="archives"] .yt-ok button').length === 2);
+    const question = await o.locator('[data-grp="archives"] .yt-ok').first().innerText().catch(() => '');
+    await o.locator('[data-grp="archives"] .yt-ok button').first().click();
+    const donnee = await quand(p, (id) => JSON.parse(localStorage.getItem('tse:archives:liens') ?? '{}').nyxolia?.vous?.id === id, uc('korbekvod'));
+    ok('f) dans les options : les chaînes trouvées, et un lien donné à la main, vérifié avant d\'être pris',
+       ['Korbek', 'Nyxolia', 'PetitOrage'].every((x) => connus.includes(x)) && question.includes('Korbek VOD') && donnee,
+       JSON.stringify({ connus, question, donnee }));
+    ok('…le tout sans une erreur', b.erreurs.length === 0, b.erreurs.join(' | '));
+  } finally { await b.fin(); }
 }
 
 {

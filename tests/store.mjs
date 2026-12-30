@@ -227,6 +227,27 @@ const PROMESSES = [
      rechargement reprend où il en était. La marque est l'ouverture de la base. */
   ['what it has read stays in your browser, so a reload picks up where it left off', 'window.indexedDB.open(CFG.AGENDA_BASE'],
 ];
+/* LES ARCHIVES YOUTUBE (4.33.0.27) vivent dans leurs propres fichiers : même
+   contrat, même double sens, et la marque se cherche là où la chose se fait.
+   Les trois premières sont celles qui comptent le plus : l'accès à YouTube est
+   FACULTATIF au manifeste, il ne se demande qu'après un oui, et rien n'est lu
+   d'une chaîne que l'on ne suit pas. */
+const PROMESSES_ARCHIVES = [
+  ['No permission at install', 'manifest.json', '"optional_host_permissions"'],
+  ['A single permission can be offered to you later', 'background.js', 'permissions.request('],
+  ['for the channels you follow and no others', 'archives/src/page/entrees.ts', 'if (!suit(login)) { onglet?.remove();'],
+  ['the ten most recent, at the bottom of the sidebar', 'archives/src/page/entrees.ts', 'const DIX = 10'],
+  ['It reads the captions', 'archives/src/langues/en.json', '"noCaptions"'],
+  ['and a switch in "Settings" lets you change your mind either way', 'archives-panneau.js', "T('ytNom')"],
+];
+const archivesRompues = PROMESSES_ARCHIVES.flatMap(([phrase, fichier, marque]) => {
+  const dansFiche = en.includes(phrase);
+  const dansCode = readFileSync(join(RACINE, fichier), 'utf8').includes(marque);
+  if (dansFiche && dansCode) return [];
+  return [`« ${phrase} » ${dansFiche ? `— « ${marque} » absent de ${fichier}` : 'absent de la fiche anglaise'}`];
+});
+ok('…et ceux des archives YouTube, dans les fichiers qui les font',
+   archivesRompues.length === 0, archivesRompues.join(' | '));
 const tenues = PROMESSES.flatMap(([phrase, marque]) => {
   const dansFiche = en.includes(phrase);
   const dansCode  = content.includes(marque);
@@ -258,6 +279,15 @@ const malNommes = fiches.flatMap((f) => {
 });
 ok('chaque fiche nomme les boutons du panneau tels que sa langue les affiche',
    malNommes.length === 0, malNommes.join(' | '));
+const LIBELLES_ARCHIVES = ['archives', 'dernieresArchives'];
+const archivesMalNommees = fiches.flatMap((f) => {
+  const loc = f.replace(/^description-|\.txt$/g, '').replace('-', '_');
+  const m = JSON.parse(readFileSync(join(RACINE, 'archives', 'src', 'langues', `${loc}.json`), 'utf8'));
+  return LIBELLES_ARCHIVES
+    .filter((k) => !new RegExp(`[«"„「“]\\s?${echappe(m[k])}\\s?[»"“”」]`).test(lu.get(f)))
+    .map((k) => `${f} : ${k} « ${m[k]} »`);
+});
+ok('…et ceux des pages « Archives » aussi', archivesMalNommees.length === 0, archivesMalNommees.join(' | '));
 
 /* ============================================================
  *  LES IMAGES DE PRÉSENTATION

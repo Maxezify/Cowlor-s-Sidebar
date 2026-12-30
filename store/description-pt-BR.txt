@@ -11,6 +11,7 @@ Grátis, sem conta, nada para configurar: instale, recarregue a página e pronto
 - Seus canais ao vivo em tela cheia, um depois do outro, com ↑ e ↓.
 - Na página inicial: seu canal nº 1, o Top 15 do seu idioma, suas transmissões programadas.
 - A semana de cada canal que você segue: lives passadas e suas gravações, ao vivo e programadas.
+- As gravações no YouTube dos seus canais sem sair do Twitch, e qualquer palavra encontrada no que foi dito.
 - Dez idiomas, tema claro ou escuro, e cada parte se desliga.
 
 _______________________________
@@ -96,10 +97,20 @@ O grupo «Programação» do painel faz, para todos os seus canais seguidos de u
 - Honesta com as gravações: uma última live sem gravação avisa («Sem gravação»), e uma gravação que você não pode assistir sem inscrição também, com um cadeado, antes do clique.
 - Só quando você olha: nada é pedido enquanto você não abre o painel ou a página inicial não mostra suas transmissões programadas, e o que a programação leu fica no seu navegador: um recarregamento continua de onde parou.
 
+➤ 📼 AS GRAVAÇÕES DO YOUTUBE, DENTRO DO TWITCH
+Muitos streamers guardam suas lives no YouTube bem depois de elas sumirem do Twitch. Com a sua permissão, um botão «Arquivo» reúne tudo no alto da página, só para os canais que você segue.
+
+- Por playlist, ou da mais recente para a mais antiga, em páginas no estilo do Twitch. O vídeo abre ali mesmo, no player do YouTube.
+- «Últimos arquivos»: os dez mais recentes, no fim da barra lateral.
+- Uma marca no que você já viu, e o seu progresso em cada playlist: «21/24 vídeos vistos».
+- Repère: procure uma palavra no que é dito, e o vídeo começa no segundo em que ela é pronunciada. Ele lê as legendas: um vídeo sem legendas não dá nada.
+- O canal do YouTube de cada um é encontrado sozinho; se não for o certo, cole o endereço correto em «Configurações».
+- Opcional: sem a sua permissão, nada é pedido ao YouTube, e uma chave em «Configurações» deixa você mudar de ideia nos dois sentidos.
+
 ➤ 🎛️ UM SÓ PAINEL PARA TUDO
 Uma engrenagem à direita do título da barra lateral abre o painel por cima da página, e o ícone da extensão na barra de ferramentas abre o mesmo. Aberto pela engrenagem, ele é maior — um pop-up da barra de ferramentas é limitado pelo navegador, não por nós.
 
-- Um guia de vinte e um capítulos com exemplos desenhados, legível mesmo sem nenhuma aba do site aberta.
+- Um guia de vinte e seis capítulos com exemplos desenhados, legível mesmo sem nenhuma aba do site aberta.
 - Seus dados: os canais que você mais visita, a que horas você os abre ao longo da semana, suas inscrições.
 - «Exportar um relatório»: um texto para ler antes de enviar, com contagens e sem listas — nem seus canais, nem suas inscrições.
 
@@ -116,13 +127,13 @@ Tudo vem ativado desde o início, e não há nada para configurar. A seção «C
 _______________________________
 
 ➤ 🔒 PRIVACIDADE, SEM RODEIOS
-- Nenhum servidor de terceiros: a extensão só fala com o Twitch, pela API pública que a própria página já usa.
+- Nenhum servidor de terceiros: a extensão fala com o Twitch, pela API pública que a própria página já usa, e com o YouTube só se você ativar o arquivo.
 - Chamadas anônimas: nenhum token de sessão, nenhum cookie. Não dá para ligá-las à sua conta.
 - Duas exceções, ditas em voz alta. Para conhecer suas inscrições, a extensão abre a SUA página twitch.tv/subscriptions num quadro invisível, a cada seis horas por padrão (três, doze ou vinte e quatro em «Configurações»), antes disso só se o levantamento anterior não encontrou nada ou se você clicar em «Levantar agora», e nunca se você estiver desconectado. Para conhecer todos os canais que você segue, ela abre do mesmo jeito sua página de canais seguidos, a cada doze horas, antes disso só se a leitura anterior não chegou ao fim da lista. Seu navegador autentica essas páginas sozinho: a extensão nunca lê seu token e nunca o repassa.
 - O que ela guarda fica no seu navegador (localStorage e IndexedDB). Apague os dados do site, e não sobra nada.
-- Nenhuma permissão pedida, nenhum rastreador, nenhuma telemetria. Ela só roda em twitch.tv.
+- Nenhuma permissão na instalação, nenhum rastreador, nenhuma telemetria. Ela só funciona em twitch.tv. Uma única permissão pode ser oferecida depois, e você pode recusar: ler youtube.com, para o arquivo.
 - O bloqueio de anúncios fica no lugar dele: a prévia ao passar o mouse e o vídeo do seu canal nº 1, nada mais. A transmissão que você assiste não é tocada.
-- O código-fonte completo pode ser lido na pasta da extensão. Nenhuma caixa-preta.
+- O código pode ser lido na pasta da extensão, nunca minificado; o do arquivo está compilado ali, e as fontes dele estão no repositório público. Nenhuma caixa-preta.
 
 ➤ 🌍 DEZ IDIOMAS
 A extensão fala o idioma da sua interface, em cada texto, selo e dica:

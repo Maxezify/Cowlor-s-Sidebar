@@ -104,6 +104,11 @@ export default [{
     'require-atomic-updates': 'warn'
   }
 }, {
+  // Chargé après panneau.js, dans la même page : il en emprunte ces noms-là.
+  files: ['archives-panneau.js'],
+  languageOptions: { globals: { API:'readonly', T:'readonly', EN_CADRE:'readonly', idOnglet:'readonly', loginTape:'readonly',
+    elt:'readonly', div:'readonly', interrupteur:'readonly' } },
+}, {
   // Assemblé ou extrait par le banc : content.js s'y relit deux fois.
   ignores: ['tests/content.test.js', 'tests/_*.mjs', 'dist/**'],
 }, {
