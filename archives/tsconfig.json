@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "types": [
+      "chrome",
+      "dom-chromium-ai"
+    ],
+    "paths": {
+      "@/lib/i18n": [
+        "./src/langues/i18n.svelte.ts"
+      ],
+      "@/*": [
+        "./repere/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.svelte"
+  ],
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper"
+    }
+  ]
+}

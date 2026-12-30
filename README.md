@@ -14,6 +14,11 @@ et aperçu vidéo en direct au survol d'une chaîne (toutes sections confondues)
 avec titre, badges contextuels, et levage de l'interstitielle de classification
 de contenu qui bloquait la vidéo des chaînes étiquetées.
 
+**Nouveau en 4.33.0.27** : les **archives YouTube** des chaînes que vous suivez,
+sans quitter Twitch — leurs playlists, leurs dernières vidéos, une coche sur ce
+que vous avez vu — et **Repère**, qui retrouve un mot dans ce qui a été dit. Voir
+« Les archives YouTube et Repère » plus bas.
+
 **Nouveau en 3.32.0** : un second mode, **« Top Chaînes »**, affiche les chaînes
 les plus regardées de Twitch — au global, ou dans une catégorie, ou dans une
 langue. Twitch ne rend pas ce classement : son API le prétend trié et ne l'est
@@ -71,10 +76,12 @@ version de développement :
 5. Ouvrez (ou rechargez) un onglet `https://www.twitch.tv/`. La sidebar est
    enrichie automatiquement.
 
-Aucune permission supplémentaire n'est demandée : l'extension n'agit que sur les
-pages `twitch.tv` et `player.twitch.tv`, et ne communique avec aucun serveur
+Aucune permission n'est demandée à l'installation : l'extension n'agit que sur
+les pages `twitch.tv` et `player.twitch.tv`, et ne communique avec aucun serveur
 tiers en dehors des appels que Twitch fait déjà lui-même (API GraphQL publique
-de Twitch, miniatures, lecteur `player.twitch.tv` pour l'aperçu).
+de Twitch, miniatures, lecteur `player.twitch.tv` pour l'aperçu). Depuis la
+4.33.0.27, une seule exception, **facultative** : lire `youtube.com` pour les
+archives, si vous l'acceptez quand elle vous est proposée.
 
 ---
 
@@ -1563,6 +1570,8 @@ promet de ne pas demander, et ce que `npm run addon` vérifie (aucune clé
 par `chrome.runtime.connect()`, ce qu'un content script fait **sans rien
 réclamer**, et le service worker s'en sert pour répondre. Cette inversion est
 tout ce qui sépare « zéro permission » de « permission d'hôte sur twitch.tv ».
+L'accès facultatif à YouTube (4.33.0.27) n'y change rien : il ne donne rien sur
+twitch.tv, et le pont reste le seul chemin.
 
 Le port ne vit que pendant que **l'onglet est visible**. Un port ouvert
 maintient le service worker éveillé ; le garder branché en permanence tiendrait
@@ -2191,6 +2200,105 @@ Un sous-test qui modélisait un cas impossible — un direct qui rajeunit sans
 changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'il
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
+
+## Les archives YouTube et Repère (v4.33.0.27)
+
+Beaucoup de streamers rangent leurs rediffusions sur YouTube. L'extension les
+ramène dans Twitch : une page **Archives** au dessin de Twitch, un onglet sur la
+page des chaînes suivies, une section « Les dernières archives » au bas de la
+barre, et **Repère**, qui cherche un mot dans ce qui a été dit.
+
+### Ce qui se demande, et ce qui ne se demande pas
+
+Lire YouTube exige un accès que l'extension n'a pas. Il est donc **facultatif**
+(`optional_permissions: scripting`, `optional_host_permissions:
+https://www.youtube.com/*`) : rien à l'installation, une question du navigateur
+quand on accepte la proposition, et plus rien si l'on refuse. L'option est
+allumée d'origine ; tout autre geste qu'un accord l'éteint, et les réglages du
+panneau la rallument.
+
+**Aucun serveur, aucune clé, aucun compte.** Les pages YouTube se lisent depuis
+un cadre youtube.com posé dans la page, comme le site les lit lui-même, et sans
+cookie (`credentials: 'omit'`) : rien ne relie ces lectures à un compte Google.
+Le lecteur, lui, est celui de YouTube, avec tout ce qu'il fait d'ordinaire — ses
+publicités, et ses cookies si le navigateur les lui laisse.
+
+**Une chaîne que l'on ne suit pas n'a pas d'archives.** Ni onglet, ni page, ni
+une seule demande à YouTube : c'est la règle qui garde le volume raisonnable.
+Au plus cinq demandes partent ensemble, les réponses se gardent, et un refus de
+YouTube arrête tout pendant dix minutes.
+
+### Quelle chaîne, quelles vidéos
+
+Tout part des liens que le streamer affiche sur sa page Twitch.
+
+- **Une chaîne de rediffusions** (« VOD », « replay »… dans son nom, le lien ou
+  ses vidéos) : tout s'y montre. Sans playlist, « Toutes les vidéos » en tient
+  lieu.
+- **Une chaîne principale** : ses seules playlists de rediffusions, et ses
+  directs passés. Rien de cela, et elle n'a rien à faire ici.
+- **Aucune chaîne de rediffusions en vue** : celle que la chaîne principale cite,
+  puis une recherche « nom + VOD » — retenue seulement si elle renvoie à la page
+  Twitch du streamer et ne se dit pas non officielle.
+- **Une chaîne de rediffusions arrêtée depuis trois mois, ou absente**, quand les
+  lives entiers arrivent sur la principale : c'est la principale qui se montre.
+  « Entiers » se mesure à la durée : trois quarts des quinze dernières vidéos
+  passent l'heure, et la moitié passe deux heures.
+- **Un lien donné à la main** dans les options passe devant tout le reste.
+
+### La coche
+
+Une vidéo se coche seule quand on arrive à la fin (95 %) **et** qu'on en a
+vraiment lu la moitié : sauter au générique ne compte pas. Elle se met et se
+retire aussi à la main. À côté du titre d'une playlist, « 21/24 vidéos vues » ne
+s'affiche que si la liste est connue en entier : un compte faux serait pire que
+pas de compte.
+
+### Repère
+
+Repère lit les sous-titres que YouTube donne et rend l'instant où le mot est
+prononcé, dans une vidéo, une playlist ou une chaîne. Une vidéo sans sous-titres
+ne se fouille pas, et la colonne le dit. « Écouter à la suite » enchaîne les
+passages ; deux passages qui se recouvrent s'écoutent d'une traite, sans revenir
+en arrière. La recherche par le sens et la traduction s'appuient sur les modèles
+**du navigateur**, quand il en a : leurs boutons n'existent pas ailleurs.
+
+### Des sources, et deux fichiers compilés
+
+Le reste de l'extension est écrit tel qu'il est livré. Ces pages-là sont en
+TypeScript et en Svelte, dans `archives/`, et deux fichiers en sortent :
+`archives.js` et `archives-cadre.js`, **ni minifiés ni obscurcis**. Ils sont
+versionnés — l'extension s'installe depuis le dépôt sans rien construire.
+
+```bash
+npm run archives             # recompile les deux fichiers
+npm run archives-controle    # les recompile ailleurs, et refuse un octet d'écart
+```
+
+Le même contrôle vérifie les types et les douze langues : mêmes textes, mêmes
+variables, aucun texte oublié ni inutile. Il tourne sur GitHub, à chaque envoi
+et avant chaque release.
+
+### Les limites, dites
+
+- YouTube ne documente pas ces réponses : s'il en change la forme, les archives
+  s'arrêtent, le disent, et le reste de l'extension continue.
+- Les dates d'une playlist sont au jour près, sauf pour les quinze dernières
+  vidéos d'une chaîne, dont YouTube donne l'heure.
+- Le mode d'emploi, écrit avant les archives, dit que l'extension ne parle qu'à
+  Twitch et n'a aucune permission. Son texte n'est pas retouché : une ligne
+  ajoutée à la fin de ce chapitre, le vingt et unième, dit l'exception.
+- L'accord donné au navigateur ne se simule pas : le banc le donne d'avance, et la
+  question elle-même a été essayée à part, dans Chromium et dans Firefox.
+
+### Le banc
+
+Le 242, neuf, monte l'extension réelle contre un faux YouTube
+(`tests/youtube-factice.mjs`) qui répond comme le site, et un vrai lecteur :
+avant l'accord, aucune demande ; après, la barre, les playlists, la coche, la
+recherche et le lien donné à la main. Le 96 suit le mode d'emploi, qui passe à
+vingt-six chapitres dans les douze langues. Le banc compte désormais 241
+scénarios, 2494 assertions.
 
 ## Une seule lecture à la fois, des boutons lisibles sous la souris (v4.33.0.19)
 
@@ -27302,6 +27410,24 @@ Depuis la 3.45, ce chargement a lieu **pendant** celui de la sidebar, et
 seulement si la barre contient au moins une chaîne suivie — autrement dit,
 jamais sur une session déconnectée.
 
+**Les archives YouTube**, si vous les avez acceptées (4.33.0.27), sont la seule
+chose qui parle à un autre site que Twitch : `youtube.com`, pour les chaînes que
+vous suivez, sans cookie. Elles gardent dans twitch.tv :
+
+| Clé | Contenu |
+| --- | --- |
+| `tse:archives:acces`, `:refus` | votre réponse à la proposition |
+| `tse:archives:liens` | les liens donnés à la main, les chaînes écartées |
+| `tse:archives:vues`, `:regards` | les vidéos cochées ; les minutes lues des vidéos commencées |
+| `tse:archives:journal`, `:repos` | le nombre de demandes par jour, quatorze jours ; la pause après un refus |
+| `tse:archives:boutons`, `:releve` | les chaînes vues suivies ou non sur leur page ; la dernière lecture de la liste |
+| `tse:repere` | les réglages de Repère |
+| `tse-archives`, `tse-repere` (IndexedDB) | les réponses de YouTube, trente jours au plus ; les sous-titres lus |
+
+« Effacer », dans les réglages du panneau, vide les réponses et les sous-titres ;
+les coches et les liens donnés à la main restent. `tse.reset()` n'y touche pas ;
+vider les données de site efface tout.
+
 Le module anti-pub, lui aussi, ne communique avec aucun serveur tiers : il
 intercepte les requêtes Twitch dans l'iframe d'aperçu et redemande le flux à
 Twitch sous un autre `playerType` pour en obtenir une version sans publicité.
@@ -27333,6 +27459,12 @@ cowlors-sidebar-for-twitch/
 ├── bridge.js              le relais page ↔ panneau (monde isolé)
 ├── background.js          le service worker qui route les messages du panneau
 ├── panneau.html/.css/.js  le panneau de la barre d'outils
+├── archives.js            les archives et Repère dans la page de Twitch — COMPILÉ depuis archives/
+├── archives-cadre.js      le script des cadres youtube.com — COMPILÉ depuis archives/
+├── archives.css, archives-cadre.css   leurs feuilles, écrites à la main
+├── archives-panneau.js/.css  le groupe « Archives YouTube » des réglages
+├── autoriser.html/.css/.js   la question d'accès, dans son onglet (Firefox)
+├── archives/              les sources TypeScript et Svelte, et batir.mjs qui les compile
 ├── _locales/
 │   ├── en/messages.json     nom + description en anglais (default_locale)
 │   ├── fr/messages.json     nom + description en français
@@ -27360,6 +27492,8 @@ cowlors-sidebar-for-twitch/
 │   ├── addon.mjs            assemble le paquet et le soumet à l'addons-linter
 │   ├── prod.mjs             publie une branche dont l'arbre EST le paquet
 │   ├── store.mjs            squelette des douze fiches + couverture des images
+│   ├── archives.mjs         les fichiers compilés sont ceux des sources ; types ; langues
+│   ├── youtube-factice.mjs  un faux YouTube, pour le scénario 242
 │   └── parity.mjs           parité des clés de traduction entre les 10 langues
 ├── README.md              ce fichier
 └── README.en.md           version anglaise
@@ -27367,10 +27501,12 @@ cowlors-sidebar-for-twitch/
 
 **Ce qui est livré au navigateur**, c'est la liste blanche de `tests/addon.mjs` :
 `manifest.json`, `content.js`, `cadres.js`, `adblock.js`, `bridge.js`,
-`background.js`, `panneau.html`, `panneau.css`, `panneau.js`, `_locales/` et
-`icons/` — rien d'autre. L'extension n'a aucune
-dépendance : `package.json` et `tests/` ne servent qu'à la vérifier, et ne sont
-jamais empaquetés.
+`background.js`, `panneau.html`, `panneau.css`, `panneau.js`, le mode d'emploi
+(`guide.css`, `guide/`), les archives (`archives*.js`, `archives*.css`,
+`autoriser.*`), `_locales/` et `icons/` — rien d'autre. L'extension ne charge
+aucune dépendance : Svelte et `idb` sont compilés dans `archives.js`, licences
+comprises ; `package.json`, `archives/` et `tests/` servent à la construire et à
+la vérifier, et ne sont jamais empaquetés.
 
 ---
 
@@ -27383,14 +27519,15 @@ npm run check                      # lint + parité + fiches + paquet + banc en 
 npm run package                    # le .zip à soumettre
 ```
 
-Quatre vérifications, indépendantes :
+Des vérifications indépendantes :
 
 | Commande | Ce qu'elle contrôle |
 |---|---|
-| `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
+| `npm run lint` | les fichiers JavaScript écrits à la main, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2478 assertions |
+| `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
+| `npm test` | le harnais Playwright : 241 scénarios, 2494 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
@@ -27443,13 +27580,17 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2358 Ko | 1111 Ko | 4 905 → **2** |
+| `content.js` | 2368 Ko | 1114 Ko | 4 906 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
-| `background.js` | 10 Ko | 2 Ko | 23 → **0** |
-| **les six** | **2737 Ko** | **1329 Ko** | **−51 %** |
+| `background.js` | 14 Ko | 5 Ko | 30 → **0** |
+| `archives.js` | 890 Ko | 755 Ko | 1 897 → **3** |
+| `archives-cadre.js` | 27 Ko | 24 Ko | 33 → **0** |
+| `archives-panneau.js` | 11 Ko | 10 Ko | 7 → **0** |
+| `autoriser.js` | 1 Ko | 1 Ko | 1 → **0** |
+| **les dix** | **3679 Ko** | **2126 Ko** | **−42 %** |
 
 Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
 dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se

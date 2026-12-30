@@ -51,7 +51,7 @@ jobs:
       - name: Contrôler et empaqueter les deux arbres
         run: |
           for t in chrome firefox; do
-            (cd "$t" && npm ci --no-fund && npm run lint && npm run parity && npm run store && npm run package)
+            (cd "$t" && npm ci --no-fund && npm run lint && npm run parity && npm run store && npm run archives-controle && npm run package)
           done
       - name: Réunir ce qui part
         run: node chrome/tests/release.mjs "$GITHUB_REF_NAME" chrome firefox prod sortie

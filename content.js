@@ -17458,7 +17458,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     /* Charge la page, lit ses réponses, la fait défiler. Rend { logins,
        complet }, ou null quand la page n'a rien rendu de lisible — `b.arret`
        dit pourquoi, dans tous les cas. */
-    const parcourir = async (b) => {
+    const parcourir = async (b, calme) => {
       const logins = new Set();
       let suite = null;
       let nouvelle = Date.now();     // la dernière chaîne nouvelle
@@ -17551,7 +17551,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         }
         let defileur = null;
         nouvelle = Date.now();
-        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0 && await paraitre()) {
+        while (suite !== false && Date.now() - nouvelle < calme && reste() > 0 && await paraitre()) {
           if (!defileur?.isConnected) defileur = defileurDe(doc);
           if (!defileur) { await pause(CFG.SUIVIES_PAS); continue; }
           b.tours += 1;
@@ -17574,7 +17574,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
     };
 
-    const refresh = async (force = false) => {
+    const refresh = async (force = false, calme = CFG.SUIVIES_CALME) => {
       if (!CFG.SUIVIES_ENABLED || enCours) return null;
       if (!force && !du()) return null;
       // Un relevé tourne déjà, ici ou ailleurs — le nôtre, ou celui des abonnements.
@@ -17595,7 +17595,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           await pause(CFG.SUIVIES_CLAIM);
           if (!bailTenu()) { differes += 1; b.arret = 'bail pris par une autre page'; return null; }
         }
-        const r = await parcourir(b);
+        const r = await parcourir(b, calme);
         if (r) {
           // Une chaîne que la barre a montrée depuis SUIVIES_MARGE reste, même absente.
           const { ajoutees, retirees } = roster.releve([...r.logins], r.complet ? t0 - CFG.SUIVIES_MARGE : null);
@@ -29800,6 +29800,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           case 'roster': roster.clear(); suivies.rearmer(); return { fait: true, quoi: 'roster' };
           default:       return { fait: false, quoi: null };
         }
+      },
+      /** La page Archives a besoin de la liste complète des chaînes suivies, et dit combien de temps patienter sans chaîne nouvelle. */
+      async releverSuivies(arg) {
+        if (suivies.enCours()) return { fait: false, occupe: true };
+        const r = await suivies.refresh(true, Number(arg && arg.calme) || undefined);
+        return { fait: r !== null, chaines: Array.isArray(r) ? r.length : 0, arret: (suivies.bilan().dernier || {}).arret || '' };
       },
       async refreshSubs() {
         const r = await subsPage.refresh(true);

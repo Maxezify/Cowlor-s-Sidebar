@@ -4,6 +4,50 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.27
+
+### Français
+
+Les rediffusions YouTube des chaînes que vous suivez, sans quitter Twitch.
+
+- **Une page Archives**, dessinée comme Twitch : les playlists les plus récemment
+  complétées, les dernières vidéos, et la page de chaque streamer.
+- **« Les dernières archives »** en bas de la barre latérale : les dix plus
+  récentes, sur une ligne chacune. Et un onglet « Archives » sur la page des
+  chaînes que vous suivez.
+- **Une coche sur ce que vous avez vu**, posée toute seule quand vous avez
+  vraiment regardé, ou à la main. Chaque playlist dit où vous en êtes :
+  « 21/24 vidéos vues ».
+- **Repère** cherche un mot dans ce qui a été dit — une vidéo, une playlist, toute
+  une chaîne — et vous amène au bon moment.
+- **La bonne chaîne, trouvée toute seule**, à partir des liens de la page Twitch.
+  Elle s'est trompée ? Donnez votre lien dans les options.
+- **Cinq nouveaux chapitres** dans le mode d'emploi, dans les douze langues.
+
+Rien n'est demandé à l'installation. Les archives ont besoin de lire youtube.com :
+elles vous le proposent une fois, et un refus les éteint. Aucun serveur, aucune
+clé ; une chaîne que vous ne suivez pas n'est jamais lue.
+
+### English
+
+The YouTube replays of the channels you follow, without leaving Twitch.
+
+- **An Archives page**, drawn like Twitch: the most recently updated playlists, the
+  latest videos, and a page for each streamer.
+- **"Latest archives"** at the bottom of the sidebar: the ten most recent, one line
+  each. And an "Archives" tab on the page of the channels you follow.
+- **A check mark on what you have watched**, set on its own once you have really
+  watched, or by hand. Every playlist says where you are: "21/24 videos watched".
+- **Repère** searches for a word in what was said — a video, a playlist, a whole
+  channel — and takes you to the right moment.
+- **The right channel, found on its own**, from the links on the Twitch page. Got it
+  wrong? Give your link in the options.
+- **Five new chapters** in the guide, in all twelve languages.
+
+Nothing is requested at install. The archives need to read youtube.com: they offer
+it once, and a refusal turns them off. No server, no key; a channel you do not
+follow is never read.
+
 ## 4.33.0.19
 
 ### Français

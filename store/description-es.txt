@@ -11,6 +11,7 @@ Gratis, sin cuenta, nada que configurar: instálala, recarga la página y listo.
 - Tus canales en directo a pantalla completa, uno tras otro, con ↑ y ↓.
 - En la página de inicio: tu canal n.º 1, el Top 15 de tu idioma, tus directos programados.
 - La semana de cada canal que sigues: directos pasados y sus grabaciones, en curso y programados.
+- Las repeticiones en YouTube de tus canales sin salir de Twitch, y cualquier palabra encontrada en lo que se dijo.
 - Diez idiomas, tema claro u oscuro, y cada parte se desactiva.
 
 _______________________________
@@ -96,10 +97,20 @@ El grupo «Horario» del panel hace, para todos tus canales seguidos a la vez, l
 - Honesto con las grabaciones: un último directo sin grabación lo dice («Sin repetición»), y una grabación que no puedes ver sin suscripción también, con un candado, antes del clic.
 - Solo cuando miras: no se pide nada mientras no lo abras o la página de inicio no muestre tus directos programados, y lo que el horario ha leído se queda en tu navegador: una recarga sigue donde lo dejó.
 
+➤ 📼 LAS REPETICIONES DE YOUTUBE, DENTRO DE TWITCH
+Muchos streamers conservan sus directos en YouTube mucho después de que desaparezcan de Twitch. Con tu permiso, un botón «Archivo» los reúne en la parte superior de la página, solo para los canales que sigues.
+
+- Por lista, o de la más reciente a la más antigua, en páginas con el estilo de Twitch. El vídeo se abre ahí mismo, en el reproductor de YouTube.
+- «Últimos archivos»: los diez más recientes, al final de la barra lateral.
+- Una marca en lo que ya has visto, y tu avance en cada lista: «21/24 vídeos vistos».
+- Repère: busca una palabra en lo que se dice, y el vídeo empieza en el segundo en que se pronuncia. Lee los subtítulos: un vídeo que no tiene no da nada.
+- El canal de YouTube de cada uno se encuentra solo; si no es el correcto, pega la dirección buena en «Ajustes».
+- Opcional: sin tu permiso no se pide nada a YouTube, y un interruptor en «Ajustes» te deja cambiar de opinión en ambos sentidos.
+
 ➤ 🎛️ UN SOLO PANEL PARA TODO
 Una rueda a la derecha del título de la barra lateral abre el panel sobre la página, y el icono de la extensión en la barra de herramientas abre el mismo. Abierto desde la rueda es más grande — una ventana emergente de la barra de herramientas la limita el navegador, no nosotros.
 
-- Una guía de veintiún capítulos con ejemplos dibujados, legible incluso sin ninguna pestaña del sitio abierta.
+- Una guía de veintiséis capítulos con ejemplos dibujados, legible incluso sin ninguna pestaña del sitio abierta.
 - Tus datos: los canales que más visitas, a qué horas los abres a lo largo de la semana, tus suscripciones.
 - «Exportar un informe»: un texto para leer antes de enviarlo, con recuentos y sin listas — ni tus canales ni tus suscripciones.
 
@@ -116,13 +127,13 @@ Todo está activo desde el principio, y no hay nada que configurar. La sección 
 _______________________________
 
 ➤ 🔒 PRIVACIDAD, SIN RODEOS
-- Ningún servidor de terceros: la extensión solo habla con Twitch, por la API pública que la propia página ya usa.
+- Ningún servidor de terceros: la extensión habla con Twitch, mediante la API pública que la propia página ya usa, y con YouTube solo si activas el archivo.
 - Llamadas anónimas: ni token de sesión, ni cookie. No se pueden vincular a tu cuenta.
 - Dos excepciones, dichas en voz alta. Para conocer tus suscripciones, la extensión abre TU página twitch.tv/subscriptions en un marco invisible, cada seis horas por defecto (tres, doce o veinticuatro en «Ajustes»), antes solo si el barrido anterior no encontró nada o si pulsas «Barrer ahora», y nunca si has cerrado sesión. Para conocer todos los canales que sigues, abre del mismo modo tu página de canales seguidos, cada doce horas, antes solo si la lectura anterior no llegó al final de la lista. Tu navegador autentica esas páginas él mismo: la extensión nunca lee tu token ni lo transmite.
 - Lo que recuerda se queda en tu navegador (localStorage e IndexedDB). Borra los datos del sitio, y no queda nada.
-- Ningún permiso pedido, ningún rastreador, ninguna telemetría. Solo se ejecuta en twitch.tv.
+- Ningún permiso al instalar, ningún rastreador, ninguna telemetría. Solo funciona en twitch.tv. Un único permiso puede proponerse después, y puedes rechazarlo: leer youtube.com, para el archivo.
 - El bloqueo de anuncios se queda en su sitio: la vista previa al pasar el ratón y el vídeo de tu canal n.º 1, nada más. El stream que ves no se toca.
-- El código fuente completo se puede leer en la carpeta de la extensión. Ninguna caja negra.
+- El código se puede leer en la carpeta de la extensión, nunca minificado; el del archivo está compilado ahí, y sus fuentes están en el repositorio público. Ninguna caja negra.
 
 ➤ 🌍 DIEZ IDIOMAS
 La extensión habla el idioma de tu interfaz, en cada texto, insignia y descripción emergente:

@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — ваши данные и настройки"
+  },
+  "ytTitre": {
+    "message": "Архив YouTube"
+  },
+  "ytNom": {
+    "message": "Архив YouTube в Twitch"
+  },
+  "ytDesc": {
+    "message": "Показывает кнопку «Архив», поиск Repère, а на боковой панели — последние видео из архива вместо каналов, предлагаемых Twitch. Читает youtube.com из вашего браузера, без сервера и без вашего аккаунта."
+  },
+  "ytReste": {
+    "message": "Осталось разрешить доступ к youtube.com: браузер спросит вас."
+  },
+  "ytAutoriser": {
+    "message": "Разрешить"
+  },
+  "ytLienNom": {
+    "message": "Ссылка YouTube на записи стримера"
+  },
+  "ytLienDesc": {
+    "message": "Вставьте адрес канала или плейлиста. Ваша ссылка важнее найденной автоматически."
+  },
+  "ytVerification": {
+    "message": "Проверка…"
+  },
+  "ytAjouter": {
+    "message": "Добавить"
+  },
+  "ytChampStreamer": {
+    "message": "Стример"
+  },
+  "ytChampStreamerNom": {
+    "message": "Имя стримера"
+  },
+  "ytChampAdresse": {
+    "message": "Адрес YouTube"
+  },
+  "ytSansNom": {
+    "message": "Введите имя стримера или адрес его канала Twitch."
+  },
+  "ytSansAdresse": {
+    "message": "Вставьте адрес YouTube канала или плейлиста."
+  },
+  "ytMuette": {
+    "message": "Страница Twitch не ответила. Перезагрузите её и попробуйте снова."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2: $3. Всё верно?"
+  },
+  "ytOuiAjouter": {
+    "message": "Да, добавить"
+  },
+  "ytNon": {
+    "message": "Нет"
+  },
+  "ytPlaylist": {
+    "message": "Плейлист YouTube"
+  },
+  "ytChaine": {
+    "message": "Канал YouTube"
+  },
+  "ytRetirer": {
+    "message": "Убрать"
+  },
+  "ytRetirerDe": {
+    "message": "Убрать ссылку YouTube канала $1"
+  },
+  "ytParVous": {
+    "message": "Добавлено вами"
+  },
+  "ytParYoutube": {
+    "message": "Найдено на YouTube"
+  },
+  "ytParTwitch": {
+    "message": "Найдено на странице Twitch"
+  },
+  "ytToutVoir": {
+    "message": "Показать все ссылки ($1)"
+  },
+  "ytLecture": {
+    "message": "Чтение полного списка отслеживаемых каналов… Пока известно: $1."
+  },
+  "ytConnues": {
+    "message": "Известно отслеживаемых каналов: $1."
+  },
+  "ytListeEntiere": {
+    "message": "Полный список прочитан $1."
+  },
+  "ytListeIncomplete": {
+    "message": "Список может быть неполным."
+  },
+  "ytReprend": {
+    "message": "Чтение продолжится само."
+  },
+  "ytRelire": {
+    "message": "Перечитать"
+  },
+  "ytRelireListe": {
+    "message": "Перечитать список моих отслеживаемых каналов"
+  },
+  "ytDemandes": {
+    "message": "Запросы к YouTube: $1 сегодня, $2 за семь дней, отклонено: $3."
+  },
+  "ytPause": {
+    "message": "Идёт десятиминутная пауза."
+  },
+  "ytJour": {
+    "message": "$1: успешно $2, неудачно $3, отклонено $4"
+  },
+  "ytGarde": {
+    "message": "Хранится на этом компьютере: ответы YouTube."
+  },
+  "ytGardeSt": {
+    "message": "Хранится на этом компьютере: ответы YouTube и субтитры, прочитанные Repère (видео: $1)."
+  },
+  "ytEffacer": {
+    "message": "Очистить"
+  },
+  "ytEffacerNom": {
+    "message": "Очистить то, что архив хранит на этом компьютере"
+  },
+  "ytEffaceFait": {
+    "message": "Очищено. Страница перечитывает только то, что показывает."
+  },
+  "ytEffacerAvis": {
+    "message": "Всё будет при необходимости прочитано с YouTube заново. Добавленные ссылки, параметры и отметки «Просмотрено» останутся."
+  },
+  "ytOuiEffacer": {
+    "message": "Да, очистить"
+  },
+  "ytPageTitre": {
+    "message": "Разрешить доступ к YouTube"
+  },
+  "ytPageTexte": {
+    "message": "Архив читается на youtube.com, из вашего браузера: без сервера и без вашего аккаунта YouTube. Браузер спросит ваше согласие."
+  },
+  "ytPageNote": {
+    "message": "Этот доступ можно отозвать в любой момент в параметрах Cowlor's Sidebar."
+  },
+  "ytPageFait": {
+    "message": "Готово. Можно закрыть эту вкладку и вернуться на Twitch."
+  },
+  "ytPageRefus": {
+    "message": "Доступ не предоставлен: архив выключен. Его можно включить здесь или позже в параметрах."
+  },
+  "ytPageErreur": {
+    "message": "Браузер отклонил запрос: $1"
   }
 }

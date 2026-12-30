@@ -64,13 +64,20 @@ const LIVRE = ['manifest.json', 'content.js', 'cadres.js', 'adblock.js', 'icons'
                'panneau.html', 'panneau.css', 'panneau.js',
                // Le mode d'emploi (4.33.0.16) : sa feuille, et un fichier par
                // traduction, que le panneau lit pour la sienne (cf. tests/guide.mjs).
-               'guide.css', 'guide'];
+               'guide.css', 'guide',
+               // Les archives YouTube (4.33.0.27) : la page, les cadres de
+               // YouTube, le groupe d'options et l'onglet qui demande l'accès.
+               // archives.js et archives-cadre.js sont COMPILÉS depuis
+               // archives/, qui reste au dépôt (cf. tests/archives.mjs).
+               'archives.js', 'archives.css', 'archives-cadre.js', 'archives-cadre.css',
+               'archives-panneau.js', 'archives-panneau.css', 'autoriser.html', 'autoriser.css', 'autoriser.js'];
 
 /* Les fichiers JavaScript du paquet, dans l'ordre où on veut les voir passer.
    Tout ce qui est ici est dégraissé de ses commentaires à l'assemblage ET
    vérifié intact dans le dépôt : ajouter un fichier au produit sans l'ajouter
    ici le laisserait partir avec ses commentaires, sans que rien ne le dise. */
-const SCRIPTS = ['content.js', 'cadres.js', 'adblock.js', 'bridge.js', 'background.js', 'panneau.js'];
+const SCRIPTS = ['content.js', 'cadres.js', 'adblock.js', 'bridge.js', 'background.js', 'panneau.js',
+                 'archives.js', 'archives-cadre.js', 'archives-panneau.js', 'autoriser.js'];
 
 let echecs = 0;
 const ok = (nom, cond, detail = '') => {
@@ -176,7 +183,7 @@ const TOLERANCE = 0.03;
    INDULGENT des deux : il faut se tromper de plus d'un kilo-octet ET de plus
    de trois pour cent pour être signalé. */
 const PLANCHER_KO = 1;
-const DOCS = [['README.md', 7], ['README.en.md', 7], ['store/README.md', 1]];
+const DOCS = [['README.md', 11], ['README.en.md', 11], ['store/README.md', 1]];
 
 const mesure = { '(total)': { avant: 0, apres: 0 } };
 for (const d of degraisses) {
@@ -194,7 +201,9 @@ for (const d of degraisses) {
    porte aucune de ces marques n'est pas lue : les README parlent de
    kilo-octets ailleurs aussi (une miniature décodée en pèse 506), et ces
    chiffres-là ne sont pas les nôtres. */
-const sujetDe = (l) => SCRIPTS.find(f => l.includes(f))
+/* Le nom le plus LONG l'emporte : « archives-panneau.js » contient « panneau.js ». */
+const fichierDe = (l) => SCRIPTS.filter(f => l.includes(f)).sort((a, b) => b.length - a.length)[0];
+const sujetDe = (l) => fichierDe(l)
   ?? ((l.match(/\*\*\d+\s*(?:Ko|KB)\*\*/g) || []).length >= 2
       || /\d+\s*→\s*\d+\s*(?:Ko|KB)\b/.test(l) ? '(total)' : null);
 
@@ -251,11 +260,11 @@ const intacts = SCRIPTS.map((f) => {
   return { f, ...compterCommentaires(src) };
 });
 /* Le seuil est bas exprès : content.js en porte des milliers, mais bridge.js
-   et background.js sont courts. Ce qu'on veut attraper n'est pas « peu de
-   commentaires », c'est ZÉRO — la signature d'une écriture qui aurait visé la
+   est court, et autoriser.js n'en a que deux. Ce qu'on veut attraper n'est pas
+   « peu de commentaires », c'est ZÉRO — la signature d'une écriture qui aurait visé la
    racine au lieu du paquet. */
 ok('les fichiers du dépôt gardent leurs commentaires — seul le paquet est dégraissé',
-   intacts.every(s => s.total > s.legaux + 5),
+   intacts.every(s => s.total > s.legaux),
    intacts.map(s => `${s.f} : ${s.total} commentaires`).join(', '));
 
 /* ── ET LA COLONNE « COMMENTAIRES » DU TABLEAU, QUI DÉRIVAIT ───────────────
@@ -275,7 +284,7 @@ const commDerive = [];
 for (const [doc] of DOCS) {
   if (!existsSync(join(RACINE, doc))) continue;
   for (const ligne of readFileSync(join(RACINE, doc), 'utf8').split('\n')) {
-    const f = SCRIPTS.find(x => ligne.includes(x));
+    const f = fichierDe(ligne);
     const s = f && commParFichier.get(f);
     if (!s) continue;
     const m = ligne.match(/\|([^|]*→[^|]*)\|\s*$/);
@@ -314,11 +323,19 @@ const adb = existsSync(join(PAQUET, 'adblock.js'))
 ok('la notice MIT du module anti-pub est toujours dans le paquet',
    /Licence : MIT/.test(adb) && /Copyright \(c\) 2020-present TwitchAdSolutions/.test(adb));
 
+/* Les bibliothèques compilées dans les archives aussi : MIT pour Svelte, ISC
+   pour idb. archives/batir.mjs relève lui-même ce qui entre dans le lot. */
+const arch = existsSync(join(PAQUET, 'archives.js')) ? readFileSync(join(PAQUET, 'archives.js'), 'utf8') : '';
+ok('les licences de Svelte et d\'idb sont toujours dans archives.js',
+   /svelte [\d.]+ — Licence[\s\S]*?Permission is hereby granted/.test(arch) && /idb [\d.]+ — Licence[\s\S]*?Permission to use, copy/.test(arch));
+
 // ── 2. Complet, et rien de plus ──────────────────────────────────────────
 /* Tout ce que le manifeste NOMME doit être là. C'est ce qui empêche la liste
    blanche de devenir un piège : oublier d'inclure un fichier casse ici, fort. */
 const nommes = [
-  ...(man.content_scripts ?? []).flatMap(c => c.js ?? []),
+  ...(man.content_scripts ?? []).flatMap(c => [...(c.js ?? []), ...(c.css ?? [])]),
+  // Ceux-là, c'est background.js qui les nomme : posés dans les cadres de YouTube, et ouvert en onglet.
+  'archives-cadre.js', 'archives-cadre.css', 'autoriser.html',
   ...Object.values(man.icons ?? {}),
   `_locales/${man.default_locale}/messages.json`,
   // Le panneau et son icône de barre d'outils. Un default_popup qui pointe
@@ -400,9 +417,15 @@ ok('les pages de l\'extension exigent Trusted Types, et n\'admettent aucune poli
    /require-trusted-types-for 'script'/.test(csp) && /trusted-types 'none'/.test(csp)
    && /script-src 'self'/.test(csp) && !/unsafe/.test(csp), csp || '(absent)');
 
-ok('aucune permission n\'est demandée, comme sur l\'autre branche',
-   !man.permissions && !man.host_permissions && !man.optional_permissions,
-   JSON.stringify({ p: man.permissions, h: man.host_permissions }));
+/* AUCUNE PERMISSION À L'INSTALLATION, ET UNE SEULE FACULTATIVE (4.33.0.27) :
+   youtube.com, que la page Archives lit. Le navigateur la demande quand on
+   l'allume, et l'option la retire. L'égalité est stricte : une permission de
+   plus, même facultative, doit être écrite ici — et sur les fiches. */
+ok('aucune permission n\'est demandée à l\'installation, comme sur l\'autre branche',
+   !man.permissions && !man.host_permissions, JSON.stringify({ p: man.permissions, h: man.host_permissions }));
+ok('…et une seule est facultative : lire youtube.com, pour les archives',
+   JSON.stringify([man.optional_permissions, man.optional_host_permissions]) === JSON.stringify([['scripting'], ['https://www.youtube.com/*']]),
+   JSON.stringify([man.optional_permissions, man.optional_host_permissions]));
 
 /* Le cœur du portage : le bloc content_scripts doit être MOT POUR MOT le même
    d'une branche à l'autre, sans quoi les deux extensions cessent d'être le même
@@ -429,6 +452,11 @@ const CS_ATTENDU = [
      pour l'onglet. bridge.js porte de toute façon la même garde à
      l'exécution — le manifeste évite l'injection, la garde évite le doute. */
   { matches: MATCHES, js: ['bridge.js'],
+    run_at: 'document_start', world: 'ISOLATED', all_frames: false },
+  /* Les archives YouTube (4.33.0.27), en monde ISOLATED : elles parlent au
+     fond de tâche, et leurs réglages ne sont pas ceux de la page. Le site
+     seul — pas player.twitch.tv, qui n'a ni barre ni page à remplir. */
+  { matches: ['https://www.twitch.tv/*'], js: ['archives.js'], css: ['archives.css'],
     run_at: 'document_start', world: 'ISOLATED', all_frames: false },
 ];
 ok('le bloc content_scripts est identique à celui de l\'autre branche',

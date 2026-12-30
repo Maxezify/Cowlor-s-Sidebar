@@ -1040,5 +1040,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — your data and your settings"
+  },
+  "ytTitre": {
+    "message": "YouTube archives"
+  },
+  "ytNom": {
+    "message": "YouTube archives in Twitch"
+  },
+  "ytDesc": {
+    "message": "Adds the “Archives” button, the Repère search and, in the sidebar, the latest archives in place of the channels suggested by Twitch. Reads youtube.com from your browser, without a server and without your account."
+  },
+  "ytReste": {
+    "message": "One step left: allow access to youtube.com. Your browser will ask you."
+  },
+  "ytAutoriser": {
+    "message": "Allow"
+  },
+  "ytLienNom": {
+    "message": "YouTube link to a streamer's VODs"
+  },
+  "ytLienDesc": {
+    "message": "Paste the address of their channel or of a playlist. Your link takes priority over the one found automatically."
+  },
+  "ytVerification": {
+    "message": "Checking…"
+  },
+  "ytAjouter": {
+    "message": "Add"
+  },
+  "ytChampStreamer": {
+    "message": "Streamer"
+  },
+  "ytChampStreamerNom": {
+    "message": "Streamer name"
+  },
+  "ytChampAdresse": {
+    "message": "YouTube address"
+  },
+  "ytSansNom": {
+    "message": "Type a streamer's name, or the address of their Twitch channel."
+  },
+  "ytSansAdresse": {
+    "message": "Paste the YouTube address of their channel or of a playlist."
+  },
+  "ytMuette": {
+    "message": "The Twitch page did not answer. Reload it, then try again."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2: $3. Is that right?"
+  },
+  "ytOuiAjouter": {
+    "message": "Yes, add it"
+  },
+  "ytNon": {
+    "message": "No"
+  },
+  "ytPlaylist": {
+    "message": "YouTube playlist"
+  },
+  "ytChaine": {
+    "message": "YouTube channel"
+  },
+  "ytRetirer": {
+    "message": "Remove"
+  },
+  "ytRetirerDe": {
+    "message": "Remove the YouTube link of $1"
+  },
+  "ytParVous": {
+    "message": "Added by you"
+  },
+  "ytParYoutube": {
+    "message": "Found on YouTube"
+  },
+  "ytParTwitch": {
+    "message": "Found on their Twitch page"
+  },
+  "ytToutVoir": {
+    "message": "Show all $1 links"
+  },
+  "ytLecture": {
+    "message": "Reading the full list of your followed channels… Known so far: $1."
+  },
+  "ytConnues": {
+    "message": "Known followed channels: $1."
+  },
+  "ytListeEntiere": {
+    "message": "Full list read on $1."
+  },
+  "ytListeIncomplete": {
+    "message": "The list may be incomplete."
+  },
+  "ytReprend": {
+    "message": "Reading will resume by itself."
+  },
+  "ytRelire": {
+    "message": "Read again"
+  },
+  "ytRelireListe": {
+    "message": "Read the list of my followed channels again"
+  },
+  "ytDemandes": {
+    "message": "Requests to YouTube: $1 today, $2 over seven days, refused: $3."
+  },
+  "ytPause": {
+    "message": "Ten-minute pause in progress."
+  },
+  "ytJour": {
+    "message": "$1: $2 succeeded, $3 failed, $4 refused"
+  },
+  "ytGarde": {
+    "message": "Kept on this computer: what YouTube answered."
+  },
+  "ytGardeSt": {
+    "message": "Kept on this computer: what YouTube answered, and the captions read by Repère (videos: $1)."
+  },
+  "ytEffacer": {
+    "message": "Clear"
+  },
+  "ytEffacerNom": {
+    "message": "Clear what the archives keep on this computer"
+  },
+  "ytEffaceFait": {
+    "message": "Cleared. The page only rereads what it shows."
+  },
+  "ytEffacerAvis": {
+    "message": "Everything will be read from YouTube again when needed. Your added links, your settings and your “Watched” marks stay."
+  },
+  "ytOuiEffacer": {
+    "message": "Yes, clear"
+  },
+  "ytPageTitre": {
+    "message": "Allow access to YouTube"
+  },
+  "ytPageTexte": {
+    "message": "Archives are read on youtube.com, from your browser: without a server, and without your YouTube account. Your browser will ask for your permission."
+  },
+  "ytPageNote": {
+    "message": "You can remove this access at any time, in the options of Cowlor's Sidebar."
+  },
+  "ytPageFait": {
+    "message": "Done. You can close this tab and go back to Twitch."
+  },
+  "ytPageRefus": {
+    "message": "Access was not granted: archives are turned off. You can turn them on here, or later in the options."
+  },
+  "ytPageErreur": {
+    "message": "The browser refused the request: $1"
   }
 }

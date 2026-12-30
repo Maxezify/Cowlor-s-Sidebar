@@ -13,6 +13,11 @@ from, locally-stored visit history, and live video preview on hover (across all
 sections) with title, contextual badges, and lifting of the content
 classification gate that used to block video on labelled channels.
 
+**New in 4.33.0.27**: the **YouTube archives** of the channels you follow, without
+leaving Twitch — their playlists, their latest videos, a check mark on what you
+have watched — and **Repère**, which finds a word in what was said. See "The
+YouTube archives and Repère" below.
+
 **New in 3.32.0**: a second mode, **"Top Channels"**, shows the most-watched
 channels on Twitch — globally, within a category, or in a given language.
 Twitch does not hand out that ranking: its API claims to sort and does not. The
@@ -65,10 +70,12 @@ You can also install it by hand, from the `cowlors-sidebar-for-twitch` folder
 5. Open (or reload) a `https://www.twitch.tv/` tab. The sidebar is enhanced
    automatically.
 
-No extra permission is requested: the extension only operates on `twitch.tv`
-and `player.twitch.tv` pages, and never communicates with any third-party
-server beyond the calls Twitch already makes itself (Twitch's public GraphQL
-API, thumbnails, `player.twitch.tv` for previews).
+No permission is requested at install: the extension only operates on
+`twitch.tv` and `player.twitch.tv` pages, and never communicates with any
+third-party server beyond the calls Twitch already makes itself (Twitch's public
+GraphQL API, thumbnails, `player.twitch.tv` for previews). Since 4.33.0.27 there
+is one exception, an **optional** one: reading `youtube.com` for the archives, if
+you accept it when it is offered.
 
 ---
 
@@ -2073,6 +2080,105 @@ A sub-test that modelled an impossible case — a stream growing younger without
 changing id — was replaced along the way by the ordinary case that was actually
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
+
+## The YouTube archives and Repère (v4.33.0.27)
+
+Many streamers keep their replays on YouTube. The extension brings them into
+Twitch: an **Archives** page drawn like Twitch, a tab on the page of the channels
+you follow, a "Latest archives" section at the bottom of the sidebar, and
+**Repère**, which searches for a word in what was said.
+
+### What is asked for, and what is not
+
+Reading YouTube takes an access the extension does not have. It is therefore
+**optional** (`optional_permissions: scripting`, `optional_host_permissions:
+https://www.youtube.com/*`): nothing at install, one question from the browser
+when you accept the offer, and nothing more if you refuse. The option is on by
+default; anything other than an agreement turns it off, and the panel's settings
+turn it back on.
+
+**No server, no key, no account.** The YouTube pages are read from a youtube.com
+frame placed in the page, the way the site reads them itself, and without cookies
+(`credentials: 'omit'`): nothing links these readings to a Google account. The
+player is YouTube's own, with everything it ordinarily does — its ads, and its
+cookies if the browser lets it have them.
+
+**A channel you do not follow has no archives.** No tab, no page, not a single
+request to YouTube: that rule keeps the volume reasonable. At most five requests
+leave together, answers are kept, and a refusal from YouTube stops everything for
+ten minutes.
+
+### Which channel, which videos
+
+Everything starts from the links the streamer shows on their Twitch page.
+
+- **A replay channel** ("VOD", "replay"… in its name, the link or its videos):
+  everything is shown. With no playlist, "All videos" stands in for one.
+- **A main channel**: only its replay playlists, and its past live streams. With
+  neither, it has no business here.
+- **No replay channel in sight**: the one the main channel mentions, then a
+  "name + VOD" search — kept only if it links back to the streamer's Twitch page
+  and does not call itself unofficial.
+- **A replay channel stopped for three months, or none**, while whole live
+  streams now land on the main one: the main one is shown. "Whole" is measured by
+  length — three quarters of the last fifteen beyond the hour, and half of them
+  beyond two hours.
+- **A link given by hand** in the options comes before everything else.
+
+### The check mark
+
+A video is checked on its own when you reach the end (95 %) **and** have really
+played half of it: skipping to the credits does not count. It can also be set and
+removed by hand. Next to a playlist's title, "21/24 videos watched" only shows
+when the whole list is known: a wrong count would be worse than none.
+
+### Repère
+
+Repère reads the captions YouTube provides and returns the moment the word is
+spoken, within a video, a playlist or a channel. A video without captions cannot
+be searched, and the column says so. "Listen one after another" chains the
+passages; two overlapping passages play straight through, without going back.
+Searching by meaning and translation rely on the **browser's** own models, when
+it has them: their buttons do not exist elsewhere.
+
+### Sources, and two compiled files
+
+The rest of the extension is written the way it ships. These pages are in
+TypeScript and Svelte, in `archives/`, and two files come out of them:
+`archives.js` and `archives-cadre.js`, **neither minified nor obfuscated**. They
+are versioned — the extension installs from the repository without building
+anything.
+
+```bash
+npm run archives             # recompiles both files
+npm run archives-controle    # recompiles them elsewhere, and refuses one byte of difference
+```
+
+The same check covers the types and the twelve languages: same texts, same
+variables, none forgotten and none unused. It runs on GitHub, on every push and
+before every release.
+
+### The limits, stated
+
+- YouTube does not document these answers: if it changes their shape, the archives
+  stop, say so, and the rest of the extension carries on.
+- A playlist's dates are to the day, except for a channel's fifteen latest videos,
+  whose time YouTube gives.
+- The guide, written before the archives, says the extension only talks to Twitch
+  and has no permission. Its text is left untouched: a line added at the end of
+  that chapter, the twenty-first, states the exception.
+- The browser's own question cannot be simulated: the bench grants the access
+  beforehand, and the question itself was tried separately, in Chromium and in
+  Firefox.
+
+### The bench
+
+242, new, mounts the real extension against a fake YouTube
+(`tests/youtube-factice.mjs`) that answers the way the site does, and a real
+player: before the agreement, no request; after it, the sidebar, the playlists,
+the check mark, the search and the link given by hand. 96 follows the guide, now
+twenty-six chapters in all twelve languages. The bench now has 241 scenarios,
+2494 assertions.
 
 ## One reading at a time, buttons that stay legible under the mouse (v4.33.0.19)
 
@@ -26530,6 +26636,24 @@ twelve hours, and reads the responses that page receives for its list
 Since 3.45 that load happens **during** the sidebar's own, and only if the bar
 holds at least one followed channel — that is, never on a signed-out session.
 
+**The YouTube archives**, if you accepted them (4.33.0.27), are the only thing that
+talks to a site other than Twitch: `youtube.com`, for the channels you follow,
+without cookies. They keep in twitch.tv:
+
+| Key | Contents |
+| --- | --- |
+| `tse:archives:acces`, `:refus` | your answer to the offer |
+| `tse:archives:liens` | links given by hand, channels set aside |
+| `tse:archives:vues`, `:regards` | checked videos; the minutes played of the ones you started |
+| `tse:archives:journal`, `:repos` | the number of requests per day, fourteen days; the pause after a refusal |
+| `tse:archives:boutons`, `:releve` | channels seen as followed or not on their page; the last reading of the list |
+| `tse:repere` | Repère's settings |
+| `tse-archives`, `tse-repere` (IndexedDB) | YouTube's answers, thirty days at most; the captions read |
+
+"Clear", in the panel's settings, empties the answers and the captions; the check
+marks and the links given by hand stay. `tse.reset()` does not touch them;
+clearing the site data erases everything.
+
 The bundled anti-ad module likewise never talks to third-party servers: it
 intercepts Twitch requests inside the preview iframe and re-asks Twitch for the
 stream under a different `playerType` to get an ad-free version. No data leaves
@@ -26561,6 +26685,12 @@ cowlors-sidebar-for-twitch/
 ├── bridge.js              the page ↔ panel relay (isolated world)
 ├── background.js          the service worker that routes the panel's messages
 ├── panneau.html/.css/.js  the toolbar panel
+├── archives.js            the archives and Repère in the Twitch page — COMPILED from archives/
+├── archives-cadre.js      the script of the youtube.com frames — COMPILED from archives/
+├── archives.css, archives-cadre.css   their style sheets, written by hand
+├── archives-panneau.js/.css  the "YouTube archives" group of the settings
+├── autoriser.html/.css/.js   the access question, in its own tab (Firefox)
+├── archives/              the TypeScript and Svelte sources, and batir.mjs which compiles them
 ├── _locales/
 │   ├── en/messages.json     English name + description (default_locale)
 │   ├── fr/messages.json     French name + description
@@ -26588,6 +26718,8 @@ cowlors-sidebar-for-twitch/
 │   ├── addon.mjs            assembles the package and runs the addons-linter
 │   ├── prod.mjs             publishes a branch whose tree IS the package
 │   ├── store.mjs            twelve-listing skeleton + image coverage
+│   ├── archives.mjs         the compiled files are those of the sources; types; languages
+│   ├── youtube-factice.mjs  a fake YouTube, for scenario 242
 │   └── parity.mjs           translation-key parity across the 10 languages
 ├── README.md              French version of this file
 └── README.en.md           this file
@@ -26595,9 +26727,12 @@ cowlors-sidebar-for-twitch/
 
 **What ships to the browser** is the whitelist in `tests/addon.mjs`:
 `manifest.json`, `content.js`, `cadres.js`, `adblock.js`, `bridge.js`,
-`background.js`, `panneau.html`, `panneau.css`, `panneau.js`, `_locales/` and
-`icons/` — nothing else. The extension has no dependencies:
-`package.json` and `tests/` exist only to verify it, and are never packaged.
+`background.js`, `panneau.html`, `panneau.css`, `panneau.js`, the guide
+(`guide.css`, `guide/`), the archives (`archives*.js`, `archives*.css`,
+`autoriser.*`), `_locales/` and `icons/` — nothing else. The extension loads no
+dependency: Svelte and `idb` are compiled into `archives.js`, licences included;
+`package.json`, `archives/` and `tests/` exist to build and verify it, and are
+never packaged.
 
 ---
 
@@ -26617,7 +26752,8 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
-| `npm test` | the Playwright harness: 240 scenarios, 2478 assertions |
+| `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
+| `npm test` | the Playwright harness: 241 scenarios, 2494 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -26668,13 +26804,17 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2358 KB | 1111 KB | 4,905 → **2** |
+| `content.js` | 2368 KB | 1114 KB | 4,906 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
-| `background.js` | 10 KB | 2 KB | 23 → **0** |
-| **all six** | **2737 KB** | **1329 KB** | **−51 %** |
+| `background.js` | 14 KB | 5 KB | 30 → **0** |
+| `archives.js` | 890 KB | 755 KB | 1,897 → **3** |
+| `archives-cadre.js` | 27 KB | 24 KB | 33 → **0** |
+| `archives-panneau.js` | 11 KB | 10 KB | 7 → **0** |
+| `autoriser.js` | 1 KB | 1 KB | 1 → **0** |
+| **all ten** | **3679 KB** | **2126 KB** | **−42 %** |
 
 These figures are **checked against the measurement** on every assembly, here
 as in `README.md` and `store/README.md`. They are not computed, they are

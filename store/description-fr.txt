@@ -11,6 +11,7 @@ Gratuite, sans compte, rien à configurer : installez-la, rechargez la page, c'e
 - Vos chaînes en direct en plein écran, l'une après l'autre, avec ↑ et ↓.
 - Sur la page d'accueil : votre chaîne n°1, le Top 15 de votre langue, vos rendez-vous.
 - La semaine de chaque chaîne suivie : directs passés et leurs rediffusions, directs en cours, directs programmés.
+- Les rediffusions YouTube de vos chaînes sans quitter Twitch, et un mot retrouvé dans ce qui y est dit.
 - Dix langues, thème clair ou sombre, et chaque partie se coupe.
 
 _______________________________
@@ -96,10 +97,20 @@ Le groupe « Agenda » du panneau fait, pour toutes vos chaînes suivies à la f
 - Honnête sur les rediffusions : un dernier direct qui n'en a pas le dit (« Sans rediffusion »), et une rediffusion que vous ne pouvez pas voir sans abonnement aussi, d'un cadenas, avant le clic.
 - Seulement quand vous regardez : rien n'est demandé tant que vous ne l'ouvrez pas ou que la page d'accueil n'affiche pas vos rendez-vous, et ce que l'agenda a lu reste dans votre navigateur : un rechargement reprend où il en était.
 
+➤ 📼 LES REDIFFUSIONS YOUTUBE, DANS TWITCH
+Beaucoup de streamers gardent leurs directs sur YouTube bien après leur disparition de Twitch. Avec votre accord, un bouton « Archives » les rassemble en haut de la page, pour les chaînes que vous suivez et aucune autre.
+
+- Par playlist, ou de la plus récente à la plus ancienne, dans des pages au style de Twitch. La vidéo s'ouvre sur place, dans le lecteur de YouTube.
+- « Les dernières archives » : les dix plus récentes, en bas de la barre latérale.
+- Une coche sur ce que vous avez vu, et votre avancée dans chaque playlist : « 21/24 vidéos vues ».
+- Repère : cherchez un mot dans ce qui est dit, et la vidéo démarre à la seconde où il est prononcé. Il lit les sous-titres : une vidéo qui n'en a pas ne donne rien.
+- La chaîne YouTube de chacun se retrouve toute seule ; si ce n'est pas la bonne, collez la bonne adresse dans « Réglages ».
+- Facultatif : sans votre accord, rien n'est demandé à YouTube, et un interrupteur dans « Réglages » vous laisse changer d'avis dans les deux sens.
+
 ➤ 🎛️ UN SEUL PANNEAU POUR TOUT
 Une roue à droite du titre de la barre latérale ouvre le panneau par-dessus la page, et l'icône de l'extension dans la barre d'outils ouvre le même. Ouvert depuis la roue, il est plus grand — une fenêtre de barre d'outils est bornée par le navigateur, pas par nous.
 
-- Un guide en vingt et un chapitres, avec des exemples dessinés, lisible même sans onglet ouvert sur le site.
+- Un guide en vingt-six chapitres, avec des exemples dessinés, lisible même sans onglet ouvert sur le site.
 - Vos données : les chaînes que vous visitez le plus, à quelles heures vous les ouvrez au fil de la semaine, vos abonnements.
 - « Exporter un rapport » : un texte à relire avant de l'envoyer, avec des comptes et aucune liste — ni vos chaînes, ni vos abonnements.
 
@@ -116,13 +127,13 @@ Tout est actif dès le départ, et il n'y a rien à configurer. La section « R�
 _______________________________
 
 ➤ 🔒 VIE PRIVÉE, EN CLAIR
-- Aucun serveur tiers : l'extension ne parle qu'à Twitch, par l'API publique que la page utilise déjà elle-même.
+- Aucun serveur tiers : l'extension parle à Twitch, par l'API publique que la page utilise déjà elle-même, et à YouTube seulement si vous activez les archives.
 - Des appels anonymes : ni jeton de session, ni cookie. Ils ne peuvent pas être rattachés à votre compte.
 - Deux exceptions, dites tout haut. Pour connaître vos abonnements, l'extension ouvre VOTRE page twitch.tv/subscriptions dans un cadre invisible, toutes les six heures par défaut (trois, douze ou vingt-quatre dans « Réglages »), plus tôt seulement si le relevé précédent n'a rien trouvé ou si vous cliquez « Relever maintenant », et jamais si vous êtes déconnecté. Pour connaître toutes vos chaînes suivies, elle ouvre de même la page de vos chaînes suivies, toutes les douze heures, plus tôt seulement si la lecture précédente n'est pas allée au bout de la liste. Votre navigateur authentifie lui-même ces pages : l'extension ne lit jamais votre jeton et ne le transmet jamais.
 - Ce qu'elle retient reste dans votre navigateur (localStorage et IndexedDB). Effacez les données du site, et il n'en reste rien.
-- Aucune permission demandée, aucun traceur, aucune télémétrie. Elle ne tourne que sur twitch.tv.
+- Aucune permission à l'installation, aucun traceur, aucune télémétrie. Elle ne tourne que sur twitch.tv. Une seule permission peut vous être proposée ensuite, et vous pouvez la refuser : lire youtube.com, pour les archives.
 - Le blocage de publicité reste à sa place : l'aperçu au survol et la vidéo de votre chaîne n°1, rien d'autre. Le stream que vous regardez n'est pas touché.
-- Le code source complet est lisible dans le dossier de l'extension. Aucune boîte noire.
+- Le code est lisible dans le dossier de l'extension, jamais minifié ; celui des archives y est compilé, et ses sources sont dans le dépôt public. Aucune boîte noire.
 
 ➤ 🌍 DIX LANGUES
 L'extension parle la langue de votre interface, dans chaque libellé, badge et infobulle :
