@@ -753,17 +753,21 @@ html[data-theme="light"] .d-jour {
   cursor: pointer; white-space: nowrap;
   transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
 }
-.bouton:hover:not(:disabled) { background: #a970ff; }
+/* AU SURVOL AUSSI, LE TEXTE SE LIT (4.33.0.19) : 4,5:1 dans les deux thèmes,
+   mesuré au scénario 70. Le violet s'éclaircissait — blanc à 3,26:1 —, le gris
+   du thème sombre servait aussi au clair — 3,85 —, et le rouge sombre tombait
+   à 4,25 sur sa teinte. #772ce8 : le survol des boutons violets de Twitch. */
+.bouton:hover:not(:disabled) { background: #772ce8; }
 .bouton:disabled { opacity: 0.45; cursor: not-allowed; }
 .bouton:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .bouton--fantome {
   background: var(--fond-creux); color: var(--texte); border-color: var(--filet);
 }
-.bouton--fantome:hover:not(:disabled) { background: rgba(0, 0, 0, 0.55); border-color: var(--violet-doux); }
+.bouton--fantome:hover:not(:disabled) { background: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.55)); border-color: var(--violet-doux); }
 .bouton--danger {
   background: transparent; color: var(--rouge); border-color: rgba(236, 76, 76, 0.4);
 }
-.bouton--danger:hover:not(:disabled) { background: rgba(236, 76, 76, 0.12); border-color: var(--rouge); }
+.bouton--danger:hover:not(:disabled) { background: rgba(236, 76, 76, 0.12); color: light-dark(#b3202b, #f47174); border-color: var(--rouge); }
 
 /* ── Pied ────────────────────────────────────────────────────────────────── */
 .pied {
