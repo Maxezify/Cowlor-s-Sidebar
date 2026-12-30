@@ -17366,7 +17366,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
    *  paraître : Twitch ne charge plus la suite, et SUIVIES_CALME
    *  concluait. SIGNALÉ AINSI : « bloqué à 22 » — quinze et sept, les
    *  deux premières pages —, pour un compte qui en suit 185. Le relevé
-   *  attend donc le retour, et continue où il en était.
+   *  attend donc le retour, et continue où il en était — après le relevé
+   *  des abonnements, s'il est parti entre-temps (4.33.0.19).
    *
    *  CE QU'IL EN FAIT. Chaque chaîne lue entre au roster. Un relevé
    *  COMPLET dit aussi qui on ne suit plus : la chaîne qu'il ne liste
@@ -17484,18 +17485,24 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          relever à notre place, et on attend — ce temps ne compte dans aucune
          borne. Au retour, on continue ; sauf si un autre onglet relève, ou a
          tout lu. Rend faux quand il faut s'arrêter là : `b.interrompu`, ce
-         n'est pas un échec, et rien ne se marque. */
+         n'est pas un échec, et rien ne se marque.
+
+         LE BAIL RENDU LAISSE AUSSI PARTIR LE RELEVÉ DES ABONNEMENTS
+         (4.33.0.19), qui n'attend que lui. Repartir sans regarder faisait
+         tourner deux applications Twitch cachées à la fois : au retour, on
+         attend la fin de celui-là comme on attendait l'onglet. */
       const paraitre = async () => {
         if (!document.hidden) return true;
         const debut = Date.now();
         rendreBail();
-        while (document.hidden && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
+        while ((document.hidden || subsPage.occupe()) && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
         const absence = Date.now() - debut;
         b.absenceMs += absence;
         nouvelle += absence;
         tCharge += absence;
         if (document.hidden) b.arret = 'onglet masqué trop longtemps';
         else if (bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE) || horodatage() > t0) b.arret = 'liste lue par une autre page';
+        else if (subsPage.occupe()) b.arret = 'relevé des abonnements en cours';
         else { prendreBail(); return true; }
         b.interrompu = true;
         return false;

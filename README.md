@@ -2192,6 +2192,58 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## Une seule lecture à la fois, des boutons lisibles sous la souris (v4.33.0.19)
+
+Un audit de la version précédente. La liste des chaînes suivies se lit bien
+jusqu'au bout ; il a trouvé deux défauts mineurs, l'un neuf, l'autre ancien.
+
+### Deux lectures cachées en même temps
+
+L'extension lit deux pages de Twitch dans un cadre caché : vos chaînes suivies,
+et vos abonnements. Chacune charge une application Twitch entière, et chacune
+attend que l'autre ait fini. Or la 4.33.0.18 rend le bail de la première quand
+l'onglet est masqué : la seconde, qui n'attend que lui, peut alors partir dans
+un autre onglet. Au retour, la première repartait sans regarder — les deux
+tournaient ensemble. La liste restait complète ; la page travaillait pour rien.
+
+Au retour, le relevé attend maintenant la fin de l'autre comme il attendait
+l'onglet (`paraitre`) : ce temps ne compte dans aucune de ses bornes, il ne
+reprend pas son bail, et il continue ensuite où il en était. Dix minutes au plus
+en tout ; au-delà, il rend son cadre et recommence plus tard, sans que rien se
+note.
+
+### Les boutons du panneau, sous la souris
+
+En thème clair, un bouton gris devenait presque noir au survol, son texte noir
+dessus. La mesure de contraste du 70 prend chaque texte au repos : elle ne
+pouvait pas le voir. Refaite sous la souris, elle a trouvé deux autres cas.
+
+| bouton | thème | avant | après |
+| --- | --- | --- | --- |
+| gris | clair | 3,85:1 | 13,7:1 |
+| violet | les deux | 3,26:1 | 6,3:1 |
+| rouge | sombre | 4,25:1 | 5,6:1 |
+
+Le violet du survol est désormais celui des boutons de Twitch (`#772ce8`), que
+la barre employait déjà.
+
+### Le banc
+
+Le 209 gagne trois assertions, le 70 une : les trois genres de boutons, survolés
+pour de vrai dans les deux thèmes. Le banc compte désormais 240 scénarios, 2478
+assertions.
+
+**Huit mutants nommés, huit pris.**
+
+| mutant | ce qui tombe |
+| --- | --- |
+| reparti sans regarder les abonnements | 209 m bis) |
+| la patience écoulée, reparti quand même | 209 m bis) |
+| le bail repris avant d'attendre | 209 k) m bis) |
+| une attente sans fin | 209 m bis) |
+| le gris, le violet, le rouge d'avant | 70 |
+| plus aucun survol sur le gris | 70 |
+
 ## La liste des chaînes suivies, lue jusqu'au bout (v4.33.0.18)
 
 « C'est bloqué à 22 » — pour un compte qui en suit cent quatre-vingt-cinq.
@@ -27338,7 +27390,7 @@ Quatre vérifications, indépendantes :
 | `npm run lint` | les six fichiers JavaScript livrés, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
-| `npm test` | le harnais Playwright : 240 scénarios, 2474 assertions |
+| `npm test` | le harnais Playwright : 240 scénarios, 2478 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
