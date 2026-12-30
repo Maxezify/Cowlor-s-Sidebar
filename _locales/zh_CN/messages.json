@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — 你的数据与设置"
+  },
+  "ytTitre": {
+    "message": "YouTube 存档"
+  },
+  "ytNom": {
+    "message": "在 Twitch 中查看 YouTube 存档"
+  },
+  "ytDesc": {
+    "message": "显示“存档”按钮和 Repère 搜索，并在侧边栏中用最新存档代替 Twitch 推荐的频道。从你的浏览器读取 youtube.com，不经过服务器，也不使用你的账号。"
+  },
+  "ytReste": {
+    "message": "还需要允许访问 youtube.com：浏览器会询问你。"
+  },
+  "ytAutoriser": {
+    "message": "允许"
+  },
+  "ytLienNom": {
+    "message": "主播 VOD 的 YouTube 链接"
+  },
+  "ytLienDesc": {
+    "message": "粘贴其频道或播放列表的地址。你的链接优先于自动找到的链接。"
+  },
+  "ytVerification": {
+    "message": "正在检查…"
+  },
+  "ytAjouter": {
+    "message": "添加"
+  },
+  "ytChampStreamer": {
+    "message": "主播"
+  },
+  "ytChampStreamerNom": {
+    "message": "主播名称"
+  },
+  "ytChampAdresse": {
+    "message": "YouTube 地址"
+  },
+  "ytSansNom": {
+    "message": "请输入主播名称，或其 Twitch 频道的地址。"
+  },
+  "ytSansAdresse": {
+    "message": "请粘贴其频道或播放列表的 YouTube 地址。"
+  },
+  "ytMuette": {
+    "message": "Twitch 页面没有响应。请重新加载页面后重试。"
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2：$3。对吗？"
+  },
+  "ytOuiAjouter": {
+    "message": "是的，添加"
+  },
+  "ytNon": {
+    "message": "否"
+  },
+  "ytPlaylist": {
+    "message": "YouTube 播放列表"
+  },
+  "ytChaine": {
+    "message": "YouTube 频道"
+  },
+  "ytRetirer": {
+    "message": "移除"
+  },
+  "ytRetirerDe": {
+    "message": "移除 $1 的 YouTube 链接"
+  },
+  "ytParVous": {
+    "message": "由你添加"
+  },
+  "ytParYoutube": {
+    "message": "在 YouTube 上找到"
+  },
+  "ytParTwitch": {
+    "message": "在其 Twitch 页面上找到"
+  },
+  "ytToutVoir": {
+    "message": "显示全部 $1 个链接"
+  },
+  "ytLecture": {
+    "message": "正在读取你关注的完整频道列表… 目前已知：$1。"
+  },
+  "ytConnues": {
+    "message": "已知的关注频道：$1。"
+  },
+  "ytListeEntiere": {
+    "message": "完整列表读取时间：$1。"
+  },
+  "ytListeIncomplete": {
+    "message": "列表可能不完整。"
+  },
+  "ytReprend": {
+    "message": "读取会自动继续。"
+  },
+  "ytRelire": {
+    "message": "重新读取"
+  },
+  "ytRelireListe": {
+    "message": "重新读取我关注的频道列表"
+  },
+  "ytDemandes": {
+    "message": "对 YouTube 的请求：今天 $1，七天内 $2，其中被拒绝 $3。"
+  },
+  "ytPause": {
+    "message": "正在暂停十分钟。"
+  },
+  "ytJour": {
+    "message": "$1：成功 $2，失败 $3，被拒绝 $4"
+  },
+  "ytGarde": {
+    "message": "保存在这台电脑上：YouTube 的响应。"
+  },
+  "ytGardeSt": {
+    "message": "保存在这台电脑上：YouTube 的响应，以及 Repère 读取的字幕（视频：$1）。"
+  },
+  "ytEffacer": {
+    "message": "清除"
+  },
+  "ytEffacerNom": {
+    "message": "清除存档保存在这台电脑上的内容"
+  },
+  "ytEffaceFait": {
+    "message": "已清除。页面只会重新读取它显示的内容。"
+  },
+  "ytEffacerAvis": {
+    "message": "需要时会从 YouTube 重新读取全部内容。你添加的链接、设置和“已看”标记会保留。"
+  },
+  "ytOuiEffacer": {
+    "message": "是的，清除"
+  },
+  "ytPageTitre": {
+    "message": "允许访问 YouTube"
+  },
+  "ytPageTexte": {
+    "message": "存档从你的浏览器在 youtube.com 上读取：不经过服务器，也不使用你的 YouTube 账号。浏览器会征求你的同意。"
+  },
+  "ytPageNote": {
+    "message": "你可以随时在 Cowlor's Sidebar 的选项中撤销此访问权限。"
+  },
+  "ytPageFait": {
+    "message": "完成。你可以关闭此标签页并返回 Twitch。"
+  },
+  "ytPageRefus": {
+    "message": "未授予访问权限：存档已关闭。你可以在此处开启，或稍后在选项中开启。"
+  },
+  "ytPageErreur": {
+    "message": "浏览器拒绝了请求：$1"
   }
 }

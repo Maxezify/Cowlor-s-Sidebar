@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "4.33.0.19",
+  "version": "4.33.0.27",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
@@ -38,6 +38,12 @@
       "background.js"
     ]
   },
+  "optional_permissions": [
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://www.youtube.com/*"
+  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'"
   },
@@ -88,6 +94,20 @@
       ],
       "js": [
         "bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.twitch.tv/*"
+      ],
+      "js": [
+        "archives.js"
+      ],
+      "css": [
+        "archives.css"
       ],
       "run_at": "document_start",
       "world": "ISOLATED",

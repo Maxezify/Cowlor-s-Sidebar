@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — os teus dados e as tuas definições"
+  },
+  "ytTitre": {
+    "message": "Arquivo do YouTube"
+  },
+  "ytNom": {
+    "message": "Arquivo do YouTube na Twitch"
+  },
+  "ytDesc": {
+    "message": "Mostra o botão “Arquivo”, a pesquisa Repère e, na barra, os últimos arquivos no lugar dos canais sugeridos pela Twitch. Lê youtube.com a partir do teu navegador, sem servidor e sem a tua conta."
+  },
+  "ytReste": {
+    "message": "Falta autorizar o acesso a youtube.com: o navegador vai perguntar-te."
+  },
+  "ytAutoriser": {
+    "message": "Autorizar"
+  },
+  "ytLienNom": {
+    "message": "Ligação do YouTube para os VOD de um streamer"
+  },
+  "ytLienDesc": {
+    "message": "Cola o endereço do canal ou de uma playlist. A tua ligação tem prioridade sobre a encontrada automaticamente."
+  },
+  "ytVerification": {
+    "message": "A verificar…"
+  },
+  "ytAjouter": {
+    "message": "Adicionar"
+  },
+  "ytChampStreamer": {
+    "message": "Streamer"
+  },
+  "ytChampStreamerNom": {
+    "message": "Nome do streamer"
+  },
+  "ytChampAdresse": {
+    "message": "Endereço do YouTube"
+  },
+  "ytSansNom": {
+    "message": "Escreve o nome de um streamer ou o endereço do canal dele na Twitch."
+  },
+  "ytSansAdresse": {
+    "message": "Cola o endereço do YouTube do canal ou de uma playlist."
+  },
+  "ytMuette": {
+    "message": "A página da Twitch não respondeu. Recarrega-a e tenta de novo."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2: $3. É isto mesmo?"
+  },
+  "ytOuiAjouter": {
+    "message": "Sim, adicionar"
+  },
+  "ytNon": {
+    "message": "Não"
+  },
+  "ytPlaylist": {
+    "message": "Playlist do YouTube"
+  },
+  "ytChaine": {
+    "message": "Canal do YouTube"
+  },
+  "ytRetirer": {
+    "message": "Retirar"
+  },
+  "ytRetirerDe": {
+    "message": "Retirar a ligação do YouTube de $1"
+  },
+  "ytParVous": {
+    "message": "Adicionada por ti"
+  },
+  "ytParYoutube": {
+    "message": "Encontrada no YouTube"
+  },
+  "ytParTwitch": {
+    "message": "Encontrada na página da Twitch"
+  },
+  "ytToutVoir": {
+    "message": "Mostrar as $1 ligações"
+  },
+  "ytLecture": {
+    "message": "A ler a lista completa dos teus canais seguidos… Conhecidos até agora: $1."
+  },
+  "ytConnues": {
+    "message": "Canais seguidos conhecidos: $1."
+  },
+  "ytListeEntiere": {
+    "message": "Lista completa lida em $1."
+  },
+  "ytListeIncomplete": {
+    "message": "A lista pode estar incompleta."
+  },
+  "ytReprend": {
+    "message": "A leitura vai continuar sozinha."
+  },
+  "ytRelire": {
+    "message": "Ler de novo"
+  },
+  "ytRelireListe": {
+    "message": "Ler de novo a lista dos meus canais seguidos"
+  },
+  "ytDemandes": {
+    "message": "Pedidos ao YouTube: $1 hoje, $2 em sete dias, recusados: $3."
+  },
+  "ytPause": {
+    "message": "Pausa de dez minutos em curso."
+  },
+  "ytJour": {
+    "message": "$1: $2 com êxito, $3 falhados, $4 recusados"
+  },
+  "ytGarde": {
+    "message": "Guardado neste computador: o que o YouTube respondeu."
+  },
+  "ytGardeSt": {
+    "message": "Guardado neste computador: o que o YouTube respondeu e as legendas lidas pelo Repère (vídeos: $1)."
+  },
+  "ytEffacer": {
+    "message": "Apagar"
+  },
+  "ytEffacerNom": {
+    "message": "Apagar o que o arquivo guarda neste computador"
+  },
+  "ytEffaceFait": {
+    "message": "Apagado. A página só volta a ler o que mostra."
+  },
+  "ytEffacerAvis": {
+    "message": "Tudo será lido de novo no YouTube quando for preciso. As ligações adicionadas, as definições e as marcas “Visto” ficam."
+  },
+  "ytOuiEffacer": {
+    "message": "Sim, apagar"
+  },
+  "ytPageTitre": {
+    "message": "Autorizar o acesso ao YouTube"
+  },
+  "ytPageTexte": {
+    "message": "O arquivo é lido em youtube.com, a partir do teu navegador: sem servidor e sem a tua conta do YouTube. O navegador vai pedir-te autorização."
+  },
+  "ytPageNote": {
+    "message": "Podes retirar este acesso a qualquer momento, nas opções do Cowlor's Sidebar."
+  },
+  "ytPageFait": {
+    "message": "Já está. Podes fechar este separador e voltar à Twitch."
+  },
+  "ytPageRefus": {
+    "message": "O acesso não foi concedido: o arquivo está desativado. Podes ativá-lo aqui ou mais tarde, nas opções."
+  },
+  "ytPageErreur": {
+    "message": "O navegador recusou o pedido: $1"
   }
 }

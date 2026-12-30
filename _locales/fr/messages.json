@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — vos données et vos réglages"
+  },
+  "ytTitre": {
+    "message": "Archives YouTube"
+  },
+  "ytNom": {
+    "message": "Archives YouTube dans Twitch"
+  },
+  "ytDesc": {
+    "message": "Affiche le bouton « Archives », la recherche Repère et, dans la barre, les dernières archives à la place des chaînes proposées par Twitch. Lit youtube.com depuis votre navigateur, sans serveur et sans votre compte."
+  },
+  "ytReste": {
+    "message": "Il reste à autoriser l'accès à youtube.com : votre navigateur vous posera la question."
+  },
+  "ytAutoriser": {
+    "message": "Autoriser"
+  },
+  "ytLienNom": {
+    "message": "Lien YouTube des VOD d'un streamer"
+  },
+  "ytLienDesc": {
+    "message": "Collez l'adresse de sa chaîne ou d'une playlist. Votre lien passe avant celui trouvé automatiquement."
+  },
+  "ytVerification": {
+    "message": "Vérification…"
+  },
+  "ytAjouter": {
+    "message": "Ajouter"
+  },
+  "ytChampStreamer": {
+    "message": "Streamer"
+  },
+  "ytChampStreamerNom": {
+    "message": "Nom du streamer"
+  },
+  "ytChampAdresse": {
+    "message": "Adresse YouTube"
+  },
+  "ytSansNom": {
+    "message": "Écrivez le nom d'un streamer, ou l'adresse de sa chaîne Twitch."
+  },
+  "ytSansAdresse": {
+    "message": "Collez l'adresse YouTube de sa chaîne ou d'une playlist."
+  },
+  "ytMuette": {
+    "message": "La page Twitch n'a pas répondu. Rechargez-la, puis réessayez."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2 : $3. C'est bien ça ?"
+  },
+  "ytOuiAjouter": {
+    "message": "Oui, ajouter"
+  },
+  "ytNon": {
+    "message": "Non"
+  },
+  "ytPlaylist": {
+    "message": "Playlist YouTube"
+  },
+  "ytChaine": {
+    "message": "Chaîne YouTube"
+  },
+  "ytRetirer": {
+    "message": "Retirer"
+  },
+  "ytRetirerDe": {
+    "message": "Retirer le lien YouTube de $1"
+  },
+  "ytParVous": {
+    "message": "Ajouté par vous"
+  },
+  "ytParYoutube": {
+    "message": "Trouvé sur YouTube"
+  },
+  "ytParTwitch": {
+    "message": "Trouvé sur sa page Twitch"
+  },
+  "ytToutVoir": {
+    "message": "Afficher les $1 liens"
+  },
+  "ytLecture": {
+    "message": "Lecture de la liste complète de vos chaînes suivies… Connues pour l'instant : $1."
+  },
+  "ytConnues": {
+    "message": "Chaînes suivies connues : $1."
+  },
+  "ytListeEntiere": {
+    "message": "Liste complète relevée le $1."
+  },
+  "ytListeIncomplete": {
+    "message": "Liste peut-être incomplète."
+  },
+  "ytReprend": {
+    "message": "La lecture va reprendre toute seule."
+  },
+  "ytRelire": {
+    "message": "Relire"
+  },
+  "ytRelireListe": {
+    "message": "Relire la liste de mes chaînes suivies"
+  },
+  "ytDemandes": {
+    "message": "Demandes à YouTube : $1 aujourd'hui, $2 sur sept jours, dont refusées : $3."
+  },
+  "ytPause": {
+    "message": "Pause de dix minutes en cours."
+  },
+  "ytJour": {
+    "message": "$1 : $2 réussies, $3 manquées, $4 refusées"
+  },
+  "ytGarde": {
+    "message": "Gardé sur cet ordinateur : ce que YouTube a répondu."
+  },
+  "ytGardeSt": {
+    "message": "Gardé sur cet ordinateur : ce que YouTube a répondu, et les sous-titres lus par Repère (vidéos : $1)."
+  },
+  "ytEffacer": {
+    "message": "Effacer"
+  },
+  "ytEffacerNom": {
+    "message": "Effacer ce que les archives gardent sur cet ordinateur"
+  },
+  "ytEffaceFait": {
+    "message": "C'est effacé. La page relit seulement ce qu'elle affiche."
+  },
+  "ytEffacerAvis": {
+    "message": "Tout sera relu sur YouTube au besoin. Vos liens ajoutés, vos réglages et vos coches « Vue » restent."
+  },
+  "ytOuiEffacer": {
+    "message": "Oui, effacer"
+  },
+  "ytPageTitre": {
+    "message": "Autoriser l'accès à YouTube"
+  },
+  "ytPageTexte": {
+    "message": "Les archives sont lues sur youtube.com, depuis votre navigateur : sans serveur, et sans votre compte YouTube. Votre navigateur va vous demander si vous êtes d'accord."
+  },
+  "ytPageNote": {
+    "message": "Vous pourrez retirer cet accès à tout moment, dans les options de Cowlor's Sidebar."
+  },
+  "ytPageFait": {
+    "message": "C'est fait. Vous pouvez fermer cet onglet et revenir à Twitch."
+  },
+  "ytPageRefus": {
+    "message": "L'accès n'a pas été accordé : les archives sont désactivées. Vous pourrez les activer ici, ou plus tard dans les options."
+  },
+  "ytPageErreur": {
+    "message": "Le navigateur a refusé la demande : $1"
   }
 }
