@@ -190,3 +190,72 @@ chrome.runtime.onMessage.addListener((msg, _expediteur, repondre) => {
   promesse.then(repondre);                 // Chrome
   return true;                             // réponse asynchrone
 });
+
+/* ── LES ARCHIVES YOUTUBE ────────────────────────────────────────────────────
+   Tout ce qui précède se passe de permission. Ceci est la seule partie qui en
+   demande une, et elle est FACULTATIVE : lire youtube.com, et poser un script
+   dans ses cadres. L'option est allumée d'origine, mais rien n'est branché
+   tant que le navigateur n'a pas posé sa question et reçu un oui ; le même
+   endroit la retire. Un seul fichier : Chrome n'en accepte qu'un ici, et les
+   Trusted Types de l'extension lui interdisent importScripts. */
+(() => {
+  const API = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
+  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+  const SCRIPT = {
+    id: 'archives', matches: ['https://www.youtube.com/embed/*'], js: ['archives-cadre.js'], css: ['archives-cadre.css'],
+    allFrames: true, runAt: 'document_end', persistAcrossSessions: true,
+  };
+
+  /** Branche le script des cadres YouTube si l'accord est là ; dit si l'accord est là. */
+  let enCours = null;
+  const brancher = () => (enCours ??= (async () => {
+    if (!(await API.permissions.contains(DEMANDE))) return false;
+    if (!API.scripting) return false;
+    const [deja] = await API.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] });
+    if (deja) await API.scripting.updateContentScripts([SCRIPT]);
+    else await API.scripting.registerContentScripts([SCRIPT]);
+    return true;
+  })().finally(() => { enCours = null; }));
+
+  /** Prévient chaque onglet ; ceux qui n'ont pas notre script ne répondent pas, et c'est normal. */
+  const dire = async (oui) => {
+    for (const t of await API.tabs.query({})) {
+      if (t.id !== undefined) API.tabs.sendMessage(t.id, { type: 'tse-archives', action: 'acces', arg: { oui } }, { frameId: 0 }).catch(() => {});
+    }
+  };
+  API.permissions.onAdded.addListener(async () => { if (await brancher().catch(() => false)) await dire(true); });
+  API.permissions.onRemoved.addListener(async () => { if (!(await API.permissions.contains(DEMANDE))) await dire(false); });
+  API.runtime.onInstalled.addListener(() => void brancher().catch(() => {}));
+  API.runtime.onStartup.addListener(() => void brancher().catch(() => {}));
+
+  const repondre = async (m, exp) => {
+    if (m.action === 'etat') return { acces: await brancher() };
+    if (m.action === 'autoriser') {
+      // Chrome transmet jusqu'ici le clic donné dans la page : sa question se pose par-dessus Twitch. Rien avant cet appel, le clic se perdrait.
+      const reponse = await API.permissions.request(DEMANDE).catch(() => undefined);
+      if (reponse === false) await dire(false);
+      if (reponse !== undefined) return { acces: reponse };
+      // Firefox ne le transmet pas : la question a son propre onglet.
+      const de = exp.tab;
+      await API.tabs.create({ url: API.runtime.getURL('autoriser.html'), ...(de ? { index: de.index + 1, openerTabId: de.id } : {}) });
+      return { ok: true };
+    }
+    if (m.action === 'refuse') { await dire(false); return { ok: true }; }
+    if (m.action === 'retirer') {
+      // Le script d'abord : une fois l'accord retiré, l'API n'est plus là pour le faire.
+      await API.scripting?.unregisterContentScripts({ ids: [SCRIPT.id] }).catch(() => {});
+      await API.permissions.remove(DEMANDE);
+      // Éteinte avant d'avoir reçu l'accord, il n'y a rien à retirer : le navigateur ne préviendrait personne.
+      await dire(false);
+      return { acces: await API.permissions.contains(DEMANDE) };
+    }
+    return undefined;
+  };
+  API.runtime.onMessage.addListener((m, exp, rendre) => {
+    if (!m || m.type !== 'tse-archives-fond' || exp.id !== API.runtime.id) return undefined;
+    const p = repondre(m, exp).catch((e) => ({ erreur: String((e && e.message) || e) }));
+    if (PROMESSE) return p;
+    p.then(rendre);
+    return true;
+  });
+})();

@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — あなたのデータと設定"
+  },
+  "ytTitre": {
+    "message": "YouTube アーカイブ"
+  },
+  "ytNom": {
+    "message": "Twitch で YouTube アーカイブを見る"
+  },
+  "ytDesc": {
+    "message": "「アーカイブ」ボタンと Repère 検索を追加し、サイドバーでは Twitch のおすすめチャンネルの代わりに最新のアーカイブを表示します。youtube.com はあなたのブラウザーから読み込み、サーバーもアカウントも使いません。"
+  },
+  "ytReste": {
+    "message": "あとは youtube.com へのアクセスを許可するだけです。ブラウザーが確認します。"
+  },
+  "ytAutoriser": {
+    "message": "許可"
+  },
+  "ytLienNom": {
+    "message": "配信者の VOD がある YouTube リンク"
+  },
+  "ytLienDesc": {
+    "message": "チャンネルまたは再生リストのアドレスを貼り付けてください。あなたのリンクは、自動で見つかったものより優先されます。"
+  },
+  "ytVerification": {
+    "message": "確認中…"
+  },
+  "ytAjouter": {
+    "message": "追加"
+  },
+  "ytChampStreamer": {
+    "message": "配信者"
+  },
+  "ytChampStreamerNom": {
+    "message": "配信者名"
+  },
+  "ytChampAdresse": {
+    "message": "YouTube のアドレス"
+  },
+  "ytSansNom": {
+    "message": "配信者名、または Twitch チャンネルのアドレスを入力してください。"
+  },
+  "ytSansAdresse": {
+    "message": "チャンネルまたは再生リストの YouTube アドレスを貼り付けてください。"
+  },
+  "ytMuette": {
+    "message": "Twitch のページから応答がありませんでした。再読み込みしてから、もう一度お試しください。"
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2：$3。これで合っていますか？"
+  },
+  "ytOuiAjouter": {
+    "message": "はい、追加する"
+  },
+  "ytNon": {
+    "message": "いいえ"
+  },
+  "ytPlaylist": {
+    "message": "YouTube 再生リスト"
+  },
+  "ytChaine": {
+    "message": "YouTube チャンネル"
+  },
+  "ytRetirer": {
+    "message": "削除"
+  },
+  "ytRetirerDe": {
+    "message": "$1 の YouTube リンクを削除"
+  },
+  "ytParVous": {
+    "message": "あなたが追加"
+  },
+  "ytParYoutube": {
+    "message": "YouTube で発見"
+  },
+  "ytParTwitch": {
+    "message": "Twitch ページで発見"
+  },
+  "ytToutVoir": {
+    "message": "$1 件のリンクをすべて表示"
+  },
+  "ytLecture": {
+    "message": "フォロー中のチャンネルの全リストを読み込み中… 現在わかっている数：$1。"
+  },
+  "ytConnues": {
+    "message": "わかっているフォロー中チャンネル：$1。"
+  },
+  "ytListeEntiere": {
+    "message": "全リストの読み込み日時：$1。"
+  },
+  "ytListeIncomplete": {
+    "message": "リストは不完全な可能性があります。"
+  },
+  "ytReprend": {
+    "message": "読み込みは自動で再開します。"
+  },
+  "ytRelire": {
+    "message": "読み直す"
+  },
+  "ytRelireListe": {
+    "message": "フォロー中のチャンネルのリストを読み直す"
+  },
+  "ytDemandes": {
+    "message": "YouTube へのリクエスト：今日 $1、7 日間で $2、うち拒否 $3。"
+  },
+  "ytPause": {
+    "message": "10 分間の休止中です。"
+  },
+  "ytJour": {
+    "message": "$1：成功 $2、失敗 $3、拒否 $4"
+  },
+  "ytGarde": {
+    "message": "このパソコンに保存：YouTube からの応答。"
+  },
+  "ytGardeSt": {
+    "message": "このパソコンに保存：YouTube からの応答と、Repère が読んだ字幕（動画：$1）。"
+  },
+  "ytEffacer": {
+    "message": "消去"
+  },
+  "ytEffacerNom": {
+    "message": "アーカイブがこのパソコンに保存しているものを消去"
+  },
+  "ytEffaceFait": {
+    "message": "消去しました。ページは表示するものだけを読み直します。"
+  },
+  "ytEffacerAvis": {
+    "message": "必要に応じて YouTube からすべて読み直します。追加したリンク、設定、「視聴済み」のチェックは残ります。"
+  },
+  "ytOuiEffacer": {
+    "message": "はい、消去する"
+  },
+  "ytPageTitre": {
+    "message": "YouTube へのアクセスを許可"
+  },
+  "ytPageTexte": {
+    "message": "アーカイブは、あなたのブラウザーから youtube.com で読み込みます。サーバーも YouTube アカウントも使いません。ブラウザーが許可を求めます。"
+  },
+  "ytPageNote": {
+    "message": "このアクセスは、Cowlor's Sidebar のオプションでいつでも取り消せます。"
+  },
+  "ytPageFait": {
+    "message": "完了しました。このタブを閉じて Twitch に戻れます。"
+  },
+  "ytPageRefus": {
+    "message": "アクセスが許可されませんでした。アーカイブはオフです。ここで、またはあとでオプションからオンにできます。"
+  },
+  "ytPageErreur": {
+    "message": "ブラウザーが要求を拒否しました：$1"
   }
 }

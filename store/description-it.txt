@@ -11,6 +11,7 @@ Gratuita, senza account, niente da configurare: installala, ricarica la pagina, 
 - I tuoi canali in diretta a schermo intero, uno dopo l'altro, con ↑ e ↓.
 - Sulla pagina iniziale: il tuo canale n. 1, la Top 15 della tua lingua, le tue dirette in programma.
 - La settimana di ogni canale seguito: dirette passate e le loro registrazioni, in corso e programmate.
+- Le repliche YouTube dei tuoi canali senza lasciare Twitch, e ogni parola ritrovata in ciò che vi si dice.
 - Dieci lingue, tema chiaro o scuro, e ogni parte si spegne.
 
 _______________________________
@@ -96,10 +97,20 @@ Il gruppo «Programma» del pannello fa, per tutti i tuoi canali seguiti insieme
 - Onesto sulle registrazioni: un'ultima diretta senza registrazione lo dice («Senza replica»), e una registrazione che non puoi vedere senza abbonamento pure, con un lucchetto, prima del clic.
 - Solo quando guardi: non viene chiesto nulla finché non lo apri o la pagina iniziale non mostra le tue dirette in programma, e ciò che il programma ha letto resta nel tuo browser: un ricaricamento riprende da dove si era fermato.
 
+➤ 📼 LE REPLICHE YOUTUBE, DENTRO TWITCH
+Molti streamer conservano le loro dirette su YouTube ben dopo la loro scomparsa da Twitch. Con il tuo permesso, un pulsante «Archivio» le riunisce in cima alla pagina, per i canali che segui e nessun altro.
+
+- Per playlist, o dalla più recente alla più vecchia, in pagine nello stile di Twitch. Il video si apre sul posto, nel lettore di YouTube.
+- «Ultimi archivi»: i dieci più recenti, in fondo alla barra laterale.
+- Un segno di spunta su ciò che hai visto, e i tuoi progressi in ogni playlist: «21/24 video visti».
+- Repère: cerca una parola in ciò che viene detto, e il video parte dal secondo in cui viene pronunciata. Legge i sottotitoli: un video che non ne ha non dà nulla.
+- Il canale YouTube di ciascuno si trova da solo; se non è quello giusto, incolla l'indirizzo corretto in «Impostazioni».
+- Facoltativo: senza il tuo permesso non viene chiesto nulla a YouTube, e un interruttore in «Impostazioni» ti lascia cambiare idea nei due sensi.
+
 ➤ 🎛️ UN SOLO PANNELLO PER TUTTO
 Una rotella a destra del titolo della barra laterale apre il pannello sopra la pagina, e l'icona dell'estensione nella barra degli strumenti apre lo stesso. Aperto dalla rotella è più grande — un popup della barra degli strumenti è limitato dal browser, non da noi.
 
-- Una guida in ventuno capitoli con esempi disegnati, leggibile anche senza nessuna scheda del sito aperta.
+- Una guida in ventisei capitoli con esempi disegnati, leggibile anche senza nessuna scheda del sito aperta.
 - I tuoi dati: i canali che visiti di più, a che ore li apri nell'arco della settimana, i tuoi abbonamenti.
 - «Esporta un report»: un testo da rileggere prima di inviarlo, con conteggi e senza elenchi — né i tuoi canali, né i tuoi abbonamenti.
 
@@ -116,13 +127,13 @@ Tutto è attivo fin dall'inizio, e non c'è niente da configurare. La sezione «
 _______________________________
 
 ➤ 🔒 PRIVACY, IN CHIARO
-- Nessun server di terze parti: l'estensione parla solo con Twitch, tramite l'API pubblica che la pagina stessa usa già.
+- Nessun server di terze parti: l'estensione parla con Twitch, tramite l'API pubblica che la pagina usa già da sé, e con YouTube solo se attivi l'archivio.
 - Chiamate anonime: nessun token di sessione, nessun cookie. Non possono essere ricondotte al tuo account.
 - Due eccezioni, dette ad alta voce. Per conoscere i tuoi abbonamenti, l'estensione apre la TUA pagina twitch.tv/subscriptions in una cornice invisibile, ogni sei ore di default (tre, dodici o ventiquattro in «Impostazioni»), prima solo se la rilevazione precedente non ha trovato nulla o se clicchi «Rileva ora», e mai se sei disconnesso. Per conoscere tutti i canali che segui, apre allo stesso modo la tua pagina dei canali seguiti, ogni dodici ore, prima solo se la lettura precedente non è arrivata in fondo all'elenco. Il tuo browser autentica quelle pagine da sé: l'estensione non legge mai il tuo token e non lo trasmette mai.
 - Ciò che ricorda resta nel tuo browser (localStorage e IndexedDB). Cancella i dati del sito, e non ne resta nulla.
-- Nessun permesso richiesto, nessun tracciante, nessuna telemetria. Gira solo su twitch.tv.
+- Nessun permesso all'installazione, nessun tracciante, nessuna telemetria. Funziona solo su twitch.tv. Un solo permesso può esserti proposto in seguito, e puoi rifiutarlo: leggere youtube.com, per l'archivio.
 - Il blocco della pubblicità resta al suo posto: l'anteprima al passaggio del mouse e il video del tuo canale n. 1, nient'altro. Lo stream che guardi non viene toccato.
-- Il codice sorgente completo è leggibile nella cartella dell'estensione. Nessuna scatola nera.
+- Il codice è leggibile nella cartella dell'estensione, mai minificato; quello dell'archivio vi è compilato, e i suoi sorgenti sono nel repository pubblico. Nessuna scatola nera.
 
 ➤ 🌍 DIECI LINGUE
 L'estensione parla la lingua della tua interfaccia, in ogni testo, badge e suggerimento:

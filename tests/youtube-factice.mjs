@@ -1,0 +1,146 @@
+/* ============================================================
+ *  UN YOUTUBE FACTICE, POUR LES ARCHIVES (4.33.0.27)
+ *  ------------------------------------------------------------
+ *  Le script posé dans les cadres YouTube lit les réponses du site
+ *  telles que le site les écrit : ce décor les écrit donc de même —
+ *  onglet « Playlists », page d'une playlist, flux, sous-titres,
+ *  recherche —, et rien de l'extension n'est remplacé. Le lecteur
+ *  est une vraie vidéo : un son muet fabriqué ici, lu six fois plus
+ *  vite, avec ses vrais évènements.
+ *
+ *  Les noms sont inventés. `demandes` garde tout ce qui a été
+ *  demandé, à Twitch comme à YouTube : c'est ce qui prouve qu'une
+ *  chaîne que l'on ne suit pas n'est jamais lue.
+ * ============================================================ */
+const JOUR = 86_400_000;
+export const uc = (nom) => `UC${nom.padEnd(22, '0')}`;
+const video = (id, titre, duree, jours) => ({ id, titre, duree, le: Date.now() - jours * JOUR });
+
+/** Deux minutes et demie de silence n'en sont pas : au-dessous de trois, YouTube parlerait d'un Short. */
+export const DUREE = 200;
+const son = () => {
+  const n = DUREE * 3000;
+  const t = Buffer.alloc(44 + n, 128);
+  t.write('RIFF', 0); t.writeUInt32LE(36 + n, 4); t.write('WAVEfmt ', 8);
+  t.writeUInt32LE(16, 16); t.writeUInt16LE(1, 20); t.writeUInt16LE(1, 22);
+  t.writeUInt32LE(3000, 24); t.writeUInt32LE(3000, 28); t.writeUInt16LE(1, 32); t.writeUInt16LE(8, 34);
+  t.write('data', 36); t.writeUInt32LE(n, 40);
+  return t;
+};
+
+export const CHAINES = {
+  // Une chaîne de rediffusions : tout s'y montre.
+  [uc('korbekvod')]: { titre: 'Korbek VOD', listes: [
+    { id: 'PLkorbek00000001', titre: 'Hollow Drift — l’intégrale', videos: [
+      video('korbekVid01', 'Hollow Drift #1', '3:20', 9), video('korbekVid02', 'Hollow Drift #2', '3:20', 5),
+      video('korbekVid03', 'Hollow Drift #3', '3:20', 1)] },
+    { id: 'PLkorbek00000002', titre: 'Granite Siege', videos: [video('korbekVid04', 'Granite Siege, la nuit', '2:04:10', 12)] }] },
+  // Une chaîne principale : seule sa playlist de rediffusions est une archive.
+  [uc('nyxolia')]: { titre: 'Nyxolia', listes: [
+    { id: 'PLnyxolia0000001', titre: 'Let’s play montés', videos: [video('nyxoliaLp01', 'Un épisode monté', '21:00', 0.5)] },
+    { id: 'PLnyxolia0000002', titre: 'VOD Twitch', videos: [video('nyxoliaVod1', 'Le live de mardi', '4:11:09', 3), video('nyxoliaVod2', 'Le live de jeudi', '3:02:00', 2)] }] },
+  // Une chaîne de rediffusions sans playlist : toutes ses vidéos en font une.
+  [uc('petitoragevod')]: { titre: 'PetitOrage VOD', listes: [], videos: [
+    video('petitorag01', 'Soirée questions', '1:40:00', 0.2), video('petitorag02', 'Soirée dessin', '2:10:00', 7),
+    video('petitoShort', 'Trente secondes', '0:30', 0.1)] },
+};
+const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod') };
+export const TWITCH = {
+  korbek: ['Korbek', 'Mes rediffusions', 'https://www.youtube.com/@korbekvod'],
+  nyxolia: ['Nyxolia', 'YouTube', 'https://www.youtube.com/@nyxolia'],
+  petitorage: ['PetitOrage', 'Rediffusions', 'https://www.youtube.com/@petitoragevod'],
+  tovarno: ['Tovarno', 'VOD', 'https://www.youtube.com/@tovarnovod'],
+};
+const SOUS_TITRES = {
+  korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
+  korbekVid02: [[10, 'on reprend'], [75, 'le marteau de granite est cassé']],
+  korbekVid03: [[12, 'dernière soirée']],
+};
+
+const videosDe = (c) => c.videos ?? c.listes.flatMap((l) => l.videos);
+const ligne = (v) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: v.id,
+  contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: v.duree } }] } }] } },
+  metadata: { lockupMetadataViewModel: { title: { content: v.titre } } } } });
+const pageListe = (titre, videos) => ({
+  metadata: { playlistMetadataRenderer: { title: titre } },
+  contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [
+    { itemSectionRenderer: { contents: videos.map(ligne) } }] } } } }] } },
+});
+const enTete = (id) => ({ channelMetadataRenderer: { externalId: id, title: CHAINES[id].titre, description: '' } });
+const onglet = (id) => ({ metadata: enTete(id), contents: { tabRenderer: { selected: true,
+  endpoint: { commandMetadata: { webCommandMetadata: { url: `/channel/${id}/${CHAINES[id].listes.length ? 'playlists' : 'featured'}` } } },
+  content: CHAINES[id].listes.map((l) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST', contentId: l.id,
+    metadata: { lockupMetadataViewModel: { title: { content: l.titre } } },
+    contentImage: { thumbnailBadgeViewModel: { text: `${l.videos.length} vidéos` }, sources: [{ url: `https://i.ytimg.com/vi/${l.videos[0].id}/hqdefault.jpg` }] } } })) } } });
+const transcription = (id) => (SOUS_TITRES[id] ? { content: { engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [
+  { itemSectionRenderer: { contents: SOUS_TITRES[id].map(([s, texte]) => ({ macroMarkersPanelItemViewModel: {
+    onTap: { innertubeCommand: { watchEndpoint: { startTimeSeconds: s } } },
+    item: { timelineItemViewModel: { timestamp: '0:00', contentItems: [{ transcriptSegmentViewModel: { simpleText: texte } }] } } } })) } }] } } } } }
+  : { responseContext: {} });
+
+const repondre = (chemin, corps) => {
+  if (chemin === 'navigation/resolve_url') {
+    const id = adresses[new URL(corps.url).pathname.slice(1).toLowerCase()];
+    return id && { endpoint: { browseEndpoint: { browseId: id } } };
+  }
+  if (chemin === 'get_panel') return transcription(atob(corps.params).match(/[\w-]{11}/)[0]);
+  if (chemin === 'search') return { contents: [] };
+  const id = corps.browseId ?? '';
+  if (CHAINES[id]) return corps.params ? onglet(id) : { metadata: enTete(id), contents: [] };
+  if (!id.startsWith('VL')) return undefined;
+  const liste = id.slice(2);
+  for (const [c, d] of Object.entries(CHAINES)) {
+    if (/^UU(?:LF)?/.test(liste) && liste.endsWith(c.slice(2))) return pageListe('', videosDe(d).filter((v) => !liste.startsWith('UULF') || v.duree !== '0:30'));
+    const l = d.listes.find((x) => x.id === liste);
+    if (l) return pageListe(l.titre, l.videos);
+  }
+  return undefined;
+};
+const flux = (liste) => {
+  const c = Object.keys(CHAINES).find((x) => liste === `UULF${x.slice(2)}`);
+  if (!c) return undefined;
+  return `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">${videosDe(CHAINES[c]).filter((v) => v.duree !== '0:30')
+    .sort((a, b) => b.le - a.le).map((v) => `<entry><yt:videoId>${v.id}</yt:videoId><title>${v.titre}</title><published>${new Date(v.le).toISOString()}</published></entry>`).join('')}</feed>`;
+};
+
+/** Le lecteur : même structure que celui de YouTube. Six fois plus vite — au-delà, l'extension croirait à un saut. */
+const lecteur = (depart) => `<!doctype html><html><body style="margin:0;background:#112"><div id="movie_player"><video muted playsinline style="width:100vw;height:100vh"></video></div>
+<script>"INNERTUBE_CLIENT_VERSION":"2.0"</script><script>const v=document.querySelector('video');v.src='/son.wav';v.addEventListener('loadedmetadata',()=>{v.playbackRate=6;v.currentTime=${depart};v.play()},{once:true})</script></body></html>`
+  .replace('<script>"INNERTUBE', '<script type="application/json">{"INNERTUBE').replace('"2.0"<', '"2.0"}<');
+
+/** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. */
+export async function brancherYoutube(ctx) {
+  const demandes = { twitch: [], youtube: [] };
+  const piste = son();
+  await ctx.route('https://gql.twitch.tv/gql', (r) => {
+    let corps;
+    try { corps = r.request().postDataJSON(); } catch { corps = undefined; }
+    if (!/TseArchives/.test(corps?.query ?? '')) return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    const logins = [].concat(corps.variables.l);
+    demandes.twitch.push(...logins);
+    const users = logins.map((l) => (TWITCH[l] ? { login: l, displayName: TWITCH[l][0], profileImageURL: '', description: '', followers: { totalCount: 1234 },
+      roles: { isPartner: false }, channel: { socialMedias: [{ name: 'youtube', title: TWITCH[l][1], url: TWITCH[l][2] }] }, panels: [] } : null));
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ data: { users, user: { stream: null } } }) });
+  });
+  await ctx.route(/^https:\/\/(?:i\.ytimg\.com|yt3\.ggpht\.com)\//, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="18"/>' }));
+  await ctx.route('https://www.youtube.com/**', (r) => {
+    const u = new URL(r.request().url());
+    const json = (d) => r.fulfill(d ? { contentType: 'application/json', body: JSON.stringify(d) } : { status: 404, body: '' });
+    if (u.pathname === '/son.wav') {
+      const [de, a] = (r.request().headers().range ?? 'bytes=0-').slice(6).split('-');
+      const fin = a ? Number(a) : piste.length - 1;
+      return r.fulfill({ status: 206, contentType: 'audio/wav', body: piste.subarray(Number(de), fin + 1),
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${piste.length}` } });
+    }
+    demandes.youtube.push(decodeURIComponent(u.pathname + u.search) + (r.request().postData() ?? ''));
+    if (u.pathname.startsWith('/embed/')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: lecteur(Number(u.searchParams.get('start') ?? 0)) });
+    if (u.pathname === '/feeds/videos.xml') {
+      const f = flux(u.searchParams.get('playlist_id') ?? '');
+      return r.fulfill(f ? { contentType: 'text/xml; charset=utf-8', body: f } : { status: 404, body: '' });
+    }
+    if (u.pathname.startsWith('/youtubei/v1/')) return json(repondre(u.pathname.slice(13), r.request().postDataJSON()));
+    return r.fulfill({ status: 404, body: '' });
+  });
+  return demandes;
+}
