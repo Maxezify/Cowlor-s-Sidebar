@@ -2801,7 +2801,8 @@ annoncé « non mesuré », et non tenu pour bon.
   rejoue tout, empaquette les deux arbres, refuse une version, un arbre ou un
   paquet qui ne concorde pas avec les branches `-prod`, puis publie les deux
   `.zip`, leurs empreintes et l'attestation de provenance, avec les notes de
-  `CHANGELOG.md`.
+  `CHANGELOG.md`. L'étiquette se pose en ligne de commande, ou depuis le site de
+  GitHub en y publiant une release vide : elle est alors remplie.
 - Chaque action tierce est épinglée à son commit, et seul le dernier travail de
   la publication peut écrire.
 
