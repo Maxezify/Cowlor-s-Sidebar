@@ -10236,7 +10236,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       return doc.scrollingElement;
     };
 
-    const parcourir = async (b) => {
+    const parcourir = async (b, calme) => {
       const logins = new Set();
       let suite = null;
       let nouvelle = Date.now();
@@ -10317,7 +10317,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         }
         let defileur = null;
         nouvelle = Date.now();
-        while (suite !== false && Date.now() - nouvelle < CFG.SUIVIES_CALME && reste() > 0 && await paraitre()) {
+        while (suite !== false && Date.now() - nouvelle < calme && reste() > 0 && await paraitre()) {
           if (!defileur?.isConnected) defileur = defileurDe(doc);
           if (!defileur) { await pause(CFG.SUIVIES_PAS); continue; }
           b.tours += 1;
@@ -10340,7 +10340,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       }
     };
 
-    const refresh = async (force = false) => {
+    const refresh = async (force = false, calme = CFG.SUIVIES_CALME) => {
       if (!CFG.SUIVIES_ENABLED || enCours) return null;
       if (!force && !du()) return null;
 
@@ -10361,7 +10361,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           await pause(CFG.SUIVIES_CLAIM);
           if (!bailTenu()) { differes += 1; b.arret = 'bail pris par une autre page'; return null; }
         }
-        const r = await parcourir(b);
+        const r = await parcourir(b, calme);
         if (r) {
 
           const { ajoutees, retirees } = roster.releve([...r.logins], r.complet ? t0 - CFG.SUIVIES_MARGE : null);
@@ -19539,6 +19539,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           case 'roster': roster.clear(); suivies.rearmer(); return { fait: true, quoi: 'roster' };
           default:       return { fait: false, quoi: null };
         }
+      },
+
+      async releverSuivies(arg) {
+        if (suivies.enCours()) return { fait: false, occupe: true };
+        const r = await suivies.refresh(true, Number(arg && arg.calme) || undefined);
+        return { fait: r !== null, chaines: Array.isArray(r) ? r.length : 0, arret: (suivies.bilan().dernier || {}).arret || '' };
       },
       async refreshSubs() {
         const r = await subsPage.refresh(true);

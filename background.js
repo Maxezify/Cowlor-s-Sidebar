@@ -89,3 +89,63 @@ chrome.runtime.onMessage.addListener((msg, _expediteur, repondre) => {
   promesse.then(repondre);
   return true;
 });
+
+(() => {
+  const API = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
+  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+  const SCRIPT = {
+    id: 'archives', matches: ['https://www.youtube.com/embed/*'], js: ['archives-cadre.js'], css: ['archives-cadre.css'],
+    allFrames: true, runAt: 'document_end', persistAcrossSessions: true,
+  };
+
+  let enCours = null;
+  const brancher = () => (enCours ??= (async () => {
+    if (!(await API.permissions.contains(DEMANDE))) return false;
+    if (!API.scripting) return false;
+    const [deja] = await API.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] });
+    if (deja) await API.scripting.updateContentScripts([SCRIPT]);
+    else await API.scripting.registerContentScripts([SCRIPT]);
+    return true;
+  })().finally(() => { enCours = null; }));
+
+  const dire = async (oui) => {
+    for (const t of await API.tabs.query({})) {
+      if (t.id !== undefined) API.tabs.sendMessage(t.id, { type: 'tse-archives', action: 'acces', arg: { oui } }, { frameId: 0 }).catch(() => {});
+    }
+  };
+  API.permissions.onAdded.addListener(async () => { if (await brancher().catch(() => false)) await dire(true); });
+  API.permissions.onRemoved.addListener(async () => { if (!(await API.permissions.contains(DEMANDE))) await dire(false); });
+  API.runtime.onInstalled.addListener(() => void brancher().catch(() => {}));
+  API.runtime.onStartup.addListener(() => void brancher().catch(() => {}));
+
+  const repondre = async (m, exp) => {
+    if (m.action === 'etat') return { acces: await brancher() };
+    if (m.action === 'autoriser') {
+
+      const reponse = await API.permissions.request(DEMANDE).catch(() => undefined);
+      if (reponse === false) await dire(false);
+      if (reponse !== undefined) return { acces: reponse };
+
+      const de = exp.tab;
+      await API.tabs.create({ url: API.runtime.getURL('autoriser.html'), ...(de ? { index: de.index + 1, openerTabId: de.id } : {}) });
+      return { ok: true };
+    }
+    if (m.action === 'refuse') { await dire(false); return { ok: true }; }
+    if (m.action === 'retirer') {
+
+      await API.scripting?.unregisterContentScripts({ ids: [SCRIPT.id] }).catch(() => {});
+      await API.permissions.remove(DEMANDE);
+
+      await dire(false);
+      return { acces: await API.permissions.contains(DEMANDE) };
+    }
+    return undefined;
+  };
+  API.runtime.onMessage.addListener((m, exp, rendre) => {
+    if (!m || m.type !== 'tse-archives-fond' || exp.id !== API.runtime.id) return undefined;
+    const p = repondre(m, exp).catch((e) => ({ erreur: String((e && e.message) || e) }));
+    if (PROMESSE) return p;
+    p.then(rendre);
+    return true;
+  });
+})();

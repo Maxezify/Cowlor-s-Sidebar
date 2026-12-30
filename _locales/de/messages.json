@@ -930,5 +930,152 @@
   },
   "extActionTitle": {
     "message": "Cowlor's Sidebar — deine Daten und Einstellungen"
+  },
+  "ytTitre": {
+    "message": "YouTube-Archiv"
+  },
+  "ytNom": {
+    "message": "YouTube-Archiv in Twitch"
+  },
+  "ytDesc": {
+    "message": "Zeigt den Knopf „Archiv“, die Suche Repère und in der Seitenleiste die neuesten Archivvideos anstelle der von Twitch vorgeschlagenen Kanäle. Liest youtube.com aus deinem Browser, ohne Server und ohne dein Konto."
+  },
+  "ytReste": {
+    "message": "Es fehlt nur noch der Zugriff auf youtube.com: Dein Browser wird dich fragen."
+  },
+  "ytAutoriser": {
+    "message": "Erlauben"
+  },
+  "ytLienNom": {
+    "message": "YouTube-Link zu den VODs eines Streamers"
+  },
+  "ytLienDesc": {
+    "message": "Füge die Adresse des Kanals oder einer Playlist ein. Dein Link hat Vorrang vor dem automatisch gefundenen."
+  },
+  "ytVerification": {
+    "message": "Wird geprüft …"
+  },
+  "ytAjouter": {
+    "message": "Hinzufügen"
+  },
+  "ytChampStreamer": {
+    "message": "Streamer"
+  },
+  "ytChampStreamerNom": {
+    "message": "Name des Streamers"
+  },
+  "ytChampAdresse": {
+    "message": "YouTube-Adresse"
+  },
+  "ytSansNom": {
+    "message": "Gib den Namen eines Streamers oder die Adresse des Twitch-Kanals ein."
+  },
+  "ytSansAdresse": {
+    "message": "Füge die YouTube-Adresse des Kanals oder einer Playlist ein."
+  },
+  "ytMuette": {
+    "message": "Die Twitch-Seite hat nicht geantwortet. Lade sie neu und versuch es noch einmal."
+  },
+  "ytEstCeBien": {
+    "message": "$1 → $2: $3. Stimmt das?"
+  },
+  "ytOuiAjouter": {
+    "message": "Ja, hinzufügen"
+  },
+  "ytNon": {
+    "message": "Nein"
+  },
+  "ytPlaylist": {
+    "message": "YouTube-Playlist"
+  },
+  "ytChaine": {
+    "message": "YouTube-Kanal"
+  },
+  "ytRetirer": {
+    "message": "Entfernen"
+  },
+  "ytRetirerDe": {
+    "message": "YouTube-Link von $1 entfernen"
+  },
+  "ytParVous": {
+    "message": "Von dir hinzugefügt"
+  },
+  "ytParYoutube": {
+    "message": "Auf YouTube gefunden"
+  },
+  "ytParTwitch": {
+    "message": "Auf der Twitch-Seite gefunden"
+  },
+  "ytToutVoir": {
+    "message": "Alle $1 Links anzeigen"
+  },
+  "ytLecture": {
+    "message": "Die vollständige Liste deiner gefolgten Kanäle wird gelesen … Bisher bekannt: $1."
+  },
+  "ytConnues": {
+    "message": "Bekannte gefolgte Kanäle: $1."
+  },
+  "ytListeEntiere": {
+    "message": "Vollständige Liste gelesen am $1."
+  },
+  "ytListeIncomplete": {
+    "message": "Die Liste ist möglicherweise unvollständig."
+  },
+  "ytReprend": {
+    "message": "Das Lesen wird von selbst fortgesetzt."
+  },
+  "ytRelire": {
+    "message": "Neu lesen"
+  },
+  "ytRelireListe": {
+    "message": "Die Liste meiner gefolgten Kanäle neu lesen"
+  },
+  "ytDemandes": {
+    "message": "Anfragen an YouTube: $1 heute, $2 in sieben Tagen, davon abgelehnt: $3."
+  },
+  "ytPause": {
+    "message": "Zehn Minuten Pause laufen."
+  },
+  "ytJour": {
+    "message": "$1: $2 erfolgreich, $3 fehlgeschlagen, $4 abgelehnt"
+  },
+  "ytGarde": {
+    "message": "Auf diesem Computer gespeichert: was YouTube geantwortet hat."
+  },
+  "ytGardeSt": {
+    "message": "Auf diesem Computer gespeichert: was YouTube geantwortet hat, und die von Repère gelesenen Untertitel (Videos: $1)."
+  },
+  "ytEffacer": {
+    "message": "Löschen"
+  },
+  "ytEffacerNom": {
+    "message": "Löschen, was das Archiv auf diesem Computer speichert"
+  },
+  "ytEffaceFait": {
+    "message": "Gelöscht. Die Seite liest nur neu, was sie anzeigt."
+  },
+  "ytEffacerAvis": {
+    "message": "Alles wird bei Bedarf erneut von YouTube gelesen. Deine hinzugefügten Links, deine Einstellungen und deine „Gesehen“-Häkchen bleiben."
+  },
+  "ytOuiEffacer": {
+    "message": "Ja, löschen"
+  },
+  "ytPageTitre": {
+    "message": "Zugriff auf YouTube erlauben"
+  },
+  "ytPageTexte": {
+    "message": "Das Archiv wird auf youtube.com gelesen, aus deinem Browser: ohne Server und ohne dein YouTube-Konto. Dein Browser wird dich um Erlaubnis fragen."
+  },
+  "ytPageNote": {
+    "message": "Du kannst diesen Zugriff jederzeit in den Optionen von Cowlor's Sidebar entfernen."
+  },
+  "ytPageFait": {
+    "message": "Fertig. Du kannst diesen Tab schließen und zu Twitch zurückkehren."
+  },
+  "ytPageRefus": {
+    "message": "Der Zugriff wurde nicht erteilt: Das Archiv ist ausgeschaltet. Du kannst es hier oder später in den Optionen einschalten."
+  },
+  "ytPageErreur": {
+    "message": "Der Browser hat die Anfrage abgelehnt: $1"
   }
 }
