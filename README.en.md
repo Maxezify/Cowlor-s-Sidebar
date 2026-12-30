@@ -2636,12 +2636,13 @@ twenty-nine red, reread one by one.
 - **And two real defects** showed up on the way: the invented measure, and Escape
   while going full screen, above.
 
-Two scenarios of the sync by sound (182, 183) also failed, under both engines,
-when the machine was loaded. They required the highest of a call's voices; the
+Three scenarios of the sync by sound (182, 183, 188) also failed now and then,
+under both engines. They required the highest of a call's voices; the
 sound can go ten minutes without hearing it, and the sync then aligns on the one
 it hears — as it should. The bench waited to the end for a correction that was
 not due, then replayed. It accepts the voice that was kept, and requires it to be
-right and nothing to move for twenty seconds.
+right. And 188's third tile is usually decided in 45 s, but took 246 s once out of
+twenty-one measured: the bench only waited 200.
 
 Both engines now play the same number of assertions. What Firefox cannot tell —
 layout shifts, long tasks — is announced there as "not measured", and not taken

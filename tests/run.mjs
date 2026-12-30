@@ -28984,14 +28984,14 @@ const S_LECTEUR_SONDE = () => {
     lire();
   });
   await page.evaluate(() => window.tse.salle.auto(0.1));
-  /* SEPT MINUTES ET DEMIE AU PLUS (4.24.0.24). La voie lente — décidée sur
-     la voix du milieu, montée ensuite vers la plus haute, revérifiée — a
-     pris, au banc complet chargé, une décision à +128 s, la montée à +278 s,
-     et la vérification courait encore à 300 s : la plus haute voix à −31 ms,
-     deux corrections, rien de faux, le budget seul trop court. La voie
-     directe, elle, cale à +73 et +138 s ; l'attente s'arrête dès que c'est
+  /* DOUZE MINUTES AU PLUS (4.33.0.17). Loin de l'horloge, une voix seule passe
+     pour un écho : la décision attend la seconde, et elle est venue une fois à
+     +368 s. L'attente était de sept minutes et demie (4.24.0.24), pour la voie
+     lente — décidée sur la voix du milieu, montée ensuite vers la plus haute,
+     revérifiée : +128 s, +278 s, et la vérification courait encore à 300 s. La
+     voie directe cale à +73 et +138 s ; l'attente s'arrête dès que c'est
      calé. */
-  const calee = await caleeVraiment(450_000);
+  const calee = await caleeVraiment(720_000);
   const r1 = await rapport();
   const g1 = gestes(r1);
   const v1 = await vraies(), tenue = juste(v1);
@@ -29053,8 +29053,9 @@ const S_LECTEUR_SONDE = () => {
      JSON.stringify(tete1));
 
 
-  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,9 s — ce sur
-     quoi le pilote d'avant aurait réaligné. Et la voix sur laquelle elle est
+  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,75 ou 2,06 s,
+     selon la voix qui l'a calée — ce sur quoi le pilote d'avant aurait
+     réaligné. Et la voix sur laquelle elle est
      calée se tait une minute, avec celle d'au-dessus s'il y en a une : la
      fenêtre n'a plus que ce qui est dessous — une voix de la grappe à moins
      de 0,4 s, sous zéro : elle tient.
@@ -29065,10 +29066,10 @@ const S_LECTEUR_SONDE = () => {
   const r2 = await rapport();
   const v2 = voixDe(r2.calage?.mesures?.quebec);
   const v2b = await vraies();
-  ok('calée, elle ne bouge plus : l\'horloge la dit à 1,9 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
-     gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && Math.abs(r2.ecartLatence - 1.9) < 0.15
+  ok('calée, elle ne bouge plus : l\'horloge la dit à près de 2 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
+     gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && r2.ecartLatence > 1.65 && r2.ecartLatence < 2.15
      && tenue >= 0 && juste(v2b) === tenue && (v2.length === 0 || Math.max(...v2) <= -200),
-     JSON.stringify({ calage: r2.calage, ecart: r2.ecartLatence, v2, tenue, vraies: v2b }));
+     JSON.stringify({ ecart: r2.ecartLatence, v2, tenue, vraies: v2b, calage: r2.calage }));
 
   /* UNE CHUTE ROUVRE LA MESURE. La voix revenue, « quebec » perd 1,5 s de
      lecture : la chute est vue, et la mesure repart de rien — « en
@@ -29086,7 +29087,7 @@ const S_LECTEUR_SONDE = () => {
   // Où la chute a mis ces deux voix : la correction part de l'une ou de l'autre.
   const chute = await vraies();
   // Le même budget que la première fois.
-  const deux = await caleeVraiment(450_000, g1.length);
+  const deux = await caleeVraiment(720_000, g1.length);
   const r3 = await rapport();
   const g3 = gestes(r3).slice(g1.length);
   const v3 = await vraies();
@@ -29164,7 +29165,7 @@ const S_LECTEUR_SONDE = () => {
   // Calée, une voix juste, et qui tient vingt secondes d'affilée sans un geste de plus.
   const finie = async (ref, nom) => {
     let depuis = null, faits = -1;
-    for (const t0 = Date.now(); Date.now() - t0 < 300_000; await wait(page, 2_000)) {
+    for (const t0 = Date.now(); Date.now() - t0 < 720_000; await wait(page, 2_000)) {
       const r = await rapport(), k = r.calage, n = gestes(r).length;
       const bien = k?.etat === 'actif · calée' && k?.tuiles?.[nom] === 'calée' && await voixJuste(ref, nom);
       if (!bien || n !== faits) { depuis = null; faits = n; }
@@ -29195,7 +29196,7 @@ const S_LECTEUR_SONDE = () => {
   await page.evaluate(() => window.tse.salle.auto(0.1));
   // Le retard dit est celui d'une voix du salon de « juliett » — 0,35, 0,48 ou 0,6 s, selon celle qui s'établit la première.
   const ditB = await tant(() => /xray en retard de 0\.[3-6]\d s sur une tuile qui ne peut pas reculer, et 1\.8 s de tampon : rien à faire/
-    .test(Object.values(window.tse.salle.rapport().calage?.journal || {}).join(' | ')), 150_000);
+    .test(Object.values(window.tse.salle.rapport().calage?.journal || {}).join(' | ')), 600_000);
   await wait(page, 30_000);
   const rB = await rapport();
   ok('« juliett » garde sa faible latence : elle ne recule pas, et « xray », 1,8 s de tampon, n\'avance pas — rien ne bouge, le journal dit pourquoi',
@@ -29227,10 +29228,10 @@ const S_LECTEUR_SONDE = () => {
     .test(window.tse.salle.rapport().calageAffiche?.texte || ''), ms, motif.source);
   const rouvertB = await teteDit(/^Calage sur xray · juliett à l'écoute( [0-3]\/3)?$/, 15_000);
   const teteB2 = await lireTete();
-  // Quatre minutes : une voix seule à 0,6 s passe d'abord pour un écho, le temps que la seconde s'entende.
-  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 240_000);
+  // Dix minutes au plus (cf. le 182) : une voix seule à 0,6 s passe d'abord pour un écho, le temps que la seconde s'entende.
+  const confirmeB = await teteDit(/^Calage sur xray · juliett en avance de 0,[3-6]\d s, à confirmer$/, 600_000);
   const teteB3 = await lireTete();
-  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 240_000);
+  const rougeB = await teteDit(/: le repère n'a pas assez de tampon pour la rejoindre$/, 600_000);
   ok('…le repère rechargé : « à l\'écoute », puis « à confirmer » en ambre au premier verdict — le blocage d\'avant ne vaut plus —, et rouge de nouveau quand la décision est reprise',
      rouvertB && teteB2?.ton === 'travail' && confirmeB && teteB3?.ton === 'travail' && rougeB,
      JSON.stringify({ rouvertB, teteB2, confirmeB, teteB3, rougeB, fin: await lireTete() }));
@@ -30281,8 +30282,9 @@ const S_LECTEUR_SONDE = () => {
   const tant = (fn, ms, arg = null) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true).catch(() => false);
   const taire = (ch, poids) => cadre(ch)?.evaluate((p) => { for (let i = 0; i < 3; i++) window.__taireVoix(i, p); }, poids).catch(() => null);
   /* OÙ SONT VRAIMENT LES VOIX, lu dans les faux lecteurs : celle de « mike »
-     passe 300 ms après « xray », la plus haute de « lima » 2,9 s après — plus
-     ce que chacun a pris de latence depuis. En ms, positif : en avance. */
+     passe 300 ms après « xray », les deux plus hautes de « lima » 2,9 et
+     3,05 s après — le calage s'aligne sur celle qu'il entend (cf. le 182) —,
+     plus ce que chacun a pris de latence depuis. En ms, positif : en avance. */
   const prise = (ch) => cadre(ch)?.evaluate(() => { const l = window.__lecteur; l.maj(); return (l.L - l.L0) * 1000; }).catch(() => null);
   const vraie = async (ch, D) => {
     const t = await prise(ch), r = await prise('xray');
@@ -30292,7 +30294,8 @@ const S_LECTEUR_SONDE = () => {
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 2_000)) {
       const k = (await rapport()).calage;
       if (k?.etat === 'actif · calée' && k?.tuiles?.mike === 'calée' && k?.tuiles?.lima === 'calée'
-        && Math.abs(await vraie('mike', 300) ?? 1e9) < 150 && Math.abs(await vraie('lima', 2900) ?? 1e9) < 150) return true;
+        && Math.abs(await vraie('mike', 300) ?? 1e9) < 150
+        && (Math.abs(await vraie('lima', 2900) ?? 1e9) < 150 || Math.abs(await vraie('lima', 3050) ?? 1e9) < 150)) return true;
     }
     return false;
   };
@@ -30321,18 +30324,23 @@ const S_LECTEUR_SONDE = () => {
     .some((x) => / → xray recule de /.test(x)), 150_000);
   await taire('mike', 0);
   await taire('lima', 1);
+  /* Le salon de « lima » est loin : tant qu'une seule de ses voix s'entend, la
+     règle de l'écho attend la seconde, et c'est ce qu'elle doit faire. Mesuré
+     vingt et une fois sur GitHub : 45 s d'ordinaire, 111 une fois, 246 une
+     autre — deux cents ne suffisaient pas. L'attente s'arrête dès que c'est
+     décidé. */
   const deux = await tant(() => Object.values(window.tse.salle.rapport().calage?.journal || {})
-    .some((x) => /lima en retard de .* → /.test(x)), 200_000);
+    .some((x) => /lima en retard de .* → /.test(x)), 720_000);
   const rA = await rapport();
   await taire('mike', 1);
-  const calA = await calees(200_000);
+  const calA = await calees(720_000);
   const rB = await rapport();
   const gA = gestes(rA), gB = gestes(rB);
   const m = /^lima en retard de 2\.[3-7]\d s \([−-]2[3-7]\d\d ms\) → xray recule de (2\.\d+) s · mike recule de (2\.\d+) s \(suit la référence\)$/.exec(gA[1] || '');
   ok('trois streams : « mike » calée la première ; « lima » décidée ensuite, la référence recule — et « mike », sans verdict, recule avec elle, du même pas',
      un && deux && gA.length === 2 && /^mike en retard de 0\.[23]\d s \([−-][23]\d\d ms\) → xray recule de 0\.[12]\d* s$/.test(gA[0])
      && !!m && m[1] === m[2] && rA.calage?.corrections === 2,
-     JSON.stringify({ un, deux, gestes: gA, etats: rA.calage?.tuiles, corrections: rA.calage?.corrections }));
+     JSON.stringify({ un, deux, gestes: gA, etats: rA.calage?.tuiles, corrections: rA.calage?.corrections, mesures: rA.calage?.mesures }));
   /* « lima » peut encore monter d'une voix — décidée sur celle du milieu,
      la plus haute établie ensuite (cf. le 182) : elle seule, alors. */
   ok('…et tout est calé — les voix vraiment à zéro —, « mike » sans une correction à elle, sans « source seule » au journal, le recul de la référence jamais pris pour un rechargement',
@@ -30340,7 +30348,7 @@ const S_LECTEUR_SONDE = () => {
      && gB.slice(2).every((x) => /lima en avance de 0\.[1-3]\d s \(\+[1-3]\d\d ms\) → lima recule de 0\.[0-2]\d* s$/.test(x) && !/mike (recule|avance)/.test(x))
      && !journal(rB).some((x) => /source seule/.test(x)) && rB.tuiles?.xray?.serie?.rechargements === 0,
      JSON.stringify({ calA, gestes: gB, mesures: rB.calage?.mesures, rechargementsReference: rB.tuiles?.xray?.serie?.rechargements,
-                      vraies: [await vraie('mike', 300), await vraie('lima', 2900)] }));
+                      vraies: [await vraie('mike', 300), await vraie('lima', 2900), await vraie('lima', 3050)] }));
 
   /* UN RECHARGEMENT DÉLIE. Le lecteur de « mike » recharge : ce que le son
      savait de sa relation à la référence ne vaut plus — elle redevient
@@ -30353,7 +30361,7 @@ const S_LECTEUR_SONDE = () => {
     const r = window.tse.salle.rapport();
     return r.tuiles?.mike?.serie?.rechargements >= 1 && r.calage?.tuiles?.mike === 'libre';
   }, 40_000);
-  const calC = await calees(200_000);
+  const calC = await calees(720_000);
   const rC = await rapport();
   ok('un rechargement délie : « mike » redevient libre, se remesure, et se recale — sans un geste',
      libre && calC && gestes(rC).length === gB.length,
