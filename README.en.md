@@ -2505,6 +2505,57 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## One reading at a time, buttons that stay legible under the mouse (v4.33.0.19)
+
+An audit of the previous version. The followed-channels list is indeed read to
+the end; it found two minor defects, one new, one old.
+
+### Two hidden readings at once
+
+The extension reads two Twitch pages in a hidden frame: your followed channels,
+and your subscriptions. Each loads a whole Twitch application, and each waits for
+the other to finish. But 4.33.0.18 gives up the first one's lease while the tab
+is hidden: the second, which waits for nothing else, can then start in another
+tab. On return, the first carried on without looking — both ran together. The
+list stayed complete; the page worked for nothing.
+
+On return, the reading now waits for the other one to finish just as it waited
+for the tab (`paraitre`): that time counts towards none of its limits, it does
+not take its lease back, and it then carries on where it was. Ten minutes at most
+overall; beyond that, it removes its frame and starts again later, and nothing is
+recorded.
+
+### The panel's buttons, under the mouse
+
+In the light theme, a grey button turned almost black on hover, with its black
+text on top. The contrast check in 70 takes each text at rest: it could not see
+it. Redone under the mouse, it found two more cases.
+
+| button | theme | before | after |
+| --- | --- | --- | --- |
+| grey | light | 3.85:1 | 13.7:1 |
+| purple | both | 3.26:1 | 6.3:1 |
+| red | dark | 4.25:1 | 5.6:1 |
+
+The hover purple is now the one of Twitch's own buttons (`#772ce8`), which the
+sidebar already used.
+
+### The bench
+
+209 gains three assertions, 70 gains one: the three kinds of buttons, really
+hovered, in both themes. The bench now has 240 scenarios, 2478 assertions.
+
+**Eight named mutants, eight caught.**
+
+| mutant | what fails |
+| --- | --- |
+| carrying on without looking at the subscriptions | 209 m bis) |
+| patience run out, carrying on anyway | 209 m bis) |
+| the lease taken back before waiting | 209 k) m bis) |
+| an endless wait | 209 m bis) |
+| the previous grey, purple, red | 70 |
+| no hover at all on the grey | 70 |
+
 ## The followed-channels list, read to the end (v4.33.0.18)
 
 "It is stuck at 22" — for an account that follows one hundred and eighty-five.
@@ -26998,7 +27049,7 @@ Four independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
-| `npm test` | the Playwright harness: 240 scenarios, 2474 assertions |
+| `npm test` | the Playwright harness: 240 scenarios, 2478 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone twice |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
