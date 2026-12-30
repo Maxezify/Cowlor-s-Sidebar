@@ -10264,13 +10264,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         if (!document.hidden) return true;
         const debut = Date.now();
         rendreBail();
-        while (document.hidden && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
+        while ((document.hidden || subsPage.occupe()) && Date.now() - debut < CFG.SUIVIES_ABSENCE) await pause(500);
         const absence = Date.now() - debut;
         b.absenceMs += absence;
         nouvelle += absence;
         tCharge += absence;
         if (document.hidden) b.arret = 'onglet masqué trop longtemps';
         else if (bailReleve(CFG.SUIVIES_RUN_KEY, CFG.SUIVIES_LEASE) || horodatage() > t0) b.arret = 'liste lue par une autre page';
+        else if (subsPage.occupe()) b.arret = 'relevé des abonnements en cours';
         else { prendreBail(); return true; }
         b.interrompu = true;
         return false;
