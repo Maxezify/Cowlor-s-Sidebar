@@ -24,7 +24,7 @@ Un audit complet des archives YouTube, sur les vrais sites.
 - **Moins de demandes à YouTube** : un seul onglet lit pour tous les autres.
 - **« Effacer » marche aussi archives éteintes**, et l'accès retiré depuis le
   navigateur est pris en compte à tous les coups.
-- Une [page de confidentialité](PRIVACY.md) dit tout ce qui est gardé et tout ce qui
+- Une [page de confidentialité](https://github.com/Maxezify/Cowlor-s-Sidebar/blob/claude/chrome-homepage/PRIVACY.md) dit tout ce qui est gardé et tout ce qui
   sort.
 
 ### English
@@ -44,7 +44,7 @@ A full audit of the YouTube archives, on the real sites.
 - **Fewer requests to YouTube**: one tab reads for all the others.
 - **"Clear" also works with the archives off**, and an access withdrawn from the browser
   is taken into account every time.
-- A [privacy page](PRIVACY.md) states everything that is kept and everything that leaves.
+- A [privacy page](https://github.com/Maxezify/Cowlor-s-Sidebar/blob/claude/chrome-homepage/PRIVACY.md) states everything that is kept and everything that leaves.
 
 ## 4.33.0.27
 
