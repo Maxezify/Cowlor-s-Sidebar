@@ -128,13 +128,13 @@ jour où le code change :
    `npm run addon` : il a été faux, et personne ne l'a vu. Les mentions
    légales, elles, restent dans le paquet : la licence MIT d'`adblock.js` et
    les deux crédits OpenMoji de `content.js` l'exigent. Voir
-   `tests/degraisser.mjs`.
+   `tests/outils/degraisser.mjs`.
 8. **« Subathon · JOUR 10 »** — le badge de subathon existe (`uiBadgeSubathon`,
    les dix tables), et la détection qui le déclenche ne lit QUE le titre du
    direct et les tags. La fiche promet aussi la pastille « J9 » contre le
    pseudo et l'arc-en-ciel : les deux sont posés par `appliquerSubathon` et par
    les keyframes `tse-subathon-teinte` / `tse-subathon-badge`. Le contrôle
-   `CITES` de `tests/store.mjs` tient la partie stable du libellé.
+   `CITES` de `tests/outils/store.mjs` tient la partie stable du libellé.
 9. **« Étiquettes de contenu … forment leur propre badge »** — `updateCclBadge`
    les pose en tête des badges de l'aperçu, depuis les identifiants que rend
    `contentClassificationLabels`. Cette phrase a été FAUSSE de la 3.44 à la
@@ -155,7 +155,7 @@ jour où le code change :
    les deux thèmes. La dernière puce — moins d'animation — répond à
    `prefers-reduced-motion`, et depuis la 4.9 elle dit bien ce que le produit
    fait : le mouvement cesse, le signal continue (scénarios 113, 114 et 116).
-   Le contrôle `PROMESSES` de `tests/store.mjs` relie ces deux phrases-là au
+   Le contrôle `PROMESSES` de `tests/outils/store.mjs` relie ces deux phrases-là au
    code, comme `CITES` le fait pour les libellés.
 11. **« Réglages … vingt et un réglages »** — la table `OPT_DEFS` de
    `content.js` en porte vingt et un depuis la 4.24.0.33 (la pastille de

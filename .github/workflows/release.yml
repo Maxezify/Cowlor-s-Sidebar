@@ -6,7 +6,7 @@
 #
 # feu vert   attend que les quatre branches portent la même version, puis que
 #            « Tests » soit vert sur les deux « -homepage » — ces commits-là
-#            (tests/feu-vert.mjs). Un rouge arrête tout : aucune release, aucune
+#            (tests/outils/feu-vert.mjs). Un rouge arrête tout : aucune release, aucune
 #            étiquette, aucune page vide
 # paquets    les deux arbres, contrôlés, empaquetés et comparés, octet pour
 #            octet, aux branches « -prod » ; ce qui part est pris sur celles-ci
@@ -51,7 +51,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - id: attendre
-        run: node tests/feu-vert.mjs
+        run: node tests/outils/feu-vert.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -82,7 +82,7 @@ jobs:
       - name: Réunir ce qui part, pris sur les branches prod
         env:
           ETIQUETTE: ${{ needs.feu-vert.outputs.etiquette }}
-        run: node chrome/tests/release.mjs "$ETIQUETTE" chrome firefox prod sortie
+        run: node chrome/tests/outils/release.mjs "$ETIQUETTE" chrome firefox prod sortie
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release

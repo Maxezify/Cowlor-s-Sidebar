@@ -5132,7 +5132,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     /* SIX, ÉCRIT EN TOUTES LETTRES, et c'est un revirement qu'il faut dire.
        Ce défaut lisait d'abord CFG.SUBS_PAGE_TTL, pour ne pas répéter le
        nombre. C'était faux, et le banc l'a montré du premier coup : cette
-       constante est RÉÉCRITE À 4 SECONDES par tests/build.mjs, qui accélère
+       constante est RÉÉCRITE À 4 SECONDES par tests/outils/build.mjs, qui accélère
        les durées pour que le relevé des abonnements soit éprouvable. Le défaut
        du réglage devenait 0,0011 — absent de sa propre liste de valeurs, donc
        impossible à poser et introuvable dans le menu.

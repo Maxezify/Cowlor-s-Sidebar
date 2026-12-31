@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ICI  = dirname(fileURLToPath(import.meta.url));
-const T    = join(ICI, 'tests');
+const T    = join(ICI, 'tests', 'support');
 const OUT  = process.env.PROMO_OUT || join(ICI, 'promo');
 mkdirSync(OUT, { recursive: true });
 const lire = (n) => readFileSync(join(T, n), 'utf8');
@@ -130,7 +130,7 @@ const POLICE = `
     src:url(${woff2('noto-sans-sc-cjk.woff2')}) format('woff2'); }
 `;
 
-/* Reconstruction de l'habillage de Twitch pour le markup de tests/page.html.
+/* Reconstruction de l'habillage de Twitch pour le markup de tests/support/page.html.
    La page de test reproduit la STRUCTURE du DOM, pas l'apparence : sans ces
    règles, les cartes s'affichent en liens bleus soulignés. Les décorations de
    l'extension (durée, couleurs de co-stream, barre « stream frais », bloc
@@ -450,7 +450,7 @@ export async function glyphesManquants(page) {
    Ces cinq scènes sont donc détectées par <html lang>, et ce que porte cette
    table est le libellé de l'EXTENSION, `followedLabel`. C'est de toute façon
    celui qu'on photographie : renameRootTitle() réécrit le titre de section
-   avec S.followedLabel dès le premier balayage. Le contrôle de tests/store.mjs
+   avec S.followedLabel dès le premier balayage. Le contrôle de tests/outils/store.mjs
    vérifie que ces cinq chaînes existent bien dans content.js. */
 const SECTION = {
   fr: 'Chaînes suivies', en: 'Followed Channels', de: 'Kanäle, denen du folgst',
