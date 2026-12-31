@@ -75,5 +75,18 @@ const code = [...lireTout(join(RACINE, 'archives', 'src')), ...lireTout(join(RAC
 const muets = Object.keys(ref).filter((k) => !new RegExp(`['"\`]${k}['"\`]`).test(code));
 ok('et chacun sert : aucun texte traduit pour rien', muets.length === 0, muets.join(', '));
 
+/* ── EST-CE LA SIENNE ? ────────────────────────────────────────────────────
+   La règle qui empêche de montrer chez quelqu'un les rediffusions d'un autre.
+   Le module ne dépend de rien : Node le lit tel quel. */
+const { ressemble, partagee } = await import('../archives/src/page/sienne.ts');
+const qui = (login, nom = login) => ({ login, nom });
+const OUI = [['korbek', 'Korbek VOD'], ['korbek_tv', 'Les lives de Korbek'], ['lunafjord', 'Fjord Replay'], ['mistervolt_', 'Mister Volt'], ['selmie', undefined, '@selmie-vods'], ['nyxolia', 'NYXOLIA — Rediffs'], ['pog', 'Pog Replay'], ['korbeklive', 'KORBEK']];
+const NON = [['selmie', 'Le Duo du Soir VOD'], ['selmie', 'Ostrovik VOD', '@ostrovikvod'], ['korbeklive', 'Tovarno Live'], ['selmiestream', 'Ostrovik Stream Archives'], ['ab', 'Cabane VOD'], ['nyxolia', undefined, undefined]];
+const fausses = [...OUI.filter(([l, ...n]) => !ressemble(qui(l), ...n)), ...NON.filter(([l, ...n]) => ressemble(qui(l), ...n))];
+ok('une chaîne à son nom se reconnaît, celle d\'un autre non, et « live » ou « VOD » en commun ne suffit pas', fausses.length === 0, JSON.stringify(fausses));
+ok('un nom en idéogrammes se reconnaît aussi, à deux signes', ressemble(qui('hoshi_ch', '星野'), '星野アーカイブ') && !ressemble(qui('hoshi_ch', '星野'), '月島アーカイブ'));
+ok('une chaîne qui renvoie à deux pages Twitch est partagée, une seule fois la sienne ne l\'est pas',
+   partagee(qui('selmie'), ['selmie', 'ostrovik']) && !partagee(qui('selmie'), ['selmie']));
+
 console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'archives OK'}\n`);
 process.exit(echecs ? 1 : 0);

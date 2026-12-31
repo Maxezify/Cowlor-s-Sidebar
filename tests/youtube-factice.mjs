@@ -43,13 +43,26 @@ export const CHAINES = {
   [uc('petitoragevod')]: { titre: 'PetitOrage VOD', listes: [], videos: [
     video('petitorag01', 'Soirée questions', '1:40:00', 0.2), video('petitorag02', 'Soirée dessin', '2:10:00', 7),
     video('petitoShort', 'Trente secondes', '0:30', 0.1)] },
+  /* TROIS CHAÎNES À NE PAS CONFONDRE. Selmie n'a pas de rediffusions : sa
+     chaîne n'en dit rien, sa page Twitch cite aussi celle d'un ami, qui en a,
+     et la recherche « Selmie VOD » trouve celle d'une émission où l'on ne fait
+     que la citer. LunaFjord est le témoin : la même recherche, une chaîne qui
+     ne renvoie qu'à sa page, et un nom qui ne ressemble pas au sien. */
+  [uc('selmie')]: { titre: 'Selmie', listes: [{ id: 'PLselmie00000001', titre: 'Mes recettes', videos: [video('selmieRec01', 'La tarte aux prunes', '12:00', 0.3)] }] },
+  [uc('ostrovik')]: { titre: 'Ostrovik', listes: [{ id: 'PLostrovik000001', titre: 'VOD Twitch', videos: [video('ostrovik001', 'Le live d’Ostrovik', '3:00:00', 0.4)] }] },
+  [uc('duodusoir')]: { titre: 'Le Duo du Soir VOD', description: 'Avec twitch.tv/ostrovik et twitch.tv/selmie', listes: [], videos: [video('duodusoir01', 'Émission 12', '2:30:00', 0.5)] },
+  [uc('aurores')]: { titre: 'Les Aurores VOD', description: 'Les rediffusions de twitch.tv/lunafjord', listes: [], videos: [video('aurores0001', 'Soirée aurores', '2:20:00', 4)] },
 };
-const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod') };
+const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod'), '@selmie': uc('selmie'), '@ostrovik': uc('ostrovik') };
+/** Ce que rend la recherche de YouTube, par son texte exact. */
+const RECHERCHES = { 'Selmie VOD': [uc('duodusoir')], 'LunaFjord VOD': [uc('aurores')] };
 export const TWITCH = {
   korbek: ['Korbek', 'Mes rediffusions', 'https://www.youtube.com/@korbekvod'],
   nyxolia: ['Nyxolia', 'YouTube', 'https://www.youtube.com/@nyxolia'],
   petitorage: ['PetitOrage', 'Rediffusions', 'https://www.youtube.com/@petitoragevod'],
   tovarno: ['Tovarno', 'VOD', 'https://www.youtube.com/@tovarnovod'],
+  selmie: ['Selmie', 'YouTube', 'https://www.youtube.com/@selmie', 'Avec Ostrovik', 'https://www.youtube.com/@ostrovik'],
+  lunafjord: ['LunaFjord'],
 };
 const SOUS_TITRES = {
   korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
@@ -57,6 +70,7 @@ const SOUS_TITRES = {
   korbekVid03: [[12, 'dernière soirée']],
 };
 
+const liensDe = ([, ...l]) => l.flatMap((x, i) => (i % 2 ? [] : [{ name: 'youtube', title: x, url: l[i + 1] }]));
 const videosDe = (c) => c.videos ?? c.listes.flatMap((l) => l.videos);
 const ligne = (v) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: v.id,
   contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: v.duree } }] } }] } },
@@ -66,7 +80,7 @@ const pageListe = (titre, videos) => ({
   contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [
     { itemSectionRenderer: { contents: videos.map(ligne) } }] } } } }] } },
 });
-const enTete = (id) => ({ channelMetadataRenderer: { externalId: id, title: CHAINES[id].titre, description: '' } });
+const enTete = (id) => ({ channelMetadataRenderer: { externalId: id, title: CHAINES[id].titre, description: CHAINES[id].description ?? '' } });
 const onglet = (id) => ({ metadata: enTete(id), contents: { tabRenderer: { selected: true,
   endpoint: { commandMetadata: { webCommandMetadata: { url: `/channel/${id}/${CHAINES[id].listes.length ? 'playlists' : 'featured'}` } } },
   content: CHAINES[id].listes.map((l) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST', contentId: l.id,
@@ -84,7 +98,8 @@ const repondre = (chemin, corps) => {
     return id && { endpoint: { browseEndpoint: { browseId: id } } };
   }
   if (chemin === 'get_panel') return transcription(atob(corps.params).match(/[\w-]{11}/)[0]);
-  if (chemin === 'search') return { contents: [] };
+  if (chemin === 'search') return { contents: (RECHERCHES[corps.query] ?? []).map((id) => ({ channelRenderer: { channelId: id,
+    title: { simpleText: CHAINES[id].titre }, descriptionSnippet: { runs: [{ text: CHAINES[id].description }] } } })) };
   const id = corps.browseId ?? '';
   if (CHAINES[id]) return corps.params ? onglet(id) : { metadata: enTete(id), contents: [] };
   if (!id.startsWith('VL')) return undefined;
@@ -119,7 +134,7 @@ export async function brancherYoutube(ctx) {
     const logins = [].concat(corps.variables.l);
     demandes.twitch.push(...logins);
     const users = logins.map((l) => (TWITCH[l] ? { login: l, displayName: TWITCH[l][0], profileImageURL: '', description: '', followers: { totalCount: 1234 },
-      roles: { isPartner: false }, channel: { socialMedias: [{ name: 'youtube', title: TWITCH[l][1], url: TWITCH[l][2] }] }, panels: [] } : null));
+      roles: { isPartner: false }, channel: { socialMedias: liensDe(TWITCH[l]) }, panels: [] } : null));
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify({ data: { users, user: { stream: null } } }) });
   });

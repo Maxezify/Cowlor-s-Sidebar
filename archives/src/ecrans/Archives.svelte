@@ -78,11 +78,11 @@
     // Aucune carte ne porte ce nom : c'est un mot à chercher partout.
     const parmi = vide ? '' : cherche;
     fouillerPlusieurs(onglet === 'videos' ? {
-      titre: parmi ? t('dernieresMot', { mot }) : t('vosDernieres'),
+      get titre() { return parmi ? t('dernieresMot', { mot }) : t('vosDernieres'); },
       videos: () => videosDe(parmi).map((c) => ({ login: c.streamer.login, video: c.video })),
       remplit: () => accueil.occupeVideos,
     } : {
-      titre: parmi ? t('archivesMot', { mot }) : t('vosArchives'),
+      get titre() { return parmi ? t('archivesMot', { mot }) : t('vosArchives'); },
       playlists: () => cartesDe(parmi).map((c) => ({ login: c.streamer.login, de: c.chaineYT, playlist: c.playlist })),
       remplit: () => accueil.occupe,
     }, mot);

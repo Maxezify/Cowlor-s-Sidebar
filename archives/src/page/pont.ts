@@ -130,6 +130,10 @@ const lecteurCache = (): Pont => {
   cadre.setAttribute('aria-hidden', 'true');
   cadre.title = '';
   cadre.referrerPolicy = 'strict-origin-when-cross-origin';
+  // On ne lit que le texte de sa page : sans les scripts de YouTube, ni lecteur ni régie publicitaire ne se chargent pour rien.
+  cadre.setAttribute('sandbox', 'allow-same-origin');
+  // Et sans les témoins que YouTube a posés dans ce navigateur (Chrome ; Firefox les tient déjà à part, site par site).
+  cadre.setAttribute('credentialless', '');
   cadre.src = `${YOUTUBE}/embed/`;
   cache = new Pont(cadre, undefined, undefined, true);
   (document.body ?? document.documentElement).append(cadre);

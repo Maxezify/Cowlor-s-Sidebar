@@ -127,11 +127,11 @@ Tutto è attivo fin dall'inizio, e non c'è niente da configurare. La sezione «
 _______________________________
 
 ➤ 🔒 PRIVACY, IN CHIARO
-- Nessun server di terze parti: l'estensione parla con Twitch, tramite l'API pubblica che la pagina usa già da sé, e con YouTube solo se attivi l'archivio.
-- Chiamate anonime: nessun token di sessione, nessun cookie. Non possono essere ricondotte al tuo account.
+- Nessun server di terze parti: l'estensione parla con Twitch, tramite l'API pubblica che la pagina usa già da sé, e con YouTube solo se attivi l'archivio. YouTube riceve allora i nomi dei canali che segui, per trovarne le repliche.
+- Chiamate anonime: nessun token di sessione, nessun cookie. Non possono essere ricondotte al tuo account. Un video avviato nell'archivio è riprodotto dal lettore di YouTube, che può riconoscere il tuo account YouTube, come su qualsiasi sito.
 - Due eccezioni, dette ad alta voce. Per conoscere i tuoi abbonamenti, l'estensione apre la TUA pagina twitch.tv/subscriptions in una cornice invisibile, ogni sei ore di default (tre, dodici o ventiquattro in «Impostazioni»), prima solo se la rilevazione precedente non ha trovato nulla o se clicchi «Rileva ora», e mai se sei disconnesso. Per conoscere tutti i canali che segui, apre allo stesso modo la tua pagina dei canali seguiti, ogni dodici ore, prima solo se la lettura precedente non è arrivata in fondo all'elenco. Il tuo browser autentica quelle pagine da sé: l'estensione non legge mai il tuo token e non lo trasmette mai.
 - Ciò che ricorda resta nel tuo browser (localStorage e IndexedDB). Cancella i dati del sito, e non ne resta nulla.
-- Nessun permesso all'installazione, nessun tracciante, nessuna telemetria. Funziona solo su twitch.tv. Un solo permesso può esserti proposto in seguito, e puoi rifiutarlo: leggere youtube.com, per l'archivio.
+- Nessun permesso all'installazione, nessun tracciante, nessuna telemetria. Agisce solo su twitch.tv. Un solo permesso può esserti proposto in seguito, e puoi rifiutarlo: leggere youtube.com, per l'archivio.
 - Il blocco della pubblicità resta al suo posto: l'anteprima al passaggio del mouse e il video del tuo canale n. 1, nient'altro. Lo stream che guardi non viene toccato.
 - Il codice è leggibile nella cartella dell'estensione, mai minificato; quello dell'archivio vi è compilato, e i suoi sorgenti sono nel repository pubblico. Nessuna scatola nera.
 

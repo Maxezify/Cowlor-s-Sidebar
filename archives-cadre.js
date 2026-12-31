@@ -642,7 +642,8 @@
 		stop: () => stop(),
 		marks: ({ times }) => showMarks(times)
 	});
-	if (window.parent !== window) {
+	var DESSUS = location.ancestorOrigins?.[0];
+	if (window.parent !== window && (!DESSUS || DESSUS === "null" || DESSUS === "https://www.twitch.tv")) {
 		const muette = !!document.querySelector("#captcha-form") || location.pathname === "/embed/" && ![...document.scripts].some((s) => s.textContent.includes("\"INNERTUBE_CLIENT_VERSION\":\""));
 		const annoncer = () => window.parent.postMessage({
 			tse: "archives-cadre",

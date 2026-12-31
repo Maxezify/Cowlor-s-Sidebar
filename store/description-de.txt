@@ -127,11 +127,11 @@ Alles ist von Anfang an aktiv, und es gibt nichts einzurichten. Der Bereich „E
 _______________________________
 
 ➤ 🔒 DATENSCHUTZ, KLAR GESAGT
-- Kein fremder Server: Die Erweiterung spricht mit Twitch, über die öffentliche API, die die Seite ohnehin selbst nutzt, und mit YouTube nur, wenn du das Archiv einschaltest.
-- Anonyme Aufrufe: kein Sitzungs-Token, kein Cookie. Sie lassen sich nicht deinem Konto zuordnen.
+- Kein fremder Server: Die Erweiterung spricht mit Twitch, über die öffentliche API, die die Seite ohnehin selbst nutzt, und mit YouTube nur, wenn du das Archiv einschaltest. YouTube erhält dann die Namen der Kanäle, denen du folgst, um ihre Aufzeichnungen zu finden.
+- Anonyme Aufrufe: kein Sitzungs-Token, kein Cookie. Sie lassen sich nicht deinem Konto zuordnen. Ein Video, das du im Archiv startest, läuft im Player von YouTube, der dein YouTube-Konto erkennen kann, wie auf jeder anderen Website.
 - Zwei Ausnahmen, laut gesagt. Um deine Abos zu kennen, öffnet die Erweiterung DEINE Seite twitch.tv/subscriptions in einem unsichtbaren Rahmen, standardmäßig alle sechs Stunden (drei, zwölf oder vierundzwanzig unter „Einstellungen“), früher nur, wenn der letzte Durchgang nichts gefunden hat oder wenn du „Jetzt erfassen“ klickst, und nie, wenn du abgemeldet bist. Um alle Kanäle zu kennen, denen du folgst, öffnet sie auf dieselbe Weise deine Seite der gefolgten Kanäle, alle zwölf Stunden, früher nur, wenn das letzte Lesen nicht bis zum Ende der Liste gekommen ist. Dein Browser authentifiziert diese Seiten selbst: Die Erweiterung liest dein Token nie und gibt es nie weiter.
 - Was sie sich merkt, bleibt in deinem Browser (localStorage und IndexedDB). Lösche die Websitedaten, und nichts davon bleibt übrig.
-- Keine Berechtigung bei der Installation, kein Tracker, keine Telemetrie. Sie läuft nur auf twitch.tv. Eine einzige Berechtigung kann dir später angeboten werden, und du kannst sie ablehnen: youtube.com zu lesen, für das Archiv.
+- Keine Berechtigung bei der Installation, kein Tracker, keine Telemetrie. Sie wirkt nur auf twitch.tv. Eine einzige Berechtigung kann dir später angeboten werden, und du kannst sie ablehnen: youtube.com zu lesen, für das Archiv.
 - Der Werbeblocker bleibt in seiner Spur: die Vorschau beim Darüberfahren und das Video deines Kanals Nr. 1, sonst nichts. Der Stream, den du schaust, bleibt unberührt.
 - Der Code ist im Ordner der Erweiterung lesbar, nie minifiziert; der des Archivs ist dort kompiliert, seine Quellen liegen im öffentlichen Repository. Keine Blackbox.
 

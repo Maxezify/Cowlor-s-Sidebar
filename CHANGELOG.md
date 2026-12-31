@@ -4,6 +4,48 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.28
+
+### Français
+
+Un audit complet des archives YouTube, sur les vrais sites.
+
+- **Vos lectures ne portent plus votre compte YouTube.** Dans Chrome, le cadre
+  invisible qui lit les playlists se chargeait avec les cookies de YouTube. C'est
+  fini, et il ne charge plus non plus ni lecteur ni publicité. Une vidéo que vous
+  lancez reste jouée par le lecteur de YouTube, comme sur n'importe quel site.
+- **Ce qui est envoyé est dit avant votre accord** : pour trouver les
+  rediffusions, YouTube reçoit les noms des chaînes que vous suivez. Firefox vous le
+  redemandera une fois, dans sa propre question.
+- **Plus les rediffusions d'un autre.** Un streamer sans rediffusions ne montre
+  plus celles d'un ami cité sur sa page, ou d'une émission où il passe.
+- **« Ce n'est pas sa chaîne » agit tout de suite**, dans la barre et dans les autres
+  onglets.
+- **Moins de demandes à YouTube** : un seul onglet lit pour tous les autres.
+- **« Effacer » marche aussi archives éteintes**, et l'accès retiré depuis le
+  navigateur est pris en compte à tous les coups.
+- Une [page de confidentialité](PRIVACY.md) dit tout ce qui est gardé et tout ce qui
+  sort.
+
+### English
+
+A full audit of the YouTube archives, on the real sites.
+
+- **Your readings no longer carry your YouTube account.** In Chrome, the invisible
+  frame that reads the playlists loaded with YouTube's cookies. No more, and it no
+  longer loads a player or ads either. A video you play is still shown by YouTube's
+  own player, as on any site.
+- **What is sent is said before you agree**: to find the replays, YouTube receives the
+  names of the channels you follow. Firefox will ask you once more, in its own
+  question.
+- **No more replays from somebody else.** A streamer without replays no longer shows
+  those of a friend quoted on their page, or of a show they appear in.
+- **"Not their channel" acts at once**, in the sidebar and in the other tabs.
+- **Fewer requests to YouTube**: one tab reads for all the others.
+- **"Clear" also works with the archives off**, and an access withdrawn from the browser
+  is taken into account every time.
+- A [privacy page](PRIVACY.md) states everything that is kept and everything that leaves.
+
 ## 4.33.0.27
 
 ### Français

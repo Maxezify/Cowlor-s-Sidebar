@@ -938,7 +938,7 @@
     "message": "YouTube-Archiv in Twitch"
   },
   "ytDesc": {
-    "message": "Zeigt den Knopf „Archiv“, die Suche Repère und in der Seitenleiste die neuesten Archivvideos anstelle der von Twitch vorgeschlagenen Kanäle. Liest youtube.com aus deinem Browser, ohne Server und ohne dein Konto."
+    "message": "Zeigt den Knopf „Archiv“, die Suche Repère und in der Seitenleiste die neuesten Archivvideos anstelle der von Twitch vorgeschlagenen Kanäle. Liest youtube.com aus deinem Browser, ohne Server und ohne dein Konto. YouTube erhält die Namen der Kanäle, denen du folgst, um ihre Aufzeichnungen zu finden."
   },
   "ytReste": {
     "message": "Es fehlt nur noch der Zugriff auf youtube.com: Dein Browser wird dich fragen."
@@ -1064,7 +1064,10 @@
     "message": "Zugriff auf YouTube erlauben"
   },
   "ytPageTexte": {
-    "message": "Das Archiv wird auf youtube.com gelesen, aus deinem Browser: ohne Server und ohne dein YouTube-Konto. Dein Browser wird dich um Erlaubnis fragen."
+    "message": "Das Archiv wird auf youtube.com gelesen, aus deinem Browser: ohne Server und ohne dein YouTube-Konto. Um es zu finden, werden die Namen der Kanäle, denen du folgst, an YouTube gesendet. Dein Browser wird dich um Erlaubnis fragen."
+  },
+  "ytPageDonnees": {
+    "message": "Firefox wird von erhobenen Daten sprechen: Das sind diese Namen und die YouTube-Adressen dieser Kanäle. Nur YouTube erhält sie; der Autor der Erweiterung erhält nichts."
   },
   "ytPageNote": {
     "message": "Du kannst diesen Zugriff jederzeit in den Optionen von Cowlor's Sidebar entfernen."

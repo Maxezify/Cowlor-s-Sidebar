@@ -3,6 +3,7 @@ import { YOUTUBE } from '../contrat';
 import { debutOnglet, directsDe, fluxDe, listeDe, misesEnLigne, ongletDe } from './donnees';
 import { garder, lireAvec, oublier, relire } from './memoire';
 import { youtube } from './pont';
+import { partagee, ressemble } from './sienne';
 import { LANGUE } from './textes';
 import { decoder, ditVod, listeVod, nonOfficielle, RE_VOD, type Streamer } from './twitch';
 
@@ -10,6 +11,8 @@ export interface Source {
   genre: 'chaine' | 'playlist';
   id: string;
   titre: string;
+  /** « @nom », quand YouTube l'a dit. */
+  pseudo?: string;
   /** Qui l'a donnée : vous, sa page Twitch, sa chaîne principale, une recherche vérifiée, ou vous après une recherche. */
   origine: 'vous' | 'twitch' | 'citee' | 'recherche' | 'confirmee';
   /** Faite de rediffusions : tout s'y montre. */
@@ -31,12 +34,25 @@ interface Choix { vous?: Source; non?: string[]; choix?: string }
 export const lireChoix = (): Record<string, Choix> => {
   try { return JSON.parse(localStorage.getItem(CLE) ?? '{}') ?? {}; } catch { return {}; }
 };
+/** Rappelé à chaque changement, d'où qu'il vienne : la barre et l'onglet de la chaîne doivent suivre ce que montrent les pages. */
+let prevenir: (login: string) => void = () => {};
+export const quandChoix = (f: (login: string, ici: boolean) => void): void => {
+  prevenir = (login) => f(login, true);
+  // Le même changement, fait dans un autre onglet.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CLE) return;
+    const lire = (s: string | null): Record<string, Choix> => { try { return JSON.parse(s ?? '{}') ?? {}; } catch { return {}; } };
+    const avant = lire(e.oldValue), apres = lire(e.newValue);
+    for (const l of new Set([...Object.keys(avant), ...Object.keys(apres)])) if (JSON.stringify(avant[l]) !== JSON.stringify(apres[l])) f(l, false);
+  });
+};
 const ecrireChoix = (login: string, f: (c: Choix) => Choix): void => {
   const t = lireChoix();
   const c = f(t[login] ?? {});
   if (c.vous || c.non?.length || c.choix) t[login] = c;
   else delete t[login];
   try { localStorage.setItem(CLE, JSON.stringify(t)); } catch { /* stockage refusé */ }
+  prevenir(login);
 };
 export const ajouterLien = (login: string, s: Source): void => ecrireChoix(login, (c) => ({ ...c, vous: s, choix: undefined, non: c.non?.filter((x) => x !== s.id) }));
 export const choisir = (login: string, id: string): void => ecrireChoix(login, (c) => ({ ...c, choix: id }));
@@ -108,7 +124,8 @@ async function juger(x: Source, principale = false): Promise<Source | undefined>
   const o = await debutOnglet(x.id).catch(perdue);
   if (!o) return undefined;
   const titre = o.chaine?.titre || x.titre;
-  const sure = x.vod || RE_VOD.test(titre) || RE_VOD.test(o.chaine?.pseudo ?? '');
+  const pseudo = o.chaine?.pseudo;
+  const sure = x.vod || RE_VOD.test(titre) || RE_VOD.test(pseudo ?? '');
   const dite = !sure && !principale && ditVod(o.chaine?.description ?? '');
   let vod = sure || dite;
   if (!vod && !principale) {
@@ -116,17 +133,25 @@ async function juger(x: Source, principale = false): Promise<Source | undefined>
     const flux = await misesEnLigne(x.id);
     vod = flux.length > 3 && flux.filter((e) => RE_VOD.test(e.title)).length * 2 >= flux.length;
   }
-  if (vod) return { ...x, titre, vod, partielle: false, dite };
+  if (vod) return { ...x, titre, pseudo, vod, partielle: false, dite };
   const nommee = (l: { titre: string }[]) => l.some((p) => listeVod(p.titre));
   // Rien dans les trente premières playlists, et aucun direct : on regarde les autres avant de l'écarter.
   const partielle = nommee(o.playlists) || (await directsDe(x.id)).length > 0 || (!!o.suite && nommee((await ongletDe(x.id)).playlists));
-  return { ...x, titre, vod, partielle, dite: false };
+  return { ...x, titre, pseudo, vod, partielle, dite: false };
 }
+
+/**
+ * Une chaîne principale citée sur sa page Twitch est-elle la sienne ? On y cite aussi celle d'un ami, ou de l'équipe où l'on joue.
+ * Son nom rappelle le sien, ou elle renvoie à sa page. Celle dont le nom, ou le lien, dit « VOD » n'a rien à prouver : il l'a mise là pour ça.
+ */
+const estSienne = async (s: Streamer, x: Source): Promise<boolean> => x.genre === 'playlist' || (x.vod && !x.dite) || ressemble(s, x.titre, x.pseudo)
+  || (await lireAvec(`renvois:${x.id}`, 7 * JOUR, () => youtube('renvois', { chaine: x.id, lang: LANGUE }))).twitch.includes(s.login);
 
 const plat = (t: string): string => t.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
 /**
  * « <streamer> VOD », cherché sur YouTube. Le nom ne prouve rien : les homonymes et les archives de fans le portent aussi.
  * On ne retient qu'une chaîne qui renvoie à SA page Twitch, parle de rediffusions, et ne se dit pas non officielle.
+ * Si elle renvoie aussi à la page d'un autre, elle est peut-être à cet autre, qui ne fait que le citer : il faut alors qu'elle porte son nom.
  */
 async function chercherVod(s: Streamer, connues: Set<string>): Promise<(Source & { nommee?: boolean })[]> {
   const parle = (c: { titre: string; pseudo?: string; description?: string }) => RE_VOD.test(`${c.titre} ${c.pseudo ?? ''}`) || ditVod(c.description ?? '');
@@ -137,6 +162,7 @@ async function chercherVod(s: Streamer, connues: Set<string>): Promise<(Source &
   for (const c of candidates) {
     const r = await youtube('renvois', { chaine: c.id, lang: LANGUE });
     if (!r.twitch.includes(s.login) || nonOfficielle(r.description)) continue;
+    if (partagee(s, r.twitch) && !ressemble(s, c.titre, c.pseudo)) continue;
     const flux = await fluxDe(c.id);
     // Une chaîne vide n'a rien à montrer.
     if (flux.length) siennes.push({ x: { genre: 'chaine', id: c.id, titre: c.titre, origine: 'recherche', vod: true, dite: !RE_VOD.test(`${c.titre} ${c.pseudo ?? ''}`) }, nommee: noms.some((n) => plat(c.titre).includes(n) || plat(c.pseudo ?? '').includes(n)), le: flux[0]!.publishedAt });
@@ -180,14 +206,15 @@ async function trouver(s: Streamer): Promise<Source[]> {
     if (deja) deja.vod ||= r.vod;
     else out.set(r.id, { ...r, origine: 'twitch' });
   }
-  const jugees = await Promise.all([...out.values()].map((x) => juger(x)));
+  const liees = (await Promise.all([...out.values()].map((x) => juger(x)))).filter((x) => x !== undefined);
+  const siennes = await Promise.all(liees.map((x) => estSienne(s, x)));
   out.clear();
-  for (const x of jugees) if (x) out.set(x.id, x);
+  liees.forEach((x, i) => { if (siennes[i]) out.set(x.id, x); });
   // « … et des replays de mes lives » : beaucoup de chaînes principales le disent aussi. Une description seule n'arrête pas la recherche.
   const sure = () => [...out.values()].some((x) => x.vod && !x.dite);
   // Aucune n'est faite de rediffusions : la chaîne principale en cite peut-être une.
-  if (out.size && !sure()) {
-    for (const p of [...out.values()].filter((x) => x.genre === 'chaine').slice(0, 2)) {
+  if (!sure()) {
+    for (const p of liees.filter((x) => x.genre === 'chaine').slice(0, 2)) {
       const citees = await lireAvec(`citees:${p.id}`, 7 * 86_400_000, () => youtube('citees', { chaine: p.id, lang: LANGUE })).catch(() => []);
       const mots = [s.login, s.nom].map((x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')).filter((x) => x.length >= 3);
       for (const c of citees) {
@@ -203,7 +230,7 @@ async function trouver(s: Streamer): Promise<Source[]> {
   }
   // Ni son titre, ni sa description, ni ses liens n'en disent rien : on la cherche par son nom.
   if (!sure()) {
-    const trouvees = await lireAvec(`cherchee:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys())))
+    const trouvees = await lireAvec(`cherchee2:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys())))
       // En panne, ce que l'on a déjà se montre quand même ; sans rien, on ne conclut pas.
       .catch((e: unknown): Awaited<ReturnType<typeof chercherVod>> => { if ([...out.values()].some((x) => x.partielle || x.vod)) return []; throw e; });
     // Pour passer devant une chaîne qui se dit déjà faite de rediffusions, il faut le porter dans son nom, avec celui du streamer.
@@ -234,8 +261,8 @@ export interface Fiche {
   sources: Source[];
 }
 
-/** Le « 6 » : une chaîne de rediffusions arrêtée passait devant celle où ses lives arrivent, ce qui avait été gardé avant ne vaut plus. */
-const CLE_TROUVEES = 'sources6:';
+/** Le « 7 » : la chaîne d'un autre, qui ne fait que le citer, pouvait passer pour la sienne ; ce qui avait été gardé avant ne vaut plus. */
+const CLE_TROUVEES = 'sources7:';
 /** Les sources connues d'un streamer. La première est celle que l'on montre. */
 export async function sourcesDe(s: Streamer): Promise<Source[]> {
   const c = lireChoix()[s.login] ?? {};

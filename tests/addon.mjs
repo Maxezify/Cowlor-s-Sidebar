@@ -41,6 +41,7 @@
  *  Deux versions de ce script auraient divergé ; celle-ci ne le
  *  peut pas.
  * ============================================================ */
+import { runInNewContext } from 'node:vm';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -393,11 +394,15 @@ if (gecko) {
   ok('le plancher Firefox est celui que le code suppose : 150',
      parseInt(gecko.strict_min_version, 10) >= 150, gecko.strict_min_version ?? '(absent)');
 
-  /* Obligatoire pour toute NOUVELLE extension depuis le 3 novembre 2025. La
-     valeur honnête est « none » : rien n'est collecté, rien ne sort. */
-  ok('la collecte de données est déclarée, et déclarée nulle',
-     gecko.data_collection_permissions?.required?.length === 1
-     && gecko.data_collection_permissions.required[0] === 'none',
+  /* Obligatoire pour toute NOUVELLE extension depuis le 3 novembre 2025. Pour
+     Mozilla, « collecter » veut dire : ce qui sort de l'extension et du
+     navigateur, où que cela aille. Sans les archives, rien ne sort d'autre que
+     des demandes à Twitch, sur Twitch : « none » est la valeur honnête. Avec
+     elles, YouTube reçoit le nom des chaînes suivies et leurs adresses
+     YouTube, du texte et des liens lus sur Twitch : « websiteContent »,
+     facultatif, que Firefox demande avec l'accès (4.33.0.28). */
+  ok('la collecte de données est déclarée : rien d\'obligatoire, et ce que YouTube reçoit en facultatif',
+     JSON.stringify(gecko.data_collection_permissions) === '{"required":["none"],"optional":["websiteContent"]}',
      JSON.stringify(gecko.data_collection_permissions));
 } else {
   /* Branche Chrome : le manifeste ne doit PAS porter les clés Firefox. Les
@@ -426,6 +431,53 @@ ok('aucune permission n\'est demandée à l\'installation, comme sur l\'autre br
 ok('…et une seule est facultative : lire youtube.com, pour les archives',
    JSON.stringify([man.optional_permissions, man.optional_host_permissions]) === JSON.stringify([['scripting'], ['https://www.youtube.com/*']]),
    JSON.stringify([man.optional_permissions, man.optional_host_permissions]));
+/* La question part de trois endroits — le fond de tâche, l'option, la page que
+   Firefox ouvre. S'ils ne demandaient pas la même chose, l'un croirait avoir un
+   accord que l'autre ne voit pas. */
+{
+  const demandes = ['background.js', 'archives-panneau.js', 'autoriser.js']
+    .map((f) => [...readFileSync(join(RACINE, f), 'utf8').matchAll(/^ *(const (?:DONNEES|DEMANDE) = .*)$/gm)].map((m) => m[1]).join('\n'));
+  ok('…demandée partout dans les mêmes mots, avec les données que le manifeste déclare',
+     new Set(demandes).size === 1 && /const DONNEES = .*data_collection_permissions\?\.optional;\nconst DEMANDE = .*data_collection: DONNEES/.test(demandes[0]),
+     JSON.stringify(demandes));
+}
+/* LE RETRAIT DE L'ACCORD, joué sur le vrai background.js avec un navigateur
+   factice qui répond comme les vrais (éprouvé sur Chromium et Firefox 162).
+   Chrome : le droit repris, `scripting` reste en place mais chaque appel lève
+   AUSSITÔT, sans promesse ; une première écriture s'y prenait, et l'onglet
+   ouvert ensuite, sans réponse, se croyait encore autorisé. Firefox : on peut y
+   reprendre l'accord des données seul, en laissant le site. */
+{
+  const fond = async ({ donnees, accorde, leve }) => {
+    const ecoute = {}, dit = [], demandes = [], retires = [];
+    const evenement = (nom) => ({ addListener: (f) => { ecoute[nom] = [...(ecoute[nom] ?? []), f]; } });
+    const tout = new Proxy({}, { get: (_, k) => (k === 'addListener' ? () => {} : undefined) });
+    const API = {
+      runtime: { id: 'moi', onMessage: evenement('message'), onInstalled: tout, onStartup: tout, onConnect: tout, onSuspend: tout, getURL: (x) => x,
+        getManifest: () => (donnees ? { browser_specific_settings: { gecko: { data_collection_permissions: { required: ['none'], optional: donnees } } } } : {}) },
+      permissions: { onAdded: evenement('donne'), onRemoved: evenement('repris'), request: async (d) => { demandes.push(d); return accorde(d); }, contains: async (d) => accorde(d), remove: async () => true },
+      scripting: { getRegisteredContentScripts: async () => [{ id: 'archives' }], updateContentScripts: async () => {}, registerContentScripts: async () => {},
+        unregisterContentScripts: (x) => { if (leve) throw new Error('not available in this context'); retires.push(...x.ids); return Promise.resolve(); } },
+      tabs: { query: async () => [{ id: 1 }], sendMessage: async (_, m) => { if (m.type === 'tse-archives') dit.push(m.arg.oui); }, onRemoved: tout, onUpdated: tout, onActivated: tout, create: async () => {} },
+      action: { onClicked: tout, setBadgeText() {} },
+    };
+    runInNewContext(readFileSync(join(RACINE, 'background.js'), 'utf8'), { chrome: API, browser: API, console, setTimeout, clearTimeout, URL, Map, Set, Promise });
+    const demander = async (action) => { for (const f of ecoute.message) { const r = f({ type: 'tse-archives-fond', action }, { id: 'moi' }, () => {}); if (r?.then) return r; } return undefined; };
+    return { demander, dit, demandes, retires, reprendre: async () => { for (const f of ecoute.repris) await f({}); } };
+  };
+  const chrome = await fond({ accorde: () => false, leve: true });
+  await chrome.reprendre();
+  ok('l\'accord repris dans Chrome : le fond de tâche le dit aux onglets, et le redit à qui le demande ensuite',
+     chrome.dit.join() === 'false' && (await chrome.demander('etat'))?.acces === false, JSON.stringify({ dit: chrome.dit, etat: await chrome.demander('etat') }));
+  const site = (d) => !d.data_collection;   // l'accès au site est resté ; l'accord des données, repris
+  const firefox = await fond({ donnees: ['websiteContent'], accorde: site });
+  await firefox.reprendre();
+  ok('…dans Firefox, l\'accord des données repris seul arrête tout de même les archives, et retire leur script',
+     firefox.dit.join() === 'false' && firefox.retires.includes('archives') && (await firefox.demander('etat'))?.acces === false, JSON.stringify({ dit: firefox.dit, retires: firefox.retires }));
+  await firefox.demander('autoriser'); await chrome.demander('autoriser');
+  ok('…et la question porte les données que le manifeste déclare, là où il en déclare',
+     JSON.stringify(firefox.demandes[0]?.data_collection) === '["websiteContent"]' && chrome.demandes.length === 1 && !('data_collection' in chrome.demandes[0]), JSON.stringify([firefox.demandes, chrome.demandes]));
+}
 
 /* Le cœur du portage : le bloc content_scripts doit être MOT POUR MOT le même
    d'une branche à l'autre, sans quoi les deux extensions cessent d'être le même

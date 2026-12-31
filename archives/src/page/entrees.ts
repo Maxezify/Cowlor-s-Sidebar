@@ -150,6 +150,8 @@ let cartes: CarteVideo[] = [];
 let etendue = false;
 let lueLe = 0;
 let enCours = false;
+/** Monte d'un cran quand un lien ou l'accès change : une lecture commencée avant ne vaut plus rien. */
+let tour = 0;
 // Une coche posée pendant la lecture, ou dans un autre onglet, se voit aussitôt ici.
 vues.quand(() => { if (barre) peindreBarre(); });
 
@@ -161,7 +163,8 @@ function peindreBarre(): void {
   }
   barre.setAttribute('aria-label', t('dernieresArchives'));
   const h = el('h3', 'ta-bl-titre', el('span', '', t('dernieresArchives')), YT());
-  const liste = cartes.filter((c) => suit(c.streamer.login)).slice(0, etendue ? PLUS : DIX).map((c) => {
+  const siennes = cartes.filter((c) => suit(c.streamer.login));
+  const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
     const a = el('a', 'ta-bl-carte');
     lier(a, { vue: 'lecture', login: c.streamer.login, video: c.video.id });
     const vue = vues.est(c.video.id);
@@ -173,7 +176,7 @@ function peindreBarre(): void {
     return a;
   });
   barre.replaceChildren(h, ...liste);
-  if (cartes.length > DIX) {
+  if (siennes.length > DIX) {
     // Pas « Afficher plus » : l'extension presse elle-même les boutons de ce nom pour déplier les chaînes suivies.
     const b = el('button', 'ta-lien ta-bl-plus', t(etendue ? 'moins' : 'plus'));
     b.type = 'button';
@@ -198,7 +201,9 @@ async function lireBarre(): Promise<void> {
     if ((g && aJour(g)) || !suivies().length) return;
     await navigator.locks.request('tse-archives-barre', { ifAvailable: true }, async (verrou) => {
       if (!verrou) return;
-      const neuve = await pourLaBarre(PLUS, (c) => { cartes = c; peindreBarre(); });
+      const debut = tour;
+      const neuve = await pourLaBarre(PLUS, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } });
+      if (debut !== tour) return;
       // Aucune chaîne n'a répondu : ce qu'elle montrait vaut mieux que rien.
       if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;
       await garder(CLE_BARRE, neuve);
@@ -258,7 +263,17 @@ export const entrees = {
     ongletDe = '';
     if (barre) peindreBarre();
   },
+  /** Le lien d'une seule chaîne a changé : ses cartes et son onglet s'en vont, le reste se tient. Si c'est dans un autre onglet, c'est lui qui relit. */
+  relire(login: string, ici: boolean): void {
+    tour++;
+    demandes.delete(login);
+    if (ongletDe === login) { onglet?.remove(); onglet = undefined; ongletDe = ''; }
+    cartes = cartes.filter((c) => c.streamer.login !== login);
+    if (barre) peindreBarre();
+    if (ici) void oublier(CLE_BARRE).catch(() => {}).then(() => lireBarre());
+  },
   changer(): void {
+    tour++;
     demandes.clear();
     onglet?.remove();
     onglet = undefined;

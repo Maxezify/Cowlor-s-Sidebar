@@ -6,6 +6,7 @@ import { entrees } from './entrees';
 import { ecouter } from './fond';
 import { menage } from './memoire';
 import { chemin } from './route.svelte';
+import { quandChoix } from './sources';
 
 /* L'écran Archives se pose DANS la page de Twitch, à la place de « Parcourir », sans toucher à ce que Twitch y met. */
 const racine = document.documentElement;
@@ -40,4 +41,5 @@ let prevu = 0;
 new MutationObserver(() => (prevu ||= requestAnimationFrame(() => { prevu = 0; tenir(); }))).observe(racine, { childList: true, subtree: true });
 setInterval(tenir, 1000);
 ecouter(() => entrees.changer());
+quandChoix((login, ici) => entrees.relire(login, ici));
 setTimeout(() => void menage(), 20_000);
