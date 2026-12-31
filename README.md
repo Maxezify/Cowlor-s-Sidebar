@@ -134,7 +134,7 @@ inconnue.
 Dix minutes. Passé ce délai, la catégorie affichée sur la carte suffit, et le
 badge mentirait par omission en laissant croire que le basculement vient
 d'avoir lieu. Le banc éprouve la péremption avec le même mécanisme que les
-autres durées de production : `tests/build.mjs` ramène `CATEGORY_SWITCH_TTL` à
+autres durées de production : `tests/outils/build.mjs` ramène `CATEGORY_SWITCH_TTL` à
 2,5 s, donc c'est le vrai code et la vraie horloge qui périment l'entrée.
 
 ### La couleur, par le calcul
@@ -1296,7 +1296,7 @@ pour l'identifiant que Twitch ajouterait demain :
 serait pire que rien.
 
 Les clés sont **plates** (`uiCclMatureGame`, `uiCclGambling`…) et non
-regroupées dans une table imbriquée : `tests/parity.mjs` ne compte que le
+regroupées dans une table imbriquée : `tests/outils/parity.mjs` ne compte que le
 premier niveau, et une langue aurait pu perdre une étiquette sans que rien ne le
 dise.
 
@@ -2015,7 +2015,7 @@ pas lire `STRINGS` (deux surfaces, deux tables, aucun libellé qui transite),
 mais rien n'obligeait à réinventer la traduction : une maquette doit montrer ce
 que l'utilisateur verra, pas une paraphrase.
 
-`tests/parity.mjs` reconnaît ces clés parce que son expression de préfixes a
+`tests/outils/parity.mjs` reconnaît ces clés parce que son expression de préfixes a
 gagné `guide`. Une clé qui ne suit pas la convention n'est jamais relevée comme
 « demandée » — elle passerait donc pour orpheline, et le contrôle la déclarerait
 morte alors qu'elle s'affiche.
@@ -2067,7 +2067,7 @@ badge dont la règle n'a pas pris, et le seul défaut de palette qui arrive
 vraiment.
 
 **Ce que ce scénario ne prouve pas.** Il lit `panneau.js` tel qu'il est dans le
-dépôt, commentaires compris : `tests/build.mjs` ne dégraisse que `content.js` et
+dépôt, commentaires compris : `tests/outils/build.mjs` ne dégraisse que `content.js` et
 `adblock.js`. La version livrée du panneau reste couverte par l'égalité des flux
 de jetons vérifiée à l'assemblage — qui est une affirmation sur la grammaire, et
 non sur le comportement.
@@ -2374,7 +2374,7 @@ Un audit des archives, sur les vrais sites, dans Chromium et dans Firefox 162.
 ### Le banc
 
 Le 242, neuf, monte l'extension réelle contre un faux YouTube
-(`tests/youtube-factice.mjs`) qui répond comme le site, et un vrai lecteur :
+(`tests/support/youtube-factice.mjs`) qui répond comme le site, et un vrai lecteur :
 avant l'accord, aucune demande ; après, la barre, les playlists, la coche, la
 recherche et le lien donné à la main ; depuis la 4.33.0.28, la chaîne d'un autre,
 l'effacement et ce que deux onglets se disent ; depuis la 4.33.0.29, la playlist de chaque
@@ -2581,11 +2581,11 @@ Seuls restent ceux qui ont trouvé quelque chose.
 | --- | --- | --- |
 | `eslint-plugin-regexp`, `no-useless-escape` | les deux expressions au carré | `npm run lint` |
 | ESLint sur le banc et l'outillage | sept variables que plus rien ne lisait | `npm run lint` |
-| `axe-core` (`tests/axe.mjs`) | le champ du rapport sans nom, puis, sur les 1 149 écrans du banc, les vignettes muettes | `npm run axe` |
-| réponses déformées (`tests/fuzz.mjs`) | cinq lectures sans garde : trois dans les chaînes suivies, deux dans les co-streams | `npm run abime` |
+| `axe-core` (`tests/outils/axe.mjs`) | le champ du rapport sans nom, puis, sur les 1 149 écrans du banc, les vignettes muettes | `npm run axe` |
+| réponses déformées (`tests/outils/fuzz.mjs`) | cinq lectures sans garde : trois dans les chaînes suivies, deux dans les co-streams | `npm run abime` |
 | `zizmor`, `actionlint` | un cache dans le chemin de la publication | GitHub |
 
-S'y ajoute un essai que rien ne remplaçait : `tests/firefox-reel.mjs`
+S'y ajoute un essai que rien ne remplaçait : `tests/outils/firefox-reel.mjs`
 (`npm run reel`) monte le paquet dans le Firefox du commerce, par WebDriver
 BiDi. Sous Firefox, le banc chargeait jusqu'ici `content.js` comme un script de
 page : ni le manifeste, ni l'arrière-plan, ni la page `moz-extension://` du
@@ -2600,7 +2600,7 @@ alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
 ### Le banc en parallèle
 
 `npm test` joue les scénarios à la file : une heure et demie, dont l'essentiel à
-attendre. `npm run lots` (`tests/lots.mjs`) joue les mêmes, chacun dans son
+attendre. `npm run lots` (`tests/outils/lots.mjs`) joue les mêmes, chacun dans son
 processus et son navigateur : vingt minutes sur quatre cœurs. Un échec est
 rejoué seul, en deux manches gagnantes : tombé deux fois, il est confirmé ; vert
 deux fois, il est dit instable, et nommé. Une erreur levée dans la page, elle, est confirmée aussitôt,
@@ -2737,7 +2737,7 @@ texte, ordre, maquettes, couleurs. Rien n'y a été réécrit.
 
 - **Pourquoi du JSON, et pas le HTML.** Les pages de l'extension exigent
   Trusted Types sans aucune politique (4.33.0.14) : le panneau ne peut ni
-  affecter `innerHTML`, ni analyser une chaîne de HTML. `tests/guide.mjs` ouvre
+  affecter `innerHTML`, ni analyser une chaîne de HTML. `tests/outils/guide.mjs` ouvre
   donc chaque page livrée dans Chromium — le même analyseur que le panneau — et
   en relève l'arbre tel quel dans `guide/<locale>.json` : un nœud est un texte,
   ou `[nom, attributs, ...enfants]`. Deux choses seulement n'y passent pas, et
@@ -2822,7 +2822,7 @@ fiches, paquet, et les scénarios 69, 70, 77, 89, 96, 120, 122, 124, 208, 211,
 - **211** : le guide se charge et se construit dans le vrai cadre incrusté et
   dans la popup, sous la vraie politique, sans une violation (+2). La liste
   blanche de l'extension qu'il monte est désormais **lue** dans
-  `tests/addon.mjs` : recopiée, elle avait oublié le guide.
+  `tests/outils/addon.mjs` : recopiée, elle avait oublié le guide.
 - **231 s)** lit le chapitre du zapping dans `guide/<locale>.json`, juste
   après celui de la salle.
 - Le panneau incrusté des scénarios sert `guide.css` et `guide/`.
@@ -2867,7 +2867,7 @@ complet n'a pas tourné.
 Le banc compte désormais 239 scénarios, 2453 assertions — cinq de moins au
 96, deux de plus au 211.
 
-Passé ensuite en entier sur le code livré, par `tests/prod.mjs`, il a rendu
+Passé ensuite en entier sur le code livré, par `tests/outils/prod.mjs`, il a rendu
 2449 assertions sur 2453 : ce compte-ci, que la section n'annonçait pas
 encore (68), et trois assertions de minutage, dans du code que la 4.33.0.16
 ne touche pas — l'en-tête du calage (183), la grande vignette de « Pendant
@@ -4834,7 +4834,7 @@ Deux retours. Publiée sur `claude/chrome-homepage` seulement.
 | signalé | ce qui a été fait |
 | --- | --- |
 | « l'idée du ruban 3D est bonne ; j'aimerais qu'il soit un peu plus polish en termes de CSS » | le reflet en nappe, éteint sous la carte du centre ; la légende sans fond ; les bords fondus ; une ombre sous chaque vignette ; des flèches plus nettes |
-| « une interface graphique quand tu fais les tests et les mutants : j'ai très peu d'infos ; pas besoin de montrer tes actions, juste où tu en es » | `tests/suivi/` : une page qui suit la vérification et les mutants, à la seconde (cf. « Le tableau de suivi », sous Vérification) |
+| « une interface graphique quand tu fais les tests et les mutants : j'ai très peu d'infos ; pas besoin de montrer tes actions, juste où tu en es » | `tests/outils/suivi/` : une page qui suit la vérification et les mutants, à la seconde (cf. « Le tableau de suivi », sous Vérification) |
 
 ### Le ruban, relu sur une capture
 
@@ -7288,7 +7288,7 @@ grisée. Les douze fiches du Store gagnent une section « L'accueil de Twitch,
 
 ### Le banc
 
-Le faux Twitch (`tests/page.html`) gagne un **faux accueil** bâti sur
+Le faux Twitch (`tests/support/page.html`) gagne un **faux accueil** bâti sur
 l'échantillon du DOM réel : défileur, carrousel (par repère, sans repère, ou
 absent), colonne centrale, contenu principal, rayons de cartes, une vidéo
 qui compte ses pauses. Ses leviers : `window.__accueil`, `__accueilArchives`,
@@ -8183,7 +8183,7 @@ redéclarés à la même valeur ; `content.js` n'emploie rien de `cadres.js` ni
 d'`adblock.js` ; `cadres.js` garde des noms à lui.
 
 La variante Firefox du banc (sans `ancestorOrigins`) suit la ligne qu'elle
-neutralise : elle porte désormais sur `cadres.js`, et `tests/build.mjs` refuse
+neutralise : elle porte désormais sur `cadres.js`, et `tests/outils/build.mjs` refuse
 de la construire si la ligne revient dans `content.js`.
 
 ### La défense en profondeur
@@ -8561,7 +8561,7 @@ plus performantes. » Publiée sur `claude/chrome-multi`.
 Un clic sur « Afficher plus » par balayage, jusqu'au bout de la liste
 (`autoExpandFollowed`, v3.x). Le bouton du décor du banc était inerte : aucun
 scénario n'éprouvait ce dépliage. Le banc a donc d'abord reçu un **modèle de
-la liste de Twitch** (`window.__listeSuivie`, `tests/page.html`) : les chaînes
+la liste de Twitch** (`window.__listeSuivie`, `tests/support/page.html`) : les chaînes
 en direct d'abord, puis les hors-ligne ; douze cartes au chargement, douze de
 plus par clic, d'un seul rendu ; le bouton retiré au bout de la liste ; au
 besoin, un rendu qui tarde comme s'il fallait aller chercher la suite, ou un
@@ -10875,7 +10875,7 @@ la section qui disparaît.
 
 - **Un vrai React au banc.** `react` et `react-dom` 18.3.1, en dépendances de
   développement exactes. Avec `?react`, `page.html` fait rendre la section
-  suivie par `tests/react-suivies.js` : le banc voit enfin ce que React voit.
+  suivie par `tests/support/react-suivies.js` : le banc voit enfin ce que React voit.
 - **La section au rapport.** `sectionSuivie` compte désormais des ÉVÉNEMENTS :
   `disparitions` (la section vue, puis plus là alors que la barre est là),
   `retours`, `absente` et `absenteMs`. Le compteur `aucune` ne le pouvait pas :
@@ -12134,7 +12134,7 @@ Quatre mutants, quatre pris.
 Le feu vert donné pour toutes les branches, `claude/chrome`, la branche
 d'audit et `claude/firefox-multi` ont reçu les versions 4.24.0.27 à
 4.24.0.30. Puis la publication de `chrome-prod` a refusé, deux fois : le
-banc que `tests/prod.mjs` fait tourner sur le code livré comptait **quatre
+banc que `tests/outils/prod.mjs` fait tourner sur le code livré comptait **quatre
 échecs** à chaque tentative, tous au calage par le son (182, 184, 188), et
 le contrôle complet de la branche Firefox, deux au 180 — rejoués verts,
 comme à la 4.24.0.26. Le même code venait de passer trois bancs complets.
@@ -13044,7 +13044,7 @@ second contrôle complet de la branche Firefox : vert.
 
 ### Et ce que la publication Firefox a montré
 
-Le banc complet que `tests/prod.mjs` fait tourner avant de publier
+Le banc complet que `tests/outils/prod.mjs` fait tourner avant de publier
 `firefox-prod` a compté **deux échecs**, au **180** — l'écoute seule, sans
 calage —, et il a refusé de publier ; la seconde tentative est passée.
 Cette fois le rapport dit la cause : dans **toutes** les paires du
@@ -17937,7 +17937,7 @@ La quatrième assertion lit les deux sources et exige le même nom et les mêmes
 parents des deux côtés.
 
 Le **scénario 61**, qui reproduit Firefox dans Chromium, charge désormais aussi
-une variante de l'anti-pub sans `ancestorOrigins`. `tests/build.mjs` la produit
+une variante de l'anti-pub sans `ancestorOrigins`. `tests/outils/build.mjs` la produit
 par la même substitution que celle de `content.js`. Le scénario vérifie que
 l'anti-pub s'y éveille sur son seul nom. Il lit aussi le source servi des deux
 variantes pour s'assurer que la substitution a bien eu lieu : jusqu'ici, il se
@@ -21307,7 +21307,7 @@ Trois conséquences ont été attrapées par des contrats déjà en place :
 
 | ce qui a bougé | pourquoi |
 | --- | --- |
-| les douze fiches perdent leur puce « le réglage “réduire les animations” est respecté » | `tests/store.mjs` lie chaque promesse de fiche à une ancre dans le code ; l'ancre part, la promesse part |
+| les douze fiches perdent leur puce « le réglage “réduire les animations” est respecté » | `tests/outils/store.mjs` lie chaque promesse de fiche à une ancre dans le code ; l'ancre part, la promesse part |
 | le verdict du battement perd sa quatrième branche | elle nommait un régime qui n'existe plus |
 | `mouvementReduit` reste au rapport | c'est une **lecture** de l'environnement, pas une promesse |
 
@@ -23462,7 +23462,7 @@ J'avais dérivé le défaut de `abosPeriode` de `CFG.SUBS_PAGE_TTL`, pour ne pas
 répéter le nombre six. C'était faux, et l'assertion « chaque défaut de choix
 appartient à sa propre liste de valeurs » l'a dit du premier coup :
 
-**`tests/build.mjs` réécrit cette constante à quatre secondes** pour que le
+**`tests/outils/build.mjs` réécrit cette constante à quatre secondes** pour que le
 relevé des abonnements soit éprouvable. Le défaut du réglage devenait 0,0011 —
 absent de sa propre liste, impossible à poser, introuvable dans le menu.
 
@@ -24851,7 +24851,7 @@ savoir est de fabriquer le mutant.
 ### Attention à l'échelle, dans le banc
 
 `RECONNECT_GAP_MAX` vaut dix minutes en production et **2,5 secondes** dans le
-banc (`tests/build.mjs`). Les trous du scénario 102 sont donc exprimés en
+banc (`tests/outils/build.mjs`). Les trous du scénario 102 sont donc exprimés en
 secondes : un trou d'une seconde est une reprise, un trou de dix n'en est pas
 une. Les écrire en minutes aurait mis les deux hors fenêtre — et les deux
 assertions seraient passées sans rien prouver.
@@ -27575,21 +27575,29 @@ cowlors-sidebar-for-twitch/
 ├── promo-fonts/           Inter et Noto embarquées dans les images (OFL 1.1)
 ├── store/                 le texte des douze fiches du Chrome Web Store
 ├── tests/
-│   ├── run.mjs              le harnais Playwright (compté plus bas)
-│   ├── page.html            faux Twitch (DOM réel + stub réseau GraphQL)
-│   ├── build.mjs            copie content.js avec les durées accélérées
-│   ├── degraisser.mjs       retire les commentaires du code livré (acorn)
-│   ├── addon.mjs            assemble le paquet et le soumet à l'addons-linter
-│   ├── prod.mjs             publie une branche dont l'arbre EST le paquet
-│   ├── store.mjs            squelette des douze fiches + couverture des images
-│   ├── archives.mjs         les fichiers compilés sont ceux des sources ; types ; langues
-│   ├── youtube-factice.mjs  un faux YouTube, pour le scénario 242
-│   └── parity.mjs           parité des clés de traduction entre les 10 langues
+│   ├── run.mjs              joue les scénarios : tous, ou ceux que l'on nomme
+│   ├── unit/                les règles, sans navigateur : celles de Repère, celles des archives
+│   ├── e2e/                 les scénarios, un fichier par thème (comptés plus bas)
+│   ├── live/                les essais sur les vrais Twitch et YouTube, à la main
+│   ├── support/             le décor commun
+│   │   ├── banc.mjs           un scénario, une assertion, le compte
+│   │   ├── page.html          faux Twitch (DOM réel + stub réseau GraphQL)
+│   │   └── youtube-factice.mjs un faux YouTube, pour le scénario 242
+│   └── outils/              ce qui prépare, contrôle et livre
+│       ├── build.mjs          copie content.js avec les durées accélérées
+│       ├── lots.mjs           les scénarios en parallèle, chacun dans son navigateur
+│       ├── degraisser.mjs     retire les commentaires du code livré (acorn)
+│       ├── addon.mjs          assemble le paquet et le soumet à l'addons-linter
+│       ├── prod.mjs           publie une branche dont l'arbre EST le paquet
+│       ├── release.mjs        les paquets d'une release, et feu-vert.mjs qui l'autorise
+│       ├── store.mjs          squelette des douze fiches + couverture des images
+│       ├── archives.mjs       les fichiers compilés sont ceux des sources ; types ; langues
+│       └── parity.mjs         parité des clés de traduction entre les 10 langues
 ├── README.md              ce fichier
 └── README.en.md           version anglaise
 ```
 
-**Ce qui est livré au navigateur**, c'est la liste blanche de `tests/addon.mjs` :
+**Ce qui est livré au navigateur**, c'est la liste blanche de `tests/outils/addon.mjs` :
 `manifest.json`, `content.js`, `cadres.js`, `adblock.js`, `bridge.js`,
 `background.js`, `panneau.html`, `panneau.css`, `panneau.js`, le mode d'emploi
 (`guide.css`, `guide/`), les archives (`archives*.js`, `archives*.css`,
@@ -27603,9 +27611,9 @@ la vérifier, et ne sont jamais empaquetés.
 ## Vérification
 
 ```bash
-npm install                        # eslint + playwright + web-ext + react (le décor du 201)
+npm install                        # eslint + vitest + playwright + web-ext + react (le décor du 201)
 npx playwright install chromium    # une fois
-npm run check                      # lint + parité + fiches + paquet + banc en parallèle
+npm run check                      # lint + règles + parité + fiches + paquet + archives + banc en parallèle
 npm run package                    # le .zip à soumettre
 ```
 
@@ -27614,6 +27622,7 @@ Des vérifications indépendantes :
 | Commande | Ce qu'elle contrôle |
 |---|---|
 | `npm run lint` | les fichiers JavaScript écrits à la main, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
+| `npm run unit` | les règles jugées sans navigateur : celles de Repère, et celles des archives |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
@@ -27623,6 +27632,7 @@ Des vérifications indépendantes :
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
 | `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
 | `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |
+| `npm run live` | l'extension sur les vrais Twitch et YouTube, à la main (cf. plus bas) |
 
 Ces deux nombres-là ne sont pas décoratifs : `run.mjs` les confronte à ce qu'il
 vient de compter, et échoue si le tableau ment. Un banc dont on annonce la
@@ -27632,19 +27642,44 @@ deux pages d'écart. Le compte des scénarios était faux lui aussi, pour une
 raison qu'aucune relecture n'attrape : la numérotation **saute le 52**, si
 bien qu'on lisait la plus haute étiquette au lieu de compter les blocs.
 
+### Où est quoi, dans `tests/`
+
+Le banc tenait dans un seul fichier de trois mégaoctets, au milieu de ses outils.
+Il est rangé depuis comme celui de Repère, par ce qu'un test demande pour tourner :
+
+| Dossier | Ce qu'il demande | Ce qu'on y met |
+|---|---|---|
+| `tests/unit/` | rien : Node, une seconde ou deux | une règle. `repere/` vient du dépôt de Repère ; `archives/` dit quelle chaîne YouTube est la bonne, quelles playlists se montrent, quand une vidéo est vue |
+| `tests/e2e/` | un navigateur, contre un faux Twitch et un faux YouTube | ce que l'on voit et ce que l'on fait, un fichier par thème : `barre.mjs`, `salle.mjs`, `calage.mjs`, `archives.mjs`… |
+| `tests/live/` | le vrai réseau | ce que Twitch et YouTube répondent aujourd'hui |
+
+```bash
+npm run unit                       # les règles
+node tests/run.mjs 96 224          # deux scénarios (après `npm test` ou `npm run lots`, qui construisent)
+node tests/run.mjs --liste         # leurs titres, et leurs numéros
+npm run live                       # l'extension sur le vrai Twitch, sans compte
+npm run live -- nom1 nom2          # et les archives de ces chaînes, sur le vrai YouTube
+```
+
+Une règle a désormais deux endroits où se tenir. Celle qui choisit une chaîne
+YouTube se juge sans navigateur, cas par cas ; le scénario 242, lui, vérifie que
+l'écran la suit. Les essais de `tests/live/` ne tournent ni dans `npm run check`
+ni sur GitHub : un rouge y veut dire « allez voir ». Les noms de chaînes s'y
+donnent sur la ligne de commande ; ces essais n'en écrivent aucun.
+
 ### Le tableau de suivi (v4.32.0.5)
 
 Un banc complet dure plus d'une heure, et sa sortie ne dit pas où il en est.
-`tests/suivi/` le montre dans une page :
+`tests/outils/suivi/` le montre dans une page :
 
 ```bash
-node tests/suivi/serveur.mjs              # la page : http://localhost:4790/
-node tests/suivi/lancer.mjs               # npm run check, suivi
-node tests/suivi/mutants.mjs LISTE.mjs    # une campagne de mutants, suivie
+node tests/outils/suivi/serveur.mjs              # la page : http://localhost:4790/
+node tests/outils/suivi/lancer.mjs               # npm run check, suivi
+node tests/outils/suivi/mutants.mjs LISTE.mjs    # une campagne de mutants, suivie
 ```
 
 La page se relit toutes les deux secondes. Pour la vérification : l'étape en
-cours (lint, parité, fiches, paquet, banc), le scénario en cours et depuis
+cours (lint, règles, parité, fiches, paquet, archives, banc), le scénario en cours et depuis
 quand, les assertions réussies et échouées sur celles qu'annonce ce README,
 chaque échec avec son détail, la fin estimée. Pour les mutants : chacun avec
 son état — en attente, en cours, pris, vivant, introuvable, erreur —, ce qui
@@ -27654,7 +27689,7 @@ n'en donne pas.
 
 Le banc n'en dépend pas : `run.mjs` n'écrit ses événements que si `TSE_SUIVI`
 désigne un fichier, et une écriture qui échoue ne fait rien échouer. Les
-relevés vivent dans `tests/suivi/.etat/`, ignoré par git. Un mutant est
+relevés vivent dans `tests/outils/suivi/.etat/`, ignoré par git. Un mutant est
 appliqué à une copie de l'arbre, jamais au dépôt ; une construction ratée ou
 un banc qui plante avant qu'une assertion tombe donnent ERREUR, pas un
 verdict ; une assertion tombée, puis un plantage : PRIS, et le plantage est
@@ -27778,7 +27813,7 @@ rare ; les cinq minutes que ça coûte sont le meilleur marché du dépôt.
 Le fichier envoyé n'est plus, octet pour octet, celui du dépôt : c'est un
 fichier **produit** par une étape de construction. AMO demande alors de
 pouvoir remonter à la source, et c'est immédiat ici — le dépôt est public, la
-branche de développement porte `content.js` commenté, et `tests/degraisser.mjs`
+branche de développement porte `content.js` commenté, et `tests/outils/degraisser.mjs`
 est la seule transformation appliquée. Rien n'est minifié ni obscurci, donc la
 règle qui compte vraiment pour la revue (« code lisible ») n'est pas touchée.
 Si le formulaire réclame une archive des sources, c'est la branche
@@ -27835,13 +27870,13 @@ recréé le défaut au premier fichier ajouté ; une liste blanche a le défaut
 inverse, qui est le bon — ce qu'on oublie d'inclure manque, et le contrôle
 le voit.
 
-Le même fichier `tests/addon.mjs` sert sur la branche `claude/firefox`, où il
+Le même fichier `tests/outils/addon.mjs` sert sur la branche `claude/firefox`, où il
 ajoute les contrôles propres à AMO et appelle l'`addons-linter` de Mozilla. Il
 lit le manifeste qu'il trouve : deux copies auraient divergé, celle-ci ne le
 peut pas.
 
 **Le harnais fait tourner l'extension pour de vrai**, dans Chromium, contre un
-faux Twitch : `tests/page.html` reproduit le DOM réel de la barre latérale
+faux Twitch : `tests/support/page.html` reproduit le DOM réel de la barre latérale
 (relevé sur le site, y compris ses pièges — le titre de section vit *à
 l'intérieur* du bouton de tri, la rangée des stories vit *à côté* de
 `#side-nav`, la racine CSS est à 62,5 %) et sert un stub de `gql.twitch.tv`
@@ -27849,7 +27884,7 @@ piloté par des fixtures. Plusieurs scénarios vont plus loin et servent la page
 sous `https://www.twitch.tv` par interception réseau : sans une origine réelle,
 un `postMessage` vers l'iframe du lecteur n'a nulle part où arriver.
 
-`tests/build.mjs` ne transforme qu'une chose : les constantes de temps
+`tests/outils/build.mjs` ne transforme qu'une chose : les constantes de temps
 (`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divisées d'un
 facteur constant pour que plusieurs cycles tiennent dans un test. Les
 *rapports* entre elles sont conservés — c'est eux, et non les valeurs absolues,
@@ -27887,7 +27922,7 @@ Chrome Web Store — par Chromium lui-même, ce qui donne un texte bien plus net
 qu'un rendu direct.
 
 Deux limites, à connaître avant de publier. L'habillage des cartes de Twitch
-est une **reconstruction** : `tests/page.html` reproduit la structure du DOM,
+est une **reconstruction** : `tests/support/page.html` reproduit la structure du DOM,
 pas l'apparence, et `promo.mjs` réécrit donc la mise en forme (avatar 30 px,
 pseudo 13 px, point rouge). Tout ce que l'extension ajoute est authentique ;
 le fond sur lequel elle l'ajoute est une approximation. Et les données sont des
@@ -27953,7 +27988,7 @@ est représenté.
 Deux scènes — l'aperçu et celle des abonnements — ont besoin d'une mémoire
 d'abonnements. Elle est **posée** dans le `localStorage` avant le démarrage du
 script (`ABOS`, dans `promo.mjs`), et le relevé de `/subscriptions` est coupé
-pour toutes les captures. La raison n'est pas la commodité : `tests/page.html`
+pour toutes les captures. La raison n'est pas la commodité : `tests/support/page.html`
 sert cet onglet avec de **vrais** pseudos — c'est ce qu'il faut pour éprouver le
 module, et c'est exactement ce qu'une image publiée ne doit pas porter.
 

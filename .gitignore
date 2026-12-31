@@ -1,15 +1,11 @@
 # Dépendances de l'outillage de test. Le produit livré n'en a aucune.
 node_modules/
 
-# Sortie de tests/build.mjs : content.js recopié avec les constantes de temps
+# Sortie de tests/outils/build.mjs : content.js recopié avec les constantes de temps
 # accélérées, cadres.js et adblock.js recopiés tels quels. Régénéré à chaque
 # `npm test`, jamais édité à la main — le versionner reviendrait à versionner
 # un artefact dérivé, et à risquer de le voir diverger de sa source.
-tests/content.test.js
-tests/cadres.test.js
-tests/cadres.firefox.test.js
-tests/adblock.test.js
-tests/adblock.firefox.test.js
+tests/support/*.test.js
 
 # Captures de présentation produites par `npm run promo`. Régénérées à la
 # demande depuis promo.mjs : ce sont des artefacts, pas des sources.
@@ -20,14 +16,12 @@ promo/
 test-results/
 
 # Paquet d'extension assemblé par `npm run addon` / `npm run package` depuis la
-# liste blanche de tests/addon.mjs. Artefact dérivé, régénéré à la demande.
+# liste blanche de tests/outils/addon.mjs. Artefact dérivé, régénéré à la demande.
 dist/
 
-# Le tableau de suivi (tests/suivi/) : ses relevés sont propres à la machine
-# et à l'instant ; l'extrait de scénarios est régénéré à chaque usage.
-tests/suivi/.etat/
-tests/_extrait.mjs
+# Le tableau de suivi (tests/outils/suivi/) : ses relevés sont propres à la
+# machine et à l'instant.
+tests/outils/suivi/.etat/
 
-# Les scénarios joués seuls par tests/lots.mjs, le temps qu’ils tournent.
-tests/_lot-*
+# Ce que tests/outils/lots.mjs rend, lot par lot, sur GitHub.
 resultats/

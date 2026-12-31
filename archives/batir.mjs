@@ -11,7 +11,7 @@
    autoriser.* — est écrit à la main, à côté.
 
    Les deux fichiers compilés sont versionnés : l'extension s'installe
-   depuis le dépôt sans rien construire. tests/archives.mjs les recompile
+   depuis le dépôt sans rien construire. tests/outils/archives.mjs les recompile
    et refuse le moindre octet d'écart avec les sources.
    `node archives/batir.mjs <dossier>` écrit ailleurs qu'à la racine.
    ═══════════════════════════════════════════════════════════════════ */

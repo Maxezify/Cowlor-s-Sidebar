@@ -109,13 +109,13 @@ export default [{
   languageOptions: { globals: { API:'readonly', T:'readonly', EN_CADRE:'readonly', idOnglet:'readonly', loginTape:'readonly',
     elt:'readonly', div:'readonly', interrupteur:'readonly' } },
 }, {
-  // Assemblé ou extrait par le banc : content.js s'y relit deux fois.
-  ignores: ['tests/content.test.js', 'tests/_*.mjs', 'dist/**'],
+  // Assemblé par le banc : content.js s'y relirait deux fois.
+  ignores: ['tests/support/content.test.js', 'dist/**'],
 }, {
   /* Le banc et l'outillage, jamais relus par une machine avant la 4.33.0.17.
      Le banc écrit du code qui s'exécute DANS la page : les globales du
      navigateur y sont donc à leur place, à côté de celles de Node. */
-  files: ['**/*.mjs', 'tests/*.js'],
+  files: ['**/*.mjs', 'tests/**/*.js'],
   languageOptions: {
     ecmaVersion: 'latest', sourceType: 'module',
     // relireAgenda, fmt, attentesCadre : le panneau, évalué dans sa propre page.
