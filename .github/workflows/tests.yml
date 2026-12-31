@@ -1,15 +1,16 @@
 # Les contrôles et le banc, à chaque envoi.
 #
-#   contrôles   lint, parité des langues, fiches, paquet (addons-linter de
-#               Mozilla) — et le paquet assemblé, à télécharger
+#   contrôles   lint, règles des archives et de Repère (tests/unit), parité des
+#               langues, fiches, paquet (addons-linter de Mozilla) — et le
+#               paquet assemblé, à télécharger
 #   banc        tous les scénarios, en six lots, sur le code TEL QU'IL PART
 #               (sans commentaires). Chromium sur l'arbre Chrome, Firefox sur
 #               l'arbre Firefox — les deux arbres ont le même code —, et les
 #               deux partout ailleurs : une branche d'essai, une PR
 #   abîmé       une sélection rejouée sur des réponses de Twitch déformées au
-#               hasard, graines fixes : aucune exception (tests/fuzz.mjs)
+#               hasard, graines fixes : aucune exception (tests/outils/fuzz.mjs)
 #   réel        l'extension montée dans le Firefox du commerce, celui de la
-#               machine : content scripts, filtres, panneau (tests/firefox-reel.mjs)
+#               machine : content scripts, filtres, panneau (tests/outils/firefox-reel.mjs)
 #   workflows   ces fichiers-ci, relus par actionlint et zizmor
 #   bilan       les six lots additionnés : aucun scénario ne manque, et la
 #               taille du banc est celle que les README annoncent
@@ -47,6 +48,7 @@ jobs:
           cache: npm
       - run: npm ci --no-fund
       - run: npm run lint
+      - run: npm run unit
       - run: npm run parity
       - run: npm run store
       - run: npm run archives-controle
@@ -82,8 +84,8 @@ jobs:
           cache: npm
       - run: npm ci --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: node tests/build.mjs --sans-commentaires
-      - run: node tests/fuzz.mjs --graines 1,2 --ouvriers 4 --max 60
+      - run: node tests/outils/build.mjs --sans-commentaires
+      - run: node tests/outils/fuzz.mjs --graines 1,2 --ouvriers 4 --max 60
 
   reel:
     name: Vrai Firefox
@@ -121,7 +123,7 @@ jobs:
       - run: npm ci --no-fund
       # Chromium aussi pour Firefox : une assertion lit la trace de son compositeur.
       - run: npx playwright install --with-deps chromium firefox
-      - run: node tests/build.mjs --sans-commentaires
+      - run: node tests/outils/build.mjs --sans-commentaires
       # Inter, la police de Twitch : sans elle, les titres se mesurent dans une autre.
       - run: sudo apt-get install -y -q fonts-inter > /dev/null
       # Une machine de GitHub n'a pas de carte son, et Firefox n'y démarre aucun
@@ -138,7 +140,7 @@ jobs:
           TSE_MOTEUR: ${{ matrix.moteur }}
           LOT: ${{ matrix.lot }}/6
           AXE: ${{ matrix.moteur == 'chromium' && 'oui' || '' }}
-        run: node tests/lots.mjs --lot "$LOT" --ouvriers 4 --budget 25 --sortie "resultats/$TSE_MOTEUR.json" ${AXE:+--axe}
+        run: node tests/outils/lots.mjs --lot "$LOT" --ouvriers 4 --budget 25 --sortie "resultats/$TSE_MOTEUR.json" ${AXE:+--axe}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}      # les résultats s'écrivent à mesure : arrêté, il en reste
         with:
@@ -168,4 +170,4 @@ jobs:
         with:
           pattern: resultats-${{ matrix.moteur }}-*
           path: resultats
-      - run: node tests/lots.mjs bilan resultats
+      - run: node tests/outils/lots.mjs bilan resultats

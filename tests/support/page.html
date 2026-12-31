@@ -1,0 +1,2187 @@
+<!doctype html>
+<html lang="fr" data-a-theme="dark"><head><meta charset="utf-8"><title>Faux Twitch</title>
+<!-- Twitch pose une racine à 62,5 %, soit 10 px : c'est l'échelle contre
+     laquelle TOUT le CSS de l'extension est écrit (1,15rem pour un bouton de
+     filtre, 1,4rem pour un titre d'aperçu, 1,1rem pour un badge). Sans cette
+     règle, le harnais rendait ces tailles sur une base de 16 px — 18,4 px au
+     lieu de 11,5 — et toute mesure de largeur ou de hauteur y était fausse. -->
+<style>
+html { font-size: 62.5%; }
+/* ── LES DEUX THÈMES DE TWITCH, MODÉLISÉS PAR SES VARIABLES ──────────────
+   Twitch expose sa palette en variables CSS et bascule « data-a-theme » sur
+   <html> ; toute sa feuille en découle, et depuis la 4.8 la nôtre aussi. Un
+   harnais qui ne les pose pas mesure des contrastes contre un fond qui
+   n'existe nulle part — c'est ce qui est arrivé à la première rédaction de
+   la sonde de thème, laquelle relevait du texte clair « sur du gris 153 ».
+   Les valeurs sont celles de Twitch, relevées sur ses deux thèmes. */
+html, html[data-a-theme="dark"] {
+  --color-background-base:  #0e0e10;
+  --color-background-alt:   #18181b;
+  --color-background-alt-2: #1f1f23;
+  --color-text-base:        #efeff1;
+  --color-text-alt:         #adadb8;
+  --color-text-alt-2:       #6e6e7a;
+}
+html[data-a-theme="light"] {
+  --color-background-base:  #ffffff;
+  --color-background-alt:   #f7f7f8;
+  --color-background-alt-2: #efeff1;
+  --color-text-base:        #0e0e10;
+  --color-text-alt:         #53535f;
+  --color-text-alt-2:       #6e6e7a;
+}
+body { background: var(--color-background-base); color: var(--color-text-base); }
+/* La carte de Twitch se pose sur le fond de la page, sans fond à elle. */
+.side-nav-card { background: transparent; }
+/* Twitch colore le texte de ses cartes par le lien qui les enveloppe ; sans
+   cette règle, notre compteur de spectateurs — qui hérite sa couleur — se
+   mesurait en BLEU DE LIEN, et aucun contraste relevé sur lui n'avait de sens. */
+.side-nav-card a { color: var(--color-text-base); text-decoration: none; }
+/* ── LA RANGÉE D'UNE CARTE, MODÉLISÉE ────────────────────────────────────
+   Ce harnais n'a pas la feuille de style de Twitch. Sans mise en page, une
+   question de CENTRAGE VERTICAL n'a pas de sens : tout mesure zéro.
+   On reproduit donc ce que la capture d'écran montre, et rien de plus — deux
+   colonnes côte à côte, chacune de deux lignes : à gauche le pseudo puis la
+   catégorie, à droite les spectateurs puis la durée. C'est une MODÉLISATION,
+   pas un relevé du CSS de Twitch, et l'assertion qu'elle sert ne prouve donc
+   que ceci : notre règle centre bien ce qu'elle vise dans une rangée ainsi
+   faite. Le marqueur, lui, est éprouvé sans elle. */
+.metacell { display: flex; align-items: flex-start; }
+.metacell > [data-a-target="side-nav-card-metadata"] { flex: 1; }
+.metacell p, .metacell span { display: block; line-height: 16px; margin: 0; }
+.side-nav-card__live-status { min-height: 32px; }
+/* __rangeeFigee : Twitch ÉPINGLE la colonne des métadonnées en haut de sa
+   rangée, avec une règle qui gagne. C'est l'hypothèse que deux versions ont
+   manquée : une correction qui se contente de demander l'étirement perd contre
+   elle, et le pseudo reste en haut — vert au banc, sans effet sur la vraie
+   page. Le harnais la pose donc pour de bon, et la règle de l'extension doit
+   passer devant. Elle est écrite AVANT la feuille de l'extension, exactement
+   comme celle de Twitch : à spécificité égale, c'est l'ordre qui tranche. */
+.side-nav-card[data-figee] [data-a-target="side-nav-card-metadata"] {
+  align-self: flex-start !important;
+}
+/* ── LA CARTE SPONSORISÉE, MODÉLISÉE D'APRÈS LE TERRAIN (4.21.2) ─────────
+   Le balisage de __addPromotedCard est celui d'une vraie carte relevée sur
+   Twitch, classes hachées comprises. Ces règles-ci en modélisent la mise en
+   page native, telle que la capture sans extension la montre : avatar ×
+   logo sur une rangée avec le compteur à droite, puis le pseudo, la
+   catégorie et le bandeau « Sponsorisé ».
+
+   LE « !important » EST LE CŒUR DU MODÈLE. Les règles de l'extension
+   correspondaient à ce DOM niveau pour niveau, et perdaient quand même :
+   seule une déclaration « !important » côté Twitch explique qu'un
+   « display: contents » plus spécifique n'ait pas pris sur le bloc
+   avatar + compteur. Sans lui, ce harnais rend la carte juste avec les
+   règles d'avant — ce qu'il a fait à la première écriture — et ne voit
+   rien. Le conteneur de la grille, lui, n'en porte pas : la capture montre
+   que la grille d'avant s'appliquait bien. Sélecteurs à une classe, comme
+   ceux de Twitch.
+
+   ET SES PROPRES MARGES, QUI NE SONT PAS CELLES D'UNE CARTE ORDINAIRE : la
+   seconde capture, grille en place, montrait la carte haute de deux rangées,
+   son pseudo 6 px plus à gauche et 24 px entre pseudo et catégorie au lieu
+   de 17. Le lien et son contenu en portent donc d'autres ici, et le texte
+   un autre interligne — de quoi voir qu'une carte les garde. */
+.side-nav-card__link--promoted-followed { display: flex; padding: 16px 4px; min-height: 70px;
+                                         border-left: 3px solid #a970ff; }
+/* L'enrobage du dessus est un composant de mise en page comme ses voisins :
+   même « !important » sur son « display ». La règle historique qui l'aplatit
+   ne l'emporte donc pas, et ses marges comptent — c'est le cas le plus dur,
+   et celui que le gabarit doit couvrir. */
+.jmIB { display: flex !important; flex-direction: column; position: relative; width: 100%;
+        padding: 3px 2px; margin: 2px 0; }
+.nFCLd { position: absolute; inset: 0; background: linear-gradient(90deg, #a970ff55, transparent); }
+.hpEmRF { display: flex; flex-direction: column; position: relative; padding: 6px 0; margin: 2px 0; }
+.ljZXzA { display: flex !important; justify-content: space-between; align-items: center; }
+.geLFjm { display: flex !important; align-items: center; gap: 4px; }
+.jHuNIx, .jHuNIx img { width: 32px; height: 32px; border-radius: 50%; }
+.kCPnxe { width: 30px; height: 30px; border-radius: 50%; }
+.bPLZqY { display: flex; align-items: center; }
+.hyrBH { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cbeJYP, .cWEeTu { margin: 0; line-height: 24px; overflow: hidden; white-space: nowrap;
+                   text-overflow: ellipsis; }
+.cbeJYP { font-size: 15px; font-weight: 600; color: rgb(255, 255, 255); letter-spacing: 0.3px;
+          font-family: Georgia, serif; }
+.cWEeTu { font-size: 12px; font-weight: 500; color: rgb(239, 239, 241); letter-spacing: 0.3px;
+          font-family: Georgia, serif; }
+.kHgzIE { display: flex; gap: 4px; }
+.side-nav-card__link__tooltip-arrow { display: none; }
+</style>
+</head>
+<body>
+<div id="root">
+  <!-- Rangée des stories, copiée du DOM réel (21/08/2026) : elle vit À CÔTÉ
+       de #side-nav, pas dedans, et sa classe est `storiesLeftNavSection--…`.
+       Une page de test qui la place dans la barre laisse passer le bug. -->
+  <div class="Layout-sc-1xcs6mc-0 dQMmwU storiesLeftNavSection--csO9S" style="margin-top: 0.7rem;">
+    <button><div aria-label="4 chaînes avec des stories non lues">
+      <div><div class="tw-avatar"><img class="tw-image-avatar" alt="36318615" src="https://cdn/a.png"></div></div>
+      <div><div class="tw-avatar"><img class="tw-image-avatar" alt="41812776" src="https://cdn/b.png"></div></div>
+    </div><div aria-label="Ouvrir les stories"><p title="Ouvrir les stories">Ouvrir les stories</p></div></button>
+  </div>
+  <nav id="side-nav">
+    <!-- LE TITRE RACINE PORTE DEUX CHOSES, PAS UNE, et ce décor-ci n'en avait
+         qu'une. Le bouton de repli de Twitch vit dans le même bloc que le
+         <h3>, à sa droite — c'est exactement ce que le décor taisait, et un
+         retour de terrain l'a payé : la roue, ajoutée en fin de bloc, se
+         posait APRÈS ce bouton, à l'extrême droite de la barre, au lieu d'être
+         collée au titre. Le banc ne pouvait pas le voir : `appendChild` et
+         « juste après le <h3> » donnent le même résultat quand le <h3> est
+         seul. Un décor trop simple est un décor qui ment. -->
+    <div class="side-nav__title">
+      <h3>Chaînes suivies</h3>
+      <button id="native-collapse" aria-label="Réduire la barre latérale">&#8592;|</button>
+    </div>
+
+    <div class="side-nav-section" aria-label="Chaînes suivies">
+      <!-- Copie FIDÈLE du DOM réel de Twitch (relevé le 20/08/2026).
+           Le point qui compte : le titre de section vit À L'INTÉRIEUR du
+           bouton de tri, pas à côté. Une page de test qui les sépare laisse
+           passer un bug de renommage — c'est exactement ce qui est arrivé. -->
+      <div class="followed-side-nav-header followed-side-nav-header--expanded">
+        <button id="native-sort" aria-expanded="false" aria-label="Trier par">
+          <div class="followed-side-nav-header__dropdown-trigger">
+            <div data-a-target="side-nav-header-expanded">
+              <h3>Chaînes suivies</h3>
+              <p>  </p>
+            </div>
+            <div><svg width="24" height="24" viewBox="0 0 24 24" role="img">
+              <title>Options de tri</title>
+              <path d="M13 7 8 2 3 7l1.414 1.621L7 6v9h2V6l2.5 2.5L13 7Z"></path>
+            </svg></div>
+          </div>
+        </button>
+      </div>
+      <div id="cards"></div>
+      <button data-a-target="side-nav-show-more-button">Afficher plus</button>
+    </div>
+    <!-- Section de recommandation de Twitch. Elle parle de ce que
+         l'utilisateur suit, donc elle n'a plus de sens en Top Chaînes. -->
+    <div class="side-nav-section" aria-label="Chaînes live">
+      <div class="side-nav-header"><h4>Chaînes live</h4></div>
+      <div id="reco"></div>
+    </div>
+  </nav>
+</div>
+<script>
+// ── Fixtures pilotées depuis le test ────────────────────────────────
+window.__fx = {};          // login -> {id, createdAt, viewers, game, tags} | null (hors ligne)
+window.__gs = {};           // channelId -> session Guest Star simulée
+window.__gsMode = 'ok';     // 'ok' | 'down' (l'API refuse)
+window.__calls = [];       // journal : une entrée par POST { n: nb d'opérations, ops:[logins] }
+window.__vod = {};         // chapitres de VOD par login (cf. TseVodChapters)
+window.__vodRecent = {};   // archive récente par login (cf. TseVodRecent, le repli)
+window.__clips = {};       // clips par login (cf. TseClips, la troisième porte)
+window.__absClips = {};    // clips de la semaine par login, pour l'absence (cf. TseAbsenceClips, 4.30.0)
+window.__tagTop = {};      // classement par tag de langue (cf. TseTagTop)
+/* L'AGENDA (4.25.0) — ce que la page Programme de Twitch servirait, chaîne par
+   chaîne : login -> { nom, dernier: { id, fin (ISO) }, titre, videos: [{ id,
+   titre, debut (ISO), duree (s), vues, jeu, diffusion, abonnes }], creneaux:
+   [{ id, debut, fin, titre, jeu, annule }] }. Le DIRECT vient de __fx, comme
+   pour la barre — son identifiant est `sid` : une chaîne absente des deux est
+   un login que Twitch ne connaît pas, et qu'il omet.
+
+   `dernier` EST CE QUE TWITCH SERT, PAS CE QUE SON NOM PROMET (4.25.0.1) :
+   `lastBroadcast.startedAt` porte la FIN du dernier direct — relevé sur une
+   réponse réelle, trois secondes après la fin de l'archive du même direct.
+   Le décor le donne donc par sa fin. `diffusion` est l'identifiant du direct
+   dont vient une archive (`broadcastIdentifier`), `abonnes` sa restriction
+   aux abonnés (`resourceRestriction`) ; tous deux ne sont servis que si la
+   requête les demande, comme le ferait le schéma.
+
+   LE JETON DE LECTURE (4.25.0.3), servi comme Twitch le sert à un visiteur
+   sans compte, d'après la mesure : `chansub.restricted_bitrates` nomme toutes
+   les qualités sur une archive `verrouillee` — réservée aux abonnés, sans
+   restriction nommée, le cas réel —, celles de `debits` sinon : quelques
+   qualités réservées n'en ferment pas l'accès. Plus d'alias que
+   `__agendaAliasMax` (quinze, la borne MESURÉE de Twitch) : la requête
+   entière est refusée, sans données, avec le message de Twitch. Un identifiant inconnu
+   rend un jeton nul. `__agendaJetons` : la liste des identifiants dont le
+   jeton tombe en panne, une fois chacun, avec l'erreur qui nomme son alias.
+   `__agendaLoginsMax` (4.25.0.4) : une borne sur la liste de logins d'une
+   opération — aucune par défaut —, refusée de la même façon, en la nommant ;
+   sans la nommer quand `__agendaLimiteMuette` est vrai.
+
+   `enDirect` (4.25.0.2) : un direct que seul l'agenda voit — la barre, qui
+   lit `__fx`, l'ignore. C'est ce qui éprouve la fiche lue en cours de
+   direct quand la mémoire des directs n'en sait rien. */
+window.__agenda = {};
+/* Le schéma simulé refuse les champs neufs des archives : true pour tous, ou
+   la liste de ceux qu'il refuse. Il en nomme un par refus, le premier que la
+   requête demande — comme Twitch, qui s'arrête au premier champ inconnu ;
+   l'agenda doit repartir sans LUI, pour la session (4.25.0.2). */
+window.__agendaExtras = false;
+window.__agendaJetons = [];
+/* Des chaînes que Twitch OMET de sa réponse, sans erreur (4.25.0.2) :
+   operationName -> { login: nombre de réponses }. Un compte suspendu, renommé
+   ou fermé, ou un hoquet du service : `users(logins:)` le rend nul. */
+window.__agendaOmises = {};
+/* Des réponses PARTIELLES : operationName -> { logins, chemin, fois }. Pour
+   ces logins, `fois` réponses portent une erreur à côté des données — avec son
+   chemin (`chemin: true`, le champ en panne rendu nul) ou sans (la chaîne
+   rendue nulle tout entière), comme Twitch quand un seul morceau tombe. */
+window.__agendaPanne = {};
+/* Les formes du planning que le schéma simulé accepte — null : toutes. Les
+   arguments de `segmentList` n'ont jamais pu être éprouvés contre Twitch ; ce
+   levier joue les trois réponses possibles. */
+window.__agendaFormes = null;
+window.__agendaRefus = {};   // operationName -> nb de « service error » à rendre
+window.__agendaSchema = {};  // operationName -> true : refus du schéma, pour de bon
+/* Nombre d'envois de l'agenda à perdre en route. Le levier commun,
+   `__failNext`, coupe le prochain POST quel qu'il soit : le relevé de la barre,
+   qui part toutes les secondes, le consommerait avant l'agenda, et le scénario
+   ne saurait plus lequel des deux il a coupé. */
+window.__agendaPerte = 0;
+/* Des codes de langue de plus que le schéma simulé connaît (4.24.0.41), sous
+   la forme { SV: 'Svenska' }. Les cinq de base suffisent aux scénarios ; le
+   203 en visite huit, et le 38 comme le 39 comptent sur le refus de l'italien
+   — d'où un ajout explicite plutôt qu'une table élargie pour tous. */
+window.__codesEnPlus = null;
+window.__declarees = {};   // login -> code ISO de la langue déclarée (cf. TseLangCheck)
+/* L'ACCUEIL (4.26.0). `__accueilArchives` : login -> { id, verrouillee, illisible } — l'archive
+   du direct en cours, `user.stream.archiveVideo`, servie si la chaîne est en direct
+   (dans __fx, ou dans un classement __tagTop) ; absente, `archiveVideo: null`.
+   `__accueilSchema` : vrai → TseAccueilDebut refusée sans données, comme un champ
+   que le schéma ne connaîtrait pas ; un nombre → autant de refus, puis le service
+   reprend. Les jetons de ces archives suivent la règle de l'agenda : toutes les
+   qualités nommées si `verrouillee`, aucune sinon ; plus de quinze alias, refus. */
+window.__accueilArchives = {};
+window.__accueilSchema = false;
+window.__failNext = 0;     // nb de POST à faire échouer
+window.__httpStatus = 0;   // statut HTTP à rendre une fois (429, 503, …)
+window.__abort = false;    // abandon au délai (TimeoutError, celle d'AbortSignal.timeout), une fois
+window.__abortAutre = false; // un abandon qui n'est PAS le délai (AbortError), une fois
+window.__badJson = false;  // corps illisible, une fois
+window.__gqlErrors = false;// 200 porteur d'erreurs GraphQL, une fois
+// login -> login de l'hôte : la carte est rendue comme celle d'un CO-STREAMER
+// participant (cf. __addCard). Twitch y ajoute deux marques, et les DEUX
+// comptent : la pastille iconContainer--primary sur l'avatar, que l'extension
+// masque, et un mini-avatar DANS le bloc metadata, qui, lui, occupe une ligne.
+window.__costreamHost = {};
+// Logins dont la rangée ÉPINGLE la colonne des métadonnées en haut (cf. la
+// feuille ci-dessus). Modélise une règle de Twitch qui gagne contre une simple
+// demande d'étirement.
+window.__rangeeFigee = [];
+
+// ── Traduction des catégories ───────────────────────────────────────
+// Twitch sert DEUX noms par catégorie : `name`, canonique et anglais, celui
+// des URL et le seul que `game(name:)` accepte ; et `displayName`, traduit
+// d'après l'en-tête Accept-Language de la requête. Le stub reproduit ce
+// couple, sans quoi rien ne distinguerait une extension qui affiche la
+// traduction d'une qui affiche l'anglais — les deux chaînes seraient égales.
+// Table : nom canonique -> { <langue> : traduction }. Posée seulement si
+// personne ne l'a fixée avant : les captures de présentation la vident, faute
+// de traductions VÉRIFIÉES pour les douze langues de fiche — une image publiée
+// ne doit pas porter une traduction inventée.
+window.__i18nCats = window.__i18nCats || {
+  'Just Chatting': { fr: 'Discussions', de: 'Nur Chatten', es: 'Solo charlando' },
+};
+// En-tête Accept-Language du DERNIER POST reçu. C'est ce que le test lit pour
+// vérifier que l'extension demande bien la langue de l'interface.
+window.__lastAcceptLanguage = null;
+const traduire = (nom) => {
+  const t = window.__i18nCats[nom];
+  if (!t) return nom;                       // pas de traduction connue : Twitch
+  const l = (window.__lastAcceptLanguage || 'en').slice(0, 2).toLowerCase();
+  return t[l] || nom;                       // rend alors le nom canonique
+};
+
+// ── Chaînes globales ────────────────────────────────────────────────
+// __cats : [{ name, viewers, streams:[{login, viewers, tags?}] }]
+/* LA CATÉGORIE DEMANDÉE, COMME TWITCH POURRAIT LA RÉSOUDRE (4.24.0.40).
+   Par identifiant — « gid-<nom> » dans ce décor — la résolution est exacte.
+   Par nom, elle l'est aussi, sauf __nomsSansCasse : le PREMIER jeu du décor
+   dont le nom coïncide sans la casse répond, comme si « SILENT HILL 2 »
+   (le remake) se résolvait en « Silent Hill 2 » (2001). On ne peut pas
+   vérifier d'ici ce que fait Twitch : le décor joue le pire cas.
+   __refusIdJeu : le schéma refuse la forme par identifiant. */
+window.__nomsSansCasse = false;
+window.__refusIdJeu = false;
+const jeuDemande = (o) => {
+  const v = o.variables || {};
+  const cats = window.__cats || [];
+  if (v.id != null) return cats.find(x => 'gid-' + x.name === v.id);
+  if (window.__nomsSansCasse) return cats.find(x => x.name.toLowerCase() === String(v.name).toLowerCase());
+  return cats.find(x => x.name === v.name);
+};
+//   `viewers` de la catégorie est LIBRE : les tests s'en servent pour
+//   fabriquer des cas où la somme des streams connus est très inférieure au
+//   total annoncé — exactement la situation réelle (une catégorie a des
+//   milliers de streams, on n'en voit que le sommet).
+window.__cats = [];
+// L'API rend `games` classé. Mis à true, le stub le rend À L'ENVERS : c'est
+// ainsi qu'on vérifie que le module NE FAIT PAS confiance à cet ordre.
+window.__catsUnsorted = false;
+// L'API rend `streams` en DÉSORDRE (mesuré). Le stub reproduit ce défaut
+// TOUJOURS, et c'est ce qui donne leur valeur aux assertions de classement :
+// une réponse déjà triée les laisserait passer quoi que fasse le module.
+//
+// Un interrupteur permettait de rendre l'ordre décroissant. Aucun scénario ne
+// l'a jamais mis à true depuis l'entrée du harnais dans le dépôt : il ne
+// décrivait donc pas un cas éprouvé, seulement une intention. Le décor n'a
+// qu'un seul comportement, et il est ici.
+// Fait échouer les SEULES opérations du mode global. Sert à vérifier que la
+// panne reste confinée : la sidebar « Chaînes suivies » doit continuer.
+window.__globalFail = false;
+// Latence (ms) appliquée aux opérations du mode global. Sans elle, la marche
+// structurelle est instantanée dans le harnais et la transition — donc le
+// voile qui la couvre — n'a aucune durée observable.
+window.__catDelay = 0;
+/* Retard par NOM D'OPÉRATION, en millisecondes. L'ordre dans lequel deux
+   requêtes lancées ensemble reviennent n'est pas garanti sur un vrai réseau, et
+   du code qui n'est juste que dans un seul des deux ordres est du code faux la
+   moitié du temps. Sans ce réglage, le harnais rend toujours le même ordre — et
+   le mutant qui casse l'autre survit sans qu'on sache pourquoi. */
+window.__retardOp = {};
+// Logins que les réponses `TseCategoryTop` doivent OMETTRE, pour reproduire
+// l'échantillonnage mesuré de l'API (une chaîne présente 4 appels sur 6).
+window.__hidden = [];
+/* LE DÉCOR CONNU DÈS LE CHARGEMENT (4.26.0.5). Un test qui pose ses fixtures
+   après l'ouverture ne peut pas éprouver ce qui part AU DÉMARRAGE de la page —
+   l'amorce de l'accueil, qui demande ses chaînes avant que Twitch n'ait rien
+   posé. `__depart`, posé par page.addInitScript ({ __fx: {…}, __tagTop: {…},
+   __cats: […], __retardOp: {…} }), est versé ici, avant que l'extension ne
+   démarre. */
+for (const [k, v] of Object.entries(window.__depart || {})) {
+  if (Array.isArray(window[k]) && Array.isArray(v)) window[k].push(...v);
+  else Object.assign(window[k], v);
+}
+// Compte les fois où le gestionnaire natif du bouton de tri a été atteint.
+// Doit rester à 0 : l'extension intercepte en phase de capture.
+window.__nativeSortOpened = 0;
+// Nombre de requêtes PORTANT UN FILTRE DE LANGUE à faire échouer au niveau
+// TRANSPORT (comme une coupure réseau), et non à faire rejeter par le
+// serveur. Les deux ne doivent pas avoir les mêmes conséquences.
+window.__failLang = 0;
+
+// Construit une carte fidèle au markup de la sidebar Twitch.
+// Carte d'une section de recommandation (hors « Chaînes suivies »).
+// Le marqueur data-test-selector="followed-channel" est RETIRÉ : sur le vrai
+// Twitch, seules les chaînes SUIVIES le portent, et l'extension s'en sert à
+// trois endroits (exemption des filtres, relevé du roster, déclenchement du
+// relevé d'abonnements). Un harnais qui le laissait sur les recommandées
+// faisait passer ces trois comportements pour de bonnes raisons qu'ils
+// n'avaient pas. La valeur de remplacement importe peu — seule compte
+// l'absence du marqueur « suivi ».
+window.__addReco = (login, cat, viewersText) => {
+  const d = window.__addCard(login, cat, viewersText);
+  d.querySelector('a[data-test-selector="followed-channel"]')
+   ?.setAttribute('data-test-selector', 'recommended-channel');
+  document.getElementById('reco').appendChild(d);
+  return d;
+};
+
+window.__addCard = (login, cat, viewersText, live = true) => {
+  const d = document.createElement('div');
+  d.className = 'side-nav-card';
+  if ((window.__rangeeFigee || []).includes(login)) d.setAttribute('data-figee', '');
+  d.innerHTML =
+    '<a class="side-nav-card__link" data-a-target="side-nav-card" ' +
+        'id="nav-' + login + '" aria-label="' + login + ', ' + cat + '" ' +
+        'data-test-selector="followed-channel" href="/' + login + '">' +
+      // __avatarNu : cartes dont l'avatar N'EST PAS enveloppé d'un <figure>.
+      // Twitch ne rend pas toujours la même chose — une chaîne avec des
+      // stories, par exemple, porte un décor supplémentaire autour de son
+      // avatar. avatarOf() couvre cinq formes ; un harnais qui n'en sert
+      // qu'une ne peut pas dire si le reste du code les couvre aussi.
+      // __avatarStories : l'avatar n'est PAS dans .side-nav-card__avatar mais
+      // dans un décor de stories, comme Twitch le rend pour une chaîne qui en
+      // publie. C'est la quatrième forme que couvre avatarOf(), et celle que
+      // le CSS ne couvrait pas — d'où un anneau présent sur une carte et
+      // absent sur sa voisine, sans raison visible.
+      ((window.__avatarStories || []).includes(login)
+        ? '<div class="stories-ring' + (live ? '' : ' side-nav-card__avatar--offline') + '">' +
+            ((window.__avatarNu || []).includes(login)
+              ? '<div class="tw-avatar"><img class="tw-image-avatar" alt="" src="https://cdn/' + login + '.png"></div>'
+              : '<figure class="tw-avatar"><img class="tw-image-avatar" alt="" src="https://cdn/' + login + '.png"></figure>') +
+          '</div>'
+        : '<div class="side-nav-card__avatar' + (live ? '' : ' side-nav-card__avatar--offline') + '">' +
+            ((window.__avatarNu || []).includes(login)
+              ? '<div class="tw-avatar"><img class="tw-image-avatar" alt="" src="https://cdn/' + login + '.png"></div>'
+              : '<figure class="tw-avatar"><img class="tw-image-avatar" alt="" src="https://cdn/' + login + '.png"></figure>') +
+            ((window.__costreamHost || {})[login]
+              ? '<div class="iconContainer--primary"></div>' : '') +
+          '</div>') +
+      '<div class="mainblock"><div class="metacell">' +
+        // DEUX NIVEAUX, ET ILS NE SONT PAS INTERCHANGEABLES. Le bloc marqué
+        // data-a-target est le conteneur ; .side-nav-card__metadata est le
+        // groupe qu'il enveloppe, et c'est LUI qui porte le pseudo et la
+        // catégorie. Le CSS de l'extension s'appuie sur les deux (une règle
+        // masque « tout frère de .side-nav-card__metadata », la 3e ligne de
+        // titre de Twitch) : un harnais qui aplatit les deux en un ne peut
+        // pas départager une règle qui épargne le groupe d'une règle qui
+        // l'efface — et celle qui l'efface viderait la carte en production.
+        '<div data-a-target="side-nav-card-metadata">' +
+          '<div class="side-nav-card__metadata">' +
+            '<p data-a-target="side-nav-title">' + login + '</p>' +
+            // UNE CATÉGORIE ABSENTE EST UN <p> ABSENT, pas un <p> vide : c'est
+            // ce que Twitch rend pour une chaîne qui n'en déclare pas, et c'est
+            // ce qui laisse le pseudo seul sur une rangée haute de deux lignes.
+            (cat ? '<p title="' + cat + '">' + cat + '</p>' : '') +
+            // __costreamHost : la carte est celle d'un CO-STREAMER participant.
+            // Twitch pose alors un mini-avatar DANS le bloc metadata, dont l'alt
+            // nomme l'hôte — c'est de lui que getCostreamInfo tire le login de
+            // l'hôte. Il occupe une ligne, et c'est ce qui distingue une carte
+            // de co-stream d'une carte ordinaire pour toute question de hauteur.
+            ((window.__costreamHost || {})[login]
+              ? '<span class="tse-mini"><img alt="Co-stream d\'un stream de '
+                  + window.__costreamHost[login] + '" src="https://cdn/'
+                  + window.__costreamHost[login] + '.png"></span>'
+              : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="side-nav-card__live-status"><div><div>' +
+          (live ? '<span class="tw-channel-status-indicator"></span>' : '') +
+          '<span aria-hidden="true">' + viewersText + '</span>' +
+          '<p class="sr-only">' + viewersText + ' spectateurs</p>' +
+        '</div></div></div>' +
+      '</div></div>' +
+    '</a>';
+  /* __enveloppes (4.24.0.38) : chaque carte dans SON enveloppe — un bloc et
+     un nœud sans classe —, comme React peut rendre une entrée de liste. C'est
+     l'enveloppe qu'il retire quand l'entrée s'en va (`__retirerEntree`), où
+     que soit la carte à ce moment-là : une carte sortie de la sienne y
+     survit. Sans le réglage, les cartes restent sœurs, comme partout ici. */
+  if (window.__enveloppes) {
+    const env = document.createElement('div');
+    env.className = 'tw-transition';
+    env.appendChild(document.createElement('div')).appendChild(d);
+    document.getElementById('cards').appendChild(env);
+    (window.__entrees[login] = window.__entrees[login] || []).push(env);
+    return d;
+  }
+  document.getElementById('cards').appendChild(d);
+  return d;
+};
+window.__entrees = {};
+// L'entrée la plus ancienne de `login` retirée comme React la retire : son
+// enveloppe, et ce qu'elle contient À CET INSTANT.
+window.__retirerEntree = (login) => {
+  const env = (window.__entrees[login] || []).shift();
+  if (!env) return false;
+  env.remove();
+  return true;
+};
+
+// Une carte SPONSORISÉE, au balisage relevé sur Twitch (classes hachées
+// comprises) : avatar, croix « en collaboration avec » et logo de la marque
+// sur une rangée avec le compteur, puis le pseudo, la catégorie et le bandeau.
+// `cat` absent : pas de bloc de catégorie. Cf. scénarios 166 et 205.
+//
+// `langue` : les textes que Twitch y écrit, RELEVÉS sur les cartes d'un
+// utilisateur (4.24.0.43) — alt de la croix et du logo, bandeau, « Live »,
+// compteur lu à voix haute, consigne de la flèche. Seuls ces textes changent
+// d'une langue à l'autre ; la structure, elle, est la même. « xx » est une
+// langue qu'aucune table ne connaît, au logo servi d'ailleurs que des
+// campagnes, et qui porte une décoration inédite à côté de l'avatar : ce que
+// Twitch pourrait poser demain.
+window.__promuLangues = {
+  fr: { croix: 'en collaboration avec', logo: (m) => 'Logo de ' + m, sponso: 'Sponsorisé', point: '•',
+        live: 'Live', spect: ' spectateurs', fleche: 'Utilisez la touche fléchée droite pour afficher plus d’informations.' },
+  en: { croix: 'in collaboration with', logo: (m) => m + ' Logo', sponso: 'Sponsored', point: null,
+        live: 'Live', spect: 'viewers', fleche: 'Use the Right Arrow Key to show more information.' },
+  es: { croix: 'en colaboración con', logo: (m) => 'Logotipo de ' + m, sponso: 'Patrocinado', point: null,
+        live: 'En directo', spect: 'espectadores',
+        fleche: 'Pulsa la flecha hacia la derecha para que se muestre más información sobre su perfil.' },
+  it: { croix: 'in collaborazione con', logo: (m) => 'Logo ' + m, sponso: 'Sponsorizzati', point: null,
+        live: 'Live', spect: 'spettatori', fleche: 'Usa il tasto freccia destra per visualizzare ulteriori informazioni.' },
+  ja: { croix: '協力:', logo: (m) => m + 'のロゴ', sponso: 'スポンサー済み', point: null,
+        live: 'ライブ', spect: '人の視聴者', fleche: '右矢印キーを押すと詳細情報を表示。' },
+  xx: { croix: 'kunlabore kun', logo: (m) => 'Emblemo ' + m, sponso: 'Sponsorita', point: null,
+        live: 'Viva', spect: ' spektantoj', fleche: 'Premu la dekstran sagon.', ailleurs: true, inedit: true },
+};
+window.__addPromotedCard = (login, cat, viewersText, marque, langue = 'fr') => {
+  const T = window.__promuLangues[langue];
+  const logoSrc = T.ailleurs ? 'https://cdn/marques/' + login + '.png'
+    : 'https://cdn/sponsorships-campaign-assets/C' + login + '/ASSET_TYPE_ADVERTISER_LOGO/A' + login;
+  const d = document.createElement('div');
+  d.className = 'Layout-sc-1xcs6mc-0 glFavL side-nav-card';
+  d.innerHTML =
+    '<a aria-haspopup="dialog" class="ScCoreLink-sc-16kq0mq-0 dUHnPJ InjectLayout-sc-1i43xsx-0 hbFSpS ' +
+        'side-nav-card__link side-nav-card__link--promoted-followed tw-link" href="/' + login + '">' +
+      '<div class="Layout-sc-1xcs6mc-0 jmIB">' +
+        '<div class="Layout-sc-1xcs6mc-0 nFCLd side-nav-promoted-followed-card__gradient"></div>' +
+        '<div class="Layout-sc-1xcs6mc-0 hpEmRF">' +
+          '<div class="Layout-sc-1xcs6mc-0 ljZXzA">' +
+            '<div class="Layout-sc-1xcs6mc-0 geLFjm">' +
+              '<div class="ScAvatar-sc-144b42z-0 jHuNIx tw-avatar">' +
+                '<img class="InjectLayout-sc-1i43xsx-0 ceDQrC tw-image-avatar" src="https://cdn/' + login +
+                  '.png" alt="' + login + '"></div>' +
+              '<img alt="' + T.croix + '" width="8" height="8" class="tw-image" ' +
+                'src="https://cdn/x-white.svg">' +
+              '<div class="Layout-sc-1xcs6mc-0 kCPnxe" style="background-color: rgb(7, 21, 58);">' +
+                '<img alt="' + T.logo(marque) + '" class="tw-image" src="' + logoSrc + '"></div>' +
+              (T.inedit ? '<div class="Layout-sc-1xcs6mc-0 zQwErT"><span class="CoreText-sc-1txzju1-0 aBcDe">★</span></div>' : '') +
+            '</div>' +
+            '<div class="Layout-sc-1xcs6mc-0 NaOSo side-nav-card__live-status">' +
+              '<div class="Layout-sc-1xcs6mc-0 bPLZqY">' +
+                '<div class="ScChannelStatusIndicator-sc-bjn067-0 fWOmHx tw-channel-status-indicator"></div>' +
+                '<p class="CoreText-sc-1txzju1-0 fJYwSz InjectLayout-sc-1i43xsx-0 hyrBH">' + T.live + '</p>' +
+                '<div class="Layout-sc-1xcs6mc-0 gdJMkN">' +
+                  '<span aria-hidden="true" class="CoreText-sc-1txzju1-0 fUSHSk">' + viewersText + '</span>' +
+                  '<p class="CoreText-sc-1txzju1-0 fJYwSz InjectLayout-sc-1i43xsx-0 hyrBH">' + viewersText +
+                    T.spect + '</p>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="Layout-sc-1xcs6mc-0 scSXY side-nav-promoted-followed-card__title">' +
+            '<p title="' + login + '" class="CoreText-sc-1txzju1-0 cbeJYP">' + login + '</p></div>' +
+          (cat ? '<div class="Layout-sc-1xcs6mc-0 bCMrks side-nav-promoted-followed-card__content">' +
+                   '<p title="' + cat + '" class="CoreText-sc-1txzju1-0 cWEeTu">' + cat + '</p></div>' : '') +
+          '<div class="Layout-sc-1xcs6mc-0 gIWswv side-nav-promoted-followed-card__sponsorship">' +
+            '<div class="Layout-sc-1xcs6mc-0 kHgzIE side-nav-card-promoted-bottom">' +
+              '<p class="CoreText-sc-1txzju1-0 loWPjP">' + T.sponso + '</p>' +
+              (T.point ? '<p title="•" class="CoreText-sc-1txzju1-0 cWEeTu">•</p>'
+                       : '<p class="CoreText-sc-1txzju1-0 loWPjP">•</p>') +
+              '<p title=" ' + marque + '" class="CoreText-sc-1txzju1-0 cWEeTu"> ' + marque + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="Layout-sc-1xcs6mc-0 side-nav-card__link__tooltip-arrow">' +
+        '<p class="CoreText-sc-1txzju1-0 fJYwSz InjectLayout-sc-1i43xsx-0 hyrBH">' + T.fleche + '</p>' +
+      '</div>' +
+    '</a>';
+  document.getElementById('cards').appendChild(d);
+  return d;
+};
+
+// La ligne « Protégez votre série », au balisage relevé sur Twitch le
+// 25/09/2026 (classes hachées et styles en ligne compris), avec le déroulant
+// « Afficher plus » qui la suivait. Son CONTENEUR n'a pas été relevé : un
+// <div> nu, entre le titre et la section suivie, là où la capture la montre.
+// Chaîne inventée. Cf. scénario 167.
+//
+// LA FEUILLE DU DÉCOR EST POSÉE ICI, À L'APPEL, et donc APRÈS celle de
+// l'extension — comme sur Twitch, dont les composants injectent leur style au
+// rendu. Le lien et le déroulant y déclarent leur « display » en
+// « !important » : le pire cas, celui où un masquage de même spécificité
+// perdrait par le seul rang.
+window.__addSerie = (etiquette, texte = 'Protégez votre série') => {
+  if (!document.getElementById('decor-serie')) {
+    const st = document.createElement('style');
+    st.id = 'decor-serie';
+    st.textContent =
+      '.dKXvAZ { display: block !important; color: rgb(191, 148, 255); text-decoration: none; }' +
+      '.bbiEHo { display: flex !important; align-items: center; gap: 10px; padding: 22px 11px 0; }' +
+      '.hBUedc { position: relative; flex-shrink: 0; }' +
+      '.kUdWXs { position: absolute; border-radius: 50%; }' +
+      '.kXdGei { position: absolute; border-radius: 50%; }' +
+      '.hBUedc .jHuNIx, .hBUedc .jHuNIx img { width: 32px; height: 32px; }' +
+      '.eolgYM { display: flex !important; height: 30px; padding: 0 11px; }';
+    document.head.appendChild(st);
+  }
+  const d = document.createElement('div');
+  d.className = 'decor-serie-conteneur';
+  d.innerHTML =
+    '<a class="ScCoreLink-sc-16kq0mq-0 dKXvAZ saveYourStreakSideNavRow--osFMS tw-link" href="/videos/4410001">' +
+      '<div class="Layout-sc-1xcs6mc-0 bbiEHo"><div class="Layout-sc-1xcs6mc-0 hBUedc">' +
+        '<div aria-hidden="true" style="inset: 0px; background-color: var(--color-orange-12); ' +
+          'mask: radial-gradient(circle, transparent 1.65rem, black 1.7rem);" ' +
+          'class="Layout-sc-1xcs6mc-0 kUdWXs"></div>' +
+        '<div class="ScAvatar-sc-144b42z-0 jHuNIx tw-avatar">' +
+          '<img class="InjectLayout-sc-1i43xsx-0 ceDQrC tw-image-avatar" ' +
+            'src="https://cdn/vesper0-profile_image-70x70.png" alt="" style="object-fit: cover;"></div>' +
+        '<div aria-hidden="true" style="bottom: -0.2rem; inset-inline-end: -0.6rem; ' +
+          'background-color: var(--color-orange-12); border: 0.2rem solid ' +
+          'var(--save-your-streak-surface, var(--color-background-alt)); line-height: 0;" ' +
+          'class="Layout-sc-1xcs6mc-0 kXdGei"><div class="Layout-sc-1xcs6mc-0 drPwdn">' +
+          '<svg viewBox="0 0 20 20" fill="none" width="14" height="14" xmlns="http://www.w3.org/2000/svg" ' +
+            'aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" ' +
+            'd="M11 4.5L9 2L4.8 6.9C3.64 8.25 3 9.98 3 11.77C3 15.21 5.79 18 9.23 18H10.88C14.26 18 17 ' +
+            '15.26 17 11.88C17 10.02 16.35 8.22 15.16 6.79L12 3L11 4.5Z" fill="var(--color-black)"></path></svg>' +
+        '</div></div>' +
+      '</div>' +
+      '<div class="Layout-sc-1xcs6mc-0 eOtOBw"><p class="CoreText-sc-1txzju1-0 bPAQXV"></p></div>' +
+      '</div>' +
+    '</a>' +
+    '<div class="Layout-sc-1xcs6mc-0 eolgYM side-nav-show-more-toggle__button">' +
+      '<button data-a-target="side-nav-show-more-button" data-test-selector="ShowMore" ' +
+        'class="ScCoreLink-sc-16kq0mq-0 hiVvkP tw-link"><span class="CoreText-sc-1txzju1-0 dUbDic">' +
+        'Afficher plus</span></button></div>';
+  const a = d.querySelector('a');
+  a.setAttribute('aria-label', etiquette);
+  const p = d.querySelector('p');
+  p.title = texte;
+  p.textContent = texte;
+  document.querySelector('#side-nav .side-nav__title').after(d);
+  return d;
+};
+
+/* LA LISTE SUIVIE DE TWITCH ET SON « AFFICHER PLUS » (4.25.0.6). Le bouton du
+   décor était inerte : aucun scénario n'éprouvait le dépliage. Ce modèle rend ce
+   que la barre de Twitch rend — les chaînes en direct d'abord, puis les hors
+   ligne ; `initial` cartes au chargement ; `pas` de plus à chaque clic, d'un
+   seul rendu, comme un composant React le fait d'un clic ; le bouton retiré
+   quand toute la liste est montrée. `delai` > 0 : le rendu attend, comme s'il
+   fallait aller chercher la suite sur le réseau ; un clic donné pendant
+   l'attente vise le même pas — le gestionnaire lit l'état de son rendu.
+   `ordre` : la liste explicite, pour violer au besoin l'ordre de Twitch.
+   Chaînes inventées. */
+window.__listeSuivie = ({ directs = 24, horsLigne = 76, initial = 12, pas = 12, delai = 0, ordre = null } = {}) => {
+  const liste = ordre || [
+    ...Array.from({ length: directs }, (_, i) => ({ login: 'vif' + String(i).padStart(2, '0'), live: true })),
+    ...Array.from({ length: horsLigne }, (_, i) => ({ login: 'veille' + String(i).padStart(2, '0'), live: false })),
+  ];
+  window.__fx = window.__fx || {};
+  const iso = new Date(Date.now() - 3_600_000).toISOString();
+  liste.forEach((e, i) => {
+    if (e.live) window.__fx[e.login] = { id: 'lv' + i, createdAt: iso, viewers: 9000 - i * 10, game: 'G', tags: [] };
+  });
+  const bouton = document.querySelector('#side-nav [data-a-target="side-nav-show-more-button"]');
+  let montres = 0;
+  window.__plusClics = 0;
+  window.__listeMontree = () => montres;
+  const montrer = (n) => {
+    const cible = Math.min(n, liste.length);
+    for (const e of liste.slice(montres, cible)) window.__addCard(e.login, 'G', e.live ? '1 k' : 'Déconnecté', e.live);
+    montres = Math.max(montres, cible);
+    if (montres >= liste.length && bouton.isConnected) bouton.remove();
+  };
+  bouton.addEventListener('click', () => {
+    window.__plusClics += 1;
+    const cible = montres + pas;
+    if (delai > 0) setTimeout(() => montrer(cible), delai); else montrer(cible);
+  });
+  montrer(initial);
+  return liste.length;
+};
+
+// ── Stub réseau : répond aux POST gql.twitch.tv ─────────────────────
+// Bascule en direct la carte que Twitch affichait « Déconnecté ».
+window.__goLive = (login) => {
+  const c = [...document.querySelectorAll('.side-nav-card')]
+    .find(x => x.querySelector('a[href="/' + login + '"]') && x.dataset.tseSynthetic !== 'true');
+  if (!c) return false;
+  c.querySelector('.side-nav-card__avatar').classList.remove('side-nav-card__avatar--offline');
+  c.querySelector('.side-nav-card__live-status > div > div').innerHTML =
+    '<span class="tw-channel-status-indicator"></span><span aria-hidden="true">500</span>';
+  return true;
+};
+
+// Référence conservée : si le module anti-pub accrochait fetch en top-level,
+// window.fetch ne serait plus cette fonction-ci.
+window.fetch = async (url, opt) => {
+  const body = JSON.parse(opt.body);
+  // L'en-tête qui décide de la langue des catégories. Relevé AVANT de fabriquer
+  // la réponse : c'est lui que `traduire` consulte, exactement comme Twitch.
+  const enTetes = (opt && opt.headers) || {};
+  window.__lastAcceptLanguage = enTetes['Accept-Language'] || null;
+  // Une opération porte désormais une LISTE de logins (users(logins:)).
+  const ops = body.flatMap(o => o.variables?.logins || []);
+  // L'INSTANT DE L'APPEL, et non seulement son contenu. Une cadence ne se
+  // lit pas dans une liste : sans horodatage, un banc ne peut pas dire si
+  // six requêtes sont parties en six secondes ou toutes ensemble.
+  // ET L'ÉTAT DU VOILE À CET INSTANT. La cadence des sondes n'a pas la même
+  // règle sous le voile qu'en croisière — bourse à part d'un côté, fenêtre
+  // de temps de l'autre. Un banc qui mesure « la croisière » sans pouvoir
+  // écarter les sondes du voile mesure un mélange, et tombe le jour où un
+  // second cycle s'intercale. C'est arrivé : « pointe 16 » là où la règle en
+  // permet douze, sur un banc chargé.
+  window.__calls.push({ t: Date.now(), n: ops.length, ops, op: body[0]?.operationName,
+                        voile: !!(document.body
+                                  && document.body.classList.contains('tse-loading')),
+                        // Noms de TOUTES les opérations du lot : c'est ce qui
+                        // permet de compter le coût réel d'une passe globale.
+                        names: body.map(o => o.operationName),
+                        // Par nom ou par identifiant (4.24.0.40) : le décor attribue
+                        // « gid-<nom> », le journal rend donc toujours le nom.
+                        cats: body.filter(o => o.operationName === 'TseCategoryTop')
+                                  .map(o => o.variables?.name ?? String(o.variables?.id || '').replace(/^gid-/, '')),
+                        parId: body.filter(o => o.operationName === 'TseCategoryTop' && o.variables?.id != null).length,
+                        /* Les TseCategoryTop qui demandent le TITRE des directs : ceux
+                           des rayons « Parce que vous regardez souvent… » (4.31.0) ;
+                           Top Chaînes n'en demande pas. */
+                        pourquoi: body.filter(o => o.operationName === 'TseCategoryTop' && /\btitle\b/.test(o.query || '')).length,
+                        firsts: body.filter(o => o.operationName === 'TseCategoryTop')
+                                    .map(o => o.variables?.n),
+                        // Même chose pour la voie du tag. Relevé parce que
+                        // c'est CE nombre qui a coûté une version : cent
+                        // demandés là où Twitch en accorde trente.
+                        tagN: body.filter(o => o.operationName === 'TseTagTop')
+                                  .map(o => o.variables?.n),
+                        // Et le tag demandé (4.33.0.6) : les places d'ailleurs en demandent d'autres que le vôtre.
+                        tagLangs: body.filter(o => o.operationName === 'TseTagTop')
+                                      .map(o => o.variables?.tag),
+                        // Codes de langue interpolés dans le texte de la
+                        // requête : c'est là qu'on peut les compter.
+                        langs: body.flatMap(o =>
+                          [...(o.query || '').matchAll(/broadcasterLanguages:\s*\[(\w+)\]/g)]
+                            .map(m => m[1])),
+                        form: body[0]?.extensions?.persistedQuery ? 'hash' : 'inline',
+                        /* La priorité demandée, et le signal (4.33.0.10) : un
+                           complément part en « low », tout appel porte un délai
+                           qui n'a pas encore expiré. */
+                        prio: (opt && opt.priority) || null,
+                        signal: !!(opt && opt.signal instanceof AbortSignal && !opt.signal.aborted) });
+  // La page « Chaînes suivies » répond à ses propres demandes (cf. plus bas).
+  if (window.__suiviesMock) {
+    const r = window.__suiviesMock(body);
+    if (r) return r;
+  }
+  if (window.__failNext > 0) { window.__failNext--; throw new TypeError('network down'); }
+  if (window.__agendaPerte > 0 && body.some(o => /^TseAgenda/.test(o.operationName || ''))) {
+    window.__agendaPerte--; throw new TypeError('network down (agenda)');
+  }
+  /* LES QUATRE AUTRES FAÇONS DONT UN APPEL PEUT ÉCHOUER. Le harnais n'en
+     savait qu'une — `fetch` qui rejette — et le code repliait pourtant CINQ
+     situations sur une même sentinelle muette. Un statut HTTP, un abandon au
+     bout du délai, un corps illisible et un 200 porteur d'erreurs GraphQL ne
+     se réparent pas de la même façon ; sans ces quatre leviers, aucun test ne
+     pouvait exiger qu'on les distingue. Chacun se consomme en une fois : un
+     appel fautif, puis le suivant repasse. */
+  if (window.__httpStatus) {
+    const s = window.__httpStatus; window.__httpStatus = 0;
+    return { ok: false, status: s, statusText: 'stub' };
+  }
+  /* LE DÉLAI EXPIRÉ (4.33.0.10) : fetch rejette avec la raison du signal, et
+     celle d'AbortSignal.timeout est une TimeoutError — c'est ce que rend le
+     navigateur. Un abandon d'une autre cause rend une AbortError. */
+  if (window.__abort) {
+    window.__abort = false;
+    throw new DOMException('signal timed out', 'TimeoutError');
+  }
+  if (window.__abortAutre) {
+    window.__abortAutre = false;
+    throw new DOMException('The user aborted a request.', 'AbortError');
+  }
+  if (window.__badJson) {
+    window.__badJson = false;
+    return { ok: true, json: async () => { throw new SyntaxError('Unexpected token'); } };
+  }
+  if (window.__gqlErrors) {
+    window.__gqlErrors = false;
+    return { ok: true,
+             json: async () => [{ errors: [{ message: 'PersistedQueryNotFound' }] }] };
+  }
+  // Coupure CIBLÉE sur TseChannels, les marches du mode global continuant de
+  // passer. C'est la seule façon de figer l'horodatage du cache partagé
+  // pendant que celui du classement, lui, avance — la condition exacte dans
+  // laquelle une amorce écrite dans ce cache prend le dessus sur la réponse
+  // de Twitch. Le laisser au hasard d'une course rendait le défaut
+  // intermittent, donc indémontrable.
+  if (window.__failChannels && body.some(o => o.operationName === 'TseChannels')) {
+    throw new TypeError('network down (TseChannels)');
+  }
+  if (window.__failLang > 0 &&
+      body.some(o => /broadcasterLanguages/.test(o.query || ''))) {
+    window.__failLang--;
+    throw new TypeError('network down');
+  }
+  const mk = (login) => {
+    const f = window.__fx[login];
+    if (f === undefined) return null;          // login inconnu : omis par Twitch
+    return {
+      id: f ? f.id : 'id-' + login,
+      /* LA CASSE DU LOGIN N'EST PAS GARANTIE. Twitch traite les logins sans
+         égard à la casse, et rien n'oblige la réponse à rendre exactement la
+         chaîne demandée. Or c'est SUR CE CHAMP que le lot se réindexe : une
+         comparaison sensible à la casse ferait passer chaque chaîne pour un
+         login que Twitch aurait omis, et les cartes resteraient nues.
+         Mis à true, ce décor rend donc « GROS » là où la carte dit « gros ».
+         Cf. scénario 13. */
+      // `login` rend un champ abîmé (cf. 241).
+      login: f && f.login !== undefined ? f.login : window.__upperCaseLogins ? login.toUpperCase() : login,
+      displayName: f && f.name ? f.name : login.charAt(0).toUpperCase() + login.slice(1),
+      profileImageURL: 'https://cdn/api-' + login + '.png',
+      // La couleur de la chaîne (4.32.0.3) : six chiffres hexadécimaux, ou null quand elle n'en a pas.
+      primaryColorHex: f && f.couleur !== undefined ? f.couleur : null,
+      stream: f ? {
+        // `sid` permet de simuler une NOUVELLE session (Twitch renvoie alors
+        // un autre identifiant de stream). Sans lui, l'identifiant est stable
+        // d'un relevé à l'autre, ce qui est le cas ordinaire d'un stream en cours.
+        id: f.sid || ('s-' + login), createdAt: f.createdAt, viewersCount: f.viewers,
+        /* Le TITRE du direct. Absent par défaut — un décor qui ne s'y
+           intéresse pas ne doit rien avoir à déclarer — et servi tel quel
+           quand le scénario en pose un. C'est là que la détection de subathon
+           va chercher le nom de l'événement et le numéro de jour. */
+        title: f.title || '',
+        game: { id: 'g', name: f.game, displayName: traduire(f.game) },
+        freeformTags: (f.tags || []).map(n => ({ name: n }))
+      } : null
+    };
+  };
+  // ── Guest Star ────────────────────────────────────────────────────────
+  // __gs      : channelId -> { hostId, hostLogin, guests:[{id,login,combined}] }
+  // __gsMode  : 'ok' (défaut) | 'reject' (hash refusé, inline servi) | 'down'
+  const gsIdsFrom = (o) => {
+    if (o.variables?.options?.channelIDs) return o.variables.options.channelIDs;
+    const m = /channelIDs:\s*\[([^\]]*)\]/.exec(o.query || '');
+    return m ? m[1].split(',').map(s => s.trim().replace(/^"|"$/g, '')).filter(Boolean) : [];
+  };
+  const gsAnswer = (ids) => ids.map(id => {
+    const s = (window.__gs || {})[id];
+    return {
+      id,
+      session: s ? {
+        id: 'sess-' + s.hostId + ':' + id,
+        host: { id: s.hostId, login: s.hostLogin, displayName: s.hostLogin },
+        guests: s.guests.map(g => ({
+          id: 'slot-' + g.id,
+          user: {
+            id: g.id, login: g.login, displayName: g.nom ?? g.login,
+            /* `sansStream` : le participant est DANS la session mais ne
+               diffuse pas sur sa propre chaîne — Twitch rend alors `stream:
+               null`. C'est le cas le plus courant d'un invité Guest Star, et
+               le décor ne savait pas le jouer : il donnait un stream à tout le
+               monde, si bien qu'aucun scénario ne pouvait voir la différence. */
+            stream: g.sansStream ? null
+              : { id: 's-' + g.login, viewersCount: g.viewers, collaborationViewersCount: g.combined }
+          }
+        }))
+      } : null
+    };
+  });
+
+  if (window.__catDelay > 0 && body.some(o =>
+        o.operationName === 'TseCategories' || o.operationName === 'TseCategoryTop')) {
+    await new Promise(r => setTimeout(r, window.__catDelay));
+  }
+  {
+    const retards = body.map(o => (window.__retardOp || {})[o.operationName] || 0);
+    const max = Math.max(0, ...retards);
+    if (max > 0) await new Promise(r => setTimeout(r, max));
+  }
+  /* ── L'AGENDA (4.25.0) ──────────────────────────────────────────────────
+     Trois opérations, servies d'après __agenda et __fx. Les refus se jouent
+     par opération : « service error » (le serveur, qui se retente) et refus du
+     SCHÉMA (qui nomme ce qu'il refuse, et condamne la forme). */
+  const agendaFiche = (login) => {
+    const a = (window.__agenda || {})[login];
+    const f = window.__fx[login];
+    if (a === undefined && f === undefined) return null;
+    return { a: a || {}, f };
+  };
+  const agendaVideos = (a, n, ex, taille) => (a.videos || [])
+    .slice().sort((x, y) => Date.parse(y.debut) - Date.parse(x.debut)).slice(0, n)
+    .map(v => ({ node: { id: v.id, title: v.titre || '', createdAt: v.debut,
+                         lengthSeconds: v.duree, viewCount: v.vues ?? 0,
+                         // À la taille que la requête demande, comme Twitch (4.33.0.3).
+                         previewThumbnailURL: 'https://static-cdn.jtvnw.net/cf_vods/' + v.id + '/thumb-' + taille + '.jpg',
+                         game: v.jeu ? { name: v.jeu, displayName: traduire(v.jeu) } : null,
+                         ...(ex.broadcastIdentifier ? { broadcastIdentifier: v.diffusion ? { id: v.diffusion } : null } : {}),
+                         ...(ex.resourceRestriction ? { resourceRestriction: v.abonnes ? { type: 'SUB_ONLY_LIVE' } : null } : {}) } }));
+  // Les champs neufs que la requête demande, un par un.
+  const agendaExtras = (q) => ({ broadcastIdentifier: /broadcastIdentifier\s*\{/.test(q),
+                                 resourceRestriction: /resourceRestriction\s*\{/.test(q) });
+  /* La taille des vignettes, celle que la requête demande (4.33.0.3). À part
+     des champs neufs : le mode qui les refuse tous en compte les clés. */
+  const agendaTaille = (q) => {
+    const t = /previewThumbnailURL\(width:\s*(\d+),\s*height:\s*(\d+)\)/.exec(q);
+    return t ? t[1] + 'x' + t[2] : '0x0';
+  };
+  /* Les jetons de lecture, un par alias : la valeur que Twitch sert, chaîne
+     JSON comprise, et rien d'autre de ce qu'elle porte ne compte ici. */
+  const TOUTES = ['160p30', '360p30', '480p30', '720p60', 'audio_only', 'chunked'];
+  const agendaJetons = (q) => {
+    const n = (q.match(/\ba\d+: videoPlaybackAccessToken/g) || []).length;
+    const max = window.__agendaAliasMax ?? 15;
+    if (n > max) {
+      return { errors: [{ message: `The number of root field aliases ${n} exceeds the root field aliases limit allowed (${max})` }] };
+    }
+    const data = {}, errors = [];
+    for (const [, alias, id] of q.matchAll(/(a\d+): videoPlaybackAccessToken\(id: "(\d+)"/g)) {
+      const k = (window.__agendaJetons || []).indexOf(id);
+      if (k >= 0) {
+        window.__agendaJetons.splice(k, 1);
+        data[alias] = null;
+        errors.push({ message: 'service timeout', path: [alias] });
+        continue;
+      }
+      const v = Object.values(window.__agenda || {}).flatMap((a) => a.videos || []).find((x) => x.id === id);
+      data[alias] = v ? { value: JSON.stringify({ authorization: { forbidden: false, reason: '' },
+                                                  chansub: { restricted_bitrates: v.verrouillee ? TOUTES : (v.debits || []) },
+                                                  vod_id: Number(id) }) } : null;
+    }
+    return errors.length ? { data, errors } : { data };
+  };
+  /* Une réponse partielle : le morceau en panne rendu nul, et l'erreur à côté
+     des données — avec son chemin, ou sans. */
+  const agendaPanne = (nom, rep, logins) => {
+    const p = (window.__agendaPanne || {})[nom];
+    if (!p || !(p.fois > 0) || !rep.data || !logins.some(l => p.logins.includes(l))) return rep;
+    p.fois--;
+    const champ = nom === 'TseAgendaProgramme' ? 'channel' : nom === 'TseAgendaDiffusions' ? 'videos' : 'lastBroadcast';
+    const errors = [];
+    rep.data.users.forEach((u, i) => {
+      if (!u || !p.logins.includes(u.login)) return;
+      /* `chemin` peut nommer un champ plus profond, sous l'utilisateur :
+         ['videos', 'edges', 0, 'node', 'resourceRestriction'] — un champ neuf d'une archive. */
+      if (Array.isArray(p.chemin)) {
+        const parent = p.chemin.slice(0, -1).reduce((o, k) => (o == null ? o : o[k]), u);
+        if (parent) parent[p.chemin[p.chemin.length - 1]] = null;
+        errors.push({ message: 'service timeout', path: ['users', i, ...p.chemin] });
+      } else if (p.chemin) { u[champ] = null; errors.push({ message: 'service timeout', path: ['users', i, champ] }); }
+      else { rep.data.users[i] = null; errors.push({ message: 'service error' }); }
+    });
+    return { ...rep, errors };
+  };
+  // Omise de cette réponse : nulle, sans un mot (cf. __agendaOmises).
+  const agendaOmise = (nom, l) => {
+    const o = (window.__agendaOmises || {})[nom];
+    if (!o || !(o[l] > 0)) return false;
+    o[l]--;
+    return true;
+  };
+  const agendaCreneau = (c) => ({ id: c.id, startAt: c.debut, endAt: c.fin ?? null, title: c.titre || '',
+                                  isCancelled: !!c.annule,
+                                  categories: c.jeu ? [{ name: c.jeu, displayName: traduire(c.jeu) }] : [] });
+  const agendaForme = (q) => /segmentList\(first:/.test(q) ? 'segmentList(first)'
+    : /segmentList\s*\{/.test(q) ? 'segmentList' : 'nextSegment';
+  const agendaReponse = (o) => {
+    const nom = o.operationName;
+    if ((window.__agendaRefus || {})[nom] > 0) {
+      window.__agendaRefus[nom]--;
+      return { errors: [{ message: 'service error' }] };
+    }
+    if ((window.__agendaSchema || {})[nom]) {
+      return { errors: [{ message: 'Cannot query field "lastBroadcast" on type "User".' }] };
+    }
+    const ex = agendaExtras(o.query || '');
+    const taille = agendaTaille(o.query || '');
+    const refuses = window.__agendaExtras === true ? Object.keys(ex) : (window.__agendaExtras || []);
+    const refuse = Object.keys(ex).find(k => ex[k] && refuses.includes(k));
+    if (refuse) {
+      return { errors: [{ message: `Cannot query field "${refuse}" on type "Video".` }] };
+    }
+    if (nom === 'TseAgendaAcces') return agendaJetons(o.query || '');
+    const logins = o.variables?.logins || [];
+    const maxLogins = window.__agendaLoginsMax ?? Infinity;
+    if (logins.length > maxLogins) {
+      return { errors: [{ message: window.__agendaLimiteMuette ? `The number of logins ${logins.length} exceeds the list size limit`
+        : `The number of logins ${logins.length} exceeds the list size limit allowed (${maxLogins})` }] };
+    }
+    if (nom === 'TseAgendaProgramme') {
+      const forme = agendaForme(o.query || '');
+      if (window.__agendaFormes && !window.__agendaFormes.includes(forme)) {
+        return { errors: [{ message: forme === 'segmentList(first)'
+          ? 'Unknown argument "first" on field "segmentList" of type "Schedule".'
+          : forme === 'segmentList' ? 'Cannot query field "segmentList" on type "Schedule".'
+          : 'Cannot query field "nextSegment" on type "Schedule".' }] };
+      }
+      const premier = Number((/segmentList\(first:\s*(\d+)/.exec(o.query || '') || [])[1]) || 999;
+      return agendaPanne(nom, { data: { users: logins.map(l => {
+        const x = agendaOmise(nom, l) ? null : agendaFiche(l);
+        if (!x) return null;
+        const cr = (x.a.creneaux || []).slice().sort((p, q) => Date.parse(p.debut) - Date.parse(q.debut));
+        const suivant = cr.find(c => !c.annule && Date.parse(c.debut) > Date.now());
+        return { login: l, channel: { schedule: cr.length ? {
+          nextSegment: suivant ? agendaCreneau(suivant) : null,
+          ...(forme === 'nextSegment' ? {} : { segmentList: { edges: cr.slice(0, premier).map(c => ({ node: agendaCreneau(c) })) } }),
+        } : null } };
+      }) } }, logins);
+    }
+    if (nom === 'TseAgendaDiffusions') {
+      const n = o.variables?.n || 12;
+      return agendaPanne(nom, { data: { users: logins.map(l => {
+        const x = agendaOmise(nom, l) ? null : agendaFiche(l);
+        return x ? { login: l, videos: { edges: agendaVideos(x.a, n, ex, taille) } } : null;
+      }) } }, logins);
+    }
+    // TseAgendaChaines
+    return agendaPanne(nom, { data: { users: logins.map(l => {
+      const x = agendaOmise(nom, l) ? null : agendaFiche(l);
+      if (!x) return null;
+      const f = x.f || x.a.enDirect;
+      return {
+        login: l, displayName: x.a.nom || l.charAt(0).toUpperCase() + l.slice(1),
+        profileImageURL: 'https://static-cdn.jtvnw.net/jtv_user_pictures/' + l + '-70x70.png',
+        stream: f ? { id: f.sid || ('s-' + l), createdAt: f.createdAt, viewersCount: f.viewers, title: f.title || '',
+                      game: { name: f.game, displayName: traduire(f.game) } } : null,
+        // La FIN du dernier direct, sous le nom que Twitch lui donne (cf. l'en-tête).
+        lastBroadcast: x.a.dernier ? { id: x.a.dernier.id, startedAt: x.a.dernier.fin } : null,
+        broadcastSettings: { title: x.a.titre || '' },
+        videos: { edges: agendaVideos(x.a, 1, ex, taille) },
+      };
+    }) } }, logins);
+  };
+  /* ── L'ACCUEIL (4.26.0) ── cf. __accueilArchives. Un login inconnu de Twitch
+     rend un utilisateur nul ; connu et hors ligne, un `stream` nul. */
+  const enDirectQuelquePart = (l) => !!window.__fx[l]
+    || Object.values(window.__tagTop || {}).some((t) => Array.isArray(t) && t.some((x) => x.login === l));
+  const accueilDebut = (q) => {
+    const sch = window.__accueilSchema;
+    if (sch === true || sch > 0) {
+      if (typeof sch === 'number') window.__accueilSchema = sch - 1;
+      return { errors: [{ message: 'Cannot query field "archiveVideo" on type "Stream".' }] };
+    }
+    const n = (q.match(/\ba\d+: user\(/g) || []).length;
+    if (n > 15) return { errors: [{ message: `The number of root field aliases ${n} exceeds the root field aliases limit allowed (15)` }] };
+    const data = {};
+    // Les logins de chaque envoi, dans l'ordre : ce que le scénario 218 relit.
+    (window.__accueilDemandes = window.__accueilDemandes || [])
+      .push([...q.matchAll(/user\(login: "([a-z0-9_]+)"\)/g)].map((m) => m[1]));
+    for (const [, alias, l] of q.matchAll(/(a\d+): user\(login: "([a-z0-9_]+)"\)/g)) {
+      if (window.__fx[l] === undefined && !enDirectQuelquePart(l)) { data[alias] = null; continue; }
+      if (!enDirectQuelquePart(l)) { data[alias] = { stream: null }; continue; }
+      const arch = (window.__accueilArchives || {})[l];
+      data[alias] = { stream: { id: 's-' + l, archiveVideo: arch ? { id: arch.id } : null } };
+    }
+    return { data };
+  };
+  const accueilJetons = (q) => {
+    const n = (q.match(/\ba\d+: videoPlaybackAccessToken/g) || []).length;
+    if (n > 15) return { errors: [{ message: `The number of root field aliases ${n} exceeds the root field aliases limit allowed (15)` }] };
+    const data = {};
+    for (const [, alias, id] of q.matchAll(/(a\d+): videoPlaybackAccessToken\(id: "(\d+)"/g)) {
+      const a = Object.values(window.__accueilArchives || {}).find((x) => x.id === id);
+      // `illisible` : un jeton qui ne dit rien de son accès (4.26.0.2, cf. scénario 218).
+      data[alias] = !a ? null : a.illisible ? { value: 'pas un jeton' }
+        : { value: JSON.stringify({ chansub: { restricted_bitrates: a.verrouillee ? TOUTES : [] }, vod_id: Number(id) }) };
+    }
+    return { data };
+  };
+  const data = body.map(o => {
+    if (o.operationName === 'TseAccueilDebut') return accueilDebut(o.query || '');
+    if (o.operationName === 'TseAccueilAcces') return accueilJetons(o.query || '');
+    if (/^TseAgenda/.test(o.operationName || '')) return agendaReponse(o);
+    if (o.operationName === 'GuestStarBatchCollaborationQuery' || o.operationName === 'TseGuestStar') {
+      if (window.__gsMode === 'down') return { errors: [{ message: 'service unavailable' }] };
+      return { data: { guestStarChannelCollaboration: gsAnswer(gsIdsFrom(o)) } };
+    }
+    // TsePreview : métadonnées de la popup d'aperçu. Sans réponse crédible ici,
+    // le code conclut « stream hors ligne » et FERME la popup — l'iframe player
+    // n'est alors jamais injectée.
+    if (o.operationName === 'TsePreview') {
+      const login = o.variables?.channelLogin;
+      const f = window.__fx[login];
+      if (!f) return { data: { user: null } };
+      return { data: { user: { id: f.id, stream: {
+        id: 's-' + login,
+        title: f.title || 'Titre de test',
+        // Un label de classification ferait rester l'aperçu sur le JPEG.
+        contentClassificationLabels: f.ccl || [],
+        costreamDetails: null
+      } } } };
+    }
+    /* TseVodChapters : les chapitres du VOD, seule source du passé d'un live.
+       `__vod[login]` vaut :
+         — un objet { createdAt, chapitres:[{ pos, jeu }] } → réponse peuplée ;
+         — la chaîne 'vide'  → un VOD sans aucun moment (chaîne qui archive
+           mais n'a pas changé de jeu) ;
+         — la chaîne 'sansvod' → aucun archiveVideo (chaîne qui n'archive pas) ;
+         — la chaîne 'erreur'  → 200 porteur d'erreurs GraphQL, c'est-à-dire ce
+           que rendrait un champ que le schéma ne connaît pas. C'est le cas qui
+           compte le plus : la requête n'a JAMAIS été exécutée contre le vrai
+           Twitch, et l'affichage doit retomber sans rien casser.
+         — absent → aucun stream. */
+    if (o.operationName === 'TseVodChapters') {
+      const v = window.__vod && window.__vod[o.variables?.login];
+      if (v === 'erreur') return { errors: [{ message: 'Cannot query field archiveVideo' }] };
+      if (!v) return { data: { user: { stream: null } } };
+      if (v === 'sansvod') return { data: { user: { stream: { id: 's-x', archiveVideo: null } } } };
+      if (v === 'vide') {
+        return { data: { user: { stream: { id: 's-x', archiveVideo: {
+          id: 'v1', createdAt: new Date().toISOString(), moments: { edges: [] } } } } } };
+      }
+      return { data: { user: { stream: { id: 's-x', archiveVideo: {
+        id: 'v1',
+        createdAt: v.createdAt,
+        moments: { edges: v.chapitres.map(c => ({ node: {
+          positionMilliseconds: c.pos,
+          details: { game: { name: c.jeu, displayName: traduire(c.jeu) } } } })) }
+      } } } } };
+    }
+    /* TseVodRecent : la SECONDE porte vers l'enregistrement, employée quand
+       `archiveVideo` rend null. `__vodRecent[login]` vaut :
+         — { createdAt, chapitres:[…] } → une archive candidate ;
+         — 'erreur' → 200 porteur d'erreurs GraphQL ;
+         — absent → aucune archive. */
+    /* TseClips : la TROISIÈME porte, pour les chaînes qui n'archivent pas.
+       `__clips[login]` vaut :
+         — un tableau [{ jeu, ilYaMin }] → des clips, datés en minutes AVANT
+           maintenant (plus lisible qu'un horodatage absolu dans un décor) ;
+         — 'erreur' → 200 porteur d'erreurs GraphQL, ce que rendrait un schéma
+           qui ne connaît pas `criteria` ;
+         — absent → aucun clip. Le défaut est donc « la chaîne n'en a pas »,
+           et non un refus : c'est le cas ordinaire, et les scénarios qui ne
+           s'occupent pas des clips gardent l'affichage d'avant. */
+    /* TseAbsenceClips (4.30.0) : les clips de la semaine, pour « Pendant
+       votre absence ». `__absClips[login]` : [{ titre, vues, ilYaH }], datés
+       en heures avant maintenant. LAST_WEEK rend les sept derniers jours par
+       vues décroissantes — ou, `__absClipsDesordre`, par date : un ordre que
+       l'extension doit constater, pas supposer ; `__absClipsRefus` : le
+       schéma refuse la demande. */
+    if (o.operationName === 'TseAbsenceClips') {
+      if (window.__absClipsRefus) return { errors: [{ message: 'Cannot query field "clips" on type "User".' }] };
+      const n = o.variables?.n ?? 30;
+      const maintenant = Date.now();
+      const c = ((window.__absClips || {})[o.variables?.login] || [])
+        .map(x => ({ ...x, t: maintenant - x.ilYaH * 3_600_000 }))
+        .filter(x => maintenant - x.t <= 7 * 86_400_000)
+        .sort(window.__absClipsDesordre ? (a, b) => b.t - a.t : (a, b) => b.vues - a.vues);
+      return { data: { user: { clips: { edges: c.slice(0, n).map(x => ({ node: {
+        id: 'ac-' + x.ilYaH + '-' + x.vues, createdAt: new Date(x.t).toISOString(),
+        title: x.titre, viewCount: x.vues } })) } } } };
+    }
+    /* TseAbsenceVignette (4.33.0.3) : la vignette d'une archive, à la taille
+       demandée — la carte d'absence la veut en grand. `__absVignetteRefus` :
+       le schéma refuse la demande. */
+    if (o.operationName === 'TseAbsenceVignette') {
+      if (window.__absVignetteRefus) return { errors: [{ message: 'Cannot query field "video" on type "Query".' }] };
+      const t = /previewThumbnailURL\(width:\s*(\d+),\s*height:\s*(\d+)\)/.exec(o.query || '');
+      const id = String(o.variables?.id || '');
+      return { data: { video: /^\d+$/.test(id) ? { id, previewThumbnailURL: 'https://static-cdn.jtvnw.net/cf_vods/' + id + '/thumb-' + (t ? t[1] + 'x' + t[2] : '0x0') + '.jpg' } : null } };
+    }
+    if (o.operationName === 'TseClips') {
+      const c = window.__clips && window.__clips[o.variables?.login];
+      if (c === 'erreur') return { errors: [{ message: 'Unknown argument criteria' }] };
+      const n = o.variables?.n ?? 30;
+      return { data: { user: { clips: { edges: (c || []).slice(0, n).map(x => ({ node: {
+        id: 'clip-' + x.jeu + '-' + x.ilYaMin,
+        createdAt: new Date(Date.now() - x.ilYaMin * 60_000).toISOString(),
+        game: { name: x.jeu, displayName: traduire(x.jeu) }
+      } })) } } } };
+    }
+    /* TseTagTop : le classement mondial filtré sur un TAG de langue, trié par
+       le serveur. `__tagTop[tag]` vaut :
+         — un tableau [{ login, viewers, game?, tags? }] → réponse peuplée, et
+           le stub la rend DANS L'ORDRE DONNÉ, sans trier : c'est ainsi qu'on
+           vérifie que l'extension respecte le tri du serveur au lieu de le
+           refaire ;
+         — 'erreur' → 200 porteur d'erreurs GraphQL, c'est-à-dire ce que
+           rendrait un argument que le schéma ne connaît pas ;
+         — absent → même chose. Le défaut est le REFUS, et c'est délibéré : la
+           requête n'a jamais pu être exécutée contre le vrai Twitch, donc tout
+           scénario qui ne s'en occupe pas doit voir le repli, pas la voie
+           neuve. */
+    if (o.operationName === 'TseTagTop') {
+      /* LE PLAFOND DE TWITCH, REPRODUIT ICI, et ce n'est pas une coquetterie :
+         il a coûté une version. `streams(first:)` est borné à 30, et demander
+         cent faisait répondre « argument 'first' value must be between 1 and
+         30 » — un 200 porteur d'erreurs, donc une voie du tag abandonnée pour
+         toute la session. Le harnais l'applique désormais : relever
+         GLOBAL_TAG_MAX au-dessus de trente fait échouer le scénario 81 au
+         lieu de laisser la limite se redécouvrir en production. */
+      if (Number(o.variables?.n) > 30) {
+        return { errors: [{ message: "argument 'first' value must be between 1 and 30." }] };
+      }
+      const t = window.__tagTop && window.__tagTop[o.variables?.tag];
+      if (!t || t === 'erreur') return { errors: [{ message: 'Unknown argument freeformTags' }] };
+      return { data: { streams: { edges: t.map(x => ({ node: {
+        id: 's-' + x.login,
+        // Le début du direct : celui du décor s'il en donne un, sinon une minute.
+        createdAt: x.createdAt || new Date(Date.now() - 60_000).toISOString(),
+        viewersCount: x.viewers,
+        // Le nom affiché : celui du décor s'il en donne un (`nom`), sinon le login.
+        broadcaster: { id: 'i-' + x.login, login: x.login,
+                       displayName: x.nom || x.login, profileImageURL: 'https://cdn/' + x.login + '.png' },
+        game: { id: 'g', name: x.game || 'Just Chatting',
+                displayName: traduire(x.game || 'Just Chatting') },
+        freeformTags: (x.tags || []).map(n => ({ name: n }))
+      } })) } } };
+    }
+    /* TseLangCheck : la LANGUE DÉCLARÉE d'une chaîne, le second témoin des
+       chaînes qui posent deux tags de langue. `__declarees` vaut :
+         — 'erreur' → 200 porteur d'erreurs GraphQL, c'est-à-dire ce que
+           rendrait un schéma qui ne connaît pas `broadcastSettings`. C'est le
+           cas qu'il faut pouvoir jouer : la requête n'a jamais pu être
+           exécutée contre le vrai Twitch ;
+         — un objet { login: 'fr' } → les codes connus. Un login ABSENT de
+           l'objet reçoit `broadcastSettings: null`, c'est-à-dire « Twitch a
+           répondu et n'a rien à dire » — qui doit laisser la chaîne au
+           classement, et non l'en sortir.
+       Le défaut est l'objet VIDE et non le refus : tout scénario qui ne s'en
+       occupe pas doit voir une règle qui n'écarte personne, pas une voie
+       coupée qui masquerait un défaut de la règle elle-même. */
+    if (o.operationName === 'TseLangCheck') {
+      const d = window.__declarees;
+      if (d === 'erreur') {
+        return { errors: [{ message: 'Cannot query field "broadcastSettings"' }] };
+      }
+      const logins = o.variables?.logins || [];
+      return { data: { users: logins.map(l => ({
+        login: l,
+        broadcastSettings: (d && d[l]) ? { language: d[l] } : null
+      })) } };
+    }
+    if (o.operationName === 'TseVodRecent') {
+      const v = window.__vodRecent && window.__vodRecent[o.variables?.login];
+      if (v === 'erreur') return { errors: [{ message: 'Cannot query field videos' }] };
+      if (!v) return { data: { user: { videos: { edges: [] } } } };
+      /* UNE ARCHIVE OU PLUSIEURS. La requête en demande trois depuis la 4.3 :
+         la première peut être celle du direct en cours, et c'est la SUIVANTE
+         qui porte le tronçon d'avant une coupure. Un objet seul reste accepté
+         — c'est la forme des scénarios écrits avant — et vaut une liste d'un. */
+      const liste = Array.isArray(v) ? v : [v];
+      return { data: { user: { videos: { edges: liste.map((a, i) => ({ node: {
+        id: 'v' + (i + 2),
+        createdAt: a.createdAt,
+        // La durée de l'enregistrement : c'est elle qui dit s'il s'étend
+        // jusqu'au départ du live ou s'il s'est terminé avant.
+        lengthSeconds: a.lengthSeconds,
+        moments: { edges: (a.chapitres || []).map(c => ({ node: {
+          positionMilliseconds: c.pos,
+          details: { game: { name: c.jeu, displayName: traduire(c.jeu) } } } })) }
+      } })) } } } };
+    }
+    if (window.__globalFail &&
+        (o.operationName === 'TseCategories' || o.operationName === 'TseCategoryTop')) {
+      return { errors: [{ message: 'service unavailable' }] };
+    }
+    // ── Chaînes globales : catégories classées ──────────────────────────
+    if (o.operationName === 'TseCategories') {
+      const n = o.variables?.n ?? 10;
+      let list = (window.__cats || []).slice().sort((a, b) => b.viewers - a.viewers);
+      if (window.__catsUnsorted) list = list.reverse();
+      return { data: { games: { edges: list.slice(0, n).map(c => ({
+        node: { id: 'gid-' + c.name, name: c.name,
+                displayName: traduire(c.name), viewersCount: c.viewers }
+      })) } } };
+    }
+    /* ── LES COMPTAGES QUI REMPLISSENT LES MENUS ─────────────────────────
+       Deux requêtes légères — un entier par chaîne — dont la SOMME doit
+       valoir exactement ce que la sélection correspondante affichera. Le
+       décor les calcule donc à partir des MÊMES streams et avec le MÊME
+       critère que la requête que la sélection emploierait : le tag pour le
+       monde, `broadcasterLanguages` sous une catégorie. Un stub qui prendrait
+       un raccourci ici rendrait le scénario incapable de voir un écart. */
+    if (o.operationName === 'TseTagCount') {
+      const tag = o.variables?.tag;
+      const n = o.variables?.n ?? 30;
+      const tous = (window.__cats || []).flatMap(c => c.streams || [])
+        .filter(x => (x.tags || []).includes(tag))
+        .sort((a, b) => b.viewers - a.viewers).slice(0, n);
+      return { data: { streams: { edges: tous.map(x => ({
+        node: { viewersCount: x.viewers } })) } } };
+    }
+    if (o.operationName === 'TseCatLangCount') {
+      const c = jeuDemande(o);
+      if (!c) return { data: { game: null } };
+      const m = /broadcasterLanguages:\s*\[(\w+)\]/.exec(o.query || '');
+      const codeToTag = { FR: 'Français', EN: 'English', DE: 'Deutsch',
+                          CS: 'Čeština', ES: 'Español', ...(window.__codesEnPlus || {}) };
+      if (!m || !codeToTag[m[1]]) {
+        return { errors: [{ message: 'Unknown enum value ' + (m ? m[1] : '?') }] };
+      }
+      const n = o.variables?.n ?? 30;
+      const parle = (x) => x.lang ? x.lang === m[1] : (x.tags || []).includes(codeToTag[m[1]]);
+      const tous = (c.streams || []).filter(parle)
+        .sort((a, b) => b.viewers - a.viewers).slice(0, n);
+      return { data: { game: { name: c.name, streams: { edges: tous.map(x => ({
+        node: { viewersCount: x.viewers } })) } } } };
+    }
+    // ── Chaînes globales : sommet d'une catégorie ───────────────────────
+    // SÉLECTION PAR RANG, puis DÉSORDRE. C'est le comportement mesuré de
+    // l'API : le sommet est bien celui qu'on demande, mais il n'arrive pas
+    // trié. Reproduire les deux moitiés est ce qui rend le test honnête.
+    if (o.operationName === 'TseCategoryTop') {
+      if (window.__refusIdJeu && /game\(id:/.test(o.query || '')) {
+        return { errors: [{ message: 'Unknown argument "id" on field "Query.game".' }] };
+      }
+      const c = jeuDemande(o);
+      if (!c) return { data: { game: null } };
+      const n = o.variables?.n ?? 10;
+      // Filtre de langue : l'option est INTERPOLÉE dans la requête, pas
+      // passée en variable — le stub la lit donc là où elle se trouve.
+      const mLang = /broadcasterLanguages:\s*\[(\w+)\]/.exec(o.query || '');
+      /* Le schéma simulé doit connaître les codes que LANG_API envoie, sinon
+         il rejette la requête et l'extension retombe sur le filtrage par
+         pool — ce qui ferait passer pour un défaut du produit une lacune du
+         décor. Cinq suffisent aux scénarios ; en ajouter un est le geste à
+         faire le jour où l'un d'eux en demande un sixième. */
+      const codeToTag = { FR: 'Français', EN: 'English', DE: 'Deutsch',
+                          CS: 'Čeština', ES: 'Español', ...(window.__codesEnPlus || {}) };
+      const wantTag = mLang ? codeToTag[mLang[1]] : null;
+      if (mLang && !wantTag) {
+        // Code inconnu du schéma simulé : l'API rejette la requête ENTIÈRE,
+        // comme le ferait Twitch sur une valeur d'énumération invalide.
+        return { errors: [{ message: 'Unknown enum value ' + mLang[1] }] };
+      }
+      // La LANGUE DE DIFFUSION d'une chaîne (un réglage de salon, ce que
+      // `broadcasterLanguages` interroge) et les ÉTIQUETTES qu'elle affiche
+      // sont deux choses différentes : une chaîne servie par
+      // broadcasterLanguages: [FR] ne porte pas forcément le tag « Français ».
+      // Le stub les distingue donc — `lang` pour le réglage, `tags` pour ce
+      // qui est affiché — et retombe sur le tag quand `lang` n'est pas
+      // précisé, pour ne rien changer aux décors existants.
+      const parle = (s) => s.lang ? s.lang === mLang[1] : (s.tags || []).includes(wantTag);
+      const visibles = c.streams
+        .filter(s => !(window.__hidden || []).includes(s.login))
+        .filter(s => !mLang || parle(s));
+      const top = visibles.slice().sort((a, b) => b.viewers - a.viewers).slice(0, n);
+      const out = top.slice().reverse();       // cf. l'en-tête : jamais trié
+      return { data: { game: {
+        id: 'gid-' + c.name, name: c.name, viewersCount: c.viewers,
+        streams: { edges: out.map(s => ({ node: {
+          id: 's-' + s.login,
+          createdAt: s.createdAt || '2026-01-01T00:00:00.000Z',
+          viewersCount: s.viewers,
+          // Le titre du direct, que demandent les rayons « Parce que vous regardez souvent… » (4.31.0).
+          title: s.titre ?? null,
+          // MÊME identifiant que celui servi par TseChannels quand la chaîne
+          // est aussi une fixture : sur le vrai Twitch, `broadcaster.id` et
+          // `user.id` désignent la même chaîne. Les faire diverger cachait un
+          // défaut — la résolution Guest Star d'une carte du classement ne
+          // trouvait alors jamais sa session.
+          // __avatarRepertoire : le répertoire sert une AUTRE adresse d'avatar
+          // que TseChannels pour la même chaîne. Rien ne garantit qu'elles
+          // coïncident ; c'est ce qui permet de voir une carte hésiter entre
+          // les deux. Cf. scénario 165.
+          broadcaster: { id: (window.__fx[s.login] || {}).id || 'id-' + s.login,
+                         login: s.login, displayName: s.login,
+                         profileImageURL: 'https://cdn/' + (window.__avatarRepertoire || 'api-')
+                           + s.login + '.png' },
+          game: { id: 'gid-' + c.name, name: c.name, displayName: traduire(c.name) },
+          freeformTags: (s.tags || []).map(t => ({ name: t }))
+        } })) }
+      } } };
+    }
+    /* TseVisages (4.24.0.34) : le nom et l'avatar des membres qu'on ne suit
+       pas — la bulle des visages du curseur de la salle. Tout login a les
+       siens, servis par le CDN de Twitch (un PNG 1x1 au banc) ; ceux de
+       `__sansVisage` rendent un avatar nul ; `__visages = 'erreur'` → 200
+       porteur d'erreurs GraphQL, ce que rendrait un champ refusé. */
+    if (o.operationName === 'TseVisages') {
+      if (window.__visages === 'erreur') return { errors: [{ message: 'Cannot query field "profileImageURL"' }] };
+      const sans = window.__sansVisage || [];
+      return { data: { users: (o.variables?.logins || []).map(l => ({
+        login: l, displayName: l.charAt(0).toUpperCase() + l.slice(1),
+        profileImageURL: sans.includes(l) ? null
+          : 'https://static-cdn.jtvnw.net/jtv_user_pictures/' + l + '-profile_image-70x70.png' })) } };
+    }
+    if (o.operationName !== 'TseChannels') return { data: {} };
+    let users = (o.variables.logins || []).map(mk).filter(Boolean);
+    // Un champ qu'on ne demande pas ne revient pas : la couleur, comme le vrai Twitch (4.32.0.3).
+    if (!/\bprimaryColorHex\b/.test(o.query || '')) users = users.map(({ primaryColorHex, ...u }) => u);
+    // Twitch ne garantit pas l'ordre : on le mélange pour que le code soit
+    // obligé de s'indexer sur le login et non sur la position.
+    if (window.__shuffle) users = users.slice().reverse();
+    return { data: { users } };
+  });
+  return { ok: true, json: async () => data };
+};
+window.__mockFetch = window.fetch;
+
+// Gestionnaires « de Twitch » sur le bouton de tri, posés en phase de
+// BOUILLONNEMENT comme le ferait React.
+for (const type of ['pointerdown', 'click']) {
+  document.getElementById('native-sort').addEventListener(type, () => {
+    window.__nativeSortOpened++;
+  });
+}
+
+// ── Page /subscriptions ─────────────────────────────────────────────
+// Reproduite d'après les relevés du 21/08 et du 31/08/2026, et la console du
+// 24/09/2026 : un titre, SIX onglets (« Vos abonnements », « offerts »,
+// « mobiles », « Turbo », « autres », « expirés »), et SOUS eux le panneau de
+// l'onglet choisi. Les onglets sont des <button role="tab"
+// data-a-target="tw-tab-link"> SANS adresse — la 4.19.2 les avait modélisés en
+// liens d'après une capture, et le vrai Twitch lui a donné tort. Chaque abonnement y est un [data-a-target="subscription-card"]
+// contenant le lien de la chaîne. Rendue APRÈS un délai, comme la vraie : c'est
+// une SPA, et le `load` de l'iframe précède l'apparition des cartes.
+//
+// CHANGER D'ONGLET NE RECHARGE PAS LA PAGE. La vraie rapatrie les cinq listes
+// d'un coup en se chargeant (vu dans la console : un lot, cinq opérations) ;
+// un clic sur un onglet change l'adresse et redessine le panneau. Le décor
+// fait pareil, et compte ses chargements dans `window.top.__subsChargements`.
+//
+// __noSubsPage coupe cette page : certains scénarios éprouvent la lecture
+// PAR VISITE seule, et le relevé complet y ajouterait ses propres chaînes.
+if (location.pathname === '/subscriptions' && !window.__noSubsPage) {
+  try { window.top.__subsChargements = (window.top.__subsChargements || 0) + 1; }
+  catch { /* sommet d'une autre origine : rien à compter */ }
+  // « turbo » et « expired » sont ici EXPRÈS, avec des chaînes qui
+  // n'apparaissent nulle part ailleurs : si le module venait à lire Turbo, ou à
+  // verser des expirés parmi les abonnements en cours, le relevé le dirait.
+  const ONGLETS = {
+    paid:    ['omvaldiane', 'roivandre', 'etorvyn'],
+    gifts:   ['clovo_mrt'],
+    mobile:  ['zervane'],
+    turbo:   ['jamais_turbo'],
+    expired: ['jelvaine', 'ansevaldorine', 'etorvyn'],
+    // L'onglet que Twitch AJOUTERAIT un jour (cf. __subsOngletEnPlus).
+    extra:   ['jamais_extra'],
+  };
+  // Ancienneté par chaîne, en mois. Sur la vraie page elle est écrite dans
+  // une paire <p> étiquette + <span> valeur, sans le moindre data-*.
+  const MOIS = {
+    omvaldiane: 1, roivandre: 4, etorvyn: 12, clovo_mrt: 2, zervane: 7,
+    jelvaine: 1, ansevaldorine: 29,
+  };
+  // Les abonnements RÉVOLUS : chaînes qui n'apparaissent dans aucun autre
+  // onglet, plus une (etorvyn) qui figure AUSSI dans « paid ». Ce doublon est
+  // délibéré — il reproduit un réabonnement après interruption, et vérifie
+  // que la lecture des expirés ne dégrade pas un abonnement en cours.
+  const EXPIRES = ['jelvaine', 'ansevaldorine', 'etorvyn'];
+  // Jours jusqu'au prochain anniversaire, par chaîne (9 à défaut) : 0 et 1
+  // pour « aujourd'hui » et le singulier.
+  const ANNIV = { omvaldiane: 0, etorvyn: 1, clovo_mrt: 23, zervane: 3 };
+  // Une date à `j` jours d'aujourd'hui, écrite comme Twitch l'écrit en français.
+  const DATE = (j) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + j);
+    return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(d);
+  };
+  // Jours jusqu'au 12 du mois prochain (cf. carteDe).
+  const EXPIRATION = () => {
+    const a = new Date(); a.setHours(0, 0, 0, 0);
+    const d = new Date(a.getFullYear(), a.getMonth() + 1, 12);
+    return Math.round((d - a) / 86_400_000);
+  };
+  // La barre, dans l'ordre et avec les mots de la vraie page.
+  const BARRE = [['paid', 'Vos abonnements'], ['gifts', 'Abonnements offerts'],
+                 ['mobile', 'Abonnements mobiles'], ['turbo', 'Abonnement Turbo'],
+                 ['other', 'Autres abonnements'], ['expired', 'Abonnements expirés']];
+  // Twitch écrit TOUJOURS quelque chose à la place d'une liste vide.
+  const VIDE = 'Aucun abonnement de ce type pour le moment.';
+  const ongletCourant = () => new URLSearchParams(location.search).get('tab') || 'paid';
+
+  const carteDe = (login, tab) => {
+    const carte = document.createElement('div');
+    carte.className = 'subscription-card';
+    /* __subCardAttr : le jour où Twitch renomme cet attribut, la page rend
+       EXACTEMENT les mêmes cartes sous un autre nom — et le relevé rend
+       zéro sans rien dire. C'est le cas que le décor ne savait pas jouer, et
+       qu'un rapport de terrain a exigé. */
+    carte.setAttribute('data-a-target', window.__subCardAttr || 'subscription-card');
+    const passe = EXPIRES.includes(login) && tab === 'expired';
+    const m = MOIS[login] || 0;
+    // Copie FIDÈLE des cartes relevées le 31/08 et le 24/09/2026. Ce qui compte :
+    //  • l'ancienneté est une paire <p> étiquette + <span> valeur, SANS
+    //    aucun data-* pour la désigner ;
+    //  • une carte en cours en porte d'autres qui lui ressemblent — l'anniversaire
+    //    (en JOURS, et placé AVANT), la série en cours, et une date : celle du
+    //    renouvellement sur une carte payante, celle de l'expiration sur une
+    //    offerte, qui nomme aussi son donateur. Un harnais qui n'en poserait
+    //    qu'une laisserait passer un relevé qui prend le premier nombre venu ;
+    //  • une carte EXPIRÉE n'en porte qu'une, et c'est ce qui permet
+    //    d'apprendre l'étiquette sans lire le français.
+    const etiquette = 'Nombre total de mois abonné :';
+    const offert = tab === 'gifts';
+    const j = ANNIV[login] ?? 9;
+    /* __subsAvantAnniv : deux lignes chiffrées AVANT l'anniversaire — la série,
+       en mois, et une date d'abonnement. Aucune des deux n'est l'anniversaire ;
+       une refonte de Twitch pourrait les placer là. */
+    const avantAnniv = window.__subsAvantAnniv
+      ? '<p>Nombre de mois à la suite :</p><span>' + Math.max(1, m - 1) + ' mois</span>' +
+        '<p>Abonné depuis le : <span>3 mars 2023</span></p>'
+      : '';
+    const bruit = passe
+      ? '<p class="expired-sub-message">Réabonnez-vous pour débloquer ' +
+        '<span class="expired-sub-message">instantanément</span></p>'
+      : avantAnniv + '<p>Prochain anniversaire d\'abonnement dans : <span>' + j + ' jour' +
+        (j > 1 ? 's' : '') + '</span></p>' +
+        (offert ? '<p>Abonnement offert par : <span>donateur42</span></p>' : '');
+    /* La date, puis le compte de jours de Twitch en texte nu À CÔTÉ du <span>,
+       comme sur la capture : « 17 oct. 2026 (dans 22 jours) ». L'expiration
+       d'un abonnement offert tombe LE 12 DU MOIS PROCHAIN, exprès : « 2 nov. »
+       est alors une date candidate, plus proche, et elle se lit DANS
+       « 12 nov. » à qui ne borne pas ses correspondances. */
+    const fin = offert ? EXPIRATION() : j - 1;
+    /* __subsPayeFin (4.24.0.36) : les chaînes dont l'abonnement PAYÉ ne se
+       renouvelle plus. Leur carte dit, à la place de la date de
+       renouvellement, ce que dit celle d'un offert — la carte payée du relevé
+       du 31/08/2026 : « Vos avantages arrivent à expiration le 9 sept. 2026 ». */
+    const payeFin = !offert && (window.__subsPayeFin || []).includes(login);
+    const date = offert || payeFin
+      ? '<p>Vos avantages arrivent à expiration le <span>' + DATE(Math.max(0, fin)) + '</span> (dans ' +
+        Math.max(0, fin) + ' jours)</p>'
+      : '<p>Date de renouvellement de l\'abonnement : <span>' + DATE(Math.max(0, fin)) +
+        '</span> (dans ' + Math.max(0, fin) + ' jours)</p>';
+    /* __subsDatesTardives : { login: ms } — la ligne de la date arrive APRÈS
+       le reste de la carte, et pas au même instant pour toutes. Chaque écart
+       tient sous la stabilité exigée d'une liste, leur somme la dépasse :
+       c'est ce qu'une liste qui s'écrit carte par carte ferait. */
+    const tardive = (window.__subsDatesTardives || {})[login] || 0;
+    const suite = passe ? '' :
+      '<p>Nombre de mois à la suite :</p><span>' + Math.max(1, m - 1) + ' mois</span>' +
+      (tardive ? '' : date);
+    // Le SQUELETTE : lien et nom, ce qui suffit à reconnaître la chaîne.
+    carte.innerHTML = '<div class="subscription-card-banner">' +
+      '<a class="tw-link" href="/' + login + '"></a></div>' +
+      '<p data-a-target="subscription-card__channel-name">' + login + '</p>';
+    // Le CORPS — dont l'ancienneté — arrive après, comme dans une liste
+    // React qui s'écrit par morceaux. __subsProgressif règle ce décalage.
+    const corps = bruit +
+      (m ? '<p>' + etiquette + '</p><span>' + m + ' mois</span>' : '') +
+      suite +
+      '<div class="subscription-card__sub-progress"><div class="sub-badge-progress">' +
+      '<p class="sub-badge-progress__current-badge--text">Badge de 3 mois</p>' +
+      '<p class="sub-badge-progress__next-badge--text">Badge de 6 mois</p>' +
+      '</div></div>';
+    const retard = window.__subsProgressif || 0;
+    if (retard) setTimeout(() => { carte.insertAdjacentHTML('beforeend', corps); }, retard);
+    else carte.insertAdjacentHTML('beforeend', corps);
+    if (tardive && !passe) {
+      setTimeout(() => {
+        carte.querySelector('.subscription-card__sub-progress')?.insertAdjacentHTML('beforebegin', date);
+      }, retard + tardive);
+    }
+    return carte;
+  };
+
+  // Ce que la page met SOUS ses onglets, pour l'onglet `tab`. Le retard du
+  // message ne vaut qu'au PREMIER affichage : les données arrivent une fois,
+  // tard, et un changement d'onglet réutilise ce qui est déjà là.
+  let premierAffichage = true;
+  let messageEnAttente = null;
+  const peindre = (panneau, tab) => {
+    const retard = premierAffichage ? (window.__subsMessageRetard || 0) : 0;
+    premierAffichage = false;
+    // Un nouvel affichage remplace l'ancien, y compris ce qu'il allait écrire.
+    if (messageEnAttente) { clearTimeout(messageEnAttente); messageEnAttente = null; }
+    panneau.replaceChildren();
+    /* __subsBlanc : la page se montre, barre et onglets compris, et ne rend
+       JAMAIS rien dessous. C'est ce que le relevé a vu le 24/09/2026.
+       __subsBlancOnglets (4.24.0.36) : les seuls onglets qui restent blancs —
+       les autres rendent leurs cartes. */
+    if (window.__subsBlanc || (window.__subsBlancOnglets || []).includes(tab)) return;
+    /* __subsMessage : ce que Twitch affiche quand SA PROPRE requête échoue
+       (« Impossible d'afficher vos abonnements pour le moment » — « failed
+       integrity check » en console). __subsMessageRetard le fait arriver
+       TARD, panneau blanc jusque-là : la capture de l'utilisateur le montrait
+       à l'écran, le relevé ne l'avait pas vu. */
+    if (window.__subsMessage) {
+      const ecrire = () => {
+        const m = document.createElement('p');
+        m.textContent = window.__subsMessage;
+        panneau.appendChild(m);
+      };
+      if (retard) messageEnAttente = setTimeout(ecrire, retard);
+      else ecrire();
+      return;
+    }
+    // __subsVides : onglets qui ne rendront AUCUNE carte — mais leur message.
+    let logins = (window.__subsVides || []).includes(tab) ? [] : (ONGLETS[tab] || []);
+    /* __subsOffertEnPlus : un abonnement offert EN ATTENTE derrière un payé —
+       la même chaîne dans deux onglets en cours, avec deux dates. */
+    if (tab === 'gifts' && window.__subsOffertEnPlus) logins = [...logins, 'roivandre'];
+    if (!logins.length) {
+      /* __subsVideMuet : un onglet vide dessiné SANS UN MOT — une image seule.
+         Rien ne dit que Twitch le fasse ; le relevé ne doit pas en dépendre. */
+      if (window.__subsVideMuet) {
+        const img = document.createElement('div');
+        img.className = 'illustration-vide';
+        panneau.appendChild(img);
+        return;
+      }
+      const p = document.createElement('p');
+      p.textContent = VIDE;
+      panneau.appendChild(p);
+      return;
+    }
+    const zone = document.createElement('div');
+    zone.id = 'subs-content';
+    for (const login of logins) zone.appendChild(carteDe(login, tab));
+    panneau.appendChild(zone);
+  };
+
+  // __subsDelay règle la lenteur de cette page. Elle sert à éprouver la
+  // RETENUE du voile : avec une page lente, le voile doit rester tant que le
+  // relevé n'est pas rentré ; sans retenue, il se lèverait bien avant.
+  setTimeout(() => {
+    /* LE CORPS PRINCIPAL. La vraie page range tout dans un <main> ; le décor
+       aussi, sans quoi le relevé ne pourrait pas distinguer la zone des
+       abonnements de la barre latérale — ni, désormais, le panneau de sa
+       barre d'onglets. */
+    const principal = document.createElement('main');
+    const titre = document.createElement('h1');
+    titre.textContent = 'Abonnements';
+    principal.appendChild(titre);
+    const barre = document.createElement('div');
+    /* __subsOrdre : les onglets dans un autre ordre. __subsOngletEnPlus : un
+       septième, glissé en DEUXIÈME place — là où il décale tous les suivants.
+       Deux refontes que le relevé doit reconnaître avant de cliquer. */
+    const onglets = window.__subsOrdre
+      ? window.__subsOrdre.map((k) => BARRE.find(([c]) => c === k))
+      : BARRE.slice();
+    if (window.__subsOngletEnPlus) onglets.splice(1, 0, ['extra', 'Abonnements groupés']);
+    let courant = ongletCourant();
+    const boutons = [];
+    // aria-selected sur le choisi, comme tout role="tab" — sauf __subsSansSelection.
+    const selectionner = () => {
+      if (window.__subsSansSelection) return;
+      for (const [cle, el] of boutons) el.setAttribute('aria-selected', String(cle === courant));
+    };
+    for (const [cle, libelle] of onglets) {
+      /* __subsSansBascule : des onglets qui n'en sont pas — ni bouton, ni
+         rôle. Le relevé ne peut plus changer d'onglet dans la page, et doit
+         recharger. */
+      const el = document.createElement(window.__subsSansBascule ? 'span' : 'button');
+      if (!window.__subsSansBascule) {
+        el.setAttribute('role', 'tab');
+        el.setAttribute('data-a-target', 'tw-tab-link');
+      }
+      // Le libellé et son compte, collés, comme sur la vraie page.
+      const n = (ONGLETS[cle] || []).length;
+      el.textContent = libelle + (n ? '(' + n + ')' : '');
+      barre.appendChild(el);
+      boutons.push([cle, el]);
+    }
+    selectionner();
+    principal.appendChild(barre);
+    const panneau = document.createElement('div');
+    principal.appendChild(panneau);
+    barre.addEventListener('click', (e) => {
+      const b = boutons.find(([, el]) => el === e.target.closest('button'));
+      if (!b) return;
+      /* __subsClicMuet : des boutons qui ne mènent nulle part — la page ne
+         change pas d'onglet. Le relevé doit s'en apercevoir et recharger. */
+      if (window.__subsClicMuet) return;
+      courant = b[0];
+      /* __subsAdresseFixe : l'onglet change, l'adresse NON. Rien ne dit
+         encore lequel des deux fait le vrai Twitch ; le relevé doit tenir
+         dans les deux cas. */
+      if (!window.__subsAdresseFixe) history.pushState(null, '', '/subscriptions?tab=' + courant);
+      selectionner();
+      // React redessine le panneau un peu après.
+      setTimeout(() => peindre(panneau, courant), window.__subsRedessin ?? 80);
+    });
+    document.getElementById('root').appendChild(principal);
+    peindre(panneau, ongletCourant());
+  }, window.__subsDelay || 600);
+}
+
+// ── Page « Chaînes suivies » (4.25.0.3) ─────────────────────────────
+// D'après les mesures du relevé des suivies : la liste arrive par pages
+// `ChannelFollows` (data.user.follows.edges[].node.login, pageInfo.hasNextPage),
+// la première au démarrage de l'application, les suivantes quand le bas de la
+// liste paraît À L'ÉCRAN — un IntersectionObserver sans racine : un cadre hors
+// de l'écran n'aurait jamais que la première. Le défileur est
+// `.root-scrollable__content`. Les chaînes et les leviers viennent de la page
+// du dessus, `window.top.__suivies` :
+//   logins    la liste, dans l'ordre de Twitch ;   page    sa taille (15) ;
+//   leurre    le premier lot porte AVANT elle une autre opération, dont la
+//             réponse a la même forme — et un login qui ne doit pas entrer ;
+//   pannes    numéros des lots rendus en erreur (la page les redemande) ;
+//   sansFin   Twitch ne dit jamais « pas de suite » ;
+//   operation un autre nom d'opération ;   renvoi  le chemin où la page renvoie ;
+//   masquer   le numéro du lot après lequel l'onglet passe en arrière-plan ;
+//   fige      { chargement : lot } — à ce chargement-là, ce lot tombe en erreur
+//             et la page n'en demande plus aucun ;
+//   lent      { lot : ms } — ce lot-là se fait attendre d'autant.
+// Onglet masqué, un navigateur ne fait plus rien paraître : l'observateur du
+// bas de la liste se tait, ici comme sur Twitch. La première page, elle, se
+// demande toute seule.
+// Chargements et lots se comptent dans window.top.__suiviesChargements / __suiviesLots.
+if (location.pathname === '/directory/following/channels') {
+  const cfg = (() => { try { return window.top.__suivies || null; } catch { return null; } })();
+  try { window.top.__suiviesChargements = (window.top.__suiviesChargements || 0) + 1; }
+  catch { /* sommet d'une autre origine : rien à compter */ }
+  if (cfg) {
+    if (cfg.renvoi) history.replaceState(null, '', cfg.renvoi);
+    const PAGE = cfg.page || 15;
+    const OP = cfg.operation || 'ChannelFollows';
+    const logins = cfg.logins || [];
+    let lot = 0;
+    const suivies = (edges, suite) => ({ data: { user: { follows: { edges, pageInfo: { hasNextPage: suite } } } } });
+    window.__suiviesMock = (body) => {
+      const i = body.findIndex((o) => o.operationName === OP);
+      if (i < 0) return null;
+      lot += 1;
+      try { window.top.__suiviesLots = (window.top.__suiviesLots || 0) + 1; } catch { /* idem */ }
+      const debut = Number(body[i].variables.cursor || 0);
+      const rep = body.map((o, k) => {
+        if (k !== i) return suivies([{ cursor: 'x', node: { login: 'leurre_du_lot' } }], false);
+        if ((cfg.pannes || []).includes(lot) || (cfg.fige || {})[window.top.__suiviesChargements] === lot) return { errors: [{ message: 'service error' }], data: { user: null } };
+        const tranche = logins.slice(debut, debut + PAGE);
+        return suivies(tranche.map((l, j) => ({ cursor: String(debut + j + 1), node: { login: l } })),
+                       cfg.sansFin ? true : debut + PAGE < logins.length);
+      });
+      if (cfg.masquer === lot) window.top.__masquer(true);
+      return new Response(JSON.stringify(rep), { headers: { 'Content-Type': 'application/json' } });
+    };
+    setTimeout(() => {
+      const principal = document.createElement('main');
+      const defileur = document.createElement('div');
+      defileur.className = 'root-scrollable__content';
+      // Par-dessus tout le reste du décor : c'est elle que le cadre montre.
+      defileur.style.cssText = 'position:fixed;inset:0;overflow-y:auto;background:#fff;z-index:10';
+      const liste = document.createElement('div');
+      const bas = document.createElement('div');
+      bas.style.height = '1px';
+      defileur.append(liste, bas);
+      principal.appendChild(defileur);
+      document.getElementById('root').appendChild(principal);
+      let curseur = 0, suite = true, enVol = false;
+      const charger = async () => {
+        if (enVol || !suite || (lot && window.top.document.hidden) || (cfg.fige || {})[window.top.__suiviesChargements] <= lot) return;
+        enVol = true;
+        try {
+          if ((cfg.lent || {})[lot + 1]) await new Promise((r) => setTimeout(r, cfg.lent[lot + 1]));
+          const ops = [{ operationName: OP, variables: { limit: PAGE, cursor: curseur ? String(curseur) : null } }];
+          if (cfg.leurre && !curseur) ops.unshift({ operationName: 'PersonalSections', variables: {} });
+          const r = await window.fetch('https://gql.twitch.tv/gql', { method: 'POST', body: JSON.stringify(ops) });
+          const f = (await r.json())[ops.length - 1]?.data?.user?.follows;
+          if (!f) return;   // en panne : le prochain passage du bas la redemande
+          for (const e of f.edges) {
+            const a = document.createElement('a');
+            a.href = '/' + e.node.login;
+            a.textContent = e.node.login;
+            a.style.cssText = 'display:block;height:60px';
+            liste.appendChild(a);
+          }
+          curseur += f.edges.length;
+          suite = f.pageInfo.hasNextPage;
+        } finally { enVol = false; }
+      };
+      charger();
+      new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) charger(); }).observe(bas);
+    }, cfg.delai ?? 300);
+  }
+}
+
+// ── La barre du haut (4.33.0) ───────────────────────────────────────
+// Seulement si le scénario la demande (window.__navHaut) : la zone de
+// recherche relevée sur le vrai Twitch par l'utilisateur, le 11/11/2026 —
+// mêmes repères, mêmes classes, même imbrication, la loupe dans la ligne du
+// champ, le champ caché à sa suite, et le bouton de la recherche repliée
+// dans la même rangée que le conteneur —, réduite à ce que le zapping lit.
+// Les styles en ligne tiennent lieu de ceux de Twitch : ses classes ne
+// disent rien sans sa feuille.
+//   __navHaut   true       la recherche entière, la loupe collée au champ ;
+//               'repliee'  une fenêtre étroite : le champ masqué, la loupe
+//                          repliée seule ;
+//               'bloc'     une rangée qui ne serait pas en ligne — pour la
+//                          voie de repli du bouton.
+// window.__navRangee() refait la rangée de la recherche, comme React ;
+// window.__navRemplacer() remplace la barre entière.
+if (window.__navHaut) {
+  const mode = window.__navHaut;
+  const rangee = () => `
+    <div class="Layout-sc-1xcs6mc-0 kyOtyH top-nav__search-container" style="display:${mode === 'repliee' ? 'none' : 'flex'};align-items:center">
+      <div class="Layout-sc-1xcs6mc-0 search-box" data-a-target="nav-search-box"><div><form role="search"><div aria-haspopup="grid" class="Layout-sc-1xcs6mc-0 geVlrj">
+        <div class="Layout-sc-1xcs6mc-0 cQOddD"><div class="Layout-sc-1xcs6mc-0 gdtxcL tw-combo-input" data-a-target="tray-search-input" style="display:flex;align-items:center">
+          <div class="ScInputWrapper-sc-1fxjr4l-0 dBwVHW tw-combo-input__input"><div class="ScInputContainer-sc-vu7u7d-3 WVQC"><div data-a-target="tray-search-input" class="Layout-sc-1xcs6mc-0 glFavL">
+            <input aria-label="Afficher les résultats de la recherche" type="search" class="tw-input tw-input--large" placeholder="Rechercher" data-a-target="tw-input" maxlength="65" style="box-sizing:border-box;width:320px;height:36px">
+          </div></div></div>
+          <div class="Layout-sc-1xcs6mc-0 iuktUJ"><button class="ScCoreButton-sc-ocjdkq-0 ivGBcN tw-combo-input__button-icon tw-combo-input__button-icon--large" type="secondary" aria-label="Bouton Rechercher" disabled style="width:36px;height:36px;margin:0;padding:0">&#9906;</button></div>
+        </div></div>
+        <div class="Layout-sc-1xcs6mc-0 giLCES"><div><div class="Layout-sc-1xcs6mc-0 gVwZXK"><div class="ScInputContainer-sc-vu7u7d-3 WVQC"><div class="Layout-sc-1xcs6mc-0 glFavL"><input type="search" class="tw-input tw-input--large" data-a-target="tw-input" style="display:none"></div></div></div></div></div>
+      </div></form></div></div>
+    </div>
+    <div class="Layout-sc-1xcs6mc-0 jCxYDG" style="display:${mode === 'repliee' ? 'flex' : 'none'};align-items:center"><div class="Layout-sc-1xcs6mc-0 cPajeB"><div class="Layout-sc-1xcs6mc-0 glFavL"><div><div class="InjectLayout-sc-1i43xsx-0 bohlnR"><button aria-label="Rechercher" title="Rechercher" style="width:30px;height:30px;margin:0;padding:0">&#9906;</button></div></div></div></div></div>`;
+  const barre = () => {
+    const nav = document.createElement('nav');
+    nav.className = 'InjectLayout-sc-1i43xsx-0 UAQUH top-nav';
+    nav.dataset.aTarget = 'top-nav-container';
+    nav.style.cssText = 'height:5rem;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#18181b';
+    nav.innerHTML = `<div class="Layout-sc-1xcs6mc-0 lokfxK top-nav__menu" style="display:flex;gap:12px"><a data-a-target="home-link" aria-label="Accueil Twitch" href="/">T</a><a data-a-target="following-link" href="/directory/following">Suivis</a></div>
+      <div class="Layout-sc-1xcs6mc-0 jeyaJm" style="display:${mode === 'bloc' ? 'block' : 'flex'};align-items:center">${rangee()}</div>
+      <div class="Layout-sc-1xcs6mc-0 bUCiUP" style="display:flex;gap:8px"><button aria-label="Ouvrir les notifications">N</button></div>`;
+    return nav;
+  };
+  let nav = barre();
+  document.getElementById('root').prepend(nav);
+  window.__navRangee = () => { nav.querySelector('.jeyaJm').innerHTML = rangee(); };
+  window.__navRemplacer = () => { const n = barre(); nav.replaceWith(n); nav = n; };
+}
+
+// ── L'accueil (4.26.0) ──────────────────────────────────────────────
+// D'après un échantillon du DOM réel (novembre 2026), réduit à ce que
+// l'extension lit : un <main> ; son défileur, qui porte à la fois
+// `.root-scrollable__content` et data-a-target="root-scroller" ; une enveloppe
+// `.root-scrollable__wrapper` et son unique enfant, qui tient côte à côte le
+// carrousel et la colonne centrale. Le carrousel : la publicité « headliner »
+// (masquée), une vidéo au centre, et quatre vignettes de côté qui ne sont PAS
+// des liens. La colonne : `.common-centered-column > section[data-a-target=
+// "front-page-main-content"]`, et dedans les rayons — un <h2>, puis des cartes
+// `a[data-a-target="preview-card-image-link"]` dont la miniature est
+// `previews-ttv/live_user_<login>-640x360.jpg`.
+// Leviers, posés par le test (page.addInitScript) dans window.__accueil :
+//   carrousel  'repere' (défaut, comme la vraie page) | 'forme' (sans aucun
+//              repère : ni data-a-target, ni classe) | 'aucun'
+//   contenu    false : la section des rayons perd son repère (l'ancrage doit
+//              retomber sur le carrousel)
+//   rayons     [[titre, [logins…]], …]
+//   colonneMax la colonne bornée à N px et centrée, comme celle de Twitch à
+//              grande largeur : ce qui s'y pose y prend ses marges
+//   carrouselChaines les cinq directs du carrousel, dans l'ordre de la page
+//              (left-2, left-1, center, right-1, right-2, puis right-3… si
+//              le banc en pose davantage) ; carrouselPlaces
+//              false : sans les classes de place (4.32.0.3, « À la une »)
+//   carrouselApres le carrousel posé N ms APRÈS le reste de l'accueil, comme
+//              sur la vraie page, où il attend ses propres données (4.26.0.5 :
+//              c'est lui qu'on voyait « quelques secondes » avant le héros)
+//   rayonsApres les rayons de Twitch posés N ms après la colonne
+// window.__accueilRecarrousel() redessine le carrousel seul, comme React.
+//   mise       la mise en page du défileur, que sa feuille ne nous dit pas
+//              (4.26.0.4 : le héros posé en tête n'est pas apparu sur la vraie
+//              page) — chaque valeur est une façon dont il peut le cacher :
+//              'rangee'  le défileur rangé en ligne : un enfant n'y a que sa
+//                        largeur propre ;
+//              'dessus'  l'enveloppe posée par-dessus, en position absolue,
+//                        sur un fond plein, et la piste de défilement avant
+//                        elle (cf. 'colonne') ;
+//              'grille'  le défileur en grille, l'enveloppe dans sa seule
+//                        case : ce qui s'ajoute passe dessous ;
+//              'marge'   le défileur avec des marges intérieures : ni lui ni
+//                        l'enveloppe ne donnent toute la largeur ;
+//              'colonne' le défileur rangé en colonne, qui centre ses enfants,
+//                        et sa piste de défilement posée en absolu, avant
+//                        l'enveloppe — ni l'une ni l'autre ne cache rien ;
+//              'rangees' le défileur, l'enveloppe et la page rangés en ligne ;
+//              'voile'   un bloc de <main> par-dessus le haut de la page —
+//                        aucune place ne s'y voit.
+//              Relue à chaque montage : changée, puis __accueilRemonter(),
+//              c'est la page qui se redessine autrement.
+//   lecture    la vidéo du carrousel joue (défaut vrai) ; elle se relance par
+//              window.__accueilVideo.play(), et ses arrêts se comptent dans
+//              window.__accueilPauses — le lecteur de Twitch, réduit à son état
+//   delai      montage au bout de N ms (défaut 200)
+// window.__accueilRemonter() refait le contenu à neuf, comme React en revenant.
+if (location.pathname === '/' && window.__accueil) {
+  const cfg = window.__accueil;
+  const el = (tag, cls) => { const x = document.createElement(tag); if (cls) x.className = cls; return x; };
+  const vignette = (l, w) => {
+    const img = el('img', 'tw-image');
+    img.src = 'https://static-cdn.jtvnw.net/previews-ttv/live_user_' + l + '-' + w + '.jpg';
+    img.style.cssText = 'display:block;width:160px;height:90px';
+    return img;
+  };
+  const carte = (l) => {
+    const art = el('article');
+    const a = el('a', 'preview-card-image-link tw-link');
+    a.href = '/' + l;
+    a.setAttribute('data-a-target', 'preview-card-image-link');
+    a.style.cssText = 'display:inline-block;width:160px;height:90px';
+    a.appendChild(vignette(l, '640x360'));
+    const nom = el('a', 'preview-card-channel-link');
+    nom.href = '/' + l;
+    nom.setAttribute('data-a-target', 'preview-card-channel-link');
+    nom.textContent = l;
+    art.append(a, nom);
+    return art;
+  };
+  const monter = (defileur) => {
+    defileur.replaceChildren();
+    const enveloppe = el('div', 'root-scrollable__wrapper');
+    const page = el('div', 'page-accueil');
+    enveloppe.appendChild(page);
+    defileur.appendChild(enveloppe);
+    // La mise en page, relue à chaque montage : un test peut la changer entre deux.
+    const mise = cfg.mise || null;
+    defileur.style.cssText = mise === 'rangee' || mise === 'rangees' ? 'display:flex'
+      : mise === 'dessus' ? 'position:relative'
+      : mise === 'grille' ? 'display:grid;grid-template-areas:"page"'
+      : mise === 'marge' ? 'padding:0 80px'
+      : mise === 'colonne' ? 'display:flex;flex-direction:column;align-items:center;position:relative' : '';
+    if (mise === 'rangee') enveloppe.style.cssText = 'flex:1 1 auto;min-width:0';
+    if (mise === 'colonne') enveloppe.style.alignSelf = 'stretch';
+    if (mise === 'colonne' || mise === 'dessus') {
+      const piste = el('div', 'simplebar-track');
+      piste.style.cssText = 'position:absolute;top:0;right:0;width:10px;height:100%';
+      defileur.insertBefore(piste, enveloppe);
+    }
+    if (mise === 'rangees') {
+      enveloppe.style.cssText = 'display:flex;flex:1 1 auto;min-width:0';
+      page.style.cssText = 'display:flex;flex:1 1 auto;min-width:0';
+    }
+    if (mise === 'dessus') enveloppe.style.cssText = 'position:absolute;top:0;left:0;right:0;background:#0e0e10';
+    if (mise === 'grille') enveloppe.style.gridArea = 'page';
+    const principal = defileur.parentElement;
+    if (principal) {
+      principal.querySelector(':scope > .voile-twitch')?.remove();
+      principal.style.position = mise === 'voile' ? 'relative' : '';
+      if (mise === 'voile') {
+        const voile = el('div', 'voile-twitch');
+        voile.style.cssText = 'position:absolute;top:0;left:0;right:0;height:400px;z-index:5;background:rgba(14,14,16,.9)';
+        principal.appendChild(voile);
+      }
+    }
+    const fabriquerCarrousel = () => {
+      const car = el('div', cfg.carrousel === 'forme' ? 'bloc-sans-nom' : 'front-page-carousel');
+      if (cfg.carrousel !== 'forme') car.setAttribute('data-a-target', 'front-page-carousel');
+      const pub = el('div', 'headliner-ad');
+      const pubCadre = el('div');
+      pubCadre.style.display = 'none';
+      pub.appendChild(pubCadre);
+      const tourniquet = el('div', 'featured-content-carousel');
+      /* Cinq directs, chacun dans son `featured-content-carousel__item-
+         container`, dont une classe dit la place — relevé sur la vraie page
+         (4.32.0.3) : dans l'ordre de la page, left-2, left-1, center,
+         right-1, right-2. `carrouselChaines` les nomme dans cet ordre ;
+         `carrouselPlaces: false` retire les classes de place. */
+      const chaines = cfg.carrouselChaines || ['solvane', 'orvik', 'tessaly', 'marbek', 'ilyan'];
+      const PLACES = ['left-2', 'left-1', 'center', 'right-1', 'right-2'];
+      const item = (i) => el('div', cfg.carrouselPlaces === false ? 'item-sans-place'
+        : 'featured-content-carousel__item-container featured-content-carousel__item-container--offset-' + Math.abs(i - 2)
+          + ' featured-content-carousel__item-container--' + (PLACES[i] || 'right-' + (i - 2)));
+      for (const i of [0, 1]) if (chaines[i]) tourniquet.appendChild(item(i)).appendChild(vignette(chaines[i], '320x180'));
+      const centre = item(2);
+      const v = el('video');
+      let lit = cfg.lecture !== false;
+      Object.defineProperty(v, 'paused', { get: () => !lit });
+      v.pause = () => { lit = false; window.__accueilPauses = (window.__accueilPauses || 0) + 1; };
+      v.play = () => { lit = true; v.dispatchEvent(new Event('play')); return Promise.resolve(); };
+      window.__accueilVideo = v;
+      centre.append(v);
+      if (chaines[2]) centre.append(vignette(chaines[2], '320x180'));
+      tourniquet.appendChild(centre);
+      // Au-delà de cinq (le banc seul en pose davantage) : right-3, right-4…
+      for (let i = 3; i < chaines.length; i++) tourniquet.appendChild(item(i)).appendChild(vignette(chaines[i], '320x180'));
+      car.append(pub, tourniquet);
+      return car;
+    };
+    if ((cfg.carrousel || 'repere') !== 'aucun') {
+      const car = fabriquerCarrousel();
+      if (cfg.carrouselApres) setTimeout(() => page.insertBefore(car, page.firstChild), cfg.carrouselApres);
+      else page.appendChild(car);
+      // React qui redessine le carrousel seul : un bloc neuf à la place de l'ancien (4.26.0.5).
+      window.__accueilRecarrousel = () => {
+        const ancien = page.querySelector('[data-a-target="front-page-carousel"], .bloc-sans-nom');
+        const neuf = fabriquerCarrousel();
+        if (ancien) ancien.replaceWith(neuf); else page.insertBefore(neuf, page.firstChild);
+      };
+    }
+    const colonneBloc = el('div');
+    if (mise === 'rangees') colonneBloc.style.cssText = 'flex:1 1 auto;min-width:0';
+    const colonne = el('div', 'common-centered-column');
+    if (cfg.colonneMax) colonne.style.cssText = 'max-width:' + cfg.colonneMax + 'px;margin:0 auto';
+    const contenu = el('section');
+    if (cfg.contenu !== false) {
+      contenu.id = 'front-page-main-content';
+      contenu.setAttribute('data-a-target', 'front-page-main-content');
+    }
+    // Les marges de la colonne, celles que l'alignement doit retrouver.
+    contenu.style.cssText = 'padding:0 24px';
+    const poserRayons = () => {
+      for (const [titre, logins] of cfg.rayons || []) {
+        const rayon = el('div', 'find-me');
+        const h = el('h2', 'tw-title');
+        h.textContent = titre;
+        rayon.appendChild(h);
+        for (const l of logins) rayon.appendChild(carte(l));
+        contenu.appendChild(rayon);
+      }
+    };
+    /* LES RAYONS DE TWITCH, À SA MANIÈRE (4.32.0). Ce que la vraie page montre
+       (relevé le 4 novembre 2026, sans un nom de chaîne recopié) : un titre
+       <h2 id> deux boîtes plus bas que le rayon `.find-me`, qui porte pour
+       une catégorie un lien /directory/category/<nom> ; à côté, le contenu,
+       qui le nomme (`aria-labelledby`) et range ses cartes dans une
+       `.tw-tower`. Une carte sans image encore porte « 404_preview » ; son
+       avatar est dans la carte. `cfg.etageres` : [{ id, avant, slug, nom,
+       apres, cartes: [{ login, sans }] }] — sans `slug`, un rayon qui n'est
+       pas celui d'une catégorie ; `jaquettes` (4.32.0.2) : un rayon de
+       catégories, des jaquettes et non des cartes d'aperçu. */
+    const poserEtageres = () => {
+      for (const e of cfg.etageres || []) {
+        const rayon = el('div', 'find-me');
+        const tete = el('div');
+        const boite = el('div');
+        const h = el('h2', 'tw-title');
+        h.id = e.id;
+        if (e.avant) h.appendChild(Object.assign(el('span', 'tw-title'), { textContent: e.avant }));
+        if (e.slug) {
+          const a = el('a', 'tw-link');
+          a.href = '/directory/category/' + e.slug;
+          a.textContent = e.nom;
+          h.appendChild(a);
+        } else if (e.nom) h.appendChild(Object.assign(el('span', 'tw-title'), { textContent: e.nom }));
+        if (e.apres) h.appendChild(Object.assign(el('span', 'tw-title'), { textContent: e.apres }));
+        boite.appendChild(h);
+        tete.appendChild(boite);
+        rayon.appendChild(tete);
+        const corps = el('div');
+        corps.setAttribute('aria-labelledby', e.id);
+        const tour = el('div', 'tw-tower');
+        tour.style.cssText = 'display:flex;flex-wrap:wrap';
+        for (const c of e.cartes) {
+          const item = el('div', 'tw-transition');
+          item.style.cssText = 'width:25%;padding:0 5px;box-sizing:border-box';
+          if (e.jaquettes) {
+            const j = el('a', 'tw-link');
+            j.href = '/directory/category/' + c.login;
+            j.setAttribute('data-a-target', 'tw-box-art-card-link');
+            j.style.cssText = 'display:block;aspect-ratio:3/4';
+            const im = el('img', 'tw-image');
+            im.src = 'https://static-cdn.jtvnw.net/ttv-boxart/' + c.login + '-188x250.jpg';
+            im.style.cssText = 'display:block;width:100%;height:100%';
+            j.appendChild(im);
+            item.appendChild(j);
+            tour.appendChild(item);
+            continue;
+          }
+          const art = el('article');
+          const lien = el('a', 'preview-card-image-link tw-link');
+          lien.href = '/' + c.login;
+          lien.setAttribute('data-a-target', 'preview-card-image-link');
+          lien.style.cssText = 'display:block;aspect-ratio:16/9';
+          const img = el('img', 'tw-image');
+          img.src = c.sans ? 'https://static-cdn.jtvnw.net/ttv-static/404_preview-440x248.jpg'
+                           : 'https://static-cdn.jtvnw.net/previews-ttv/live_user_' + c.login + '-440x248.jpg';
+          img.style.cssText = 'display:block;width:100%;height:100%';
+          /* `e.enLigne` (4.33.0.5) : le lien tel que le vrai Twitch le pose —
+             EN LIGNE, sans position, autour d'un bloc, la vignette. Ses coins
+             se posent alors sur la carte, que Twitch positionne. Un lien en
+             ligne qui contient un bloc : c'est sous cette forme que Firefox
+             prenait pour cadre une boîte de largeur nulle (cf. content.js). */
+          if (e.enLigne) {
+            lien.style.cssText = '';
+            art.style.position = 'relative';
+            const vis = el('div', 'ScAspectRatio');
+            vis.style.cssText = 'aspect-ratio:16/9';
+            vis.appendChild(img);
+            lien.appendChild(vis);
+          } else lien.appendChild(img);
+          /* LES COINS D'UNE CARTE DE DIRECT (4.32.0.4), relevés sur la page
+             enregistrée : « LIVE » en haut à gauche, le compteur — « 67
+             spectateurs » — en bas à gauche, chacun dans un coin posé en
+             absolu (`ScPositionCorner`), à dix pixels du bord. Les styles de
+             Twitch ne sont pas dans la page enregistrée : ceux-ci, en ligne,
+             DIFFÈRENT des nôtres sur chaque propriété que notre feuille impose
+             — un autre rouge, une autre graisse, pas de capitales —, sans quoi
+             le 230 ne prouverait pas qu'elle les impose (le mutant « le Live
+             de Twitch tel quel » survivait à des valeurs égales). `c.septv` :
+             le badge de durée que l'extension 7TV pose dans la carte, en bas
+             à droite. */
+          if (e.natifs) {
+            if (!e.enLigne) lien.style.position = 'relative';
+            const coin = (ou) => {
+              const d = el('div', 'ScPositionCorner');
+              d.style.cssText = 'position:absolute;' + ou + ':0;left:0;margin:10px';
+              return d;
+            };
+            const haut = coin('top');
+            const live = el('div', 'tw-channel-status-text-indicator');
+            live.style.cssText = 'background:#e91916;color:#fff;border-radius:2px;padding:0 8px;font-weight:700;text-transform:none';
+            const mot = el('span');
+            mot.style.cssText = 'font-size:13px;line-height:20px';
+            mot.textContent = 'Live';
+            live.appendChild(mot);
+            haut.appendChild(live);
+            const bas = coin('bottom');
+            const stat = el('div', 'tw-media-card-stat');
+            stat.style.cssText = 'background:rgba(0,0,0,.6);color:#fff;border-radius:2px;padding:0 4px;font-size:13px;line-height:20px';
+            stat.textContent = c.vues + ' spectateurs';
+            /* L'ICÔNE D'UN CO-STREAM DANS LE COMPTEUR (4.33.0.2) : deux
+               silhouettes à côté du nombre combiné, vues sur une capture —
+               « 12,4 k et un symbole juste en dessous ». Son balisage n'a pas
+               été relevé : trois formes plausibles, chacune avec des écarts
+               à elle que notre feuille doit défaire. `bloc` : un bloc après le
+               texte, dans un compteur en flex ; `enveloppe` : l'icône AVANT le
+               texte, tous deux dans une enveloppe en flex, avec leurs marges ;
+               `ratio` : l'icône des composants de Twitch — un cadre de
+               largeur fixe, une boîte à proportions, le SVG posé en absolu à
+               100 %. */
+            if (c.icone) {
+              const svg = () => {
+                const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                s.setAttribute('viewBox', '0 0 20 20');
+                s.setAttribute('width', '100%');
+                s.setAttribute('height', '100%');
+                s.setAttribute('fill', 'currentColor');
+                s.setAttribute('data-icone', '');
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', 'M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm6 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 17c0-3 3-5 6-5s6 2 6 5zm12 0c0-1-.4-2.6-1.5-3.6 3.4-.6 6.5 1 6.5 3.6z');
+                s.appendChild(p);
+                return s;
+              };
+              if (c.icone === 'bloc') {
+                stat.style.display = 'flex'; stat.style.gap = '4px'; stat.style.alignItems = 'center';
+                const f = el('div', 'ScSvgWrapper');
+                f.style.cssText = 'display:block;width:14px;height:14px';
+                f.appendChild(svg());
+                stat.appendChild(f);
+              } else if (c.icone === 'enveloppe') {
+                stat.textContent = '';
+                const env = el('div', 'Layout');
+                env.style.cssText = 'display:flex;align-items:center;gap:3px';
+                const f = el('div', 'ScFigure');
+                f.style.cssText = 'display:block;width:14px;height:14px;margin-right:4px';
+                f.appendChild(svg());
+                const t = el('p', 'CoreText');
+                t.style.cssText = 'margin:0 0 0 2px';
+                t.textContent = c.vues + ' spectateurs';
+                env.append(f, t);
+                stat.appendChild(env);
+              } else if (c.icone === 'ratio') {
+                stat.textContent = '';
+                stat.style.display = 'flex'; stat.style.gap = '6px'; stat.style.alignItems = 'center';
+                const t = el('span');
+                t.textContent = c.vues + ' spectateurs';
+                const cadre = el('div', 'ScIconLayout');
+                cadre.style.cssText = 'display:block;width:14px;margin-left:4px';
+                const ratio = el('div', 'ScAspectRatio');
+                ratio.style.cssText = 'position:relative;width:100%;padding-bottom:100%';
+                const s = svg();
+                s.style.cssText = 'position:absolute;left:0;top:0';
+                ratio.appendChild(s);
+                cadre.appendChild(ratio);
+                stat.append(t, cadre);
+              }
+            }
+            bas.appendChild(stat);
+            lien.append(haut, bas);
+            if (c.septv) {
+              const sept = el('div', 'seventv-stream-card-uptime-badge');
+              sept.style.cssText = 'position:absolute;right:0;bottom:0;margin:10px;background:rgba(0,0,0,.6);color:#fff;'
+                + 'border-radius:2px;padding:0 4px;font-size:13px;line-height:20px';
+              sept.textContent = c.septv;
+              lien.appendChild(sept);
+            }
+          }
+          const av = el('img', 'tw-image-avatar');
+          av.src = 'https://static-cdn.jtvnw.net/jtv_user_pictures/' + c.login + '-profile_image-70x70.png';
+          const nom = el('a', 'preview-card-channel-link');
+          nom.href = '/' + c.login;
+          nom.setAttribute('data-a-target', 'preview-card-channel-link');
+          nom.textContent = c.login;
+          art.append(lien, av, nom);
+          item.appendChild(art);
+          tour.appendChild(item);
+        }
+        corps.appendChild(tour);
+        rayon.appendChild(corps);
+        contenu.appendChild(rayon);
+      }
+    };
+    if (cfg.rayonsApres) setTimeout(poserRayons, cfg.rayonsApres); else poserRayons();
+    poserEtageres();
+    colonne.appendChild(contenu);
+    colonneBloc.appendChild(colonne);
+    page.appendChild(colonneBloc);
+  };
+  setTimeout(() => {
+    const principal = el('main', 'twilight-main');
+    principal.appendChild(el('header'));
+    const defileur = el('div', 'scrollable-area root-scrollable root-scrollable__content');
+    defileur.setAttribute('data-a-target', 'root-scroller');
+    principal.appendChild(defileur);
+    monter(defileur);
+    document.getElementById('root').appendChild(principal);
+    window.__accueilRemonter = () => monter(defileur);
+  }, cfg.delai ?? 200);
+}
+
+// Montage TARDIF de la sidebar, piloté par le test (page.addInitScript).
+// Reproduit ce que fait Twitch : au moment où l'extension démarre, #side-nav
+// n'existe pas encore ; il apparaît ensuite, éventuellement en mode réduit.
+// C'est la seule façon d'éprouver la ligne de base « réduit/étendu », qu'une
+// page où la sidebar est déjà là ne peut pas mettre en défaut.
+if (window.__lateMount) {
+  const nav = document.getElementById('side-nav');
+  const parent = nav.parentElement;
+  nav.remove();
+  setTimeout(() => {
+    if (window.__lateCollapsed) parent.classList.add('side-nav--collapsed');
+    parent.appendChild(nav);
+  }, 400);
+}
+</script>
+<!-- Ordre identique au manifeste : anti-pub d'abord, sidebar ensuite. -->
+<!-- LE DÉCOR REACT (4.24.0.39) : avec `?react`, la section suivie est rendue
+     par React 18 lui-même, qui possède ses nœuds — cf. react-suivies.js.
+     Chargé AVANT l'extension, comme Twitch. -->
+<script>
+if (new URLSearchParams(location.search).has('react')) {
+  document.write('<script src="../../node_modules/react/umd/react.production.min.js"><\/script>'
+    + '<script src="../../node_modules/react-dom/umd/react-dom.production.min.js"><\/script>'
+    + '<script src="./react-suivies.js"><\/script>');
+}
+</script>
+<script src="./adblock.test.js"></script>
+<script src="./cadres.test.js"></script>
+<!-- content.js : dans le cadre principal SEULEMENT, comme le manifeste
+     (`all_frames: false`, 4.25.0.9). Ce décor est aussi servi aux iframes
+     www.twitch.tv que l'extension pose — le relevé des suivies, la page
+     d'abonnements — et ne doit pas leur donner ce que le navigateur ne leur
+     donnera pas. Écrit dans le flux, il s'exécute à la même place que la
+     balise qu'il remplace. -->
+<script>
+if (window.top === window) document.write('<script src="./content.test.js"><\/script>');
+</script>
+</body></html>

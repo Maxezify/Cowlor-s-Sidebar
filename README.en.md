@@ -322,7 +322,7 @@ would be loud. Its absence is information.
 The first submission to AMO returned **17 warnings**, where the local check
 showed only 12. The gap was no accident: the `.zip` contained **the whole
 repository** — `promo.mjs`, `promo-marquee.mjs`, the `tests/run.mjs` harness and
-its `tests/page.html` with inline scripts — and the validator was judging five
+its `tests/support/page.html` with inline scripts — and the validator was judging five
 files that never run on anyone's machine.
 
 The local check, for its part, passed `--ignore-files` to the linter: it
@@ -452,7 +452,7 @@ five minutes it costs are the best bargain in the repository.
 The submitted file is no longer, byte for byte, the repository's: it is a file
 **produced** by a build step. AMO then asks to be able to get back to the
 source, which is immediate here — the repository is public, the development
-branch carries the commented `content.js`, and `tests/degraisser.mjs` is the
+branch carries the commented `content.js`, and `tests/outils/degraisser.mjs` is the
 only transformation applied. Nothing is minified or obfuscated, so the rule
 that actually matters for review ("readable code") is untouched. If the form
 asks for a source archive, hand it the `claude/firefox` — or `claude/chrome` —
@@ -536,7 +536,7 @@ badge, which stays quiet when the tenure is unknown.
 Ten minutes. Past that, the category shown on the card is enough, and the badge
 would lie by omission by suggesting the switch just happened. The bench tests
 expiry with the same mechanism as every other production duration:
-`tests/build.mjs` brings `CATEGORY_SWITCH_TTL` down to 2.5 s, so it is the real
+`tests/outils/build.mjs` brings `CATEGORY_SWITCH_TTL` down to 2.5 s, so it is the real
 code and the real clock that expire the entry.
 
 ### The colour, by arithmetic
@@ -1626,7 +1626,7 @@ identifier Twitch may add tomorrow: `DebatedSocialIssuesAndPolitics` shown raw
 in a French interface would be worse than nothing.
 
 The keys are **flat** (`uiCclMatureGame`, `uiCclGambling`…) rather than grouped
-into a nested table: `tests/parity.mjs` only counts the first level, and a
+into a nested table: `tests/outils/parity.mjs` only counts the first level, and a
 language could have lost a label without anything saying so.
 
 #### The badge palette (v3.55.3)
@@ -2338,7 +2338,7 @@ word for word, language by language. The panel cannot read `STRINGS` (two
 surfaces, two tables, no label in transit), but nothing required reinventing the
 translation: a mock-up must show what the user will see, not a paraphrase.
 
-`tests/parity.mjs` recognises those keys because its prefix expression gained
+`tests/outils/parity.mjs` recognises those keys because its prefix expression gained
 `guide`. A key that does not follow the convention is never collected as
 "requested" — it would pass for an orphan, and the check would declare it dead
 while it is on screen.
@@ -2390,7 +2390,7 @@ the page and then removed — that is the value a badge takes when its rule did
 not apply, and the only palette defect that actually happens.
 
 **What this scenario does not prove.** It reads `panneau.js` as it stands in the
-repository, comments included: `tests/build.mjs` strips only `content.js` and
+repository, comments included: `tests/outils/build.mjs` strips only `content.js` and
 `adblock.js`. The shipped panel remains covered by the token-stream equality
 verified at packaging time — which is a claim about grammar, not about
 behaviour.
@@ -2691,7 +2691,7 @@ An audit of the archives, on the real sites, in Chromium and in Firefox 162.
 ### The bench
 
 242, new, mounts the real extension against a fake YouTube
-(`tests/youtube-factice.mjs`) that answers the way the site does, and a real
+(`tests/support/youtube-factice.mjs`) that answers the way the site does, and a real
 player: before the agreement, no request; after it, the sidebar, the playlists,
 the check mark, the search and the link given by hand; since 4.33.0.28, somebody
 else's channel, the clearing, and what two tabs tell each other; since 4.33.0.29, the
@@ -2893,11 +2893,11 @@ Only those that found something stay.
 | --- | --- | --- |
 | `eslint-plugin-regexp`, `no-useless-escape` | the two quadratic expressions | `npm run lint` |
 | ESLint on the bench and the tooling | seven variables nothing read anymore | `npm run lint` |
-| `axe-core` (`tests/axe.mjs`) | the report field without a name, then, over the bench's 1,149 screens, the silent thumbnails | `npm run axe` |
-| distorted answers (`tests/fuzz.mjs`) | five unguarded reads: three in the followed channels, two in the co-streams | `npm run abime` |
+| `axe-core` (`tests/outils/axe.mjs`) | the report field without a name, then, over the bench's 1,149 screens, the silent thumbnails | `npm run axe` |
+| distorted answers (`tests/outils/fuzz.mjs`) | five unguarded reads: three in the followed channels, two in the co-streams | `npm run abime` |
 | `zizmor`, `actionlint` | a cache in the publishing path | GitHub |
 
-One more test, which nothing replaced: `tests/firefox-reel.mjs` (`npm run reel`)
+One more test, which nothing replaced: `tests/outils/firefox-reel.mjs` (`npm run reel`)
 mounts the package in the released Firefox, through WebDriver BiDi. Under
 Firefox, the bench used to load `content.js` as a page script: neither the
 manifest, nor the background, nor the panel's `moz-extension://` page was ever
@@ -2912,7 +2912,7 @@ TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
 ### The bench in parallel
 
 `npm test` plays the scenarios one after the other: an hour and a half, mostly
-waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
+waiting. `npm run lots` (`tests/outils/lots.mjs`) plays the same ones, each in its own
 process and browser: twenty minutes on four cores. A failure is replayed alone,
 best of three: fallen twice, it is confirmed; green twice, it is called unstable,
 and named. An error thrown in the page, though, is confirmed at once, whether it
@@ -3046,7 +3046,7 @@ end: text, order, mock-ups, colours. Nothing in it was rewritten.
 
 - **Why JSON, and not the HTML.** The extension's pages require Trusted Types
   with no policy at all (4.33.0.14): the panel can neither assign `innerHTML`
-  nor parse a string of HTML. `tests/guide.mjs` therefore opens each delivered
+  nor parse a string of HTML. `tests/outils/guide.mjs` therefore opens each delivered
   page in Chromium — the same parser the panel has — and records its tree as
   is in `guide/<locale>.json`: a node is a text, or
   `[name, attributes, ...children]`. Only two things don't make it through,
@@ -3130,7 +3130,7 @@ store listings, package, and scenarios 69, 70, 77, 89, 96, 120, 122, 124,
   chapters, in both themes —, its recorded deviations and only them.
 - **211**: the guide loads and builds in the real embedded frame and in the
   popup, under the real policy, without a single violation (+2). The
-  extension allowlist it mounts is now **read** from `tests/addon.mjs`:
+  extension allowlist it mounts is now **read** from `tests/outils/addon.mjs`:
   copied, it had forgotten the guide.
 - **231 s)** reads the zapping chapter from `guide/<locale>.json`, right
   after the room's.
@@ -3175,7 +3175,7 @@ four, two of them run alone. The full bench was not run.
 The bench now counts 239 scenarios, 2453 assertions — five fewer in 96,
 two more in 211.
 
-Run in full afterwards on the shipped code, through `tests/prod.mjs`, it
+Run in full afterwards on the shipped code, through `tests/outils/prod.mjs`, it
 gave 2449 assertions out of 2453: this very count, which the section did
 not announce yet (68), and three timing assertions, in code 4.33.0.16
 doesn't touch — the sync header (183), the large thumbnail of "While you
@@ -5088,7 +5088,7 @@ Two pieces of feedback. Published on `claude/chrome-homepage` only.
 | reported | what was done |
 | --- | --- |
 | "the 3D ribbon idea is good; I'd like it a bit more polished, CSS-wise" | the reflection as a pool, off under the centre card; the caption without a background; faded edges; a shadow under each thumbnail; sharper arrows |
-| "a graphical interface when you run the tests and mutants: I get very little information; no need to show your actions, just where you are" | `tests/suivi/`: a page that follows the check and the mutants, to the second (see "The progress board", under Verification) |
+| "a graphical interface when you run the tests and mutants: I get very little information; no need to show your actions, just where you are" | `tests/outils/suivi/`: a page that follows the check and the mutants, to the second (see "The progress board", under Verification) |
 
 ### The ribbon, reread on a screenshot
 
@@ -7490,7 +7490,7 @@ nineteen chapters.
 
 ### The bench
 
-The fake Twitch (`tests/page.html`) gains a **fake home page** built on the
+The fake Twitch (`tests/support/page.html`) gains a **fake home page** built on the
 sample of the real DOM: scroller, carousel (by landmark, without one, or
 absent), centre column, main content, rows of cards, a video that counts its
 pauses. Its levers: `window.__accueil`, `__accueilArchives`, `__accueilSchema`
@@ -8357,7 +8357,7 @@ borrowed names redeclared at the same value; `content.js` uses nothing of
 `cadres.js` or `adblock.js`; `cadres.js` keeps names of its own.
 
 The bench's Firefox variant (no `ancestorOrigins`) follows the line it
-neutralizes: it now applies to `cadres.js`, and `tests/build.mjs` refuses to
+neutralizes: it now applies to `cadres.js`, and `tests/outils/build.mjs` refuses to
 build it if the line comes back into `content.js`.
 
 ### Defense in depth
@@ -8723,7 +8723,7 @@ efficient.” Published on `claude/chrome-multi`.
 One click on “Show more” per scan, to the end of the list
 (`autoExpandFollowed`, v3.x). The bench's mock button did nothing: no
 scenario exercised this unfolding. So the bench first got a **model of
-Twitch's list** (`window.__listeSuivie`, `tests/page.html`): live channels
+Twitch's list** (`window.__listeSuivie`, `tests/support/page.html`): live channels
 first, then offline ones; twelve cards on load, twelve more per click, in a
 single render; the button removed at the end of the list; when needed, a
 render that lags as if the next batch had to be fetched, or an imposed order
@@ -10986,7 +10986,7 @@ and the section that disappears.
 
 - **A real React on the bench.** `react` and `react-dom` 18.3.1, as exact
   development dependencies. With `?react`, `page.html` has the followed
-  section rendered by `tests/react-suivies.js`: the bench finally sees what
+  section rendered by `tests/support/react-suivies.js`: the bench finally sees what
   React sees.
 - **The section in the report.** `sectionSuivie` now counts EVENTS:
   `disparitions` (the section seen, then gone while the sidebar is there),
@@ -12223,7 +12223,7 @@ Four mutants, four caught.
 With the green light given for every branch, `claude/chrome`, the audit
 branch and `claude/firefox-multi` received versions 4.24.0.27 to 4.24.0.30.
 Then publishing `chrome-prod` refused, twice: the bench that
-`tests/prod.mjs` runs on the shipped code counted **four failures** on each
+`tests/outils/prod.mjs` runs on the shipped code counted **four failures** on each
 attempt, all in sound alignment (182, 184, 188), and the full check of the
 Firefox branch two in 180 — replayed green, as in 4.24.0.26. The same code
 had just passed three full benches. In between, the machine had restarted.
@@ -13112,7 +13112,7 @@ full check of the Firefox branch: green.
 
 ### And what the Firefox publication showed
 
-The full bench that `tests/prod.mjs` runs before publishing `firefox-prod`
+The full bench that `tests/outils/prod.mjs` runs before publishing `firefox-prod`
 counted **two failures**, in **180** — listening alone, no calibration —,
 and refused to publish; the second attempt passed. This time the report
 tells the cause: in **every** pair of the scenario, common sound or not,
@@ -17899,7 +17899,7 @@ The fourth assertion reads both sources and requires the same name and the same
 parents on both sides.
 
 **Scenario 61**, which reproduces Firefox inside Chromium, now also loads a
-variant of the ad blocker without `ancestorOrigins`. `tests/build.mjs` produces
+variant of the ad blocker without `ancestorOrigins`. `tests/outils/build.mjs` produces
 it with the same substitution as for `content.js`. The scenario checks that the
 ad blocker wakes up there on its name alone. It also reads the served source of
 both variants to make sure the substitution did take place: until now, it went
@@ -21178,7 +21178,7 @@ Three consequences were caught by contracts already in place:
 
 | what moved | why |
 | --- | --- |
-| the twelve store listings lose their "the *reduce motion* setting is honored" bullet | `tests/store.mjs` binds each listing promise to an anchor in the code; the anchor goes, the promise goes |
+| the twelve store listings lose their "the *reduce motion* setting is honored" bullet | `tests/outils/store.mjs` binds each listing promise to an anchor in the code; the anchor goes, the promise goes |
 | the pulse verdict loses its fourth branch | it named a regime that no longer exists |
 | `mouvementReduit` stays in the report | it is a **reading** of the environment, not a promise |
 
@@ -23275,7 +23275,7 @@ I had derived `abosPeriode`'s default from `CFG.SUBS_PAGE_TTL`, to avoid
 repeating the number six. That was wrong, and the assertion "every choice default
 belongs to its own list of values" said so immediately:
 
-**`tests/build.mjs` rewrites that constant to four seconds** so the subscription
+**`tests/outils/build.mjs` rewrites that constant to four seconds** so the subscription
 sweep can be exercised. The setting's default became 0.0011 — absent from its own
 list, impossible to set, missing from the menu.
 
@@ -24611,7 +24611,7 @@ to build the mutant.
 ### Mind the scale, in the bench
 
 `RECONNECT_GAP_MAX` is ten minutes in production and **2.5 seconds** in the bench
-(`tests/build.mjs`). Scenario 102's gaps are therefore expressed in seconds: a
+(`tests/outils/build.mjs`). Scenario 102's gaps are therefore expressed in seconds: a
 one-second gap is a resumption, a ten-second one is not. Writing them in minutes
 would have put both outside the window — and both assertions would have passed
 without proving anything.
@@ -27239,21 +27239,29 @@ cowlors-sidebar-for-twitch/
 ├── promo-fonts/           Inter and Noto embedded in the images (OFL 1.1)
 ├── store/                 the copy of the twelve Chrome Web Store listings
 ├── tests/
-│   ├── run.mjs              the Playwright harness (counted below)
-│   ├── page.html            fake Twitch (real DOM + GraphQL network stub)
-│   ├── build.mjs            copies content.js with the timings accelerated
-│   ├── degraisser.mjs       strips comments from the shipped code (acorn)
-│   ├── addon.mjs            assembles the package and runs the addons-linter
-│   ├── prod.mjs             publishes a branch whose tree IS the package
-│   ├── store.mjs            twelve-listing skeleton + image coverage
-│   ├── archives.mjs         the compiled files are those of the sources; types; languages
-│   ├── youtube-factice.mjs  a fake YouTube, for scenario 242
-│   └── parity.mjs           translation-key parity across the 10 languages
+│   ├── run.mjs              plays the scenarios: all of them, or the ones you name
+│   ├── unit/                the rules, without a browser: Repère's, and the archives'
+│   ├── e2e/                 the scenarios, one file per theme (counted below)
+│   ├── live/                trials on the real Twitch and YouTube, run by hand
+│   ├── support/             the shared set
+│   │   ├── banc.mjs           a scenario, an assertion, the count
+│   │   ├── page.html          fake Twitch (real DOM + GraphQL network stub)
+│   │   └── youtube-factice.mjs a fake YouTube, for scenario 242
+│   └── outils/              what prepares, checks and ships
+│       ├── build.mjs          copies content.js with the timings accelerated
+│       ├── lots.mjs           the scenarios in parallel, each in its own browser
+│       ├── degraisser.mjs     strips comments from the shipped code (acorn)
+│       ├── addon.mjs          assembles the package and runs the addons-linter
+│       ├── prod.mjs           publishes a branch whose tree IS the package
+│       ├── release.mjs        the packages of a release, and feu-vert.mjs which clears it
+│       ├── store.mjs          twelve-listing skeleton + image coverage
+│       ├── archives.mjs       the compiled files are those of the sources; types; languages
+│       └── parity.mjs         translation-key parity across the 10 languages
 ├── README.md              French version of this file
 └── README.en.md           this file
 ```
 
-**What ships to the browser** is the whitelist in `tests/addon.mjs`:
+**What ships to the browser** is the whitelist in `tests/outils/addon.mjs`:
 `manifest.json`, `content.js`, `cadres.js`, `adblock.js`, `bridge.js`,
 `background.js`, `panneau.html`, `panneau.css`, `panneau.js`, the guide
 (`guide.css`, `guide/`), the archives (`archives*.js`, `archives*.css`,
@@ -27267,16 +27275,17 @@ never packaged.
 ## Verification
 
 ```bash
-npm install                        # eslint + playwright + web-ext + react (the 201 set)
+npm install                        # eslint + vitest + playwright + web-ext + react (the 201 set)
 npx playwright install chromium    # once
-npm run check                      # lint + parity + listings + package + parallel bench
+npm run check                      # lint + rules + parity + listings + package + archives + parallel bench
 ```
 
-Four independent checks:
+Independent checks:
 
 | Command | What it checks |
 |---|---|
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
+| `npm run unit` | the rules judged without a browser: Repère's, and the archives' |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
@@ -27286,6 +27295,7 @@ Four independent checks:
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
 | `npm run abime` | the bench on distorted Twitch answers: no exception |
 | `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |
+| `npm run live` | the extension on the real Twitch and YouTube, by hand (see below) |
 
 Those two numbers are not decoration: `run.mjs` checks them against what it has
 just counted, and fails if the table lies. A bench whose size is advertised
@@ -27302,7 +27312,7 @@ branch's. A manifest can be perfectly acceptable to AMO and have silently
 drifted from the other branch; the linter would see nothing.
 
 **The harness runs the extension for real**, in Chromium, against a fake
-Twitch: `tests/page.html` reproduces the sidebar's actual DOM (captured from
+Twitch: `tests/support/page.html` reproduces the sidebar's actual DOM (captured from
 the live site, traps included — the section heading lives *inside* the sort
 button, the stories row lives *next to* `#side-nav`, the CSS root is at 62.5%)
 and serves a `gql.twitch.tv` stub driven by fixtures. Several scenarios go
@@ -27310,7 +27320,7 @@ further and serve the page under `https://www.twitch.tv` via request
 interception: without a real origin, a `postMessage` aimed at the player
 iframe has nowhere to land.
 
-`tests/build.mjs` transforms exactly one thing: the timing constants
+`tests/outils/build.mjs` transforms exactly one thing: the timing constants
 (`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divided by a
 constant factor so several cycles fit inside a test. The *ratios* between them
 are preserved — those, not the absolute values, are what drive the behaviour.
@@ -27321,19 +27331,44 @@ lets bugs through: `games` comes back sorted but `streams` does not, a channel
 can go missing from one response to the next (sampling), and a stream's
 broadcast language is independent of the tags it displays.
 
+### What goes where, in `tests/`
+
+The bench was a single three-megabyte file, sitting among its tools. It is now
+arranged like Repère's, by what a test needs in order to run:
+
+| Folder | What it needs | What goes there |
+|---|---|---|
+| `tests/unit/` | nothing: Node, a second or two | a rule. `repere/` comes from Repère's repository; `archives/` says which YouTube channel is the right one, which playlists are shown, when a video counts as watched |
+| `tests/e2e/` | a browser, against a fake Twitch and a fake YouTube | what is seen and what is done, one file per theme: `barre.mjs`, `salle.mjs`, `calage.mjs`, `archives.mjs`… |
+| `tests/live/` | the real network | what Twitch and YouTube answer today |
+
+```bash
+npm run unit                       # the rules
+node tests/run.mjs 96 224          # two scenarios (after `npm test` or `npm run lots`, which build)
+node tests/run.mjs --liste         # their titles, and their numbers
+npm run live                       # the extension on the real Twitch, with no account
+npm run live -- name1 name2        # and those channels' archives, on the real YouTube
+```
+
+A rule now has two places to stand. The one that picks a YouTube channel is
+judged without a browser, case by case; scenario 242 checks that the screen
+follows it. The trials in `tests/live/` run neither in `npm run check` nor on
+GitHub: a red there means “go and look”. Channel names are given on the command
+line; these trials write none of them down.
+
 ### The progress board (v4.32.0.5)
 
 A full bench run takes over an hour, and its output does not say how far it
-has got. `tests/suivi/` shows it in a page:
+has got. `tests/outils/suivi/` shows it in a page:
 
 ```bash
-node tests/suivi/serveur.mjs              # the page: http://localhost:4790/
-node tests/suivi/lancer.mjs               # npm run check, tracked
-node tests/suivi/mutants.mjs LIST.mjs     # a mutant campaign, tracked
+node tests/outils/suivi/serveur.mjs              # the page: http://localhost:4790/
+node tests/outils/suivi/lancer.mjs               # npm run check, tracked
+node tests/outils/suivi/mutants.mjs LIST.mjs     # a mutant campaign, tracked
 ```
 
 The page reloads every two seconds. For the check: the current step (lint,
-parity, store sheets, package, bench), the current scenario and for how long,
+rules, parity, store sheets, package, archives, bench), the current scenario and for how long,
 assertions passed and failed out of those this README announces, each failure
 with its detail, the estimated end. For mutants: each one with its state —
 waiting, running, caught, alive, not found, error —, what catches it, and the
@@ -27343,7 +27378,7 @@ none.
 
 The bench does not depend on it: `run.mjs` only writes its events when
 `TSE_SUIVI` names a file, and a failed write fails nothing. The records live in
-`tests/suivi/.etat/`, ignored by git. A mutant is applied to a copy of the
+`tests/outils/suivi/.etat/`, ignored by git. A mutant is applied to a copy of the
 tree, never to the repository; a failed build or a bench that crashes before
 any assertion fails gives ERROR, not a verdict; an assertion failed, then a
 crash: CAUGHT, and the crash is noted.
@@ -27374,7 +27409,7 @@ requires — by Chromium itself, which yields much crisper text than rendering
 directly at 1×.
 
 Two limits, worth knowing before publishing. Twitch's card styling is a
-**reconstruction**: `tests/page.html` reproduces the DOM structure, not the
+**reconstruction**: `tests/support/page.html` reproduces the DOM structure, not the
 appearance, so `promo.mjs` rewrites the card layout (30 px avatar, 13 px name,
 red dot). Everything the extension adds is authentic; the surface it adds it to
 is an approximation. And the data are fixtures: the channels are **invented** so
@@ -27435,7 +27470,7 @@ cannot make out, and nobody is depicted in them.
 Two scenes — the preview and the subscriptions one — need a subscription memory.
 It is **seeded** into `localStorage` before the script starts (`ABOS`, in
 `promo.mjs`), and the `/subscriptions` sweep is switched off for every capture.
-The reason is not convenience: `tests/page.html` serves that tab with **real**
+The reason is not convenience: `tests/support/page.html` serves that tab with **real**
 handles — which is what it takes to exercise the module, and exactly what a
 published image must never carry.
 

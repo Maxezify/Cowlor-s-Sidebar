@@ -71,7 +71,7 @@ const TSE_PREVIEW_PARENTS = ['https://www.twitch.tv', 'https://twitch.tv'];
 
    UNE SEULE LECTURE POUR LES DEUX PONTS (aperçu, salle) : la variante
    Firefox du banc neutralise cette ligne-ci, et elle seule
-   (cf. tests/build.mjs). Deux lectures, et le second pont aurait gardé
+   (cf. tests/outils/build.mjs). Deux lectures, et le second pont aurait gardé
    ancestorOrigins dans un banc censé reproduire Firefox. */
 const tseOrigineParent = () => {
   try {
