@@ -938,7 +938,7 @@
     "message": "在 Twitch 中查看 YouTube 存档"
   },
   "ytDesc": {
-    "message": "显示“存档”按钮和 Repère 搜索，并在侧边栏中用最新存档代替 Twitch 推荐的频道。从你的浏览器读取 youtube.com，不经过服务器，也不使用你的账号。"
+    "message": "显示“存档”按钮和 Repère 搜索，并在侧边栏中用最新存档代替 Twitch 推荐的频道。从你的浏览器读取 youtube.com，不经过服务器，也不使用你的账号。YouTube 会收到你关注的频道的名称，用于查找它们的回放。"
   },
   "ytReste": {
     "message": "还需要允许访问 youtube.com：浏览器会询问你。"
@@ -1064,7 +1064,10 @@
     "message": "允许访问 YouTube"
   },
   "ytPageTexte": {
-    "message": "存档从你的浏览器在 youtube.com 上读取：不经过服务器，也不使用你的 YouTube 账号。浏览器会征求你的同意。"
+    "message": "存档从你的浏览器在 youtube.com 上读取：不经过服务器，也不使用你的 YouTube 账号。为了找到它们，你关注的频道的名称会发送给 YouTube。浏览器会征求你的同意。"
+  },
+  "ytPageDonnees": {
+    "message": "Firefox 会提到收集的数据：指的就是这些名称以及这些频道的 YouTube 地址。只有 YouTube 会收到；扩展程序的作者不会收到任何内容。"
   },
   "ytPageNote": {
     "message": "你可以随时在 Cowlor's Sidebar 的选项中撤销此访问权限。"

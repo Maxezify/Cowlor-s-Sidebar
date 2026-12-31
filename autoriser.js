@@ -4,7 +4,11 @@ const T = (cle, sub) => API.i18n.getMessage(cle, sub) || cle;
 for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
 document.documentElement.lang = API.i18n.getMessage('panelLocale') || 'en';
 document.title = `${T('ytTitre')} – ${T('extName')}`;
-const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+
+const DONNEES = API.runtime.getManifest().browser_specific_settings?.gecko?.data_collection_permissions?.optional;
+const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'], ...(DONNEES && { data_collection: DONNEES }) };
+
+document.getElementById('donnees').hidden = !DONNEES;
 const bouton = document.getElementById('oui');
 const dit = document.getElementById('dit');
 

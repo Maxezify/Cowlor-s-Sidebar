@@ -938,7 +938,7 @@
     "message": "Archiwum YouTube na Twitchu"
   },
   "ytDesc": {
-    "message": "Pokazuje przycisk „Archiwum”, wyszukiwarkę Repère, a na pasku najnowsze filmy z archiwum zamiast kanałów proponowanych przez Twitch. Czyta youtube.com z twojej przeglądarki, bez serwera i bez twojego konta."
+    "message": "Pokazuje przycisk „Archiwum”, wyszukiwarkę Repère, a na pasku najnowsze filmy z archiwum zamiast kanałów proponowanych przez Twitch. Czyta youtube.com z twojej przeglądarki, bez serwera i bez twojego konta. YouTube otrzymuje nazwy obserwowanych przez ciebie kanałów, aby znaleźć ich powtórki."
   },
   "ytReste": {
     "message": "Pozostaje zezwolić na dostęp do youtube.com: przeglądarka cię o to zapyta."
@@ -1064,7 +1064,10 @@
     "message": "Zezwól na dostęp do YouTube"
   },
   "ytPageTexte": {
-    "message": "Archiwum jest czytane na youtube.com, z twojej przeglądarki: bez serwera i bez twojego konta YouTube. Przeglądarka zapyta cię o zgodę."
+    "message": "Archiwum jest czytane na youtube.com, z twojej przeglądarki: bez serwera i bez twojego konta YouTube. Aby je znaleźć, nazwy obserwowanych przez ciebie kanałów są wysyłane do YouTube. Przeglądarka zapyta cię o zgodę."
+  },
+  "ytPageDonnees": {
+    "message": "Firefox wspomni o zbieranych danych: chodzi o te nazwy i adresy YouTube tych kanałów. Otrzymuje je tylko YouTube; autor rozszerzenia nie otrzymuje niczego."
   },
   "ytPageNote": {
     "message": "Ten dostęp możesz cofnąć w każdej chwili w opcjach Cowlor's Sidebar."
