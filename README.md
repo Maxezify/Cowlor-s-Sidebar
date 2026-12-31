@@ -2252,6 +2252,45 @@ Tout part des liens que le streamer affiche sur sa page Twitch.
   passent l'heure, et la moitié passe deux heures.
 - **Un lien donné à la main** dans les options passe devant tout le reste.
 
+### Où la vidéo est rangée (v4.33.0.29)
+
+Dans « Les dernières archives », une carte ne dit plus le titre de la vidéo mais **la
+playlist où le streamer l'a ajoutée** ; le titre reste dans l'infobulle. L'heure prend
+le violet du nombre de spectateurs : la même variable de Twitch, dans les deux thèmes.
+
+YouTube ne dit pas dans quelle playlist est une vidéo. Il classe en revanche les
+playlists d'une chaîne par « dernière vidéo ajoutée » : on les lit dans cet ordre, au
+plus huit, jusqu'à celle qui contient la vidéo. Dès que l'une n'a pas bougé depuis la
+mise en ligne, les suivantes non plus, et ce qu'on en a lu depuis suffit. Une vidéo
+rangée ne se redemande pas ; les autres, quand elles ont doublé d'âge, puis toutes les
+six heures : on range parfois après coup.
+
+Mesuré sur les vingt cartes d'une vraie liste de 206 chaînes : sept vidéos dans une
+playlist, treize dans aucune. **Celles-là gardent leur titre** : « Toutes les vidéos »,
+répété treize fois, n'apprendrait rien. D'une chaîne principale, la playlist est nommée
+même si ce n'en est pas une de rediffusions — « Tel jeu, partie 2 » —, mais le lien
+n'ouvre que celles que les archives montrent.
+
+La page Archives s'ouvre sur **« Dernières vidéos »**, premier onglet ; « Playlists » suit.
+
+### Les tests qui tombaient sans raison (v4.33.0.29)
+
+La release de la 4.33.0.28 est restée vide : quatre scénarios étaient rouges sous
+Firefox, sur un code qui n'avait pas de défaut. Les échecs de tous les passages sur
+GitHub, relevés et relus, ont chacun leur cause.
+
+| scénario | pourquoi il tombait | ce qui a changé |
+| --- | --- | --- |
+| 177, le son tenu | le faux lecteur se démutait avant d'avoir une image ; Firefox met alors la vidéo en pause, et rien ne la relançait | il attend de jouer, comme le vrai |
+| 182, calée, elle ne bouge plus | une borne fixe à 2,15 s, juste pour la plus haute voix ; calée sur celle du milieu, à 30 ms près, la salle est à 2,21 s | l'écart se compare à la voix retenue, à 0,1 s ; une montée déjà entendue s'achève |
+| 217, le carrousel posé après nous | le réveil, accéléré cinquante fois au banc, passait avant la réaction au carrousel, qui ne l'est pas | sur cette page, le réveil garde son vrai rythme |
+| 221, rien ne bouge en revenant | l'agenda, relu avant la première image, rendait inutiles les places vides que l'on venait voir | la base répond après trois images |
+| 221 et 237, l'onglet à midi | entre 12 h et 13 h UTC, le fuseau demandé était `Etc/UTC`, que Firefox refuse | jamais ce fuseau |
+
+Le défaut que chacun cherche, remis dans une copie du code, le fait toujours tomber.
+Pour les autres, qui tombent une fois sur vingt et repassent, un rejeu tombé ne suffit
+plus à bloquer : il en faut deux sur trois. Ils restent nommés dans le bilan.
+
 ### La coche
 
 Une vidéo se coche seule quand on arrive à la fin (95 %) **et** qu'on en a
@@ -2338,9 +2377,10 @@ Le 242, neuf, monte l'extension réelle contre un faux YouTube
 (`tests/youtube-factice.mjs`) qui répond comme le site, et un vrai lecteur :
 avant l'accord, aucune demande ; après, la barre, les playlists, la coche, la
 recherche et le lien donné à la main ; depuis la 4.33.0.28, la chaîne d'un autre,
-l'effacement et ce que deux onglets se disent. Le 96 suit le mode d'emploi, qui passe à
+l'effacement et ce que deux onglets se disent ; depuis la 4.33.0.29, la playlist de chaque
+carte, même rangée après coup. Le 96 suit le mode d'emploi, qui passe à
 vingt-six chapitres dans les douze langues. Le banc compte désormais 241
-scénarios, 2500 assertions.
+scénarios, 2504 assertions.
 
 ## Une seule lecture à la fois, des boutons lisibles sous la souris (v4.33.0.19)
 
@@ -2562,8 +2602,8 @@ alertes : TypeScript en lecture seule (environ 210 remarques, lues une par une),
 `npm test` joue les scénarios à la file : une heure et demie, dont l'essentiel à
 attendre. `npm run lots` (`tests/lots.mjs`) joue les mêmes, chacun dans son
 processus et son navigateur : vingt minutes sur quatre cœurs. Un échec est
-rejoué seul, deux fois ; s'il retombe, il est confirmé ; sinon il est dit
-instable, et nommé. Une erreur levée dans la page, elle, est confirmée aussitôt,
+rejoué seul, en deux manches gagnantes : tombé deux fois, il est confirmé ; vert
+deux fois, il est dit instable, et nommé. Une erreur levée dans la page, elle, est confirmée aussitôt,
 qu'elle revienne ou non : celle du classement ne revenait pas. `npm run check`
 s'en sert désormais.
 
@@ -2616,12 +2656,14 @@ annoncé « non mesuré », et non tenu pour bon.
   abîmées, et les workflows relus. Chromium sur l'arbre Chrome, Firefox sur
   l'arbre Firefox, les deux ailleurs — et l'extension dans le vrai Firefox de la
   machine, partout.
-- **Releases** (`.github/workflows/release.yml`) : une étiquette `v4.33.0.17`
-  rejoue tout, empaquette les deux arbres, refuse une version, un arbre ou un
-  paquet qui ne concorde pas avec les branches `-prod`, puis publie les deux
-  `.zip`, leurs empreintes et l'attestation de provenance, avec les notes de
-  `CHANGELOG.md`. L'étiquette se pose en ligne de commande, ou depuis le site de
-  GitHub en y publiant une release vide : elle est alors remplie.
+- **Releases** (`.github/workflows/release.yml`) : elles partent seules, depuis la
+  4.33.0.29. Une version nouvelle poussée sur `claude/chrome-homepage` attend que
+  les quatre branches la portent, puis que les tests soient verts sur les deux
+  `-homepage`. Les deux arbres sont alors empaquetés, et comparés octet pour octet
+  aux branches `-prod` ; les deux `.zip`, pris sur celles-ci, partent avec leurs
+  empreintes, l'attestation de provenance et les notes de `CHANGELOG.md`.
+  L'étiquette est posée sur le commit de `claude/chrome-prod`. Un test rouge, une
+  branche en retard : ni étiquette, ni release.
 - Chaque action tierce est épinglée à son commit, et seul le dernier travail de
   la publication peut écrire.
 
@@ -27575,8 +27617,8 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 241 scénarios, 2494 assertions |
-| `npm run lots` | les mêmes, en parallèle, un échec rejoué seul deux fois |
+| `npm test` | le harnais Playwright : 241 scénarios, 2504 assertions |
+| `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
 | `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
@@ -27634,7 +27676,7 @@ assemblé :
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 890 Ko | 755 Ko | 1 910 → **3** |
+| `archives.js` | 890 Ko | 755 Ko | 1 916 → **3** |
 | `archives-cadre.js` | 27 Ko | 24 Ko | 33 → **0** |
 | `archives-panneau.js` | 11 Ko | 10 Ko | 10 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |

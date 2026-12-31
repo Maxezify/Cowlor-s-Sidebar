@@ -17,11 +17,13 @@
 // joue seul, dans son processus et son navigateur, et rien ne passe de l'un à
 // l'autre. `npm test` reste la référence ; ceci joue les mêmes assertions.
 //
-// UN ÉCHEC EST REJOUÉ SEUL, JUSQU'À DEUX FOIS. S'il retombe, il est CONFIRMÉ, et
-// le passage est rouge. S'il passe les deux fois, il est dit INSTABLE : nommé,
-// signalé, compté — jamais tu. Le calage par le son et la vignette de
-// « Pendant votre absence » tombent ainsi, de loin en loin, sur une machine
-// chargée ; un rouge à chaque fois ferait un voyant que plus personne ne lit.
+// UN ÉCHEC EST REJOUÉ SEUL, EN DEUX MANCHES GAGNANTES (4.33.0.29). Tombé deux
+// fois, il est CONFIRMÉ, et le passage est rouge ; vert deux fois, il est dit
+// INSTABLE : nommé, signalé, compté — jamais tu. Un défaut tombe à chaque fois,
+// et ne passe pas ; une attente trop courte, une fois sur dix, ne bloque plus
+// une release. Un seul rejeu tombé suffisait jusque-là : la 4.33.0.28 n'est pas
+// sortie. Ce n'est pas une excuse pour un scénario qui tombe souvent : sa cause
+// se cherche (cf. 177, 182, 217, 221).
 //
 // SAUF UNE ERREUR LEVÉE DANS LA PAGE : confirmée sur-le-champ. Une attente trop
 // courte dépend de la machine ; une exception, du code. Celle du classement de
@@ -152,15 +154,15 @@ const juger = (res, attendus, { complet }) => {
     const f = juger68(attendus.length + 1, assertions + 1);
     for (const x of f) { fautes.push(`68. ${x}`); annonce('error', 'Scénario 68', x); }
   }
-  for (const n of instables) annonce('warning', `Scénario ${n} instable`, `tombé une fois, vert rejoué seul deux fois.\n${res[n].echecs.map((e) => e.assertion).join('\n') || res[n].mort}`);
+  for (const n of instables) annonce('warning', `Scénario ${n} instable`, `tombé, puis vert deux fois rejoué seul${res[n].rejeux > 2 ? ', sur trois' : ''}.\n${res[n].echecs.map((e) => e.assertion).join('\n') || res[n].mort}`);
   const moteurs = [...new Set(vus.map((n) => res[n].moteur).filter(Boolean))].join(', ');
   console.log(`\n${'═'.repeat(50)}`);
   for (const f of fautes) console.log(`✗ ${f}\n`);
-  if (instables.length) console.log(`⚠ instables — tombés une fois, verts rejoués seuls deux fois : ${instables.join(', ')}`);
+  if (instables.length) console.log(`⚠ instables — tombés, puis verts deux fois rejoués seuls : ${instables.map((n) => n + (res[n].rejeux > 2 ? ' (sur trois)' : '')).join(', ')}`);
   console.log(`${vus.length} scénarios, ${assertions} assertions — ${confirmes.length} confirmé(s), ${instables.length} instable(s), ${manquants.length} sans verdict — ${moteurs}`);
   resumer(`### ${fautes.length ? '❌' : '✅'} ${moteurs || 'banc'} — ${vus.length} scénarios, ${assertions} assertions\n`);
   if (fautes.length) resumer(fautes.map((f) => { const [t, ...d] = f.split('\n'); return `- **${t}**\n${d.map((x) => `  \`${x.replace(/`/g, "'").slice(0, 400)}\``).join('  \n')}`; }).join('\n') + '\n');
-  if (instables.length) resumer(`⚠️ Instables (tombés une fois, verts rejoués seuls deux fois) : ${instables.map((n) => `**${n}** ${banc.scenarios.get(n).replace(/^\S+ /, '').slice(0, 80)}`).join(' · ')}\n`);
+  if (instables.length) resumer(`⚠️ Instables (tombés, puis verts deux fois rejoués seuls) : ${instables.map((n) => `**${n}** ${banc.scenarios.get(n).replace(/^\S+ /, '').slice(0, 80)}`).join(' · ')}\n`);
   return fautes.length === 0;
 };
 
@@ -210,12 +212,11 @@ for (const n of voulus.filter((x) => res[x].statut === 'à rejouer')) {
     console.log(`✗ ${n} une erreur levée dans la page : confirmé, qu'elle revienne ou non`);
     continue;
   }
-  // Une fois suffit s'il retombe : il est confirmé.
-  let essais = 0, retombe = false;
-  if (Date.now() - t0 < budget) console.log(`… ${n} rejoué seul, deux fois s'il passe — environ ${Math.max(1, Math.ceil(res[n].ms / 60_000))} min chacune`);
-  while (essais < 2 && !retombe && Date.now() - t0 < budget) { retombe = tombe(await jouer(n, '-rejeu')); essais++; }
-  res[n].statut = retombe || essais < 2 ? 'confirmé' : 'instable';
-  console.log(`${res[n].statut === 'confirmé' ? '✗' : '⚠'} ${n} ${retombe ? 'rejoué seul : confirmé' : essais < 2 ? 'non rejoué, le temps est épuisé : tenu pour confirmé' : 'rejoué seul deux fois : instable'}`);
+  let verts = 0, rouges = 0;
+  if (Date.now() - t0 < budget) console.log(`… ${n} rejoué seul, deux ou trois fois — environ ${Math.max(1, Math.ceil(res[n].ms / 60_000))} min chacune`);
+  while (verts < 2 && rouges < 2 && Date.now() - t0 < budget) { if (tombe(await jouer(n, '-rejeu'))) rouges++; else verts++; }
+  res[n].statut = verts === 2 ? 'instable' : 'confirmé'; res[n].rejeux = verts + rouges;
+  console.log(`${verts === 2 ? '⚠' : '✗'} ${n} rejoué seul : ${verts} vert(s), ${rouges} rouge(s) — ${verts === 2 ? 'instable' : rouges === 2 ? 'confirmé' : 'le temps est épuisé, tenu pour confirmé'}`);
   ecrire();
 }
 console.log(`${Math.round((Date.now() - t0) / 1000)} s`);

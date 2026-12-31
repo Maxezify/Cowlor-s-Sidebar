@@ -5,7 +5,7 @@
 #   banc        tous les scénarios, en six lots, sur le code TEL QU'IL PART
 #               (sans commentaires). Chromium sur l'arbre Chrome, Firefox sur
 #               l'arbre Firefox — les deux arbres ont le même code —, et les
-#               deux partout ailleurs : une étiquette, une branche d'essai, une PR
+#               deux partout ailleurs : une branche d'essai, une PR
 #   abîmé       une sélection rejouée sur des réponses de Twitch déformées au
 #               hasard, graines fixes : aucune exception (tests/fuzz.mjs)
 #   réel        l'extension montée dans le Firefox du commerce, celui de la
@@ -15,7 +15,8 @@
 #               taille du banc est celle que les README annoncent
 #
 # Ce fichier est le même dans les deux arbres. Les branches « -prod » ne
-# contiennent que le paquet : rien ne s'y joue.
+# contiennent que le paquet : rien ne s'y joue. Vert sur les deux « -homepage »,
+# une version nouvelle part en release (cf. release.yml).
 name: Tests
 
 on:
@@ -23,7 +24,6 @@ on:
     branches: ['claude/chrome-homepage', 'claude/firefox-homepage', 'claude/twitch-sidebar-update-audit-*']
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read

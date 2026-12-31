@@ -1,5 +1,5 @@
 import { kindOf } from '@/lib/youtube/errors';
-import { completer, derniereHeure, estToutes, dernieres, fluxDe, jusquAuBout, lirePlaylist, ouvrirSource, toutesLesVideos, type CarteListe, type CarteVideo, type ChaineYT, type Playlist } from './donnees';
+import { completer, derniereHeure, estToutes, dernieres, fluxDe, jusquAuBout, lirePlaylist, ouvrirSource, rangees, toutesLesVideos, type CarteListe, type CarteVideo, type ChaineYT, type Playlist, type Video } from './donnees';
 import type { PlaylistLue } from '../contrat';
 import { relire } from './memoire';
 import { dejaTrouvees, sourcesDe, type Source } from './sources';
@@ -458,13 +458,21 @@ export class Chaine {
 
 /** Les cartes de la barre, de quelles chaînes suivies elles viennent, et combien n'ont pas répondu. */
 export interface Barre { cartes: CarteVideo[]; chaines: string[]; manquees: number }
-/** Une longue liste met près d'une minute : `montrer` reçoit l'état du moment à chaque palier, celles que l'on connaissait déjà comprises. */
-export async function pourLaBarre(combien: number, montrer: (c: CarteVideo[]) => void): Promise<Barre> {
+/** Une longue liste met près d'une minute : `montrer` reçoit l'état du moment à chaque palier, celles que l'on connaissait déjà comprises. `avant` : ce que la barre montrait. */
+export async function pourLaBarre(combien: number, avant: CarteVideo[], montrer: (c: CarteVideo[]) => void): Promise<Barre> {
   const chaines = suivies().slice(0, PLAFOND);
   const perdues = new Set<string>();
   const gens = await streamers(chaines, perdues);
   let manquees = perdues.size;
   const tetes: { streamer: Streamer; source: Source; t: number }[] = [];
+  // Une vidéo rangée l'est pour de bon : on ne redemande que les autres.
+  const ou = new Map(avant.flatMap((c) => (c.playlist ? [[c.video.id, c.playlist] as const] : [])));
+  const ranger = async (cartes: CarteVideo[]): Promise<CarteVideo[]> => {
+    const parSource = new Map<Source, Video[]>();
+    for (const { source, video } of cartes) if (!ou.has(video.id)) parSource.set(source, [...(parSource.get(source) ?? []), video]);
+    await parcourir([...parSource], async ([s, videos]) => { for (const [id, p] of await rangees(s, videos).catch(() => [])) ou.set(id, p); });
+    return cartes.map((c) => ({ ...c, playlist: ou.get(c.video.id) }));
+  };
   const tirer = async (): Promise<CarteVideo[]> => {
     const out: CarteVideo[] = [];
     // On s'arrête quand plus rien ne peut passer devant.
@@ -472,7 +480,7 @@ export async function pourLaBarre(combien: number, montrer: (c: CarteVideo[]) =>
       if (out.length >= combien && out.sort((a, b) => b.video.le! - a.video.le!)[combien - 1]!.video.le! >= t.t) break;
       for (const video of await dernieres(t.source, 5).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({ streamer: t.streamer, source: t.source, video });
     }
-    return out.sort((a, b) => b.video.le! - a.video.le!).slice(0, combien);
+    return ranger(out.sort((a, b) => b.video.le! - a.video.le!).slice(0, combien));
   };
   const connues = new Set((await Promise.all([...gens.values()].map(async (x) => ((await dejaTrouvees(x.login)) ? x : undefined)))).filter((x) => x !== undefined));
   let faites = 0;
@@ -486,6 +494,6 @@ export async function pourLaBarre(combien: number, montrer: (c: CarteVideo[]) =>
   });
   return { cartes: await tirer(), chaines, manquees };
 }
-/** Le « 4 » : depuis qu'une chaîne se vérifie. Le « 3 » : depuis qu'on y note de quelles chaînes suivies elle vient. */
-export const CLE_BARRE = 'barre4';
+/** Le « 5 » : depuis qu'une carte dit sa playlist. Le « 4 » : depuis qu'une chaîne se vérifie. */
+export const CLE_BARRE = 'barre5';
 export const barreGardee = async (): Promise<{ v: Barre; le: number } | undefined> => relire<Barre>(CLE_BARRE, true);
