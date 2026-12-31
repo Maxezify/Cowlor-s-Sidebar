@@ -1295,8 +1295,14 @@ scenario('207. L\'agenda — à la demande, lot après lot, une requête à la f
      !!jetonBrume && ops(logForme, 'TseAgendaAcces').some((x) => x.ids.includes(jetonBrume)),
      JSON.stringify({ jetonBrume, acces: ops(logForme, 'TseAgendaAcces').map((x) => x.ids) }));
 
-  // Une chaîne qu'on ne suit plus sort de la base ; « Effacer l'historique » la vide.
+  /* Une chaîne qu'on ne suit plus sort de la base ; « Effacer l'historique » la
+     vide. SA CARTE QUITTE LA BARRE AVEC ELLE, comme chez Twitch : une chaîne que
+     la barre montre est suivie, et le balayage la reprend dans le registre. Le
+     décor la laissait affichée ; un balayage entre le retrait et la lecture de
+     l'agenda la rendait donc aux chaînes suivies, et rien ne la purgeait : rouge
+     dès que la machine était chargée. */
   await pd.evaluate(() => {
+    for (const c of document.querySelectorAll('.side-nav-card')) if (c.querySelector('a[href="/ether"]')) c.remove();
     const o = JSON.parse(localStorage.getItem('tse:roster') || '{}');
     o.ether = -Date.now();
     localStorage.setItem('tse:roster', JSON.stringify(o));
