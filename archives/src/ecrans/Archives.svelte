@@ -17,7 +17,7 @@
   import Onglets from './Onglets.svelte';
   import Vide from './Vide.svelte';
 
-  let { onglet }: { onglet: 'playlists' | 'videos' } = $props();
+  let { onglet }: { onglet: 'videos' | 'playlists' } = $props();
   const PAGE = 24;
   let filtre = $state('');
   let tri = $state<'date' | 'nom' | 'nombre'>('date');
@@ -93,8 +93,8 @@
 <h1 class="ta-titre">{t('archives')}</h1>
 <div class="ta-onglets-place">
   <Onglets nom={t('archives')} onglets={[
-    { nom: t('playlists'), href: '/directory?tse=archives', actif: onglet === 'playlists', clic: chemin.clic({ vue: 'archives', onglet: 'playlists' }) },
-    { nom: t('dernieresVideos'), href: '/directory?tse=archives&onglet=videos', actif: onglet === 'videos', clic: chemin.clic({ vue: 'archives', onglet: 'videos' }) },
+    { nom: t('dernieresVideos'), href: '/directory?tse=archives', actif: onglet === 'videos', clic: chemin.clic({ vue: 'archives', onglet: 'videos' }) },
+    { nom: t('playlists'), href: '/directory?tse=archives&onglet=playlists', actif: onglet === 'playlists', clic: chemin.clic({ vue: 'archives', onglet: 'playlists' }) },
   ]} />
 </div>
 <div class="ta-barre">

@@ -5,11 +5,11 @@ import { garder, oublier } from './memoire';
 import { CLE_BARRE } from './etat.svelte';
 import { adresse, chemin, type Route } from './route.svelte';
 import { sourcesConnues, sourcesDe } from './sources';
-import { ilYA, ilYACourt } from './textes';
+import { ilYA, ilYACourt, nomListe } from './textes';
 import { vues } from './vues.svelte';
 import { TRACES } from '../ecrans/icones';
 import { releve } from './releve.svelte';
-import { streamers, noterBarre, noterBouton, suit, suivies } from './twitch';
+import { listeVod, streamers, noterBarre, noterBouton, suit, suivies } from './twitch';
 
 /* Les trois portes des archives, posées dans l'habillage de Twitch : la barre du haut, l'onglet d'une chaîne, et la barre latérale. */
 
@@ -64,7 +64,7 @@ function tenirHaut(): void {
   if (!boite.textContent!.trim()) { a.replaceChildren(YT()); a.title = t('archives'); }
   else mot(haut, t('archives'));
   a.setAttribute('aria-label', t('archives'));
-  lier(a, { vue: 'archives', onglet: 'playlists' });
+  lier(a, { vue: 'archives', onglet: 'videos' });
   boite.after(haut);
   actifHaut(parcourir);
 }
@@ -166,13 +166,17 @@ function peindreBarre(): void {
   const siennes = cartes.filter((c) => suit(c.streamer.login));
   const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
     const a = el('a', 'ta-bl-carte');
-    lier(a, { vue: 'lecture', login: c.streamer.login, video: c.video.id });
+    // D'une chaîne principale, on dit où la vidéo est rangée, mais on n'ouvre que les playlists de rediffusions.
+    const ouverte = !c.source.partielle || listeVod(c.playlist?.titre ?? '');
+    lier(a, { vue: 'lecture', login: c.streamer.login, liste: ouverte ? c.playlist?.id : undefined, video: c.video.id });
     const vue = vues.est(c.video.id);
-    a.title = `${c.streamer.nom} · ${c.video.titre}\n${ilYA(c.video.le!)}${vue ? ` · ${t('dejaVue')}` : ''}`;
+    // Une vidéo que le streamer n'a rangée nulle part garde son titre.
+    const ou = c.playlist && nomListe(c.playlist);
+    a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ''}${ilYA(c.video.le!)}${vue ? ` · ${t('dejaVue')}` : ''}`;
     const img = el('img', 'ta-avatar');
     Object.assign(img, { src: c.streamer.avatar, alt: '', width: 30, height: 30, loading: 'lazy', decoding: 'async' });
     img.addEventListener('error', () => { const l = el('span', 'ta-avatar ta-avatar--lettre', c.streamer.nom.slice(0, 1).toUpperCase()); img.replaceWith(l); });
-    a.append(img, el('b', '', c.streamer.nom), el('time', 'ta-bl-quand', ...(vue ? [COCHE()] : []), ilYACourt(c.video.le!)), el('small', '', c.video.titre));
+    a.append(img, el('b', '', c.streamer.nom), el('time', 'ta-bl-quand', ...(vue ? [COCHE()] : []), ilYACourt(c.video.le!)), el('small', '', ou || c.video.titre));
     return a;
   });
   barre.replaceChildren(h, ...liste);
@@ -202,7 +206,7 @@ async function lireBarre(): Promise<void> {
     await navigator.locks.request('tse-archives-barre', { ifAvailable: true }, async (verrou) => {
       if (!verrou) return;
       const debut = tour;
-      const neuve = await pourLaBarre(PLUS, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } });
+      const neuve = await pourLaBarre(PLUS, cartes, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } });
       if (debut !== tour) return;
       // Aucune chaîne n'a répondu : ce qu'elle montrait vaut mieux que rien.
       if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;

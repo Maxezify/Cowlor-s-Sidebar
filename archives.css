@@ -261,7 +261,7 @@ a[data-tse-repos], a[data-tse-repos] * { color: var(--color-text-base) !importan
 .ta-bl-carte b { font: 600 14px/15.4px var(--font-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 3px; margin-bottom: -3px; }
 .ta-bl-carte small { grid-column: 2 / -1; font: 14px/19.6px var(--font-base); color: var(--color-text-alt-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ta-bl-quand .ta-icone { vertical-align: -2px; margin-inline-end: 2px; }
-.ta-bl-quand { font-size: 12px; line-height: 15.4px; color: var(--color-text-alt-2); white-space: nowrap; }
+.ta-bl-quand { font-size: 12px; line-height: 15.4px; color: var(--color-text-link); white-space: nowrap; }
 .ta-barre-laterale .ta-bl-plus { margin: 4px 8px 8px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 12px/18px var(--font-base); color: var(--color-text-link); }
 .ta-barre-laterale .ta-bl-plus:hover { text-decoration: underline; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale :is(.ta-bl-carte b, .ta-bl-carte small, .ta-bl-quand, .ta-bl-titre span, .ta-bl-plus, .ta-bl-carte:nth-of-type(n + 11)) { display: none; }

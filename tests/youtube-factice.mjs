@@ -15,6 +15,8 @@
 const JOUR = 86_400_000;
 export const uc = (nom) => `UC${nom.padEnd(22, '0')}`;
 const video = (id, titre, duree, jours) => ({ id, titre, duree, le: Date.now() - jours * JOUR });
+// Un live rangé deux fois : dans une playlist que les archives ne montrent pas, et dans une qu'elles montrent.
+const jeudi = video('nyxoliaVod2', 'Le live de jeudi', '3:02:00', 2);
 
 /** Deux minutes et demie de silence n'en sont pas : au-dessous de trois, YouTube parlerait d'un Short. */
 export const DUREE = 200;
@@ -37,8 +39,8 @@ export const CHAINES = {
     { id: 'PLkorbek00000002', titre: 'Granite Siege', videos: [video('korbekVid04', 'Granite Siege, la nuit', '2:04:10', 12)] }] },
   // Une chaîne principale : seule sa playlist de rediffusions est une archive.
   [uc('nyxolia')]: { titre: 'Nyxolia', listes: [
-    { id: 'PLnyxolia0000001', titre: 'Let’s play montés', videos: [video('nyxoliaLp01', 'Un épisode monté', '21:00', 0.5)] },
-    { id: 'PLnyxolia0000002', titre: 'VOD Twitch', videos: [video('nyxoliaVod1', 'Le live de mardi', '4:11:09', 3), video('nyxoliaVod2', 'Le live de jeudi', '3:02:00', 2)] }] },
+    { id: 'PLnyxolia0000001', titre: 'Let’s play montés', videos: [video('nyxoliaLp01', 'Un épisode monté', '21:00', 0.5), jeudi] },
+    { id: 'PLnyxolia0000002', titre: 'VOD Twitch', videos: [video('nyxoliaVod1', 'Le live de mardi', '4:11:09', 3), jeudi] }] },
   // Une chaîne de rediffusions sans playlist : toutes ses vidéos en font une.
   [uc('petitoragevod')]: { titre: 'PetitOrage VOD', listes: [], videos: [
     video('petitorag01', 'Soirée questions', '1:40:00', 0.2), video('petitorag02', 'Soirée dessin', '2:10:00', 7),
@@ -71,7 +73,7 @@ const SOUS_TITRES = {
 };
 
 const liensDe = ([, ...l]) => l.flatMap((x, i) => (i % 2 ? [] : [{ name: 'youtube', title: x, url: l[i + 1] }]));
-const videosDe = (c) => c.videos ?? c.listes.flatMap((l) => l.videos);
+const videosDe = (c) => c.videos ?? [...new Set(c.listes.flatMap((l) => l.videos))];
 const ligne = (v) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: v.id,
   contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: v.duree } }] } }] } },
   metadata: { lockupMetadataViewModel: { title: { content: v.titre } } } } });

@@ -55,9 +55,9 @@ export const avis = { ancien: (_: number) => {} };
 const surAncienne = (le: number) => avis.ancien(le);
 
 /** La première page de l'onglet Playlists dit ce qu'est une chaîne. Les suivantes ne se lisent que lorsqu'on l'ouvre. */
-export const debutOnglet = async (id: string): Promise<OngletPlaylists> => {
+export const debutOnglet = async (id: string, vieux = SIX): Promise<OngletPlaylists> => {
   const g = await relire<OngletPlaylists>(`onglet:${id}`);
-  return g && Date.now() - g.le < SIX ? g.v : lireAvec(`debut:${id}`, SIX, () => youtube('playlists', { chaine: id, lang: LANGUE }), surAncienne);
+  return g && Date.now() - g.le < vieux ? g.v : lireAvec(`debut:${id}`, vieux, () => youtube('playlists', { chaine: id, lang: LANGUE }), surAncienne);
 };
 export const ongletDe = (id: string): Promise<OngletPlaylists> =>
   lireAvec(`onglet:${id}`, SIX, async () => {
@@ -72,7 +72,7 @@ export const ongletDe = (id: string): Promise<OngletPlaylists> =>
     }
     return o;
   }, surAncienne);
-export const listeDe = (id: string): Promise<ListeLue> => lireAvec(`liste:${id}`, SIX, () => youtube('liste', { id, lang: LANGUE }), surAncienne);
+export const listeDe = (id: string, vieux = SIX): Promise<ListeLue> => lireAvec(`liste:${id}`, vieux, () => youtube('liste', { id, lang: LANGUE }), surAncienne);
 
 /** Les vidéos longues et les rediffusions de direct ont chacune leur flux ; les Shorts n'y sont pas. */
 type Flux = { id: string; title: string; publishedAt: number }[];
@@ -139,8 +139,9 @@ export const completer = (p: Playlist, de: De): Promise<Playlist> => (p.suite ? 
 /** Deux cents de plus, quand on arrive au bout de ce qui est affiché. */
 export const continuer = (p: Playlist, de: De): Promise<Playlist> => { const jeton = p.suite ?? p.encore; return jeton ? lireSuite(p, jeton, 2, de) : Promise.resolve(p); };
 
-async function lireSuite(p: Playlist, depart: string, pages: number, de: De): Promise<Playlist> {
-  const lu = await lireAvec(`fin:${p.id}:${p.videos.length}:${pages}`, SIX, async () => {
+/** Les pages qui suivent les `connues` premières vidéos. */
+const pagesDe = (id: string, connues: number, depart: string, pages: number, vieux = SIX): Promise<{ videos: RawVideo[]; encore?: string }> =>
+  lireAvec(`fin:${id}:${connues}:${pages}`, vieux, async () => {
     const out: RawVideo[] = [];
     let jeton: string | undefined = depart;
     for (let n = 0; jeton && n < pages; n++) {
@@ -150,6 +151,9 @@ async function lireSuite(p: Playlist, depart: string, pages: number, de: De): Pr
     }
     return { videos: out, encore: jeton };
   }, surAncienne);
+
+async function lireSuite(p: Playlist, depart: string, pages: number, de: De): Promise<Playlist> {
+  const lu = await pagesDe(p.id, p.videos.length, depart, pages);
   const dates = await datesDe(p.id, de);
   const connus = new Set(p.videos.map((v) => v.id));
   const videos = [...p.videos];
@@ -158,11 +162,10 @@ async function lireSuite(p: Playlist, depart: string, pages: number, de: De): Pr
   const { sure: _, ...date } = dater(videos, p.maj);
   return { ...p, videos, suite: undefined, encore: lu.encore, ...date, vignette: date.derniere?.id ?? p.vignette };
 }
-/** Pour une étagère : si la playlist va de la plus ancienne à la plus récente, ses dernières vidéos sont au bout. */
-export async function jusquAuBout(p: Playlist, de: De): Promise<Playlist> {
-  const maintenant = Date.now();
-  return p.suite && agePresume(p.videos[0]!, maintenant) > agePresume(p.videos.at(-1)!, maintenant) ? completer(p, de) : p;
-}
+/** De la plus ancienne à la plus récente : les dernières vidéos sont au bout. */
+const versLaFin = (l: Video[]): boolean => { const m = Date.now(); return l.length > 1 && agePresume(l[0]!, m) > agePresume(l.at(-1)!, m); };
+/** Pour une étagère : les dernières vidéos d'abord, quitte à les chercher au bout. */
+export const jusquAuBout = async (p: Playlist, de: De): Promise<Playlist> => (p.suite && versLaFin(p.videos) ? completer(p, de) : p);
 
 /** Pour une étagère : la plus récente d'abord. À âge égal, l'ordre de la playlist décide. */
 export function recentes(videos: Video[]): Video[] {
@@ -256,5 +259,31 @@ async function dernieresDeChaine(chaine: string, combien: number): Promise<Video
   return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({ id: e.id, titre: e.title, le: e.publishedAt, duree: durees[e.id] }));
 }
 
+/**
+ * La playlist où chacune de ces vidéos a été ajoutée, même une que les archives ne montrent pas. Rangée nulle part, une vidéo n'a pas de réponse.
+ * YouTube les classe par « dernière vidéo ajoutée » : dès que l'une n'a pas bougé depuis la mise en ligne, les suivantes non plus.
+ */
+export async function rangees(s: Source, videos: Video[]): Promise<Map<string, PlaylistLue>> {
+  if (s.genre === 'playlist') { const { playlists: [p] } = await ouvrirSource(s); return new Map(videos.map((v) => [v.id, p!])); }
+  const ou = new Map<string, PlaylistLue>();
+  const le = Math.max(...videos.map((v) => v.le!)), age = Date.now() - le;
+  // On range parfois après coup : la question se repose à deux fois l'âge de la vidéo, puis quatre, puis huit.
+  let vieux = Math.min(SIX, age / 2);
+  const { playlists } = await debutOnglet(s.id, vieux);
+  for (const p of playlists.slice(0, 8)) {
+    const l = await listeDe(p.id, vieux).catch(() => undefined);
+    if (!l) continue;
+    const jour = jourDe(l.maj), immobile = jour !== undefined && jour + 2 * JOUR < le;
+    const noter = (lues: RawVideo[]) => { for (const v of videos) if (!ou.has(v.id) && lues.some((x) => x.id === v.id)) ou.set(v.id, p); return ou.size === videos.length; };
+    if (noter(l.videos)) break;
+    if (l.continuation && !immobile && versLaFin(l.videos.map((v) => enVideo(v, new Map())))) {
+      if (noter((await pagesDe(p.id, finies(l.videos).length, l.continuation, 9, vieux).catch(() => undefined))?.videos ?? [])) break;
+    }
+    // À partir d'ici, ce qu'on a lu depuis la mise en ligne vaut toujours.
+    if (immobile) vieux = age;
+  }
+  return ou;
+}
+
 export interface CarteListe { streamer: Streamer; source: Source; chaineYT: ChaineYT; playlist: Playlist }
-export interface CarteVideo { streamer: Streamer; source: Source; video: Video }
+export interface CarteVideo { streamer: Streamer; source: Source; video: Video; playlist?: PlaylistLue }
