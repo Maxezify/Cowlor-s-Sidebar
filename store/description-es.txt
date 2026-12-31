@@ -127,11 +127,11 @@ Todo está activo desde el principio, y no hay nada que configurar. La sección 
 _______________________________
 
 ➤ 🔒 PRIVACIDAD, SIN RODEOS
-- Ningún servidor de terceros: la extensión habla con Twitch, mediante la API pública que la propia página ya usa, y con YouTube solo si activas el archivo.
-- Llamadas anónimas: ni token de sesión, ni cookie. No se pueden vincular a tu cuenta.
+- Ningún servidor de terceros: la extensión habla con Twitch, mediante la API pública que la propia página ya usa, y con YouTube solo si activas el archivo. YouTube recibe entonces los nombres de los canales que sigues, para encontrar sus repeticiones.
+- Llamadas anónimas: ni token de sesión, ni cookie. No se pueden vincular a tu cuenta. Un vídeo que abres en el archivo lo muestra el reproductor de YouTube, que puede reconocer tu cuenta de YouTube, como en cualquier sitio.
 - Dos excepciones, dichas en voz alta. Para conocer tus suscripciones, la extensión abre TU página twitch.tv/subscriptions en un marco invisible, cada seis horas por defecto (tres, doce o veinticuatro en «Ajustes»), antes solo si el barrido anterior no encontró nada o si pulsas «Barrer ahora», y nunca si has cerrado sesión. Para conocer todos los canales que sigues, abre del mismo modo tu página de canales seguidos, cada doce horas, antes solo si la lectura anterior no llegó al final de la lista. Tu navegador autentica esas páginas él mismo: la extensión nunca lee tu token ni lo transmite.
 - Lo que recuerda se queda en tu navegador (localStorage e IndexedDB). Borra los datos del sitio, y no queda nada.
-- Ningún permiso al instalar, ningún rastreador, ninguna telemetría. Solo funciona en twitch.tv. Un único permiso puede proponerse después, y puedes rechazarlo: leer youtube.com, para el archivo.
+- Ningún permiso al instalar, ningún rastreador, ninguna telemetría. Solo actúa en twitch.tv. Un único permiso puede proponerse después, y puedes rechazarlo: leer youtube.com, para el archivo.
 - El bloqueo de anuncios se queda en su sitio: la vista previa al pasar el ratón y el vídeo de tu canal n.º 1, nada más. El stream que ves no se toca.
 - El código se puede leer en la carpeta de la extensión, nunca minificado; el del archivo está compilado ahí, y sus fuentes están en el repositorio público. Ninguna caja negra.
 

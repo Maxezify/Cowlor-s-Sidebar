@@ -127,11 +127,11 @@ Everything is on from the start, and there is nothing to set up. The panel's "Se
 _______________________________
 
 ➤ 🔒 PRIVACY, IN PLAIN WORDS
-- No third-party server: the extension talks to Twitch, through the public API the page already uses itself, and to YouTube only if you turn the archives on.
-- Anonymous calls: no session token, no cookie. They cannot be tied to your account.
+- No third-party server: the extension talks to Twitch, through the public API the page already uses itself, and to YouTube only if you turn the archives on. YouTube then receives the names of the channels you follow, to find their replays.
+- Anonymous calls: no session token, no cookie. They cannot be tied to your account. A video you play in the archives is shown by YouTube's own player, which can recognize your YouTube account, as on any site.
 - Two exceptions, said out loud. To know your subscriptions, the extension opens YOUR twitch.tv/subscriptions page in an invisible frame, every six hours by default (three, twelve or twenty-four in "Settings"), sooner only if the previous sweep found nothing or if you click "Sweep now", and never when you are signed out. To know all the channels you follow, it opens your Following page the same way, every twelve hours, sooner only if the previous reading did not reach the end of the list. Your browser authenticates those pages itself: the extension never reads your token and never passes it on.
 - What it remembers stays in your browser (localStorage and IndexedDB). Clear the site's data and nothing is left.
-- No permission at install, no tracker, no telemetry. It only runs on twitch.tv. A single permission can be offered to you later, and you can refuse it: reading youtube.com, for the archives.
+- No permission at install, no tracker, no telemetry. It only acts on twitch.tv. A single permission can be offered to you later, and you can refuse it: reading youtube.com, for the archives.
 - Ad blocking stays in its lane: the hover preview and the video of your #1 channel, nothing else. The stream you watch is untouched.
 - The code is readable in the extension's folder, never minified; the archives' code is compiled there, and its sources are in the public repository. No black box.
 

@@ -79,7 +79,8 @@ No permission is requested at install: the extension only operates on
 third-party server beyond the calls Twitch already makes itself (Twitch's public
 GraphQL API, thumbnails, `player.twitch.tv` for previews). Since 4.33.0.27 there
 is one exception, an **optional** one: reading `youtube.com` for the archives, if
-you accept it when it is offered.
+you accept it when it is offered. What is kept and what leaves fits on one page:
+[PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -133,10 +134,10 @@ What the manifest gains:
 "browser_specific_settings": {
   "gecko": {
     "id": "cowlors-sidebar@maxezify.github.io",
-    "strict_min_version": "140.0",
-    "data_collection_permissions": { "required": ["none"] }
+    "strict_min_version": "150.0",
+    "data_collection_permissions": { "required": ["none"], "optional": ["websiteContent"] }
   },
-  "gecko_android": { "strict_min_version": "142.0" }
+  "gecko_android": { "strict_min_version": "150.0" }
 }
 ```
 
@@ -144,9 +145,13 @@ What the manifest gains:
   submission is rejected — it was the only *error* the Chrome manifest drew
   from Mozilla's linter.
 - **`data_collection_permissions` is mandatory** for every new extension since
-  **3 November 2025**. The honest value here is `"none"`: the extension neither
-  collects nor transmits anything, which the rest of this document details and
-  which the total absence of permissions makes checkable.
+  **3 November 2025**. Nothing is required (`"none"`): without the archives, the
+  extension only talks to Twitch, the site it lives on. Since 4.33.0.28,
+  `websiteContent` is **optional**: the archives give YouTube the names of the followed
+  channels and the addresses read on their pages. 4.33.0.27 said `"none"` alone, and
+  that was incomplete. Firefox asks once, together with the access to youtube.com, and
+  lets each of the two agreements be withdrawn: one without the other turns the
+  archives off.
 
 ### Four APIs Chrome has and Firefox does not
 
@@ -349,11 +354,11 @@ the assembled code:
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
-| `background.js` | 14 KB | 5 KB | 30 → **0** |
-| `archives.js` | 890 KB | 755 KB | 1,897 → **3** |
+| `background.js` | 14 KB | 5 KB | 33 → **0** |
+| `archives.js` | 890 KB | 755 KB | 1,910 → **3** |
 | `archives-cadre.js` | 27 KB | 24 KB | 33 → **0** |
-| `archives-panneau.js` | 11 KB | 10 KB | 7 → **0** |
-| `autoriser.js` | 1 KB | 1 KB | 1 → **0** |
+| `archives-panneau.js` | 11 KB | 10 KB | 10 → **0** |
+| `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
 | **all ten** | **3679 KB** | **2126 KB** | **−42 %** |
 
 These figures are **checked against the measurement** on every assembly, here
@@ -2530,11 +2535,13 @@ Reading YouTube takes an access the extension does not have. It is therefore
 https://www.youtube.com/*`): nothing at install, one question from the browser
 when you accept the offer, and nothing more if you refuse. The option is on by
 default; anything other than an agreement turns it off, and the panel's settings
-turn it back on.
+turn it back on. The question comes after the sentence that says what YouTube will
+receive: the names of the followed channels.
 
 **No server, no key, no account.** The YouTube pages are read from a youtube.com
-frame placed in the page, the way the site reads them itself, and without cookies
-(`credentials: 'omit'`): nothing links these readings to a Google account. The
+frame placed in the page, the way the site reads them itself, and without cookies:
+neither on the requests (`credentials: 'omit'`) nor, since 4.33.0.28, on the frame
+itself (`credentialless`). Nothing links these readings to a Google account. The
 player is YouTube's own, with everything it ordinarily does — its ads, and its
 cookies if the browser lets it have them.
 
@@ -2554,6 +2561,9 @@ Everything starts from the links the streamer shows on their Twitch page.
 - **No replay channel in sight**: the one the main channel mentions, then a
   "name + VOD" search — kept only if it links back to the streamer's Twitch page
   and does not call itself unofficial.
+- **Somebody else's channel** — a quoted friend, a show they appear in — is not
+  theirs: it must bear their name, or point only to them. Whoever has no replays has
+  no archives.
 - **A replay channel stopped for three months, or none**, while whole live
   streams now land on the main one: the main one is shown. "Whole" is measured by
   length — three quarters of the last fifteen beyond the hour, and half of them
@@ -2606,14 +2616,49 @@ before every release.
   beforehand, and the question itself was tried separately, in Chromium and in
   Firefox.
 
+### What 4.33.0.28 fixed
+
+An audit of the archives, on the real sites, in Chromium and in Firefox 162.
+
+- **The YouTube account travelled with the readings.** The extension's requests
+  carried no cookie, but the frame that makes them loaded like an ordinary page: in
+  Chromium, eight of that frame's requests carried the browser's YouTube cookies. It
+  is now `credentialless` (Firefox already isolates those cookies site by site) and
+  sandboxed without scripts: zero cookies, no player and no ad network loaded for
+  nothing, 25 requests instead of 37 for the same 43 cards.
+- **What leaves is said before the agreement.** YouTube receives the names of the
+  followed channels, to find their replays: the bubble, the option and the consent
+  page say so. Firefox asks for it in its own question too
+  (`data_collection_permissions`), and the agreement is withdrawn there like
+  anywhere else. [PRIVACY.md](PRIVACY.md) states everything that is kept and
+  everything that leaves.
+- **Somebody else's replays.** A channel found or quoted could belong to a friend, or
+  to a shared show. A quoted main channel must now bear the streamer's name or point
+  to their page, and a channel that also points to someone else's page must bear
+  their name. Measured on 207 streamers: 219 quoted channels, four set aside, only one
+  of which was showing anything.
+- **"Not their channel" shows everywhere, at once** — the sidebar waited up to half an
+  hour, and the other tabs for a reload.
+- **One tab reads YouTube for all**, as intended: each open tab was rereading the
+  sidebar on its own, for want of looking at what another had just kept.
+- **A withdrawn access is known.** In Chrome, once the right is taken back, the call
+  that removes the script throws at once; nothing should have depended on it.
+- **Turned off, the archives can still be cleared**, and those who never accepted them
+  no longer find their empty database. A card's menu closes with Tab. The "more"
+  button no longer stays with nothing to show.
+- A search started in the first seconds kept its title in English, Twitch not having
+  stated its language yet; it now follows.
+- Outside Twitch, the script placed in embedded YouTube videos stops at its first line.
+
 ### The bench
 
 242, new, mounts the real extension against a fake YouTube
 (`tests/youtube-factice.mjs`) that answers the way the site does, and a real
 player: before the agreement, no request; after it, the sidebar, the playlists,
-the check mark, the search and the link given by hand. 96 follows the guide, now
+the check mark, the search and the link given by hand; since 4.33.0.28, somebody
+else's channel, the clearing, and what two tabs tell each other. 96 follows the guide, now
 twenty-six chapters in all twelve languages. The bench now has 241 scenarios,
-2494 assertions.
+2500 assertions.
 
 ## One reading at a time, buttons that stay legible under the mouse (v4.33.0.19)
 
@@ -27027,7 +27072,9 @@ channel you have unfollowed.
 
 Everything the extension memorises is **100 % local**, stored in your browser's
 `localStorage` — the schedule, in its IndexedDB database, below — and
-**never** sent anywhere:
+**never** sent anywhere, with one exception that you choose: the archives, which give
+YouTube the names of the followed channels. The page to link from the stores is
+[PRIVACY.md](PRIVACY.md):
 
 | Key | Contents | Used for |
 | --- | --- | --- |
@@ -27075,7 +27122,9 @@ holds at least one followed channel — that is, never on a signed-out session.
 
 **The YouTube archives**, if you accepted them (4.33.0.27), are the only thing that
 talks to a site other than Twitch: `youtube.com`, for the channels you follow,
-without cookies. They keep in twitch.tv:
+without cookies. YouTube receives their names, the YouTube addresses read on their
+Twitch pages, what is displayed, and your language. A video you play runs in YouTube's
+own player, which can recognize your account. The archives keep in twitch.tv:
 
 | Key | Contents |
 | --- | --- |
@@ -27087,7 +27136,8 @@ without cookies. They keep in twitch.tv:
 | `tse:repere` | Repère's settings |
 | `tse-archives`, `tse-repere` (IndexedDB) | YouTube's answers, thirty days at most; the captions read |
 
-"Clear", in the panel's settings, empties the answers and the captions; the check
+"Clear", in the panel's settings, empties the answers and the captions, even with the
+archives off; the check
 marks and the links given by hand stay. `tse.reset()` does not touch them;
 clearing the site data erases everything.
 

@@ -207,7 +207,11 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
   marks: ({ times }) => lecteur.showMarks(times),
 });
 
-if (window.parent !== window) {
+// L'accord vaut pour les cadres de YouTube, où qu'ils soient : le navigateur pose donc ce script aussi dans une vidéo intégrée
+// ailleurs que sur Twitch. Là, il s'arrête ici, sans rien écouter ni rien dire. Firefox ne nomme pas toujours la page du dessus :
+// l'écoute, plus bas, n'y répond de toute façon qu'à twitch.tv.
+const DESSUS = location.ancestorOrigins?.[0];
+if (window.parent !== window && (!DESSUS || DESSUS === 'null' || DESSUS === DEHORS)) {
   // « Trafic exceptionnel » : YouTube a rendu une page de contrôle à la place de la sienne. Elle ne sait répondre à rien.
   const muette = !!document.querySelector('#captcha-form') || (location.pathname === '/embed/' && ![...document.scripts].some((s) => s.textContent.includes('"INNERTUBE_CLIENT_VERSION":"')));
   const annoncer = () => window.parent.postMessage({ tse: 'archives-cadre', muette }, DEHORS);

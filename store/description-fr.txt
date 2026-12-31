@@ -127,11 +127,11 @@ Tout est actif dès le départ, et il n'y a rien à configurer. La section « R�
 _______________________________
 
 ➤ 🔒 VIE PRIVÉE, EN CLAIR
-- Aucun serveur tiers : l'extension parle à Twitch, par l'API publique que la page utilise déjà elle-même, et à YouTube seulement si vous activez les archives.
-- Des appels anonymes : ni jeton de session, ni cookie. Ils ne peuvent pas être rattachés à votre compte.
+- Aucun serveur tiers : l'extension parle à Twitch, par l'API publique que la page utilise déjà elle-même, et à YouTube seulement si vous activez les archives. YouTube reçoit alors les noms des chaînes que vous suivez, pour trouver leurs rediffusions.
+- Des appels anonymes : ni jeton de session, ni cookie. Ils ne peuvent pas être rattachés à votre compte. Une vidéo lancée dans les archives est jouée par le lecteur de YouTube, qui peut y reconnaître votre compte YouTube, comme sur n'importe quel site.
 - Deux exceptions, dites tout haut. Pour connaître vos abonnements, l'extension ouvre VOTRE page twitch.tv/subscriptions dans un cadre invisible, toutes les six heures par défaut (trois, douze ou vingt-quatre dans « Réglages »), plus tôt seulement si le relevé précédent n'a rien trouvé ou si vous cliquez « Relever maintenant », et jamais si vous êtes déconnecté. Pour connaître toutes vos chaînes suivies, elle ouvre de même la page de vos chaînes suivies, toutes les douze heures, plus tôt seulement si la lecture précédente n'est pas allée au bout de la liste. Votre navigateur authentifie lui-même ces pages : l'extension ne lit jamais votre jeton et ne le transmet jamais.
 - Ce qu'elle retient reste dans votre navigateur (localStorage et IndexedDB). Effacez les données du site, et il n'en reste rien.
-- Aucune permission à l'installation, aucun traceur, aucune télémétrie. Elle ne tourne que sur twitch.tv. Une seule permission peut vous être proposée ensuite, et vous pouvez la refuser : lire youtube.com, pour les archives.
+- Aucune permission à l'installation, aucun traceur, aucune télémétrie. Elle n'agit que sur twitch.tv. Une seule permission peut vous être proposée ensuite, et vous pouvez la refuser : lire youtube.com, pour les archives.
 - Le blocage de publicité reste à sa place : l'aperçu au survol et la vidéo de votre chaîne n°1, rien d'autre. Le stream que vous regardez n'est pas touché.
 - Le code est lisible dans le dossier de l'extension, jamais minifié ; celui des archives y est compilé, et ses sources sont dans le dépôt public. Aucune boîte noire.
 

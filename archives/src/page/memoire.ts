@@ -12,19 +12,23 @@ const base = (): Promise<IDBPDatabase> =>
     terminated() { ouverture = undefined; },
   }));
 
+/** Sans l'ouvrir, donc sans la créer : qui n'a jamais accepté les archives n'a pas à en trouver la trace vide. Celle de Repère reçoit son nom à la compilation (archives/batir.mjs). */
+export const existe = async (nom: 'tse-archives' | 'tse-repere'): Promise<boolean> => { try { return (await indexedDB.databases()).some((d) => d.name === nom); } catch { return true; } };
+
 const vive = new Map<string, Garde>();
 export interface Lu<T> { v: T; le: number }
 
-export async function relire<T>(cle: string): Promise<Lu<T> | undefined> {
+/** `partout` : ce qu'un autre onglet a gardé depuis compte aussi. Sans cela, ce que cette page a déjà en tête suffit. */
+export async function relire<T>(cle: string, partout = false): Promise<Lu<T> | undefined> {
   const m = vive.get(cle);
-  if (m) return m as Lu<T>;
+  if (m && !partout) return m as Lu<T>;
   try {
     const g = (await (await base()).get('reponses', cle)) as Garde | undefined;
-    if (!g || Date.now() - g.le > VIE) return undefined;
+    if (!g || Date.now() - g.le > VIE || (m && m.le >= g.le)) return m as Lu<T> | undefined;
     vive.set(cle, g);
     return g as Lu<T>;
   } catch {
-    return undefined;
+    return m as Lu<T> | undefined;
   }
 }
 export async function garder(cle: string, v: unknown): Promise<void> {
@@ -34,12 +38,14 @@ export async function garder(cle: string, v: unknown): Promise<void> {
 }
 export async function oublier(debut: string): Promise<void> {
   for (const k of vive.keys()) if (k.startsWith(debut)) vive.delete(k);
+  if (!(await existe('tse-archives'))) return;
   try { await (await base()).delete('reponses', IDBKeyRange.bound(debut, `${debut}\uffff`)); } catch { /* rien à effacer */ }
 }
-export const combien = async (): Promise<number> => { try { return await (await base()).count('reponses'); } catch { return 0; } };
+export const combien = async (): Promise<number> => { try { return !(await existe('tse-archives')) ? 0 : await (await base()).count('reponses'); } catch { return 0; } };
 /** Une fois par page : ce qui a plus de trente jours s'en va. */
 export async function menage(): Promise<void> {
   try {
+    if (!(await existe('tse-archives'))) return;
     const tx = (await base()).transaction('reponses', 'readwrite');
     let c = await tx.store.index('le').openCursor(IDBKeyRange.upperBound(Date.now() - VIE));
     while (c) { await c.delete(); c = await c.continue(); }
@@ -53,7 +59,10 @@ const enCours = new Map<string, Promise<unknown>>();
  * si la demande échoue, l'ancienne sert encore, et `surAncienne` le fait savoir.
  */
 export async function lireAvec<T>(cle: string, duree: number, demander: () => Promise<T>, surAncienne?: (le: number) => void): Promise<T> {
-  const g = await relire<T>(cle);
+  let g = await relire<T>(cle);
+  if (g && Date.now() - g.le < duree) return g.v;
+  // Trop vieille ici ; un autre onglet l'a peut-être redemandée entre-temps.
+  if (g) g = await relire<T>(cle, true);
   if (g && Date.now() - g.le < duree) return g.v;
   let p = enCours.get(cle) as Promise<T> | undefined;
   if (!p) {

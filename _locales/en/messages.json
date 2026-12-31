@@ -1048,7 +1048,7 @@
     "message": "YouTube archives in Twitch"
   },
   "ytDesc": {
-    "message": "Adds the “Archives” button, the Repère search and, in the sidebar, the latest archives in place of the channels suggested by Twitch. Reads youtube.com from your browser, without a server and without your account."
+    "message": "Adds the “Archives” button, the Repère search and, in the sidebar, the latest archives in place of the channels suggested by Twitch. Reads youtube.com from your browser, without a server and without your account. YouTube receives the names of the channels you follow, to find their replays."
   },
   "ytReste": {
     "message": "One step left: allow access to youtube.com. Your browser will ask you."
@@ -1174,7 +1174,10 @@
     "message": "Allow access to YouTube"
   },
   "ytPageTexte": {
-    "message": "Archives are read on youtube.com, from your browser: without a server, and without your YouTube account. Your browser will ask for your permission."
+    "message": "Archives are read on youtube.com, from your browser: without a server, and without your YouTube account. To find them, the names of the channels you follow are sent to YouTube. Your browser will ask for your permission."
+  },
+  "ytPageDonnees": {
+    "message": "Firefox will mention collected data: this means those names and the YouTube addresses of those channels. Only YouTube receives them; the author of the extension receives nothing."
   },
   "ytPageNote": {
     "message": "You can remove this access at any time, in the options of Cowlor's Sidebar."

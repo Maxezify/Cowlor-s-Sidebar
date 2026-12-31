@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "4.33.0.27",
+  "version": "4.33.0.28",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
@@ -12,6 +12,9 @@
       "data_collection_permissions": {
         "required": [
           "none"
+        ],
+        "optional": [
+          "websiteContent"
         ]
       }
     },

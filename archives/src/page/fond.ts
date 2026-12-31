@@ -5,7 +5,7 @@ import { acces, accueil, barreGardee, type Etat } from './etat.svelte';
 import { quandVideo } from './donnees';
 import { lireJournal, oublierJournal, reposJusqua } from './journal';
 import { verifier } from './liens';
-import { combien, oublier, relire } from './memoire';
+import { combien, existe, oublier, relire } from './memoire';
 import { ajouterLien, dejaTrouvees, lireChoix, ordonnees, oublierSources, retirer, type Source } from './sources';
 import { releve } from './releve.svelte';
 import { compare } from './textes';
@@ -76,14 +76,17 @@ async function liens(l: Langue) {
   return lignes.filter((x) => x !== undefined).sort((a, b) => tri(a.origine) - tri(b.origine) || compare(a.nom, b.nom));
 }
 
+const garde = async (): Promise<{ reponses: number; sousTitres: number }> => ({ reponses: await combien(), sousTitres: (await existe('tse-repere')) ? (await cacheStats().catch(() => ({ videos: 0 }))).videos : 0 });
+
 async function repondre(action: string, arg: Record<string, string>): Promise<unknown> {
   // Le panneau parle la langue du navigateur, pas toujours celle de Twitch.
   const l = langueDe(arg.langue) ?? 'en';
   switch (action) {
     case 'acces': trancher(!!(arg as unknown as { oui: boolean }).oui); return { ok: true };
-    case 'etat': return { ok: true, refus: refus() };
+    // Éteintes, les archives gardent ce qu'elles avaient lu : les options proposent encore de l'effacer.
+    case 'etat': return { ok: true, refus: refus(), garde: acces.etat === 'oui' ? null : await garde() };
     case 'refuser': refuser(); return { ok: true };
-    case 'liens': releve.veiller(); return { ok: true, liens: await liens(l), journal: lireJournal(), repos: reposJusqua(), garde: { reponses: await combien(), sousTitres: (await cacheStats().catch(() => ({ videos: 0 }))).videos }, suivies: { connues: releve.connues, etat: releve.etat, le: releve.le, arret: releve.arret, bientot: releve.bientot } };
+    case 'liens': releve.veiller(); return { ok: true, liens: await liens(l), journal: lireJournal(), repos: reposJusqua(), garde: await garde(), suivies: { connues: releve.connues, etat: releve.etat, le: releve.le, arret: releve.arret, bientot: releve.bientot } };
     case 'relever': await releve.relever(); return { ok: true };
     case 'verifier': {
       const s = (await streamers([arg.login!])).get(arg.login!);
@@ -95,13 +98,14 @@ async function repondre(action: string, arg: Record<string, string>): Promise<un
     case 'ajouter': ajouterLien(arg.login!, (arg as unknown as { source: Source }).source); break;
     case 'retirer': retirer(arg.login!, arg.id!); break;
     // Les liens ajoutés et le choix de l'option restent : ce sont des réglages.
-    case 'effacer': await oublier(''); await clearCache().catch(() => {}); oublierJournal(); break;
+    case 'effacer': await oublier(''); if (await existe('tse-repere')) await clearCache().catch(() => {}); oublierJournal(); break;
     default: return { ok: false, erreur: 'inconnu' };
   }
   if (arg.login) await oublierSources(arg.login).catch(() => {});
   accueil.oublier();
   acces.version++;
-  prevenir();
+  // Un lien changé a déjà prévenu, pour cette chaîne-là seulement ; tout effacer refait tout.
+  if (!arg.login) prevenir();
   return { ok: true };
 }
 
