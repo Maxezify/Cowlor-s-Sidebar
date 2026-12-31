@@ -486,6 +486,6 @@ export async function pourLaBarre(combien: number, montrer: (c: CarteVideo[]) =>
   });
   return { cartes: await tirer(), chaines, manquees };
 }
-/** Le « 3 » : depuis qu'on y note de quelles chaînes suivies elle vient. */
-export const CLE_BARRE = 'barre3';
-export const barreGardee = async (): Promise<{ v: Barre; le: number } | undefined> => relire<Barre>(CLE_BARRE);
+/** Le « 4 » : depuis qu'une chaîne se vérifie. Le « 3 » : depuis qu'on y note de quelles chaînes suivies elle vient. */
+export const CLE_BARRE = 'barre4';
+export const barreGardee = async (): Promise<{ v: Barre; le: number } | undefined> => relire<Barre>(CLE_BARRE, true);

@@ -1,12 +1,12 @@
-# Fiche addons.mozilla.org
+# Les fiches des deux magasins
 
-> **Branche Firefox.** Ces fiches sont celles d'AMO. Elles sont identiques à
-> celles de la branche `claude/chrome` **à une ligne près** par langue : celle
-> qui nomme le bouton d'installation, « Ajouter à Chrome » devenant « Ajouter à
-> Firefox ». Rien d'autre ne change — le produit décrit est le même.
+> Sur les branches Chrome, ces fiches sont celles du Chrome Web Store ; sur les
+> branches Firefox, celles d'addons.mozilla.org. Elles sont identiques **à une
+> ligne près** par langue : celle qui nomme le bouton d'installation, « Ajouter à
+> Chrome » ou « Ajouter à Firefox ». Le produit décrit est le même.
 
 Ce dossier est la **source** de ce qui est publié sur la fiche. Le tableau de
-bord d'AMO n'a pas d'historique lisible : sans copie versionnée ici, la seule
+bord des magasins n'a pas d'historique lisible : sans copie versionnée ici, la seule
 trace d'une formulation est la fiche elle-même, et une correction d'il y a six
 mois est introuvable. Ces fichiers existent pour ça.
 
@@ -89,7 +89,13 @@ jour où le code change :
    cette phrase reste vraie. Voir la section « Le panneau de la barre
    d'outils » du README principal.
 4. **« Des appels anonymes »** — vrai des requêtes que l'extension émet
-   elle-même : `credentials: 'omit'`, Client-ID public, aucun jeton.
+   elle-même : `credentials: 'omit'`, Client-ID public, aucun jeton. Pour
+   YouTube, le cadre qui les fait est `credentialless` depuis la 4.33.0.28 : sans
+   cela, Chrome y chargeait la page avec les cookies du navigateur. Le lecteur d'une
+   vidéo, lui, est celui de YouTube et peut reconnaître un compte : la fiche le dit
+   dans la même puce, et le scénario 242 tient les attributs du cadre. « Elle
+   n'agit que sur twitch.tv » : l'accord vaut pour les cadres de YouTube où qu'ils
+   soient, et `archives-cadre.js` s'arrête à sa première ligne hors de Twitch.
 5. **« Une exception, dite tout haut »** — le relevé des abonnements charge
    `twitch.tv/subscriptions` dans une iframe, et cette page-là est authentifiée
    par le navigateur. Le point 4 ne la couvre pas ; c'est pourquoi la fiche la
@@ -315,11 +321,31 @@ de la description**. Ce que le code permet de répondre :
   à l'installation ; refuser n'enlève rien au reste.
 - **Usage à distance du code** — non. Aucun script n'est chargé depuis le
   réseau ; tout ce qui s'exécute est dans le paquet.
-- **Collecte de données** — l'extension n'envoie **rien** nulle part : ce qu'elle
-  demande à Twitch, et à YouTube si vous l'avez accepté, sert à afficher, et
-  aucune donnée ne part vers son auteur. Ce qu'elle mémorise (historique de
-  visites, abonnements repérés et leur ancienneté, vidéos vues) vit
-  dans le `localStorage` de `twitch.tv` et ne quitte jamais la machine. Les
-  trois certifications de la fin du formulaire — pas de revente, pas d'usage
-  étranger à l'objectif unique, pas d'évaluation de solvabilité — sont donc
-  toutes vraies.
+- **Collecte de données** — cocher **« Contenu de sites web »** (*Website content*)
+  et **« Historique Web »** (*Web history*), et rien d'autre. Google compte comme
+  collectée une donnée gardée sur l'ordinateur sans jamais en sortir (User Data FAQ,
+  question 3), et retire une extension dont les cases contredisent le code (motif
+  « Purple Argon »).
+  - *Contenu de sites web* : les noms des chaînes suivies et les adresses YouTube lus
+    sur Twitch. Les archives, si on les accepte, les donnent à YouTube pour trouver
+    les rediffusions.
+  - *Historique Web* : les dates auxquelles on ouvre une chaîne, et les vidéos
+    d'archives vues. Gardées sur l'ordinateur, pour le tri « Mes plus visités », les
+    statistiques du panneau et la coche ; elles n'en sortent pas.
+  - Pas « Informations permettant d'identifier l'utilisateur », ni
+    « Authentification », ni « Activité de l'utilisateur » : ni nom, ni compte, ni
+    jeton, ni clics.
+- **Les trois certifications** de la fin — pas de revente, pas d'usage étranger à
+  l'objectif unique, pas d'évaluation de solvabilité — sont toutes vraies.
+- **Règles de confidentialité** — obligatoires dès qu'une case est cochée, dans le
+  champ prévu et non dans la description (motif « Purple Lithium ») :
+  `https://github.com/Maxezify/Cowlor-s-Sidebar/blob/claude/chrome-homepage/PRIVACY.md`
+
+## La déclaration de Firefox
+
+Elle vit dans le manifeste, et AMO la lit du paquet : rien à recopier.
+`data_collection_permissions` vaut `{"required": ["none"], "optional":
+["websiteContent"]}` depuis la 4.33.0.28. L'historique des visites n'y est pas :
+Mozilla ne compte que ce qui SORT de l'extension ou du navigateur, là où Google compte
+aussi ce qui reste. La page d'envoi demande une politique de confidentialité quand des
+données sortent : c'est la même `PRIVACY.md`.

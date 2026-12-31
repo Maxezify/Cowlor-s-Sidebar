@@ -127,8 +127,8 @@ Wszystko działa od początku i nie ma nic do ustawiania. Sekcja „Ustawienia�
 _______________________________
 
 ➤ 🔒 PRYWATNOŚĆ BEZ OWIJANIA W BAWEŁNĘ
-- Żadnego zewnętrznego serwera: rozszerzenie rozmawia z Twitchem, przez publiczne API, z którego strona i tak korzysta sama, a z YouTube tylko wtedy, gdy włączysz archiwum.
-- Anonimowe wywołania: bez tokena sesji, bez ciasteczek. Nie da się ich powiązać z twoim kontem.
+- Żadnego zewnętrznego serwera: rozszerzenie rozmawia z Twitchem, przez publiczne API, z którego strona i tak korzysta sama, a z YouTube tylko wtedy, gdy włączysz archiwum. YouTube otrzymuje wtedy nazwy obserwowanych przez ciebie kanałów, aby znaleźć ich powtórki.
+- Anonimowe wywołania: bez tokena sesji, bez ciasteczek. Nie da się ich powiązać z twoim kontem. Film uruchomiony w archiwum pokazuje odtwarzacz YouTube, który może rozpoznać twoje konto YouTube, tak jak na każdej innej stronie.
 - Dwa wyjątki, powiedziane głośno. Aby poznać twoje subskrypcje, rozszerzenie otwiera TWOJĄ stronę twitch.tv/subscriptions w niewidocznej ramce, domyślnie co sześć godzin (co trzy, dwanaście lub dwadzieścia cztery w „Ustawieniach”), wcześniej tylko wtedy, gdy poprzedni odczyt niczego nie znalazł albo gdy klikniesz „Odczytaj teraz”, i nigdy, gdy jesteś wylogowany. Aby poznać wszystkie obserwowane kanały, w ten sam sposób otwiera twoją stronę obserwowanych kanałów, co dwanaście godzin, wcześniej tylko wtedy, gdy poprzedni odczyt nie dotarł do końca listy. Twoja przeglądarka sama uwierzytelnia te strony: rozszerzenie nigdy nie czyta twojego tokena i nigdy go nie przekazuje.
 - To, co zapamiętuje, zostaje w twojej przeglądarce (localStorage i IndexedDB). Wyczyść dane witryny, a nic nie zostanie.
 - Żadnych uprawnień przy instalacji, żadnych trackerów, żadnej telemetrii. Działa tylko na twitch.tv. Później może pojawić się prośba o jedno jedyne uprawnienie i możesz odmówić: czytanie youtube.com, dla archiwum.

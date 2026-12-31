@@ -4,7 +4,11 @@ const T = (cle, sub) => API.i18n.getMessage(cle, sub) || cle;
 for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
 document.documentElement.lang = API.i18n.getMessage('panelLocale') || 'en';
 document.title = `${T('ytTitre')} – ${T('extName')}`;
-const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+/** La même demande que celle de background.js, au mot près. */
+const DONNEES = API.runtime.getManifest().browser_specific_settings?.gecko?.data_collection_permissions?.optional;
+const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'], ...(DONNEES && { data_collection: DONNEES }) };
+// Firefox nomme cela « données collectées » dans sa question : la page dit lesquelles, et à qui elles vont.
+document.getElementById('donnees').hidden = !DONNEES;
 const bouton = document.getElementById('oui');
 const dit = document.getElementById('dit');
 /** L'accès obtenu, cet onglet n'a plus rien à dire : on revient à Twitch. */

@@ -938,7 +938,7 @@
     "message": "Arquivo do YouTube na Twitch"
   },
   "ytDesc": {
-    "message": "Mostra o botão “Arquivo”, a pesquisa Repère e, na barra, os últimos arquivos no lugar dos canais sugeridos pela Twitch. Lê youtube.com a partir do teu navegador, sem servidor e sem a tua conta."
+    "message": "Mostra o botão “Arquivo”, a pesquisa Repère e, na barra, os últimos arquivos no lugar dos canais sugeridos pela Twitch. Lê youtube.com a partir do teu navegador, sem servidor e sem a tua conta. O YouTube recebe os nomes dos canais que segues, para encontrar as gravações deles."
   },
   "ytReste": {
     "message": "Falta autorizar o acesso a youtube.com: o navegador vai perguntar-te."
@@ -1064,7 +1064,10 @@
     "message": "Autorizar o acesso ao YouTube"
   },
   "ytPageTexte": {
-    "message": "O arquivo é lido em youtube.com, a partir do teu navegador: sem servidor e sem a tua conta do YouTube. O navegador vai pedir-te autorização."
+    "message": "O arquivo é lido em youtube.com, a partir do teu navegador: sem servidor e sem a tua conta do YouTube. Para o encontrar, os nomes dos canais que segues são enviados ao YouTube. O navegador vai pedir-te autorização."
+  },
+  "ytPageDonnees": {
+    "message": "O Firefox vai falar em dados recolhidos: são esses nomes e os endereços do YouTube desses canais. Só o YouTube os recebe; o autor da extensão não recebe nada."
   },
   "ytPageNote": {
     "message": "Podes retirar este acesso a qualquer momento, nas opções do Cowlor's Sidebar."

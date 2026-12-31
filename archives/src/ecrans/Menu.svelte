@@ -27,9 +27,12 @@
   function touche(e: KeyboardEvent) {
     if (!ouvert) return;
     if (e.key === 'Escape') { e.stopPropagation(); return fermer(true); }
+    // Tab quitte le menu, et le menu ne reste pas ouvert derrière.
+    if (e.key === 'Tab') return fermer(true);
+    const tous = [...liste!.querySelectorAll<HTMLElement>('a,button')];
+    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); return tous.at(e.key === 'Home' ? 0 : -1)?.focus(); }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
-    const tous = [...liste!.querySelectorAll<HTMLElement>('a,button')];
     const i = tous.indexOf(document.activeElement as HTMLElement);
     tous[(i + (e.key === 'ArrowDown' ? 1 : -1) + tous.length) % tous.length]?.focus();
   }

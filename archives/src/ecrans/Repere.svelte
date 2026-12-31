@@ -117,7 +117,7 @@
       <div class="ta-rep-onglets" role="group" aria-label={t('scopes')}>
         {#each portees as s (s)}<button type="button" aria-pressed={portee === s} onclick={() => { colonne.origines.clear(); panel.choose(s); }}>{t(NOMS[s])}</button>{/each}
       </div>
-    {:else if panel.source && !seule}<p class="ta-rep-ou" title={panel.source.title}>{panel.source.title}</p>{/if}
+    {:else if panel.source && !seule}{const ou = $derived(groupee?.titre ?? panel.source.title)}<p class="ta-rep-ou" title={ou}>{ou}</p>{/if}
     {#if groupee && colonne.prises.size}<p class="ta-rep-doux ta-rep-combien">{t(enVideos ? 'videosPage' : 'playlistsPage', { n: colonne.prises.size })}</p>{/if}
     <div class="ta-champ ta-champ--rep">
       <Icone nom="loupe" />

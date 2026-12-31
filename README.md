@@ -81,7 +81,8 @@ les pages `twitch.tv` et `player.twitch.tv`, et ne communique avec aucun serveur
 tiers en dehors des appels que Twitch fait déjà lui-même (API GraphQL publique
 de Twitch, miniatures, lecteur `player.twitch.tv` pour l'aperçu). Depuis la
 4.33.0.27, une seule exception, **facultative** : lire `youtube.com` pour les
-archives, si vous l'acceptez quand elle vous est proposée.
+archives, si vous l'acceptez quand elle vous est proposée. Ce qui est gardé et ce
+qui sort tient en une page : [PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -2215,11 +2216,13 @@ Lire YouTube exige un accès que l'extension n'a pas. Il est donc **facultatif**
 https://www.youtube.com/*`) : rien à l'installation, une question du navigateur
 quand on accepte la proposition, et plus rien si l'on refuse. L'option est
 allumée d'origine ; tout autre geste qu'un accord l'éteint, et les réglages du
-panneau la rallument.
+panneau la rallument. La question vient après la phrase qui dit ce que YouTube
+recevra : les noms des chaînes suivies.
 
 **Aucun serveur, aucune clé, aucun compte.** Les pages YouTube se lisent depuis
 un cadre youtube.com posé dans la page, comme le site les lit lui-même, et sans
-cookie (`credentials: 'omit'`) : rien ne relie ces lectures à un compte Google.
+cookie : ni sur les demandes (`credentials: 'omit'`), ni, depuis la 4.33.0.28, sur le
+cadre lui-même (`credentialless`). Rien ne relie ces lectures à un compte Google.
 Le lecteur, lui, est celui de YouTube, avec tout ce qu'il fait d'ordinaire — ses
 publicités, et ses cookies si le navigateur les lui laisse.
 
@@ -2240,6 +2243,9 @@ Tout part des liens que le streamer affiche sur sa page Twitch.
 - **Aucune chaîne de rediffusions en vue** : celle que la chaîne principale cite,
   puis une recherche « nom + VOD » — retenue seulement si elle renvoie à la page
   Twitch du streamer et ne se dit pas non officielle.
+- **La chaîne d'un autre** — un ami cité, une émission où il passe — n'est pas la
+  sienne : il faut qu'elle porte son nom, ou ne renvoie qu'à lui. Qui n'a pas de
+  rediffusions n'a pas d'archives.
 - **Une chaîne de rediffusions arrêtée depuis trois mois, ou absente**, quand les
   lives entiers arrivent sur la principale : c'est la principale qui se montre.
   « Entiers » se mesure à la durée : trois quarts des quinze dernières vidéos
@@ -2291,14 +2297,50 @@ et avant chaque release.
 - L'accord donné au navigateur ne se simule pas : le banc le donne d'avance, et la
   question elle-même a été essayée à part, dans Chromium et dans Firefox.
 
+### Ce que la 4.33.0.28 a corrigé
+
+Un audit des archives, sur les vrais sites, dans Chromium et dans Firefox 162.
+
+- **Le compte YouTube partait avec les lectures.** Les demandes de l'extension
+  n'emportaient aucun cookie, mais le cadre qui les fait, lui, se chargeait comme
+  une page ordinaire : dans Chromium, huit demandes de ce cadre portaient les
+  cookies YouTube du navigateur. Il est désormais `credentialless` (Firefox isole
+  déjà ces cookies site par site) et en bac à sable sans script : zéro cookie, ni
+  lecteur ni régie publicitaire chargés pour rien, 25 demandes au lieu de 37 pour
+  les mêmes 43 cartes.
+- **Ce qui sort se dit avant l'accord.** YouTube reçoit les noms des chaînes
+  suivies, pour trouver leurs rediffusions : la bulle, l'option et la page d'accord
+  le disent. Firefox le demande aussi dans sa question
+  (`data_collection_permissions`), et l'accord se retire là comme ailleurs.
+  [PRIVACY.md](PRIVACY.md) dit tout ce qui est gardé et tout ce qui sort.
+- **Les rediffusions d'un autre.** Une chaîne trouvée ou citée pouvait être celle
+  d'un ami, ou d'une émission commune. Une chaîne principale citée doit maintenant
+  porter son nom ou renvoyer à sa page, et une chaîne qui renvoie aussi à la page de
+  quelqu'un d'autre doit porter son nom. Mesuré sur 207 streamers : 219 chaînes
+  citées, quatre écartées, et une seule de ces quatre montrait quelque chose.
+- **« Pas sa chaîne » se voit partout, tout de suite** — la barre attendait jusqu'à
+  une demi-heure, et les autres onglets leur rechargement.
+- **Un seul onglet lit YouTube pour tous**, comme prévu : chaque onglet ouvert
+  relisait la barre de son côté, faute de regarder ce qu'un autre venait de garder.
+- **L'accès retiré se sait.** Dans Chrome, une fois le droit repris, l'appel qui
+  retire le script lève aussitôt ; rien ne devait en dépendre.
+- **Éteintes, les archives s'effacent encore**, et qui ne les a jamais acceptées n'en
+  trouve plus la base vide. Le menu d'une carte se ferme avec Tab. Le bouton « plus »
+  ne reste plus sans rien à montrer.
+- Une recherche lancée dans les premières secondes gardait son titre en anglais, Twitch
+  n'ayant pas encore dit sa langue ; il la suit.
+- Hors de Twitch, le script posé dans les vidéos YouTube intégrées s'arrête à sa
+  première ligne.
+
 ### Le banc
 
 Le 242, neuf, monte l'extension réelle contre un faux YouTube
 (`tests/youtube-factice.mjs`) qui répond comme le site, et un vrai lecteur :
 avant l'accord, aucune demande ; après, la barre, les playlists, la coche, la
-recherche et le lien donné à la main. Le 96 suit le mode d'emploi, qui passe à
+recherche et le lien donné à la main ; depuis la 4.33.0.28, la chaîne d'un autre,
+l'effacement et ce que deux onglets se disent. Le 96 suit le mode d'emploi, qui passe à
 vingt-six chapitres dans les douze langues. Le banc compte désormais 241
-scénarios, 2494 assertions.
+scénarios, 2500 assertions.
 
 ## Une seule lecture à la fois, des boutons lisibles sous la souris (v4.33.0.19)
 
@@ -27362,7 +27404,9 @@ vous êtes désabonné.
 
 Tout ce que l'extension mémorise est **100 % local**, stocké dans le
 `localStorage` de votre navigateur — l'agenda, dans sa base IndexedDB,
-ci-dessous — et **jamais** envoyé nulle part :
+ci-dessous — et **jamais** envoyé nulle part, à une exception que vous choisissez :
+les archives, qui donnent à YouTube les noms des chaînes suivies. La page à lier
+depuis les magasins est [PRIVACY.md](PRIVACY.md) :
 
 | Clé | Contenu | Usage |
 | --- | --- | --- |
@@ -27412,7 +27456,10 @@ jamais sur une session déconnectée.
 
 **Les archives YouTube**, si vous les avez acceptées (4.33.0.27), sont la seule
 chose qui parle à un autre site que Twitch : `youtube.com`, pour les chaînes que
-vous suivez, sans cookie. Elles gardent dans twitch.tv :
+vous suivez, sans cookie. YouTube reçoit leurs noms, les adresses YouTube lues sur
+leurs pages Twitch, ce qui s'affiche et votre langue. Une vidéo lancée, elle, tourne
+dans le lecteur de YouTube, qui peut reconnaître votre compte. Les archives gardent
+dans twitch.tv :
 
 | Clé | Contenu |
 | --- | --- |
@@ -27424,7 +27471,8 @@ vous suivez, sans cookie. Elles gardent dans twitch.tv :
 | `tse:repere` | les réglages de Repère |
 | `tse-archives`, `tse-repere` (IndexedDB) | les réponses de YouTube, trente jours au plus ; les sous-titres lus |
 
-« Effacer », dans les réglages du panneau, vide les réponses et les sous-titres ;
+« Effacer », dans les réglages du panneau, vide les réponses et les sous-titres,
+même archives éteintes ;
 les coches et les liens donnés à la main restent. `tse.reset()` n'y touche pas ;
 vider les données de site efface tout.
 
@@ -27585,11 +27633,11 @@ assemblé :
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
-| `background.js` | 14 Ko | 5 Ko | 30 → **0** |
-| `archives.js` | 890 Ko | 755 Ko | 1 897 → **3** |
+| `background.js` | 14 Ko | 5 Ko | 33 → **0** |
+| `archives.js` | 890 Ko | 755 Ko | 1 910 → **3** |
 | `archives-cadre.js` | 27 Ko | 24 Ko | 33 → **0** |
-| `archives-panneau.js` | 11 Ko | 10 Ko | 7 → **0** |
-| `autoriser.js` | 1 Ko | 1 Ko | 1 → **0** |
+| `archives-panneau.js` | 11 Ko | 10 Ko | 10 → **0** |
+| `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
 | **les dix** | **3679 Ko** | **2126 Ko** | **−42 %** |
 
 Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme

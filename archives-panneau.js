@@ -3,7 +3,9 @@
 (() => {
   /** Les phrases que la page rend au panneau, dans la langue du panneau et non dans celle de Twitch. */
   const LANGUE = API.i18n.getMessage('panelLocale') || 'en';
-  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+  /** La même demande que celle de background.js, au mot près. */
+  const DONNEES = API.runtime.getManifest().browser_specific_settings?.gecko?.data_collection_permissions?.optional;
+  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'], ...(DONNEES && { data_collection: DONNEES }) };
   const etat = { acces: undefined, refus: false, login: '', url: '', verdict: null, erreur: '', occupe: false, liens: null, journal: {}, repos: 0, suivies: null, garde: null, effacer: false, efface: false, tout: false, focus: '' };
   const fond = (action) => API.runtime.sendMessage({ type: 'tse-archives-fond', action }).catch(() => undefined);
   /** Le panneau dans la page demande à l'onglet qui le contient ; celui de la barre d'outils, à l'onglet affiché. */
@@ -36,8 +38,9 @@
   const relire = async () => {
     const [f, p] = await Promise.all([fond('etat'), page('etat')]);
     const acces = !!(f && f.acces), refus = !p.ok || p.refus;
-    if (acces === etat.acces && refus === etat.refus) return acces;
-    Object.assign(etat, { acces, refus });
+    const garde = acces ? etat.garde : p.garde || null;
+    if (acces === etat.acces && refus === etat.refus && JSON.stringify(garde) === JSON.stringify(etat.garde)) return acces;
+    Object.assign(etat, { acces, refus, garde });
     peindre();
     return acces;
   };
@@ -103,7 +106,8 @@
       reste.append(elt('span', '', T('ytReste')), bouton(T('ytAutoriser'), () => void basculer(true)));
       out.push(reste);
     }
-    if (!etat.acces) return out;
+    // Éteintes, il reste à pouvoir effacer ce qu'elles ont gardé.
+    if (!etat.acces) return [...out, ...effacement()];
 
     const b = ligne(T('ytLienNom'), T('ytLienDesc'), 'lien');
     b.l.classList.add('reg-ligne--large');
@@ -158,21 +162,25 @@
       p.title = jour.map(([d, j]) => T('ytJour', [d, String(j.ok), String(j.echec), String(j.refus)])).join('\n');
       out.push(p);
     }
-    const g = etat.garde;
+    return [...out, ...effacement()];
+  };
+  const effacement = () => {
+    const out = [], g = etat.garde;
     if (g && (g.reponses || g.sousTitres)) {
       const p = elt('p', 'yt-journal', `${g.sousTitres ? T('ytGardeSt', [String(g.sousTitres)]) : T('ytGarde')} `);
       const b = bouton(T('ytEffacer'), () => { etat.effacer = true; peindre(); }, 'bouton bouton--fantome');
       b.setAttribute('aria-label', T('ytEffacerNom'));
       p.append(b);
       out.push(p);
-      if (etat.efface && !etat.effacer) { const q = elt('p', 'yt-ok', T('ytEffaceFait')); q.setAttribute('role', 'status'); out.push(q); }
       if (etat.effacer) {
         const q = div('yt-ok');
-        const oui = bouton(T('ytOuiEffacer'), async () => { etat.effacer = false; await page('effacer', {}); etat.efface = true; await charger(); });
+        const oui = bouton(T('ytOuiEffacer'), async () => { etat.effacer = false; await page('effacer', {}); etat.efface = true; await (etat.acces ? charger() : relire()); });
         q.append(elt('span', '', T('ytEffacerAvis')), oui, bouton(T('ytNon'), () => { etat.effacer = false; peindre(); }));
         out.push(q);
       }
     }
+    // Éteintes, plus rien ne se relit : la ligne du dessus a disparu, mais pas la réponse au clic.
+    if (etat.efface && !etat.effacer) { const q = elt('p', 'yt-ok', T('ytEffaceFait')); q.setAttribute('role', 'status'); out.push(q); }
     return out;
   };
 

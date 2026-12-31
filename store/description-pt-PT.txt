@@ -127,11 +127,11 @@ Tudo vem ativado desde o início, e não há nada para configurar. A secção «
 _______________________________
 
 ➤ 🔒 PRIVACIDADE, SEM RODEIOS
-- Nenhum servidor de terceiros: a extensão fala com o Twitch, através da API pública que a própria página já usa, e com o YouTube só se ativares o arquivo.
-- Chamadas anónimas: nenhum token de sessão, nenhum cookie. Não podem ser ligadas à tua conta.
+- Nenhum servidor de terceiros: a extensão fala com o Twitch, através da API pública que a própria página já usa, e com o YouTube só se ativares o arquivo. O YouTube recebe então os nomes dos canais que segues, para encontrar as gravações deles.
+- Chamadas anónimas: nenhum token de sessão, nenhum cookie. Não podem ser ligadas à tua conta. Um vídeo aberto no arquivo é reproduzido pelo leitor do YouTube, que pode reconhecer a tua conta do YouTube, como em qualquer site.
 - Duas exceções, ditas em voz alta. Para conhecer as tuas subscrições, a extensão abre a TUA página twitch.tv/subscriptions numa moldura invisível, a cada seis horas por predefinição (três, doze ou vinte e quatro em «Definições»), mais cedo só se o levantamento anterior não encontrou nada ou se clicares em «Levantar agora», e nunca se tiveres a sessão terminada. Para conhecer todos os canais que segues, abre da mesma forma a tua página de canais seguidos, a cada doze horas, mais cedo só se a leitura anterior não chegou ao fim da lista. O teu navegador autentica essas páginas sozinho: a extensão nunca lê o teu token e nunca o transmite.
 - O que ela guarda fica no teu navegador (localStorage e IndexedDB). Apaga os dados do site, e não fica nada.
-- Nenhuma permissão na instalação, nenhum rastreador, nenhuma telemetria. Só funciona em twitch.tv. Uma única permissão pode ser-te proposta depois, e podes recusá-la: ler youtube.com, para o arquivo.
+- Nenhuma permissão na instalação, nenhum rastreador, nenhuma telemetria. Só atua em twitch.tv. Uma única permissão pode ser-te proposta depois, e podes recusá-la: ler youtube.com, para o arquivo.
 - O bloqueio de anúncios fica no seu lugar: a pré-visualização ao passar o rato e o vídeo do teu canal n.º 1, nada mais. A transmissão que estás a ver não é tocada.
 - O código pode ser lido na pasta da extensão, nunca minificado; o do arquivo está lá compilado, e as suas fontes estão no repositório público. Nenhuma caixa negra.
 

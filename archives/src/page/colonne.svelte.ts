@@ -9,7 +9,8 @@ interface AFouiller { login: string; de: De; playlist: Playlist | PlaylistLue }
  * appuie sur Entrée. Une liste prise à cet instant serait courte, ou vide, et la recherche finirait sans rien avoir lu.
  */
 export interface Fouille {
-  titre: string;
+  /** Relu à chaque affichage : Twitch annonce parfois sa langue après le clic. */
+  readonly titre: string;
   playlists?: () => AFouiller[];
   videos?: () => { login: string; video: Video }[];
   /** D'autres cartes arrivent d'elles-mêmes. */
