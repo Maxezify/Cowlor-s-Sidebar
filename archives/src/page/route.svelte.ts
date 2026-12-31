@@ -1,6 +1,6 @@
 /* Les adresses des archives : /directory?tse=archives, et des paramètres lus par leur nom. */
 export type Route =
-  | { vue: 'archives'; onglet: 'playlists' | 'videos' }
+  | { vue: 'archives'; onglet: 'videos' | 'playlists' }
   | { vue: 'chaine'; login: string; liste?: string }
   | { vue: 'lecture'; login?: string; liste?: string; video: string; t?: number };
 
@@ -13,11 +13,11 @@ export function lireRoute(href: string): Route | undefined {
   const login = p('chaine', RE.login), liste = p('liste', RE.liste), video = p('video', RE.video);
   if (video) return { vue: 'lecture', login, liste, video, t: Number(p('t', /^\d{1,6}$/)) || undefined };
   if (login) return { vue: 'chaine', login, liste };
-  return { vue: 'archives', onglet: u.searchParams.get('onglet') === 'videos' ? 'videos' : 'playlists' };
+  return { vue: 'archives', onglet: u.searchParams.get('onglet') === 'playlists' ? 'playlists' : 'videos' };
 }
 export function adresse(r: Route): string {
   const q = new URLSearchParams({ tse: 'archives' });
-  if (r.vue === 'archives' && r.onglet === 'videos') q.set('onglet', 'videos');
+  if (r.vue === 'archives' && r.onglet === 'playlists') q.set('onglet', 'playlists');
   if (r.vue !== 'archives') {
     if (r.login) q.set('chaine', r.login);
     if (r.liste) q.set('liste', r.liste);

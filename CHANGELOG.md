@@ -4,6 +4,30 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.29
+
+### Français
+
+Les archives YouTube, plus lisibles d'un coup d'œil.
+
+- **« Les dernières archives » dit la playlist** où le streamer a ajouté la vidéo, à la
+  place du titre, qui reste dans l'infobulle. Une vidéo qu'il n'a rangée nulle part garde
+  son titre.
+- **L'heure est en violet**, comme le nombre de spectateurs.
+- **La page Archives s'ouvre sur « Dernières vidéos »**, devenu le premier onglet ;
+  « Playlists » vient juste après.
+
+### English
+
+The YouTube archives, easier to read at a glance.
+
+- **"Latest archives" gives the playlist** the streamer added the video to, instead of the
+  title, which stays in the tooltip. A video they have not put in any playlist keeps its
+  title.
+- **The time is purple**, like the viewer count.
+- **The Archives page opens on "Latest videos"**, now the first tab; "Playlists" comes right
+  after.
+
 ## 4.33.0.28
 
 ### Français

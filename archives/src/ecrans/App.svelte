@@ -96,7 +96,7 @@
         <h1 class="ta-titre">{t('archives')}</h1>
         <Vide titre={login ? t('pasSuivie', { nom: login }) : t('videoSansChaine')} texte={t('limiteSuivies')}>
           {#if login}<a class="ta-bouton" href="https://www.twitch.tv/{login}">{t('voirChaineTwitch')}</a>{/if}
-          <a class="ta-bouton" href={adresse({ vue: 'archives', onglet: 'playlists' })} onclick={chemin.clic({ vue: 'archives', onglet: 'playlists' })}>{t('vosArchives')}</a>
+          <a class="ta-bouton" href={adresse({ vue: 'archives', onglet: 'videos' })} onclick={chemin.clic({ vue: 'archives', onglet: 'videos' })}>{t('vosArchives')}</a>
         </Vide>
       {:else}
         <!-- Une erreur d'affichage se dit : elle ne laisse jamais la page sur ses emplacements gris. -->

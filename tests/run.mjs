@@ -27252,8 +27252,13 @@ const pageVariante = async (substitutions, init = null, chemin = '/') => {
         if (v.paused) v.play().catch(() => {}); else v.pause();
       });
       // « tardif » : non muet à l'apparition, puis muet — Twitch qui applique
-      // son réglage après coup, ce que le premier rapport réel a montré.
-      if (canal === 'tardif') { v.muted = false; setTimeout(() => { v.muted = true; }, 900); }
+      // son réglage après coup, ce que le premier rapport réel a montré. Une
+      // fois sa vidéo lancée (4.33.0.29) : Firefox met en pause celle qu'on
+      // démute avant qu'elle soit chargée, faute de savoir qu'elle est muette,
+      // et rien ne la relançait — la tuile avait le son, en pause.
+      if (canal === 'tardif') v.addEventListener('playing', () => {
+        v.muted = false; setTimeout(() => { v.muted = true; }, 900);
+      }, { once: true });
       // « rebelle » : se recoupe à chaque fois qu'on lui rend le son.
       if (canal === 'rebelle') v.addEventListener('volumechange', () => {
         if (!v.muted) setTimeout(() => { v.muted = true; }, 300);
@@ -29108,23 +29113,39 @@ const S_LECTEUR_SONDE = () => {
      JSON.stringify(tete1));
 
 
-  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,75 ou 2,06 s,
+  /* CALÉE, ELLE NE BOUGE PLUS. L'horloge la dit désormais à 1,87 ou 2,18 s,
      selon la voix qui l'a calée — ce sur quoi le pilote d'avant aurait
      réaligné. Et la voix sur laquelle elle est
      calée se tait une minute, avec celle d'au-dessus s'il y en a une : la
      fenêtre n'a plus que ce qui est dessous — une voix de la grappe à moins
      de 0,4 s, sous zéro : elle tient.
-     Mutant — la tenue oubliée : la salle viserait −300, puis remonterait. */
-  const taire = (poids) => cadre('quebec')?.evaluate(([t, p]) => { window.__taireVoix(2, p); if (t === 1) window.__taireVoix(1, p); }, [tenue, poids]).catch(() => null);
-  await taire(0);
-  await wait(page, 60_000);
-  const r2 = await rapport();
+     Mutant — la tenue oubliée : la salle viserait −300, puis remonterait.
+     L'ÉCART DE L'HORLOGE EST CELUI DE LA VOIX (4.33.0.29) : 2 s de moins que
+     le recul, à ce près que la voix a de zéro. Une borne fixe, 2,15 s, avait
+     été posée sur la plus haute : calée sur celle du milieu — 2,21 s, juste à
+     trente millisecondes —, la salle tombait à chaque fois.
+     ET UNE MONTÉE EN COURS S'ACHÈVE : calée sur la voix du milieu, elle a pu
+     entendre la plus haute dans les secondes d'avant le silence. Elle y monte
+     alors — une fois, il n'y a rien au-dessus —, et le silence reprend de là. */
+  const taire = (t, poids) => cadre('quebec')?.evaluate(([v, p]) => { window.__taireVoix(2, p); if (v === 1) window.__taireVoix(1, p); }, [t, poids]).catch(() => null);
+  let voix = tenue, faits = g1.length, r2, v2b;
+  for (;;) {
+    await taire(voix, 0);
+    await wait(page, 60_000);
+    r2 = await rapport();
+    v2b = await vraies();
+    const g2 = gestes(r2);
+    if (!(voix === 1 && g2.length === faits + 1 && /^quebec en avance de 0\.[234]\d s .* → quebec recule de 0\.[123]\d* s$/.test(g2[faits]) && juste(v2b) === 0)) break;
+    await taire(1, 1);
+    await caleeVraiment(720_000, faits);
+    voix = 0; faits = g2.length;
+  }
   const v2 = voixDe(r2.calage?.mesures?.quebec);
-  const v2b = await vraies();
   ok('calée, elle ne bouge plus : l\'horloge la dit à près de 2 s, la voix qui la cale se tait — une voix de sa grappe reste à 0,3 s, elle tient',
-     gestes(r2).length === g1.length && r2.calage?.tuiles?.quebec === 'calée' && r2.ecartLatence > 1.65 && r2.ecartLatence < 2.15
-     && tenue >= 0 && juste(v2b) === tenue && (v2.length === 0 || Math.max(...v2) <= -200),
-     JSON.stringify({ ecart: r2.ecartLatence, v2, tenue, vraies: v2b, calage: r2.calage }));
+     gestes(r2).length === faits && r2.calage?.tuiles?.quebec === 'calée'
+     && voix >= 0 && Math.abs(r2.ecartLatence - ([1.87, 2.18][voix] + v2b[voix] / 1000)) < 0.1
+     && juste(v2b) === voix && (v2.length === 0 || Math.max(...v2) <= -200),
+     JSON.stringify({ ecart: r2.ecartLatence, v2, tenue, voix, vraies: v2b, calage: r2.calage }));
 
   /* UNE CHUTE ROUVRE LA MESURE. La voix revenue, « quebec » perd 1,5 s de
      lecture : la chute est vue, et la mesure repart de rien — « en
@@ -29132,7 +29153,7 @@ const S_LECTEUR_SONDE = () => {
      plus où est la lecture. Sur ce qui suit, et sur cela seul, « xray »
      recule d'autant, et c'est calé de nouveau. Mutants — la chute qui ne
      rouvre pas la mesure ; la fenêtre qui garde les calculs d'avant. */
-  await taire(1);
+  await taire(voix, 1);
   await wait(page, 10_000);
   await cadre('quebec')?.evaluate(() => window.__caler(1.5)).catch(() => null);
   const rouverte = await tant(() => {
@@ -29142,9 +29163,9 @@ const S_LECTEUR_SONDE = () => {
   // Où la chute a mis ces deux voix : la correction part de l'une ou de l'autre.
   const chute = await vraies();
   // Le même budget que la première fois.
-  const deux = await caleeVraiment(720_000, g1.length);
+  const deux = await caleeVraiment(720_000, faits);
   const r3 = await rapport();
-  const g3 = gestes(r3).slice(g1.length);
+  const g3 = gestes(r3).slice(faits);
   const v3 = await vraies();
   const [, retard3, recul3] = (/^quebec en retard de (\d\.\d+) s \([−-]\d+ ms\) → xray recule de (\d\.\d+) s$/.exec(g3[0] || '') || []).map(Number);
   ok('une chute de 1,5 s sur « quebec » rouvre la mesure — « en attente » —, « xray » recule d\'autant, et la paire est calée de nouveau',
@@ -39583,9 +39604,9 @@ const lecteurAccueil = ({ porte = false, faussee = false } = {}) => `<!doctype h
       }, 40), 400);`}
     </script>
   </body></html>`;
-async function ouvrirAccueil({ decor = {}, options = null, visites = null, abos = null, chemin = '/',
+async function ouvrirAccueil({ decor = {}, options = null, visites = null, abos = null, chemin = '/', reveil = 0,
                                lecteur = '<!doctype html><html><body>x</body></html>' } = {}) {
-  const cfg = { decor: decor === false ? null : { rayons: RAYONS_ACCUEIL, ...decor }, options, visites, abos };
+  const cfg = { decor: decor === false ? null : { rayons: RAYONS_ACCUEIL, ...decor }, options, visites, abos, reveil };
   /* L'AMORCE NE REMPLIT LE STOCKAGE QUE DANS LA PAGE (4.33.0.5).
      addInitScript tourne dans chaque cadre, et un cadre about:blank a
      l'origine de la page : le lecteur du héros, ôté, y est renvoyé. L'amorce
@@ -39600,6 +39621,8 @@ async function ouvrirAccueil({ decor = {}, options = null, visites = null, abos 
       if (c.abos) localStorage.setItem('tse:subs', JSON.stringify(Object.fromEntries((Array.isArray(c.abos)
         ? c.abos.map((l) => [l, 0]) : Object.entries(c.abos)).map(([l, m]) => [l, m ? [1, n, m] : [1, n]]))));
     } catch { /* stockage refusé */ }
+    // « reveil » : le battement de l'extension — un dixième de seconde au banc — à ce rythme-là, en ms.
+    if (c.reveil) { const poser = window.setInterval; window.setInterval = (f, ms, ...a) => poser(f, ms === 100 ? c.reveil : ms, ...a); }
     window.__accueil = c.decor; })();`;
   const page = await freshTwitch(lecteur, [], chemin, init);
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -40624,10 +40647,14 @@ const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((
 
   /* e) LE CARROUSEL ARRIVE APRÈS NOUS, comme sur la vraie page : le rayon se
      peint dès que ses chaînes sont lues, à la mutation même, sans attendre
-     le réveil — cinq secondes sur la vraie page, cent millisecondes au banc,
-     où l'on compte donc ces relectures plutôt que de mesurer un délai.
+     le réveil. On compte ces relectures plutôt que de mesurer un délai.
+     LE RÉVEIL GARDE ICI SON VRAI RYTHME, cinq secondes (4.33.0.29) : au
+     dixième de seconde du banc, il passait avant la réaction à la mutation —
+     cent cinquante millisecondes, elles, jamais accélérées — dès que le
+     carrousel arrivait plus de deux secondes après l'accueil, et peignait le
+     rayon à sa place. Le banc tombait donc sur une machine lente.
      Mutant — la relecture sur mutation retirée : aucune. */
-  const tard = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselApres: 1500 },
+  const tard = await ouvrirAccueil({ visites: { korbek: [1] }, decor: { carrouselApres: 1500 }, reveil: 5_000,
                                      options: { accueilTop: false, accueilDebut: false } });
   await plateauAccueil(tard);
   await attendre(tard, () => document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 8000);
@@ -41569,9 +41596,12 @@ const lireImages = (page) => page.evaluate(() => {
      avec celui des heures du jour — le mutant « minuit oublié » survivait
      les soirs. Le fuseau de l'onglet met l'heure locale vers midi : 00:00
      passée, les trois autres à venir. Le décor et les oracles lisent tous
-     l'heure de la page, rien d'autre ne bouge. */
-  const decalage = 12 - new Date().getUTCHours();
-  const fuseauMidi = decalage === 0 ? 'Etc/UTC' : decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
+     l'heure de la page, rien d'autre ne bouge.
+     ENTRE 12 H ET 13 H UTC (4.33.0.29), une heure de plus : le décalage nul
+     demandait « Etc/UTC », que Firefox refuse, et le scénario mourait avant
+     son premier contrôle. La 4.33.0.28, publiée à 12 h 19, n'est pas sortie. */
+  const decalage = 12 - new Date().getUTCHours() || 1;
+  const fuseauMidi = decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
   const ctxRdv = await browser.newContext({ viewport: { width: 1600, height: 1000 }, timezoneId: fuseauMidi });
   await ctxRdv.addInitScript((rayons) => {
     const n = Date.now(), h = 3600e3;
@@ -41859,6 +41889,23 @@ const lireImages = (page) => page.evaluate(() => {
     window.__depart = { ...(window.__depart || {}),
       __retardOp: { TseAgendaChaines: 1_200, TseAgendaDiffusions: 1_200, TseAgendaProgramme: 1_200, TseAgendaAcces: 1_200 } };
     window.__rdvImages = [];
+    /* La base de l'agenda ne répond qu'après trois images de l'accueil, ou
+       trois secondes (4.33.0.29) : assez rapide, elle rendait les vraies
+       cartes dès la première, et les places vides, que l'on vient voir ici,
+       n'avaient pas lieu d'être — Firefox tombait ainsi une fois sur six. */
+    const ouvrir = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (nom, ...a) {
+      const q = ouvrir.call(this, nom, ...a);
+      if (nom === 'tse-agenda') Object.defineProperty(q, 'onsuccess', { set(f) {
+        q.addEventListener('success', (e) => {
+          const t0 = Date.now(), attendre = setInterval(() => {
+            if (window.__rdvImages.length < 3 && Date.now() - t0 < 3_000) return;
+            clearInterval(attendre); f.call(q, e);
+          }, 10);
+        });
+      } });
+      return q;
+    };
     let vraies = 0;
     const regarder = () => {
       const r = document.querySelector('.tse-acc-rayon--rdv'), h = document.querySelector('.tse-acc-rayon--habitudes');
@@ -45706,8 +45753,8 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
      rechargement. L'agenda du panneau, lui, garde la semaine telle qu'elle
      était prévue. MIDI À L'ONGLET (cf. 221) : deux heures plus tôt, c'est
      encore aujourd'hui. */
-  const decalage = 12 - new Date().getUTCHours();
-  const fuseauMidi = decalage === 0 ? 'Etc/UTC' : decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
+  const decalage = 12 - new Date().getUTCHours() || 1;
+  const fuseauMidi = decalage > 0 ? `Etc/GMT-${decalage}` : `Etc/GMT+${-decalage}`;
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, timezoneId: fuseauMidi });
   await ctx.addInitScript((rayons) => {
     try { localStorage.setItem('tse:roue', 'vu'); localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ }
@@ -46671,7 +46718,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
    d'ici —, et déroule tout le reste. */
 {
   titre('242. Les archives YouTube et Repère — l\'accord, la barre, les playlists, la coche, la recherche dans ce qui se dit');
-  const { brancherYoutube, uc } = await import('./youtube-factice.mjs');
+  const { brancherYoutube, CHAINES, uc } = await import('./youtube-factice.mjs');
   const RACINE = join(ICI, '..');
   const LIVRE = new Function(`return ${readFileSync(join(ICI, 'addon.mjs'), 'utf8')
     .match(/const LIVRE = (\[[\s\S]*?\]);/)[1]};`)();
@@ -46813,13 +46860,28 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     await p.goto('https://www.twitch.tv/');
     await quand(p, () => document.querySelectorAll('.ta-bl-carte').length === 9, null, 30_000);
     const barre = await p.evaluate(() => ({ titre: document.querySelector('.ta-bl-titre span')?.textContent,
-      cartes: [...document.querySelectorAll('.ta-bl-carte small')].map((x) => x.textContent),
+      cartes: [...document.querySelectorAll('.ta-bl-carte')].map((x) => x.title.split('\n')[0].split(' · ')[1]),
       dans: document.querySelector('#tse-archives-barre')?.closest('.side-nav-section')?.getAttribute('aria-label'),
       derniere: document.querySelector('#tse-archives-barre')?.nextElementSibling === null,
       proposees: [...document.querySelectorAll('.side-nav-section')].filter((s) => s.getAttribute('aria-label') === 'Chaînes live').map((s) => getComputedStyle(s).display) }));
     ok('b) la barre : les dernières archives des chaînes suivies, la plus récente d\'abord, sans Short ni vidéo montée',
        barre.titre === T.dernieresArchives && JSON.stringify(barre.cartes) === JSON.stringify(['Soirée questions', 'Hollow Drift #3',
          'Le live de jeudi', 'Le live de mardi', 'Soirée aurores', 'Hollow Drift #2', 'Soirée dessin', 'Hollow Drift #1', 'Granite Siege, la nuit']), JSON.stringify(barre));
+    /* LE NOM DE LA PLAYLIST, PAS CELUI DE LA VIDÉO (4.33.0.29). La première que
+       YouTube donne et qui contient la vidéo, même si les archives ne la
+       montrent pas — « Let’s play montés », d'une chaîne principale : on la
+       nomme, on ne l'ouvre pas. Rangée nulle part, une vidéo garde son titre.
+       Mutants — les seules playlists de rediffusions regardées ; le lien qui
+       ouvre une playlist que les archives ne montrent pas. */
+    const rangs = () => p.evaluate(() => [...document.querySelectorAll('.ta-bl-carte')].map((x) => [x.querySelector('small').textContent, new URL(x.href).searchParams.get('liste')]));
+    const lieux = await rangs();
+    const DRIFT = ['Hollow Drift — l’intégrale', 'PLkorbek00000001'];
+    ok('…chaque carte dit la playlist où la vidéo a été ajoutée, et l\'ouvre si les archives la montrent ; rangée nulle part, la vidéo garde son titre',
+       JSON.stringify(lieux) === JSON.stringify([['Soirée questions', null], DRIFT, ['Let’s play montés', null], ['VOD Twitch', 'PLnyxolia0000002'],
+         ['Soirée aurores', null], DRIFT, ['Soirée dessin', null], DRIFT, ['Granite Siege', 'PLkorbek00000002']]), JSON.stringify(lieux));
+    const violet = await p.evaluate(() => { document.documentElement.style.setProperty('--color-text-link', 'rgb(92, 22, 197)');
+      const c = getComputedStyle(document.querySelector('.ta-bl-quand')).color; document.documentElement.style.removeProperty('--color-text-link'); return c; });
+    ok('…« il y a… » prend la couleur que Twitch donne au nombre de spectateurs : celle des liens de la carte', violet === 'rgb(92, 22, 197)', violet);
     ok('…tout en bas des chaînes suivies', barre.dans === 'Chaînes suivies' && barre.derniere, JSON.stringify(barre));
     /* QUI N'A PAS DE REDIFFUSIONS N'EN EMPRUNTE PAS. Selmie est suivie : on lui
        connaît une chaîne sans rediffusion, celle d'un ami citée sur sa page
@@ -46854,11 +46916,43 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     await barreAilleurs(99);
     await quand(p, () => document.querySelectorAll('.ta-bl-carte').length === 9, null, 9_000);
 
-    /* ══ c) LES PLAYLISTS ═══════════════════════════════════════════════════ */
+    /* RANGÉE APRÈS COUP. Une vidéo de cinq heures, une playlist créée depuis :
+       tout ce qui est gardé vieillit de trois heures, et la barre se relit. La
+       nouvelle se nomme ; celles que l'on savait déjà rangées ne se
+       redemandent pas. Mutants — la question posée une fois pour toutes ; les
+       réponses d'avant oubliées. */
+    const PETIT = CHAINES[uc('petitoragevod')];
+    PETIT.listes = [{ id: 'PLpetitorage0001', titre: 'Les soirées', videos: [PETIT.videos[0]] }];
+    const vieillir = (h) => p.evaluate((h) => new Promise((rendre) => {
+      const o = indexedDB.open('tse-archives', 1);
+      o.onsuccess = () => { const s = o.result.transaction('reponses', 'readwrite').objectStore('reponses'); const r = s.getAll();
+        r.onsuccess = () => { for (const x of r.result) if (/^(barre|debut|onglet|liste)/.test(x.cle)) s.put({ ...x, le: x.le - h * 3600e3 });
+          s.transaction.oncomplete = () => { o.result.close(); rendre(); }; }; };
+    }), h);
+    await p.goto('about:blank');
+    await p.goto('https://www.twitch.tv/directory');
+    await vieillir(3);
+    const avantCoup = b.demandes.youtube.length;
+    await p.reload();
+    const rangee = await quand(p, () => [...document.querySelectorAll('.ta-bl-carte small')].some((x) => x.textContent === 'Les soirées'), null, 20_000);
+    const redites = b.demandes.youtube.slice(avantCoup).filter((x) => /PLkorbek/.test(x));
+    ok('…une vidéo rangée après coup prend le nom de sa playlist, et celles que l\'on savait rangées ne se redemandent pas',
+       rangee && redites.length === 0 && (await rangs())[1][0] === DRIFT[0], JSON.stringify({ rangs: await rangs(), redites }));
+    PETIT.listes = [];
+    await vieillir(7);
+
+    /* ══ c) LA PAGE : LES DERNIÈRES VIDÉOS D'ABORD, PUIS LES PLAYLISTS ══════ */
     await p.goto('https://www.twitch.tv/directory?tse=archives');
+    await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 9, null, 30_000);
+    const page1 = { onglets: await textes(p, '#tse-archives .ta-onglets a'), ici: await textes(p, '#tse-archives .ta-onglets a[aria-current]'), cartes: await textes(p, '#tse-archives .ta-grille .ta-carte h4') };
+    await p.locator('#tse-archives .ta-onglets').getByText(T.playlists, { exact: true }).click();
+    const adresse2 = await p.evaluate(() => new URL(location.href).searchParams.get('onglet'));
+    ok('c) la page s\'ouvre sur « Dernières vidéos », le premier onglet ; « Playlists » vient après, à son adresse',
+       JSON.stringify(page1.onglets) === JSON.stringify([T.dernieresVideos, T.playlists]) && JSON.stringify(page1.ici) === JSON.stringify([T.dernieresVideos])
+       && page1.cartes[0] === 'Soirée questions' && adresse2 === 'playlists', JSON.stringify({ page1, adresse2 }));
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 5, null, 30_000);
     const cartes = await textes(p, '#tse-archives .ta-grille .ta-carte h4');
-    ok('c) « Playlists » : celles des chaînes de rediffusions, la seule playlist de rediffusions d\'une chaîne principale, toutes les vidéos de celle qui n\'en range aucune',
+    ok('…« Playlists » : celles des chaînes de rediffusions, la seule playlist de rediffusions d\'une chaîne principale, toutes les vidéos de celle qui n\'en range aucune',
        JSON.stringify([...cartes].sort()) === JSON.stringify(['Granite Siege', 'Hollow Drift — l’intégrale', T.toutesVideos, T.toutesVideos, 'VOD Twitch'].sort()),
        JSON.stringify(cartes));
     /* « PAS SA CHAÎNE ». Dit depuis une carte, il vaut partout : la barre
@@ -46940,7 +47034,7 @@ titre('237. Vos rendez-vous — deux heures après son heure, sans la chaîne, l
     ok('…et un clic ouvre la bonne vidéo juste avant ce moment', ou >= 130 && ou < 175, String(ou));
     /* Twitch n'annonce pas toujours sa langue avant le premier geste : une recherche lancée dans les premières secondes
        gardait son titre en anglais, au milieu d'une colonne redevenue française. */
-    await p.goto('https://www.twitch.tv/directory?tse=archives');
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=playlists');
     await quand(p, () => !!document.querySelector('#tse-archives .ta-carte'));
     await p.locator('#tse-archives .ta-barre input').fill('granite');
     await p.locator('#tse-archives .ta-barre input').press('Enter');

@@ -355,7 +355,7 @@ the assembled code:
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 890 KB | 755 KB | 1,910 → **3** |
+| `archives.js` | 890 KB | 755 KB | 1,916 → **3** |
 | `archives-cadre.js` | 27 KB | 24 KB | 33 → **0** |
 | `archives-panneau.js` | 11 KB | 10 KB | 10 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
@@ -2577,6 +2577,44 @@ played half of it: skipping to the credits does not count. It can also be set an
 removed by hand. Next to a playlist's title, "21/24 videos watched" only shows
 when the whole list is known: a wrong count would be worse than none.
 
+### Where the video was put (v4.33.0.29)
+
+Under "Latest archives", a card no longer gives the title of the video but **the
+playlist the streamer added it to**; the title stays in the tooltip. The time takes the
+purple of the viewer count: the same Twitch variable, in both themes.
+
+YouTube does not say which playlist holds a video. It does sort a channel's playlists by
+"last video added": they are read in that order, eight at most, down to the one that
+holds the video. As soon as one has not moved since the video went up, neither have the
+next ones, and what was read since is enough. A video found in a playlist is not asked
+about again; the others are, each time their age doubles, then every six hours: people
+sometimes file afterwards.
+
+Measured on the twenty cards of a real list of 206 channels: seven videos in a playlist,
+thirteen in none. **Those keep their title**: "All videos", thirteen times over, would teach
+nothing. For a main channel, the playlist is named even when it is not one of replays —
+"Some game, part 2" —, but the link only opens those the archives show.
+
+The Archives page opens on **"Latest videos"**, the first tab; "Playlists" comes next.
+
+### Tests that failed for no reason (v4.33.0.29)
+
+The 4.33.0.28 release stayed empty: four scenarios were red under Firefox, on code
+that had no defect. The failures of every run on GitHub, collected and reread, each
+have their cause.
+
+| scenario | why it failed | what changed |
+| --- | --- | --- |
+| 177, the sound held | the fake player unmuted itself before having a frame; Firefox then pauses the video, and nothing restarted it | it waits until it plays, like the real one |
+| 182, in sync, it no longer moves | a fixed limit of 2.15 s, right for the highest voice; in sync on the middle one, within 30 ms, the room is at 2.21 s | the gap is compared with the voice that was kept, within 0.1 s; a climb already heard is completed |
+| 217, the carousel placed after us | the wake-up, fifty times faster in the bench, came before the reaction to the carousel, which is not sped up | on that page, the wake-up keeps its real pace |
+| 221, nothing moves when coming back | the schedule, read before the first frame, made the empty places we came to see pointless | the database answers after three frames |
+| 221 and 237, the tab at noon | between 12:00 and 13:00 UTC, the time zone asked for was `Etc/UTC`, which Firefox refuses | never that zone |
+
+The defect each one looks for, put back into a copy of the code, still makes it fail.
+For the others, which fall one time in twenty and pass again, one failed replay is no
+longer enough to block: it takes two out of three. They are still named in the summary.
+
 ### Repère
 
 Repère reads the captions YouTube provides and returns the moment the word is
@@ -2656,9 +2694,10 @@ An audit of the archives, on the real sites, in Chromium and in Firefox 162.
 (`tests/youtube-factice.mjs`) that answers the way the site does, and a real
 player: before the agreement, no request; after it, the sidebar, the playlists,
 the check mark, the search and the link given by hand; since 4.33.0.28, somebody
-else's channel, the clearing, and what two tabs tell each other. 96 follows the guide, now
+else's channel, the clearing, and what two tabs tell each other; since 4.33.0.29, the
+playlist of each card, even when filed afterwards. 96 follows the guide, now
 twenty-six chapters in all twelve languages. The bench now has 241 scenarios,
-2500 assertions.
+2504 assertions.
 
 ## One reading at a time, buttons that stay legible under the mouse (v4.33.0.19)
 
@@ -2875,8 +2914,8 @@ TypeScript (about 210 remarks, read one by one), `no-unsanitized`, `stylelint`,
 `npm test` plays the scenarios one after the other: an hour and a half, mostly
 waiting. `npm run lots` (`tests/lots.mjs`) plays the same ones, each in its own
 process and browser: twenty minutes on four cores. A failure is replayed alone,
-twice; if it falls again, it is confirmed; otherwise it is called unstable, and
-named. An error thrown in the page, though, is confirmed at once, whether it
+best of three: fallen twice, it is confirmed; green twice, it is called unstable,
+and named. An error thrown in the page, though, is confirmed at once, whether it
 comes back or not: the ranking's did not. `npm run check` now uses it.
 
 **The bench had aged under Chromium 159**, and that is the first thing the review
@@ -2926,12 +2965,14 @@ for granted.
   answers, and the workflows reviewed. Chromium on the Chrome tree, Firefox on
   the Firefox tree, both elsewhere — and the extension in the machine's real
   Firefox, everywhere.
-- **Releases** (`.github/workflows/release.yml`): a `v4.33.0.17` tag replays
-  everything, packages both trees, refuses a version, a tree or a package that
-  does not match the `-prod` branches, then publishes the two `.zip` files, their
-  checksums and the provenance attestation, with the notes from `CHANGELOG.md`.
-  The tag comes from the command line, or from GitHub's site by publishing an
-  empty release there: it is then filled in.
+- **Releases** (`.github/workflows/release.yml`): since 4.33.0.29, they leave on
+  their own. A new version pushed to `claude/chrome-homepage` waits for the four
+  branches to carry it, then for the tests to be green on both `-homepage` ones.
+  Both trees are then packaged, and compared byte for byte with the `-prod`
+  branches; the two `.zip` files, taken from those, go out with their checksums,
+  the provenance attestation and the notes from `CHANGELOG.md`. The tag is put on
+  the commit of `claude/chrome-prod`. One red test, one branch lagging behind: no
+  tag, no release.
 - Every third-party action is pinned to its commit, and only the last job of the
   publication can write.
 
@@ -27239,8 +27280,8 @@ Four independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 241 scenarios, 2494 assertions |
-| `npm run lots` | the same, in parallel, a failure replayed alone twice |
+| `npm test` | the Playwright harness: 241 scenarios, 2504 assertions |
+| `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
 | `npm run abime` | the bench on distorted Twitch answers: no exception |
