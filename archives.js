@@ -9798,9 +9798,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var avis = { ancien: (_) => {} };
 	var surAncienne = (le) => avis.ancien(le);
 
-	var debutOnglet = async (id) => {
+	var debutOnglet = async (id, vieux = SIX) => {
 		const g = await relire(`onglet:${id}`);
-		return g && Date.now() - g.le < SIX ? g.v : lireAvec(`debut:${id}`, SIX, () => youtube("playlists", {
+		return g && Date.now() - g.le < vieux ? g.v : lireAvec(`debut:${id}`, vieux, () => youtube("playlists", {
 			chaine: id,
 			lang: uiLang
 		}), surAncienne);
@@ -9822,7 +9822,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		return o;
 	}, surAncienne);
-	var listeDe = (id) => lireAvec(`liste:${id}`, SIX, () => youtube("liste", {
+	var listeDe = (id, vieux = SIX) => lireAvec(`liste:${id}`, vieux, () => youtube("liste", {
 		id,
 		lang: uiLang
 	}), surAncienne);
@@ -9899,23 +9899,25 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const jeton = p.suite ?? p.encore;
 		return jeton ? lireSuite(p, jeton, 2, de) : Promise.resolve(p);
 	};
+
+	var pagesDe = (id, connues, depart, pages, vieux = SIX) => lireAvec(`fin:${id}:${connues}:${pages}`, vieux, async () => {
+		const out = [];
+		let jeton = depart;
+		for (let n = 0; jeton && n < pages; n++) {
+			const page = await youtube("list", {
+				target: { continuation: jeton },
+				lang: uiLang
+			});
+			out.push(...page.videos);
+			jeton = page.continuation;
+		}
+		return {
+			videos: out,
+			encore: jeton
+		};
+	}, surAncienne);
 	async function lireSuite(p, depart, pages, de) {
-		const lu = await lireAvec(`fin:${p.id}:${p.videos.length}:${pages}`, SIX, async () => {
-			const out = [];
-			let jeton = depart;
-			for (let n = 0; jeton && n < pages; n++) {
-				const page = await youtube("list", {
-					target: { continuation: jeton },
-					lang: uiLang
-				});
-				out.push(...page.videos);
-				jeton = page.continuation;
-			}
-			return {
-				videos: out,
-				encore: jeton
-			};
-		}, surAncienne);
+		const lu = await pagesDe(p.id, p.videos.length, depart, pages);
 		const dates = await datesDe(p.id, de);
 		const connus = new Set(p.videos.map((v) => v.id));
 		const videos = [...p.videos];
@@ -9934,10 +9936,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 	}
 
-	async function jusquAuBout(p, de) {
-		const maintenant = Date.now();
-		return p.suite && agePresume(p.videos[0], maintenant) > agePresume(p.videos.at(-1), maintenant) ? completer(p, de) : p;
-	}
+	var versLaFin = (l) => {
+		const m = Date.now();
+		return l.length > 1 && agePresume(l[0], m) > agePresume(l.at(-1), m);
+	};
+
+	var jusquAuBout = async (p, de) => p.suite && versLaFin(p.videos) ? completer(p, de) : p;
 
 	function recentes(videos) {
 		const maintenant = Date.now();
@@ -10050,6 +10054,32 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			le: e.publishedAt,
 			duree: durees[e.id]
 		}));
+	}
+
+	async function rangees(s, videos) {
+		if (s.genre === "playlist") {
+			const { playlists: [p] } = await ouvrirSource(s);
+			return new Map(videos.map((v) => [v.id, p]));
+		}
+		const ou =   new Map();
+		const le = Math.max(...videos.map((v) => v.le)), age = Date.now() - le;
+		let vieux = Math.min(SIX, age / 2);
+		const { playlists } = await debutOnglet(s.id, vieux);
+		for (const p of playlists.slice(0, 8)) {
+			const l = await listeDe(p.id, vieux).catch(() => void 0);
+			if (!l) continue;
+			const jour = jourDe(l.maj), immobile = jour !== void 0 && jour + 2 * JOUR$1 < le;
+			const noter = (lues) => {
+				for (const v of videos) if (!ou.has(v.id) && lues.some((x) => x.id === v.id)) ou.set(v.id, p);
+				return ou.size === videos.length;
+			};
+			if (noter(l.videos)) break;
+			if (l.continuation && !immobile && versLaFin(l.videos.map((v) => enVideo(v,   new Map())))) {
+				if (noter((await pagesDe(p.id, finies(l.videos).length, l.continuation, 9, vieux).catch(() => void 0))?.videos ?? [])) break;
+			}
+			if (immobile) vieux = age;
+		}
+		return ou;
 	}
 
 	var Pilote = class {
@@ -11283,12 +11313,24 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 	};
 
-	async function pourLaBarre(combien, montrer) {
+	async function pourLaBarre(combien, avant, montrer) {
 		const chaines = suivies().slice(0, 600);
 		const perdues =   new Set();
 		const gens = await streamers(chaines, perdues);
 		let manquees = perdues.size;
 		const tetes = [];
+		const ou = new Map(avant.flatMap((c) => c.playlist ? [[c.video.id, c.playlist]] : []));
+		const ranger = async (cartes) => {
+			const parSource =   new Map();
+			for (const { source, video } of cartes) if (!ou.has(video.id)) parSource.set(source, [...parSource.get(source) ?? [], video]);
+			await parcourir([...parSource], async ([s, videos]) => {
+				for (const [id, p] of await rangees(s, videos).catch(() => [])) ou.set(id, p);
+			});
+			return cartes.map((c) => ({
+				...c,
+				playlist: ou.get(c.video.id)
+			}));
+		};
 		const tirer = async () => {
 			const out = [];
 			for (const t of tetes.toSorted((a, b) => b.t - a.t)) {
@@ -11299,7 +11341,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					video
 				});
 			}
-			return out.sort((a, b) => b.video.le - a.video.le).slice(0, combien);
+			return ranger(out.sort((a, b) => b.video.le - a.video.le).slice(0, combien));
 		};
 		const connues = new Set((await Promise.all([...gens.values()].map(async (x) => await dejaTrouvees(x.login) ? x : void 0))).filter((x) => x !== void 0));
 		let faites = 0;
@@ -11326,7 +11368,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 	}
 
-	var CLE_BARRE = "barre4";
+	var CLE_BARRE = "barre5";
 	var barreGardee = async () => relire(CLE_BARRE, true);
 
 	var EMPTY_LIFETIME = 864e5;
@@ -11433,12 +11475,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 		return {
 			vue: "archives",
-			onglet: u.searchParams.get("onglet") === "videos" ? "videos" : "playlists"
+			onglet: u.searchParams.get("onglet") === "playlists" ? "playlists" : "videos"
 		};
 	}
 	function adresse(r) {
 		const q = new URLSearchParams({ tse: "archives" });
-		if (r.vue === "archives" && r.onglet === "videos") q.set("onglet", "videos");
+		if (r.vue === "archives" && r.onglet === "playlists") q.set("onglet", "playlists");
 		if (r.vue !== "archives") {
 			if (r.login) q.set("chaine", r.login);
 			if (r.liste) q.set("liste", r.liste);
@@ -13072,20 +13114,20 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		{
 			let $0 =   user_derived(() => t("archives"));
 			let $1 =   user_derived(() => [{
-				nom: t("playlists"),
-				href: "/directory?tse=archives",
-				actif: $$props.onglet === "playlists",
-				clic: chemin.clic({
-					vue: "archives",
-					onglet: "playlists"
-				})
-			}, {
 				nom: t("dernieresVideos"),
-				href: "/directory?tse=archives&onglet=videos",
+				href: "/directory?tse=archives",
 				actif: $$props.onglet === "videos",
 				clic: chemin.clic({
 					vue: "archives",
 					onglet: "videos"
+				})
+			}, {
+				nom: t("playlists"),
+				href: "/directory?tse=archives&onglet=playlists",
+				actif: $$props.onglet === "playlists",
+				clic: chemin.clic({
+					vue: "archives",
+					onglet: "playlists"
 				})
 			}]);
 			Onglets(node, {
@@ -21517,7 +21559,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							var a_1 = sibling(node_6, 2);
 							var event_handler =   user_derived(() => chemin.clic({
 								vue: "archives",
-								onglet: "playlists"
+								onglet: "videos"
 							}));
 							var text_7 = only_child(a_1, true);
 							template_effect(($0, $1) => {
@@ -21525,7 +21567,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 								set_text(text_7, $1);
 							}, [() => adresse({
 								vue: "archives",
-								onglet: "playlists"
+								onglet: "videos"
 							}), () => t("vosArchives")]);
 							delegated("click", a_1, function(...$$args) {
 								get(event_handler)?.apply(this, $$args);
@@ -21870,7 +21912,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		a.setAttribute("aria-label", t("archives"));
 		lier(a, {
 			vue: "archives",
-			onglet: "playlists"
+			onglet: "videos"
 		});
 		boite.after(haut);
 		actifHaut(parcourir);
@@ -21989,13 +22031,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const siennes = cartes.filter((c) => suit(c.streamer.login));
 		const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
 			const a = el("a", "ta-bl-carte");
+			const ouverte = !c.source.partielle || listeVod(c.playlist?.titre ?? "");
 			lier(a, {
 				vue: "lecture",
 				login: c.streamer.login,
+				liste: ouverte ? c.playlist?.id : void 0,
 				video: c.video.id
 			});
 			const vue = vues.est(c.video.id);
-			a.title = `${c.streamer.nom} · ${c.video.titre}\n${ilYA(c.video.le)}${vue ? ` · ${t("dejaVue")}` : ""}`;
+			const ou = c.playlist && nomListe(c.playlist);
+			a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ""}${ilYA(c.video.le)}${vue ? ` · ${t("dejaVue")}` : ""}`;
 			const img = el("img", "ta-avatar");
 			Object.assign(img, {
 				src: c.streamer.avatar,
@@ -22009,7 +22054,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				const l = el("span", "ta-avatar ta-avatar--lettre", c.streamer.nom.slice(0, 1).toUpperCase());
 				img.replaceWith(l);
 			});
-			a.append(img, el("b", "", c.streamer.nom), el("time", "ta-bl-quand", ...vue ? [COCHE()] : [], ilYACourt(c.video.le)), el("small", "", c.video.titre));
+			a.append(img, el("b", "", c.streamer.nom), el("time", "ta-bl-quand", ...vue ? [COCHE()] : [], ilYACourt(c.video.le)), el("small", "", ou || c.video.titre));
 			return a;
 		});
 		barre.replaceChildren(h, ...liste);
@@ -22046,7 +22091,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			await navigator.locks.request("tse-archives-barre", { ifAvailable: true }, async (verrou) => {
 				if (!verrou) return;
 				const debut = tour;
-				const neuve = await pourLaBarre(PLUS, (c) => {
+				const neuve = await pourLaBarre(PLUS, cartes, (c) => {
 					if (debut === tour) {
 						cartes = c;
 						peindreBarre();
