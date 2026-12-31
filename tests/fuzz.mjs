@@ -47,7 +47,8 @@ const DEFORMER = (graine) => {
       const [x, k] = lieux[Math.floor(alea() * lieux.length)], v = VALEURS[Math.floor(alea() * VALEURS.length)];
       if (v === undefined) delete x[k]; else x[k] = structuredClone(v);
     }
-    return o;
+    // Une case ôtée d'une liste y laisse un trou, qu'aucun JSON ne peut porter : relue comme une réponse, elle devient null.
+    return JSON.parse(JSON.stringify(o));
   };
   let vrai = window.fetch;
   const abime = async function (...a) {
