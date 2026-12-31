@@ -5990,7 +5990,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Kein Video ist länger als drei Minuten.",
 			archivesDe: "Archiv von {nom}",
 			accesTitre: "Das YouTube-Archiv deiner gefolgten Kanäle",
-			accesTexte: "Diese Seite liest youtube.com aus deinem Browser, ohne dein Konto und ohne Server. Dein Browser fragt dich vorher um Erlaubnis.",
+			accesTexte: "Diese Seite liest youtube.com aus deinem Browser, ohne dein Konto und ohne Server. YouTube erhält die Namen der Kanäle, denen du folgst, um ihre Aufzeichnungen zu finden. Dein Browser fragt dich vorher um Erlaubnis.",
 			rechargerPage: "Seite neu laden",
 			autoriserAcces: "Zugriff auf YouTube erlauben",
 			pasSuivie: "Du folgst {nom} nicht",
@@ -6035,7 +6035,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Hinzufügen",
 			rechercheYT: "YouTube wird durchsucht …",
 			choisissez: "Wähle den Kanal mit den Aufzeichnungen oder füge seine Adresse ein.",
-			sansRediff: "Der von {nom} genannte YouTube-Kanal hat weder eine Playlist „VOD“, „rediff“ oder „replay“ noch einen vergangenen Livestream, und kein anderer gefundener Kanal verweist auf die Twitch-Seite.",
+			sansRediff: "Auf der Twitch-Seite nennt {nom} keinen eigenen YouTube-Kanal mit einer Playlist „VOD“, „rediff“ oder „replay“ oder mit vergangenen Livestreams. Auch die Suche auf YouTube hat keinen gefunden.",
 			sansLien: "{nom} gibt auf der Twitch-Seite keinen YouTube-Link an, und kein gefundener Kanal verweist darauf.",
 			chercherYT: "Auf YouTube suchen",
 			bonneChaine: "Ist das der richtige Kanal?",
@@ -6055,7 +6055,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "{n} {n|weitere Playlist|weitere Playlists} auf der Seite.",
 			chercherAussi: "Auch darin suchen",
 			ecrivez: "Gib ein Wort ein: Repère findet den Moment, in dem es gesagt wird.",
-			bulleTexte: "Finde die YouTube-Aufzeichnungen der Kanäle, denen du folgst, ohne Twitch zu verlassen. Dein Browser fragt dich nach dem Zugriff auf youtube.com.",
+			bulleTexte: "Finde die YouTube-Aufzeichnungen der Kanäle, denen du folgst, ohne Twitch zu verlassen. Um sie zu finden, werden die Namen dieser Kanäle an YouTube gesendet. Dein Browser fragt dich nach dem Zugriff auf youtube.com.",
 			coupee: "Die Erweiterung wurde gerade aktualisiert. Lade diese Seite neu, um fortzufahren.",
 			desactivees: "Das Archiv ist ausgeschaltet. Später einschalten: dieses Zahnrad, dann Optionen.",
 			bulleTitre: "Dein YouTube-Archiv",
@@ -6225,7 +6225,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "No video longer than three minutes.",
 			archivesDe: "{nom}’s archives",
 			accesTitre: "The YouTube archives of your followed channels",
-			accesTexte: "This page reads youtube.com from your browser, without your account and without a server. Your browser asks for your permission first.",
+			accesTexte: "This page reads youtube.com from your browser, without your account and without a server. YouTube receives the names of the channels you follow, to find their replays. Your browser asks for your permission first.",
 			rechargerPage: "Reload the page",
 			autoriserAcces: "Allow access to YouTube",
 			pasSuivie: "You don’t follow {nom}",
@@ -6270,7 +6270,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Add",
 			rechercheYT: "Searching YouTube…",
 			choisissez: "Choose their replay channel, or paste its address.",
-			sansRediff: "The YouTube channel mentioned by {nom} has no “VOD”, “rediff” or “replay” playlist and no past live stream, and no other channel found links back to their Twitch page.",
+			sansRediff: "On their Twitch page, {nom} mentions no YouTube channel of their own with a “VOD”, “rediff” or “replay” playlist, or with past live streams. The search on YouTube found none either.",
 			sansLien: "{nom} gives no YouTube link on their Twitch page, and no channel found links back to it.",
 			chercherYT: "Search YouTube",
 			bonneChaine: "Is this the right channel?",
@@ -6290,7 +6290,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "{n} more {n|playlist|playlists} on this page.",
 			chercherAussi: "Search these too",
 			ecrivez: "Type a word: Repère finds the moment it is spoken.",
-			bulleTexte: "Find the YouTube replays of the channels you follow, without leaving Twitch. Your browser will ask for access to youtube.com.",
+			bulleTexte: "Find the YouTube replays of the channels you follow, without leaving Twitch. To find them, the names of these channels are sent to YouTube. Your browser will ask for access to youtube.com.",
 			coupee: "The extension has just been updated. Reload this page to continue.",
 			desactivees: "Archives are turned off. To turn them on later: this gear, then Options.",
 			bulleTitre: "Your YouTube archives",
@@ -6460,7 +6460,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Ningún vídeo dura más de tres minutos.",
 			archivesDe: "Archivo de {nom}",
 			accesTitre: "El archivo de YouTube de tus canales seguidos",
-			accesTexte: "Esta página lee youtube.com desde tu navegador, sin tu cuenta y sin servidor. Tu navegador te pide permiso antes.",
+			accesTexte: "Esta página lee youtube.com desde tu navegador, sin tu cuenta y sin servidor. YouTube recibe los nombres de los canales que sigues, para encontrar sus repeticiones. Tu navegador te pide permiso antes.",
 			rechargerPage: "Recargar la página",
 			autoriserAcces: "Permitir el acceso a YouTube",
 			pasSuivie: "No sigues a {nom}",
@@ -6505,7 +6505,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Añadir",
 			rechercheYT: "Buscando en YouTube…",
 			choisissez: "Elige su canal de repeticiones o pega su dirección.",
-			sansRediff: "El canal de YouTube que menciona {nom} no tiene ninguna lista «VOD», «rediff» o «replay» ni directos pasados, y ningún otro canal encontrado enlaza a su página de Twitch.",
+			sansRediff: "En su página de Twitch, {nom} no menciona ningún canal de YouTube propio con una lista «VOD», «rediff» o «replay», ni con directos pasados. La búsqueda en YouTube tampoco ha encontrado ninguno.",
 			sansLien: "{nom} no da ningún enlace de YouTube en su página de Twitch, y ningún canal encontrado enlaza a ella.",
 			chercherYT: "Buscar en YouTube",
 			bonneChaine: "¿Es el canal correcto?",
@@ -6525,7 +6525,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "{n} {n|lista|listas} más en la página.",
 			chercherAussi: "Buscar también ahí",
 			ecrivez: "Escribe una palabra: Repère encuentra el momento en que se dice.",
-			bulleTexte: "Encuentra las repeticiones en YouTube de los canales que sigues, sin salir de Twitch. Tu navegador te pedirá acceso a youtube.com.",
+			bulleTexte: "Encuentra las repeticiones en YouTube de los canales que sigues, sin salir de Twitch. Para encontrarlas, se envían a YouTube los nombres de esos canales. Tu navegador te pedirá acceso a youtube.com.",
 			coupee: "La extensión acaba de actualizarse. Recarga esta página para continuar.",
 			desactivees: "El archivo está desactivado. Para activarlo más tarde: este engranaje y luego Opciones.",
 			bulleTitre: "Tu archivo de YouTube",
@@ -6695,7 +6695,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Ningún video dura más de tres minutos.",
 			archivesDe: "Archivo de {nom}",
 			accesTitre: "El archivo de YouTube de tus canales seguidos",
-			accesTexte: "Esta página lee youtube.com desde tu navegador, sin tu cuenta y sin servidor. Tu navegador te pide permiso antes.",
+			accesTexte: "Esta página lee youtube.com desde tu navegador, sin tu cuenta y sin servidor. YouTube recibe los nombres de los canales que sigues, para encontrar sus repeticiones. Tu navegador te pide permiso antes.",
 			rechargerPage: "Recargar la página",
 			autoriserAcces: "Permitir el acceso a YouTube",
 			pasSuivie: "No sigues a {nom}",
@@ -6740,7 +6740,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Agregar",
 			rechercheYT: "Buscando en YouTube…",
 			choisissez: "Elige su canal de repeticiones o pega su dirección.",
-			sansRediff: "El canal de YouTube que menciona {nom} no tiene ninguna lista «VOD», «rediff» o «replay» ni transmisiones pasadas, y ningún otro canal encontrado enlaza a su página de Twitch.",
+			sansRediff: "En su página de Twitch, {nom} no menciona ningún canal de YouTube propio con una lista «VOD», «rediff» o «replay», ni con transmisiones pasadas. La búsqueda en YouTube tampoco encontró ninguno.",
 			sansLien: "{nom} no da ningún enlace de YouTube en su página de Twitch, y ningún canal encontrado enlaza a ella.",
 			chercherYT: "Buscar en YouTube",
 			bonneChaine: "¿Es el canal correcto?",
@@ -6760,7 +6760,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "{n} {n|lista|listas} más en la página.",
 			chercherAussi: "Buscar también ahí",
 			ecrivez: "Escribe una palabra: Repère encuentra el momento en que se dice.",
-			bulleTexte: "Encuentra las repeticiones en YouTube de los canales que sigues, sin salir de Twitch. Tu navegador te pedirá acceso a youtube.com.",
+			bulleTexte: "Encuentra las repeticiones en YouTube de los canales que sigues, sin salir de Twitch. Para encontrarlas, se envían a YouTube los nombres de esos canales. Tu navegador te pedirá acceso a youtube.com.",
 			coupee: "La extensión acaba de actualizarse. Recarga esta página para continuar.",
 			desactivees: "El archivo está desactivado. Para activarlo más tarde: este engranaje y luego Opciones.",
 			bulleTitre: "Tu archivo de YouTube",
@@ -6930,7 +6930,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Aucune vidéo de plus de trois minutes.",
 			archivesDe: "Archives de {nom}",
 			accesTitre: "Les archives YouTube de vos chaînes suivies",
-			accesTexte: "Cette page lit youtube.com depuis votre navigateur, sans votre compte et sans serveur. Votre navigateur vous demande d’abord si vous êtes d’accord.",
+			accesTexte: "Cette page lit youtube.com depuis votre navigateur, sans votre compte et sans serveur. YouTube reçoit les noms des chaînes que vous suivez, pour trouver leurs rediffusions. Votre navigateur vous demande d’abord si vous êtes d’accord.",
 			rechargerPage: "Recharger la page",
 			autoriserAcces: "Autoriser l’accès à YouTube",
 			pasSuivie: "Vous ne suivez pas {nom}",
@@ -6975,7 +6975,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Ajouter",
 			rechercheYT: "Recherche sur YouTube…",
 			choisissez: "Choisissez sa chaîne de rediffusions, ou collez son adresse.",
-			sansRediff: "La chaîne YouTube citée par {nom} n’a ni playlist «\xA0VOD\xA0», «\xA0rediff\xA0» ou «\xA0replay\xA0», ni direct passé, et aucune autre chaîne trouvée ne renvoie à sa page Twitch.",
+			sansRediff: "Sur sa page Twitch, {nom} ne cite aucune chaîne YouTube à son nom qui ait une playlist «\xA0VOD\xA0», «\xA0rediff\xA0» ou «\xA0replay\xA0», ou des directs passés. La recherche sur YouTube n’en a pas trouvé non plus.",
 			sansLien: "{nom} ne donne pas de lien YouTube sur sa page Twitch, et aucune chaîne trouvée n’y renvoie.",
 			chercherYT: "Chercher sur YouTube",
 			bonneChaine: "Est-ce la bonne chaîne\xA0?",
@@ -6995,7 +6995,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "{n} {n|playlist|playlists} de plus sur la page.",
 			chercherAussi: "Chercher aussi dedans",
 			ecrivez: "Écrivez un mot\xA0: Repère trouve le moment où il est prononcé.",
-			bulleTexte: "Retrouvez les rediffusions YouTube des chaînes que vous suivez, sans quitter Twitch. Votre navigateur vous demandera l’accès à youtube.com.",
+			bulleTexte: "Retrouvez les rediffusions YouTube des chaînes que vous suivez, sans quitter Twitch. Pour les trouver, les noms de ces chaînes sont envoyés à YouTube. Votre navigateur vous demandera l’accès à youtube.com.",
 			coupee: "L’extension vient d’être mise à jour. Rechargez cette page pour continuer.",
 			desactivees: "Les archives sont désactivées. Pour les activer plus tard\xA0: cette roue, puis Options.",
 			bulleTitre: "Vos archives YouTube",
@@ -7165,7 +7165,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Nessun video supera i tre minuti.",
 			archivesDe: "Archivio di {nom}",
 			accesTitre: "L’archivio YouTube dei tuoi canali seguiti",
-			accesTexte: "Questa pagina legge youtube.com dal tuo browser, senza il tuo account e senza server. Il tuo browser ti chiede prima il permesso.",
+			accesTexte: "Questa pagina legge youtube.com dal tuo browser, senza il tuo account e senza server. YouTube riceve i nomi dei canali che segui, per trovarne le repliche. Il tuo browser ti chiede prima il permesso.",
 			rechargerPage: "Ricarica la pagina",
 			autoriserAcces: "Consenti l’accesso a YouTube",
 			pasSuivie: "Non segui {nom}",
@@ -7210,7 +7210,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Aggiungi",
 			rechercheYT: "Ricerca su YouTube…",
 			choisissez: "Scegli il suo canale di repliche o incolla il suo indirizzo.",
-			sansRediff: "Il canale YouTube citato da {nom} non ha né playlist “VOD”, “rediff” o “replay” né dirette passate, e nessun altro canale trovato rimanda alla sua pagina Twitch.",
+			sansRediff: "Nella sua pagina Twitch, {nom} non cita nessun canale YouTube a suo nome con una playlist “VOD”, “rediff” o “replay”, o con dirette passate. Neanche la ricerca su YouTube ne ha trovato uno.",
 			sansLien: "{nom} non indica nessun link YouTube nella sua pagina Twitch, e nessun canale trovato vi rimanda.",
 			chercherYT: "Cerca su YouTube",
 			bonneChaine: "È il canale giusto?",
@@ -7230,7 +7230,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "Altre {n} playlist nella pagina.",
 			chercherAussi: "Cerca anche lì",
 			ecrivez: "Scrivi una parola: Repère trova il momento in cui viene pronunciata.",
-			bulleTexte: "Ritrova le repliche YouTube dei canali che segui, senza lasciare Twitch. Il tuo browser ti chiederà l’accesso a youtube.com.",
+			bulleTexte: "Ritrova le repliche YouTube dei canali che segui, senza lasciare Twitch. Per trovarle, i nomi di questi canali vengono inviati a YouTube. Il tuo browser ti chiederà l’accesso a youtube.com.",
 			coupee: "L’estensione è appena stata aggiornata. Ricarica questa pagina per continuare.",
 			desactivees: "L’archivio è disattivato. Per attivarlo più tardi: questa rotella, poi Opzioni.",
 			bulleTitre: "Il tuo archivio YouTube",
@@ -7400,7 +7400,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "3 分を超える動画がありません。",
 			archivesDe: "{nom} のアーカイブ",
 			accesTitre: "フォロー中チャンネルの YouTube アーカイブ",
-			accesTexte: "このページは、あなたのブラウザーから youtube.com を読み込みます。アカウントもサーバーも使いません。最初にブラウザーが許可を求めます。",
+			accesTexte: "このページは、あなたのブラウザーから youtube.com を読み込みます。アカウントもサーバーも使いません。アーカイブを探すために、フォロー中のチャンネルの名前が YouTube に送信されます。最初にブラウザーが許可を求めます。",
 			rechargerPage: "ページを再読み込み",
 			autoriserAcces: "YouTube へのアクセスを許可",
 			pasSuivie: "{nom} をフォローしていません",
@@ -7445,7 +7445,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "追加",
 			rechercheYT: "YouTube で検索中…",
 			choisissez: "アーカイブ用チャンネルを選ぶか、アドレスを貼り付けてください。",
-			sansRediff: "{nom} が載せている YouTube チャンネルには「VOD」「rediff」「replay」の再生リストも過去のライブ配信もなく、見つかったほかのチャンネルも Twitch ページへのリンクがありません。",
+			sansRediff: "{nom} の Twitch ページには、「VOD」「rediff」「replay」の再生リストや過去のライブ配信がある本人の YouTube チャンネルが載っていません。YouTube での検索でも見つかりませんでした。",
 			sansLien: "{nom} は Twitch ページに YouTube のリンクを載せておらず、そこへリンクしているチャンネルも見つかりません。",
 			chercherYT: "YouTube で検索",
 			bonneChaine: "このチャンネルで合っていますか？",
@@ -7465,7 +7465,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "このページにはさらに {n} 件の再生リストがあります。",
 			chercherAussi: "これらも検索する",
 			ecrivez: "言葉を入力すると、Repère がそれが話された瞬間を見つけます。",
-			bulleTexte: "フォロー中チャンネルの YouTube アーカイブを、Twitch を離れずに見られます。ブラウザーが youtube.com へのアクセスを確認します。",
+			bulleTexte: "フォロー中チャンネルの YouTube アーカイブを、Twitch を離れずに見られます。アーカイブを探すために、これらのチャンネルの名前が YouTube に送信されます。ブラウザーが youtube.com へのアクセスを確認します。",
 			coupee: "拡張機能が更新されました。続けるにはこのページを再読み込みしてください。",
 			desactivees: "アーカイブはオフです。あとでオンにするには、この歯車から「オプション」を開いてください。",
 			bulleTitre: "あなたの YouTube アーカイブ",
@@ -7635,7 +7635,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Żaden film nie trwa dłużej niż trzy minuty.",
 			archivesDe: "Archiwum: {nom}",
 			accesTitre: "Archiwum YouTube obserwowanych kanałów",
-			accesTexte: "Ta strona czyta youtube.com z twojej przeglądarki, bez twojego konta i bez serwera. Przeglądarka najpierw zapyta cię o zgodę.",
+			accesTexte: "Ta strona czyta youtube.com z twojej przeglądarki, bez twojego konta i bez serwera. YouTube otrzymuje nazwy obserwowanych przez ciebie kanałów, aby znaleźć ich powtórki. Przeglądarka najpierw zapyta cię o zgodę.",
 			rechargerPage: "Odśwież stronę",
 			autoriserAcces: "Zezwól na dostęp do YouTube",
 			pasSuivie: "Nie obserwujesz kanału {nom}",
@@ -7680,7 +7680,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Dodaj",
 			rechercheYT: "Wyszukiwanie w YouTube…",
 			choisissez: "Wybierz kanał z powtórkami albo wklej jego adres.",
-			sansRediff: "Kanał YouTube podany przez {nom} nie ma playlisty „VOD”, „rediff” ani „replay”, ani minionych transmisji, a żaden inny znaleziony kanał nie odsyła do tej strony Twitch.",
+			sansRediff: "Na swojej stronie Twitch {nom} nie podaje własnego kanału YouTube z playlistą „VOD”, „rediff” lub „replay” ani z minionymi transmisjami. Wyszukiwanie na YouTube też żadnego nie znalazło.",
 			sansLien: "{nom} nie podaje linku do YouTube na swojej stronie Twitch, a żaden znaleziony kanał do niej nie odsyła.",
 			chercherYT: "Szukaj w YouTube",
 			bonneChaine: "Czy to właściwy kanał?",
@@ -7700,7 +7700,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "Jeszcze {n} {n|playlista|playlisty|playlist} na stronie.",
 			chercherAussi: "Szukaj także w nich",
 			ecrivez: "Wpisz słowo: Repère znajdzie moment, w którym pada.",
-			bulleTexte: "Znajdź powtórki na YouTube obserwowanych kanałów bez wychodzenia z Twitch. Przeglądarka zapyta o dostęp do youtube.com.",
+			bulleTexte: "Znajdź powtórki na YouTube obserwowanych kanałów bez wychodzenia z Twitch. Aby je znaleźć, nazwy tych kanałów są wysyłane do YouTube. Przeglądarka zapyta o dostęp do youtube.com.",
 			coupee: "Rozszerzenie zostało właśnie zaktualizowane. Odśwież tę stronę, aby kontynuować.",
 			desactivees: "Archiwum jest wyłączone. Aby włączyć je później: to kółko zębate, potem Opcje.",
 			bulleTitre: "Twoje archiwum YouTube",
@@ -7870,7 +7870,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Nenhum vídeo com mais de três minutos.",
 			archivesDe: "Arquivo de {nom}",
 			accesTitre: "O arquivo do YouTube dos seus canais seguidos",
-			accesTexte: "Esta página lê youtube.com a partir do seu navegador, sem a sua conta e sem servidor. O navegador pede a sua permissão antes.",
+			accesTexte: "Esta página lê youtube.com a partir do seu navegador, sem a sua conta e sem servidor. O YouTube recebe os nomes dos canais que você segue, para encontrar as gravações deles. O navegador pede a sua permissão antes.",
 			rechargerPage: "Recarregar a página",
 			autoriserAcces: "Permitir o acesso ao YouTube",
 			pasSuivie: "Você não segue {nom}",
@@ -7915,7 +7915,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Adicionar",
 			rechercheYT: "Procurando no YouTube…",
 			choisissez: "Escolha o canal de gravações ou cole o endereço dele.",
-			sansRediff: "O canal do YouTube citado por {nom} não tem playlist “VOD”, “rediff” ou “replay” nem lives anteriores, e nenhum outro canal encontrado aponta para a página da Twitch.",
+			sansRediff: "Na página da Twitch, {nom} não cita nenhum canal próprio do YouTube com playlist “VOD”, “rediff” ou “replay”, ou com lives anteriores. A busca no YouTube também não encontrou nenhum.",
 			sansLien: "{nom} não informa nenhum link do YouTube na página da Twitch, e nenhum canal encontrado aponta para ela.",
 			chercherYT: "Procurar no YouTube",
 			bonneChaine: "É o canal certo?",
@@ -7935,7 +7935,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "Mais {n} {n|playlist|playlists} na página.",
 			chercherAussi: "Procurar neles também",
 			ecrivez: "Digite uma palavra: o Repère encontra o momento em que ela é dita.",
-			bulleTexte: "Encontre as gravações no YouTube dos canais que você segue, sem sair da Twitch. O navegador vai pedir acesso a youtube.com.",
+			bulleTexte: "Encontre as gravações no YouTube dos canais que você segue, sem sair da Twitch. Para encontrá-las, os nomes desses canais são enviados ao YouTube. O navegador vai pedir acesso a youtube.com.",
 			coupee: "A extensão acabou de ser atualizada. Recarregue esta página para continuar.",
 			desactivees: "O arquivo está desativado. Para ativar depois: esta engrenagem e depois Opções.",
 			bulleTitre: "Seu arquivo do YouTube",
@@ -8105,7 +8105,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Nenhum vídeo com mais de três minutos.",
 			archivesDe: "Arquivo de {nom}",
 			accesTitre: "O arquivo do YouTube dos teus canais seguidos",
-			accesTexte: "Esta página lê youtube.com a partir do teu navegador, sem a tua conta e sem servidor. O navegador pede-te autorização primeiro.",
+			accesTexte: "Esta página lê youtube.com a partir do teu navegador, sem a tua conta e sem servidor. O YouTube recebe os nomes dos canais que segues, para encontrar as gravações deles. O navegador pede-te autorização primeiro.",
 			rechargerPage: "Recarregar a página",
 			autoriserAcces: "Autorizar o acesso ao YouTube",
 			pasSuivie: "Não segues {nom}",
@@ -8150,7 +8150,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Adicionar",
 			rechercheYT: "A procurar no YouTube…",
 			choisissez: "Escolhe o canal de gravações ou cola o endereço dele.",
-			sansRediff: "O canal do YouTube mencionado por {nom} não tem playlist “VOD”, “rediff” ou “replay” nem diretos anteriores, e nenhum outro canal encontrado aponta para a página da Twitch.",
+			sansRediff: "Na sua página da Twitch, {nom} não menciona nenhum canal próprio do YouTube com playlist “VOD”, “rediff” ou “replay”, ou com diretos anteriores. A pesquisa no YouTube também não encontrou nenhum.",
 			sansLien: "{nom} não indica nenhuma ligação do YouTube na página da Twitch, e nenhum canal encontrado aponta para ela.",
 			chercherYT: "Procurar no YouTube",
 			bonneChaine: "É o canal certo?",
@@ -8170,7 +8170,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "Mais {n} {n|playlist|playlists} na página.",
 			chercherAussi: "Procurar também aí",
 			ecrivez: "Escreve uma palavra: o Repère encontra o momento em que é dita.",
-			bulleTexte: "Encontra as gravações no YouTube dos canais que segues, sem sair da Twitch. O navegador vai pedir-te acesso a youtube.com.",
+			bulleTexte: "Encontra as gravações no YouTube dos canais que segues, sem sair da Twitch. Para as encontrar, os nomes desses canais são enviados ao YouTube. O navegador vai pedir-te acesso a youtube.com.",
 			coupee: "A extensão acabou de ser atualizada. Recarrega esta página para continuar.",
 			desactivees: "O arquivo está desativado. Para o ativar mais tarde: esta roda dentada e depois Opções.",
 			bulleTitre: "O teu arquivo do YouTube",
@@ -8340,7 +8340,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "Нет видео длиннее трёх минут.",
 			archivesDe: "Архив: {nom}",
 			accesTitre: "Архив YouTube отслеживаемых каналов",
-			accesTexte: "Эта страница читает youtube.com из вашего браузера, без вашего аккаунта и без сервера. Сначала браузер спросит ваше согласие.",
+			accesTexte: "Эта страница читает youtube.com из вашего браузера, без вашего аккаунта и без сервера. YouTube получает названия отслеживаемых вами каналов, чтобы найти их записи. Сначала браузер спросит ваше согласие.",
 			rechargerPage: "Перезагрузить страницу",
 			autoriserAcces: "Разрешить доступ к YouTube",
 			pasSuivie: "Вы не отслеживаете {nom}",
@@ -8385,7 +8385,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "Добавить",
 			rechercheYT: "Поиск на YouTube…",
 			choisissez: "Выберите канал с записями или вставьте его адрес.",
-			sansRediff: "На канале YouTube, который указывает {nom}, нет ни плейлиста «VOD», «rediff» или «replay», ни прошедших эфиров, а другие найденные каналы не ссылаются на эту страницу Twitch.",
+			sansRediff: "На своей странице Twitch {nom} не указывает собственного канала YouTube с плейлистом «VOD», «rediff» или «replay» либо с прошедшими эфирами. Поиск на YouTube тоже ничего не нашёл.",
 			sansLien: "{nom} не указывает ссылку на YouTube на своей странице Twitch, и ни один найденный канал на неё не ссылается.",
 			chercherYT: "Искать на YouTube",
 			bonneChaine: "Это тот самый канал?",
@@ -8405,7 +8405,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "Ещё {n} {n|плейлист|плейлиста|плейлистов} на странице.",
 			chercherAussi: "Искать и в них",
 			ecrivez: "Введите слово: Repère найдёт момент, когда его произносят.",
-			bulleTexte: "Находите записи на YouTube отслеживаемых каналов, не покидая Twitch. Браузер спросит о доступе к youtube.com.",
+			bulleTexte: "Находите записи на YouTube отслеживаемых каналов, не покидая Twitch. Чтобы их найти, названия этих каналов отправляются на YouTube. Браузер спросит о доступе к youtube.com.",
 			coupee: "Расширение только что обновилось. Перезагрузите эту страницу, чтобы продолжить.",
 			desactivees: "Архив выключен. Чтобы включить его позже: эта шестерёнка, затем «Параметры».",
 			bulleTitre: "Ваш архив YouTube",
@@ -8575,7 +8575,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			sansLongue: "没有超过三分钟的视频。",
 			archivesDe: "{nom} 的存档",
 			accesTitre: "你关注的频道的 YouTube 存档",
-			accesTexte: "此页面从你的浏览器读取 youtube.com，不使用你的账号，也不经过服务器。浏览器会先征求你的同意。",
+			accesTexte: "此页面从你的浏览器读取 youtube.com，不使用你的账号，也不经过服务器。YouTube 会收到你关注的频道的名称，用于查找它们的回放。浏览器会先征求你的同意。",
 			rechargerPage: "重新加载页面",
 			autoriserAcces: "允许访问 YouTube",
 			pasSuivie: "你没有关注 {nom}",
@@ -8620,7 +8620,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ajouter: "添加",
 			rechercheYT: "正在 YouTube 上搜索…",
 			choisissez: "请选择其回放频道，或粘贴其地址。",
-			sansRediff: "{nom} 注明的 YouTube 频道既没有“VOD”“rediff”或“replay”播放列表，也没有往期直播，而找到的其他频道都没有链接到其 Twitch 页面。",
+			sansRediff: "{nom} 的 Twitch 页面上没有注明任何属于本人、且带有“VOD”“rediff”或“replay”播放列表或往期直播的 YouTube 频道。在 YouTube 上搜索也没有找到。",
 			sansLien: "{nom} 的 Twitch 页面上没有 YouTube 链接，也没有找到链接到该页面的频道。",
 			chercherYT: "在 YouTube 上搜索",
 			bonneChaine: "是这个频道吗？",
@@ -8640,7 +8640,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			playlistsPlus: "此页面还有 {n} 个播放列表。",
 			chercherAussi: "也在其中搜索",
 			ecrivez: "输入一个词：Repère 会找到说出它的那一刻。",
-			bulleTexte: "无需离开 Twitch，即可找到你关注的频道的 YouTube 回放。浏览器会请求访问 youtube.com。",
+			bulleTexte: "无需离开 Twitch，即可找到你关注的频道的 YouTube 回放。为了找到它们，这些频道的名称会发送给 YouTube。浏览器会请求访问 youtube.com。",
 			coupee: "扩展刚刚更新。请重新加载此页面以继续。",
 			desactivees: "存档已关闭。以后要开启：点击此齿轮，然后打开“选项”。",
 			bulleTitre: "你的 YouTube 存档",
@@ -8788,16 +8788,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		uiLang = l === "fr" ? "fr" : "en";
 		return true;
 	}
-	var garde = (faire) => {
+	var garde$1 = (faire) => {
 		const faits =   new Map();
 		return (l) => {
 			if (!faits.has(l)) faits.set(l, faire(l));
 			return faits.get(l);
 		};
 	};
-	var nombresDe = garde((l) => new Intl.NumberFormat(etiquette(l)));
-	var reglesDe = garde((l) => new Intl.PluralRules(etiquette(l)));
-	var nomsDe = garde((l) => new Intl.DisplayNames([etiquette(l)], { type: "language" }));
+	var nombresDe = garde$1((l) => new Intl.NumberFormat(etiquette(l)));
+	var reglesDe = garde$1((l) => new Intl.PluralRules(etiquette(l)));
+	var nomsDe = garde$1((l) => new Intl.DisplayNames([etiquette(l)], { type: "language" }));
 
 	function fill(modele, valeurs, l = get(courante)) {
 		return modele.replace(/\{(\w+)((?:\|[^|}]*)*)\}/g, (tout, nom, formes) => {
@@ -9093,17 +9093,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ouverture = void 0;
 		}
 	});
+
+	var existe = async (nom) => {
+		try {
+			return (await indexedDB.databases()).some((d) => d.name === nom);
+		} catch {
+			return true;
+		}
+	};
 	var vive =   new Map();
-	async function relire(cle) {
+
+	async function relire(cle, partout = false) {
 		const m = vive.get(cle);
-		if (m) return m;
+		if (m && !partout) return m;
 		try {
 			const g = await (await base()).get("reponses", cle);
-			if (!g || Date.now() - g.le > VIE) return void 0;
+			if (!g || Date.now() - g.le > VIE || m && m.le >= g.le) return m;
 			vive.set(cle, g);
 			return g;
 		} catch {
-			return;
+			return m;
 		}
 	}
 	async function garder(cle, v) {
@@ -9119,13 +9128,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	async function oublier(debut) {
 		for (const k of vive.keys()) if (k.startsWith(debut)) vive.delete(k);
+		if (!await existe("tse-archives")) return;
 		try {
 			await (await base()).delete("reponses", IDBKeyRange.bound(debut, `${debut}\uffff`));
 		} catch {}
 	}
 	var combien$1 = async () => {
 		try {
-			return await (await base()).count("reponses");
+			return !await existe("tse-archives") ? 0 : await (await base()).count("reponses");
 		} catch {
 			return 0;
 		}
@@ -9133,6 +9143,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	async function menage() {
 		try {
+			if (!await existe("tse-archives")) return;
 			const tx = (await base()).transaction("reponses", "readwrite");
 			let c = await tx.store.index("le").openCursor(IDBKeyRange.upperBound(Date.now() - VIE));
 			while (c) {
@@ -9145,7 +9156,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var enCours$1 =   new Map();
 
 	async function lireAvec(cle, duree, demander, surAncienne) {
-		const g = await relire(cle);
+		let g = await relire(cle);
+		if (g && Date.now() - g.le < duree) return g.v;
+		if (g) g = await relire(cle, true);
 		if (g && Date.now() - g.le < duree) return g.v;
 		let p = enCours$1.get(cle);
 		if (!p) {
@@ -9366,6 +9379,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		cadre.setAttribute("aria-hidden", "true");
 		cadre.title = "";
 		cadre.referrerPolicy = "strict-origin-when-cross-origin";
+		cadre.setAttribute("sandbox", "allow-same-origin");
+		cadre.setAttribute("credentialless", "");
 		cadre.src = `${YOUTUBE}/embed/`;
 		cache = new Pont(cadre, void 0, void 0, true);
 		(document.body ?? document.documentElement).append(cadre);
@@ -9571,7 +9586,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}) : "";
 
 	var nomListe = (p) => p.id.startsWith("UULV") ? t("directs") : p.id.startsWith("UU") ? t("toutesVideos") : p.titre;
-	var plat$1 = (texte) => normalize(texte);
+	var plat$2 = (texte) => normalize(texte);
 
 	var CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 	var RE_LOGIN = /^[a-z0-9_]{1,25}$/;
@@ -10294,6 +10309,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 	}
 
+	var plat$1 = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+
+	var COMMUNS = /(?:live|direct)?stream(?:er|ing|s)?|lives?|vods?|replays?|rediff?(?:usion)?s?|twitch|youtube|gaming|games?|offici[ae]l(?:le)?|channel|cha[iî]ne|archives?/g;
+	var utile = (t) => {
+		const entier = plat$1(t);
+		const reste = entier.replace(COMMUNS, "");
+		return reste.length > 2 ? reste : entier;
+	};
+
+	function proche(a, b) {
+		const n = Math.min(4, a.length, b.length);
+		if (n < (/^[\0-\x7f]*$/.test(a + b) ? 3 : 2)) return false;
+		for (let i = 0; i + n <= a.length; i++) if (b.includes(a.slice(i, i + n))) return true;
+		return false;
+	}
+
+	var ressemble = (s, ...noms) => noms.some((x) => x && [s.login, s.nom].some((n) => proche(utile(n), utile(x))));
+
+	var partagee = (s, twitch) => twitch.some((t) => t !== s.login);
+
 	var RE_CHAINE = /^UC[\w-]{22}$/;
 	var RE_LISTE = /^[A-Z]{2}[\w-]{8,60}$/;
 	var CLE$2 = "tse:archives:liens";
@@ -10304,6 +10339,23 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return {};
 		}
 	};
+
+	var prevenir$1 = () => {};
+	var quandChoix = (f) => {
+		prevenir$1 = (login) => f(login, true);
+		window.addEventListener("storage", (e) => {
+			if (e.key !== CLE$2) return;
+			const lire = (s) => {
+				try {
+					return JSON.parse(s ?? "{}") ?? {};
+				} catch {
+					return {};
+				}
+			};
+			const avant = lire(e.oldValue), apres = lire(e.newValue);
+			for (const l of   new Set([...Object.keys(avant), ...Object.keys(apres)])) if (JSON.stringify(avant[l]) !== JSON.stringify(apres[l])) f(l, false);
+		});
+	};
 	var ecrireChoix = (login, f) => {
 		const t = lireChoix();
 		const c = f(t[login] ?? {});
@@ -10312,6 +10364,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		try {
 			localStorage.setItem(CLE$2, JSON.stringify(t));
 		} catch {}
+		prevenir$1(login);
 	};
 	var ajouterLien = (login, s) => ecrireChoix(login, (c) => ({
 		...c,
@@ -10421,7 +10474,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const o = await debutOnglet(x.id).catch(perdue);
 		if (!o) return void 0;
 		const titre = o.chaine?.titre || x.titre;
-		const sure = x.vod || RE_VOD.test(titre) || RE_VOD.test(o.chaine?.pseudo ?? "");
+		const pseudo = o.chaine?.pseudo;
+		const sure = x.vod || RE_VOD.test(titre) || RE_VOD.test(pseudo ?? "");
 		const dite = !sure && !principale && ditVod(o.chaine?.description ?? "");
 		let vod = sure || dite;
 		if (!vod && !principale) {
@@ -10431,6 +10485,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if (vod) return {
 			...x,
 			titre,
+			pseudo,
 			vod,
 			partielle: false,
 			dite
@@ -10440,11 +10495,17 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return {
 			...x,
 			titre,
+			pseudo,
 			vod,
 			partielle,
 			dite: false
 		};
 	}
+
+	var estSienne = async (s, x) => x.genre === "playlist" || x.vod && !x.dite || ressemble(s, x.titre, x.pseudo) || (await lireAvec(`renvois:${x.id}`, 7 * JOUR, () => youtube("renvois", {
+		chaine: x.id,
+		lang: uiLang
+	}))).twitch.includes(s.login);
 	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 	async function chercherVod(s, connues) {
@@ -10461,6 +10522,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				lang: uiLang
 			});
 			if (!r.twitch.includes(s.login) || nonOfficielle(r.description)) continue;
+			if (partagee(s, r.twitch) && !ressemble(s, c.titre, c.pseudo)) continue;
 			const flux = await fluxDe(c.id);
 			if (flux.length) siennes.push({
 				x: {
@@ -10519,11 +10581,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				origine: "twitch"
 			});
 		}
-		const jugees = await Promise.all([...out.values()].map((x) => juger(x)));
+		const liees = (await Promise.all([...out.values()].map((x) => juger(x)))).filter((x) => x !== void 0);
+		const siennes = await Promise.all(liees.map((x) => estSienne(s, x)));
 		out.clear();
-		for (const x of jugees) if (x) out.set(x.id, x);
+		liees.forEach((x, i) => {
+			if (siennes[i]) out.set(x.id, x);
+		});
 		const sure = () => [...out.values()].some((x) => x.vod && !x.dite);
-		if (out.size && !sure()) for (const p of [...out.values()].filter((x) => x.genre === "chaine").slice(0, 2)) {
+		if (!sure()) for (const p of liees.filter((x) => x.genre === "chaine").slice(0, 2)) {
 			const citees = await lireAvec(`citees:${p.id}`, 6048e5, () => youtube("citees", {
 				chaine: p.id,
 				lang: uiLang
@@ -10544,7 +10609,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 		}
 		if (!sure()) {
-			const trouvees = await lireAvec(`cherchee:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => {
+			const trouvees = await lireAvec(`cherchee2:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => {
 				if ([...out.values()].some((x) => x.partielle || x.vod)) return [];
 				throw e;
 			});
@@ -10572,7 +10637,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return [...out.values()].filter((x) => x.vod || x.partielle);
 	}
 
-	var CLE_TROUVEES = "sources6:";
+	var CLE_TROUVEES = "sources7:";
 
 	async function sourcesDe(s) {
 		const c = lireChoix()[s.login] ?? {};
@@ -11261,8 +11326,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 	}
 
-	var CLE_BARRE = "barre3";
-	var barreGardee = async () => relire(CLE_BARRE);
+	var CLE_BARRE = "barre4";
+	var barreGardee = async () => relire(CLE_BARRE, true);
 
 	var EMPTY_LIFETIME = 864e5;
 	var opening;
@@ -11887,6 +11952,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const tri = (o) => o === "vous" || o === "confirmee" ? 0 : 1;
 		return lignes.filter((x) => x !== void 0).sort((a, b) => tri(a.origine) - tri(b.origine) || compare(a.nom, b.nom));
 	}
+	var garde = async () => ({
+		reponses: await combien$1(),
+		sousTitres: await existe("tse-repere") ? (await cacheStats().catch(() => ({ videos: 0 }))).videos : 0
+	});
 	async function repondre(action, arg) {
 		const l = langueDe(arg.langue) ?? "en";
 		switch (action) {
@@ -11895,7 +11964,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				return { ok: true };
 			case "etat": return {
 				ok: true,
-				refus: refus()
+				refus: refus(),
+				garde: acces.etat === "oui" ? null : await garde()
 			};
 			case "refuser":
 				refuser();
@@ -11907,10 +11977,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					liens: await liens(l),
 					journal: lireJournal(),
 					repos: reposJusqua(),
-					garde: {
-						reponses: await combien$1(),
-						sousTitres: (await cacheStats().catch(() => ({ videos: 0 }))).videos
-					},
+					garde: await garde(),
 					suivies: {
 						connues: releve.connues,
 						etat: releve.etat,
@@ -11950,7 +12017,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				break;
 			case "effacer":
 				await oublier("");
-				await clearCache().catch(() => {});
+				if (await existe("tse-repere")) await clearCache().catch(() => {});
 				oublierJournal();
 				break;
 			default: return {
@@ -11961,7 +12028,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if (arg.login) await oublierSources(arg.login).catch(() => {});
 		accueil.oublier();
 		acces.version++;
-		prevenir();
+		if (!arg.login) prevenir();
 		return { ok: true };
 	}
 
@@ -12186,9 +12253,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				e.stopPropagation();
 				return fermer(true);
 			}
+			if (e.key === "Tab") return fermer(true);
+			const tous = [...get(liste).querySelectorAll("a,button")];
+			if (e.key === "Home" || e.key === "End") {
+				e.preventDefault();
+				return tous.at(e.key === "Home" ? 0 : -1)?.focus();
+			}
 			if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
 			e.preventDefault();
-			const tous = [...get(liste).querySelectorAll("a,button")];
 			tous[(tous.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + tous.length) % tous.length]?.focus();
 		}
 		var div = root_3$7();
@@ -12941,8 +13013,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 
 		const attendListe =   user_derived(() => releve.etat === "cours" || releve.etat === "attente");
-		const cherche =   user_derived(() => plat$1(get(filtre)).trim());
-		const garde = (mot, ...textes) => !mot || textes.some((x) => plat$1(x).includes(mot));
+		const cherche =   user_derived(() => plat$2(get(filtre)).trim());
+		const garde = (mot, ...textes) => !mot || textes.some((x) => plat$2(x).includes(mot));
 		const cartesDe = (mot) => {
 			const c = accueil.cartes.filter((x) => garde(mot, nomListe(x.playlist), x.streamer.nom, x.streamer.login, x.chaineYT.titre));
 			if (get(tri) === "nom") return c.toSorted((a, b) => compare(a.streamer.nom, b.streamer.nom) || b.playlist.tri - a.playlist.tri);
@@ -12971,14 +13043,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (!mot) return;
 			const parmi = get(vide) ? "" : get(cherche);
 			fouillerPlusieurs($$props.onglet === "videos" ? {
-				titre: parmi ? t("dernieresMot", { mot }) : t("vosDernieres"),
+				get titre() {
+					return parmi ? t("dernieresMot", { mot }) : t("vosDernieres");
+				},
 				videos: () => videosDe(parmi).map((c) => ({
 					login: c.streamer.login,
 					video: c.video
 				})),
 				remplit: () => accueil.occupeVideos
 			} : {
-				titre: parmi ? t("archivesMot", { mot }) : t("vosArchives"),
+				get titre() {
+					return parmi ? t("archivesMot", { mot }) : t("vosArchives");
+				},
 				playlists: () => cartesDe(parmi).map((c) => ({
 					login: c.streamer.login,
 					de: c.chaineYT,
@@ -20366,11 +20442,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			append($$anchor, div_1);
 		};
 		var consequent_1 = ($$anchor) => {
+			const ou =   user_derived(() => get(groupee)?.titre ?? panel.source.title);
 			var p_2 = root_2$1();
 			var text_2 = only_child(p_2, true);
 			template_effect(() => {
-				set_attribute(p_2, "title", panel.source.title);
-				set_text(text_2, panel.source.title);
+				set_attribute(p_2, "title", get(ou));
+				set_text(text_2, get(ou));
 			});
 			append($$anchor, p_2);
 		};
@@ -21896,6 +21973,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var etendue = false;
 	var lueLe = 0;
 	var enCours = false;
+
+	var tour = 0;
 	vues.quand(() => {
 		if (barre) peindreBarre();
 	});
@@ -21907,7 +21986,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		barre.setAttribute("aria-label", t("dernieresArchives"));
 		const h = el("h3", "ta-bl-titre", el("span", "", t("dernieresArchives")), YT());
-		const liste = cartes.filter((c) => suit(c.streamer.login)).slice(0, etendue ? PLUS : DIX).map((c) => {
+		const siennes = cartes.filter((c) => suit(c.streamer.login));
+		const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
 			const a = el("a", "ta-bl-carte");
 			lier(a, {
 				vue: "lecture",
@@ -21933,7 +22013,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return a;
 		});
 		barre.replaceChildren(h, ...liste);
-		if (cartes.length > DIX) {
+		if (siennes.length > DIX) {
 			const b = el("button", "ta-lien ta-bl-plus", t(etendue ? "moins" : "plus"));
 			b.type = "button";
 			b.addEventListener("click", () => {
@@ -21965,10 +22045,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (g && aJour(g) || !suivies().length) return;
 			await navigator.locks.request("tse-archives-barre", { ifAvailable: true }, async (verrou) => {
 				if (!verrou) return;
+				const debut = tour;
 				const neuve = await pourLaBarre(PLUS, (c) => {
-					cartes = c;
-					peindreBarre();
+					if (debut === tour) {
+						cartes = c;
+						peindreBarre();
+					}
 				});
+				if (debut !== tour) return;
 				if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;
 				await garder(CLE_BARRE, neuve);
 				lueLe = Date.now();
@@ -22020,7 +22104,21 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ongletDe = "";
 			if (barre) peindreBarre();
 		},
+
+		relire(login, ici) {
+			tour++;
+			demandes.delete(login);
+			if (ongletDe === login) {
+				onglet?.remove();
+				onglet = void 0;
+				ongletDe = "";
+			}
+			cartes = cartes.filter((c) => c.streamer.login !== login);
+			if (barre) peindreBarre();
+			if (ici) oublier(CLE_BARRE).catch(() => {}).then(() => lireBarre());
+		},
 		changer() {
+			tour++;
 			demandes.clear();
 			onglet?.remove();
 			onglet = void 0;
@@ -22081,5 +22179,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	});
 	setInterval(tenir, 1e3);
 	ecouter(() => entrees.changer());
+	quandChoix((login, ici) => entrees.relire(login, ici));
 	setTimeout(() => void menage(), 2e4);
 })();

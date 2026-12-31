@@ -938,7 +938,7 @@
     "message": "Archives YouTube dans Twitch"
   },
   "ytDesc": {
-    "message": "Affiche le bouton « Archives », la recherche Repère et, dans la barre, les dernières archives à la place des chaînes proposées par Twitch. Lit youtube.com depuis votre navigateur, sans serveur et sans votre compte."
+    "message": "Affiche le bouton « Archives », la recherche Repère et, dans la barre, les dernières archives à la place des chaînes proposées par Twitch. Lit youtube.com depuis votre navigateur, sans serveur et sans votre compte. YouTube reçoit les noms des chaînes que vous suivez, pour trouver leurs rediffusions."
   },
   "ytReste": {
     "message": "Il reste à autoriser l'accès à youtube.com : votre navigateur vous posera la question."
@@ -1064,7 +1064,10 @@
     "message": "Autoriser l'accès à YouTube"
   },
   "ytPageTexte": {
-    "message": "Les archives sont lues sur youtube.com, depuis votre navigateur : sans serveur, et sans votre compte YouTube. Votre navigateur va vous demander si vous êtes d'accord."
+    "message": "Les archives sont lues sur youtube.com, depuis votre navigateur : sans serveur, et sans votre compte YouTube. Pour les trouver, les noms des chaînes que vous suivez sont envoyés à YouTube. Votre navigateur va vous demander si vous êtes d'accord."
+  },
+  "ytPageDonnees": {
+    "message": "Firefox vous parlera de données collectées : ce sont ces noms et les adresses YouTube de ces chaînes. Seul YouTube les reçoit ; l'auteur de l'extension ne reçoit rien."
   },
   "ytPageNote": {
     "message": "Vous pourrez retirer cet accès à tout moment, dans les options de Cowlor's Sidebar."

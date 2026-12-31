@@ -92,15 +92,19 @@ chrome.runtime.onMessage.addListener((msg, _expediteur, repondre) => {
 
 (() => {
   const API = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
-  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'] };
+
+  const DONNEES = API.runtime.getManifest().browser_specific_settings?.gecko?.data_collection_permissions?.optional;
+  const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'], ...(DONNEES && { data_collection: DONNEES }) };
   const SCRIPT = {
     id: 'archives', matches: ['https://www.youtube.com/embed/*'], js: ['archives-cadre.js'], css: ['archives-cadre.css'],
     allFrames: true, runAt: 'document_end', persistAcrossSessions: true,
   };
 
+  const debrancher = async () => { try { await API.scripting?.unregisterContentScripts({ ids: [SCRIPT.id] }); } catch {   } };
+
   let enCours = null;
   const brancher = () => (enCours ??= (async () => {
-    if (!(await API.permissions.contains(DEMANDE))) return false;
+    if (!(await API.permissions.contains(DEMANDE))) { await debrancher(); return false; }
     if (!API.scripting) return false;
     const [deja] = await API.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] });
     if (deja) await API.scripting.updateContentScripts([SCRIPT]);
@@ -114,7 +118,7 @@ chrome.runtime.onMessage.addListener((msg, _expediteur, repondre) => {
     }
   };
   API.permissions.onAdded.addListener(async () => { if (await brancher().catch(() => false)) await dire(true); });
-  API.permissions.onRemoved.addListener(async () => { if (!(await API.permissions.contains(DEMANDE))) await dire(false); });
+  API.permissions.onRemoved.addListener(async () => { if (!(await brancher().catch(() => false))) await dire(false); });
   API.runtime.onInstalled.addListener(() => void brancher().catch(() => {}));
   API.runtime.onStartup.addListener(() => void brancher().catch(() => {}));
 
@@ -133,7 +137,7 @@ chrome.runtime.onMessage.addListener((msg, _expediteur, repondre) => {
     if (m.action === 'refuse') { await dire(false); return { ok: true }; }
     if (m.action === 'retirer') {
 
-      await API.scripting?.unregisterContentScripts({ ids: [SCRIPT.id] }).catch(() => {});
+      await debrancher();
       await API.permissions.remove(DEMANDE);
 
       await dire(false);
