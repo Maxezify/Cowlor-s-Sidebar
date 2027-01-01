@@ -57,7 +57,7 @@ Le curseur « ▶ » posé sur cette barre ouvre le co-stream côte à côte, sa
 
 - Il dit ce qu'il ouvre : « Regarder les 3 ». Les membres que vous ne suivez pas s'affichent à son bout : allez vers eux pour les ajouter, ou Maj+clic pour ouvrir tout le co-stream.
 - Un clic sur une tuile lui donne le son — les touches 1 à 6 aussi —, et le chat suit le son.
-- Les streams se calent seuls sur leur son commun, en une minute d'écoute environ (Firefox 150 ou plus récent).
+- Les streams se calent seuls sur leur son commun, en une minute d'écoute environ.
 - Six streams au plus à l'écran ; les autres attendent dessous, un clic les fait entrer.
 - Rien de caché : la salle ne fait pas gagner de points de chaîne, et les publicités y passent comme ailleurs.
 
@@ -151,7 +151,7 @@ L'extension parle la langue de votre interface, dans chaque libellé, badge et i
 - 🌐 …et l'anglais pour toutes les autres langues.
 
 ➤ 🚀 POUR COMMENCER
-1. Cliquez sur « Ajouter à Firefox ».
+1. Cliquez sur « Ajouter à Chrome ».
 2. Rechargez la page.
 
 C'est tout. La roue à côté du titre de la barre latérale ouvre le guide quand vous le voulez.

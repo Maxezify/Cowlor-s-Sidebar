@@ -19,7 +19,7 @@ Archives YouTube : vos chaînes favorites d'abord, et une page qui se remplit to
 - **Plus de chaînes de rediffusions trouvées** : celles qui ne citent que la chaîne YouTube
   principale du streamer, et pas sa page Twitch.
 - **Sous Chrome**, regarder une archive ou ouvrir la salle multistream ne laisse plus
-  d'avertissement dans la page « Erreurs » de l'extension. Ils étaient sans effet.
+  d'avertissements dans la page « Erreurs » de l'extension. Ils étaient sans effet.
 - Le mode d'emploi décrit le nouvel onglet, dans les douze langues.
 
 ### English
@@ -34,7 +34,7 @@ YouTube archives: your favorite channels first, and a page that fills up right a
   one second when you come back. Nothing moves under the mouse while you are aiming.
 - **More replay channels found**: those that only mention the streamer's main YouTube channel,
   not their Twitch page.
-- **In Chrome**, watching an archive or opening the multistream room no longer leaves a warning
+- **In Chrome**, watching an archive or opening the multistream room no longer leaves warnings
   on the extension's "Errors" page. They had no effect.
 - The user guide describes the new tab, in all twelve languages.
 
