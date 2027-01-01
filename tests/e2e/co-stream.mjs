@@ -1436,7 +1436,8 @@ scenario('161. Co-stream — une chute dit sa nature, et la plus grande son cont
     const session = { hostId: '1', hostLogin: 'hote', guests: [
       { id: '1', login: 'hote', viewers: 450, combined: 11_736 },
       { id: '2', login: 'absent', viewers: 300, combined: 11_736 }] };
-    window.__gs = { 1: session, 2: session };
+    window.__session = { 1: session, 2: session };
+    window.__gs = {};
     window.__addCard('hote', 'Aniimo', '11,7 k');
     window.__addCard('modele', 'Aniimo', '800');
   });
@@ -1448,16 +1449,24 @@ scenario('161. Co-stream — une chute dit sa nature, et la plus grande son cont
     const c = window.tse.panneau.rapport().coStream;
     return { parNature: c.chutesParNature, plusGrande: c.plusGrandeChute, max: c.chuteMax };
   });
+  /* LE RÉPERTOIRE SE TAIT DÈS SA PREMIÈRE PUBLICATION. Le décor garde ses
+     nombres d'avant, que le vrai Twitch aurait mis à jour : le laisser
+     republier ferait écrire au classement des nombres qu'aucune chaîne ne porte
+     plus. Seules les deux voies qu'on éprouve bougent — Guest Star et
+     l'audience propre.
+     ET LA SESSION NE SE DÉCLARE QU'APRÈS (4.33.0.30). Sur une machine lente,
+     une seconde publication passait session connue : elle voyait deux chaînes
+     au même nombre, les marquait « combinées », et seule la publication
+     suivante lève cette marque — celle que le décor venait de faire taire. Les
+     deux membres gardaient 10 000 pour de bon, et le scénario tombait. */
+  await attendre(page, () => window.tse.global.top(10).some((r) => r.login === 'absent' && r.viewers === 300), 15_000);
+  await page.evaluate(() => { window.__catDelay = 600_000; });
+  await wait(page, 700);
+  await page.evaluate(() => { window.__gs = window.__session; });
   // 1) l'audience propre de g1 descend sous ce que le répertoire disait ;
   //    les deux membres portent le combiné de la session.
   await attendre(page, () => ['g1:7000', 'hote:11736', 'absent:11736'].every((x) =>
     window.tse.global.top(10).some((r) => `${r.login}:${r.viewers}` === x)), 15_000);
-  /* LE RÉPERTOIRE SE TAIT À PARTIR D'ICI. Le décor garde ses nombres d'avant,
-     que le vrai Twitch aurait mis à jour : le laisser republier ferait écrire
-     au classement des nombres qu'aucune chaîne ne porte plus. Seules les deux
-     voies qu'on éprouve bougent désormais — Guest Star et l'audience propre. */
-  await page.evaluate(() => { window.__catDelay = 600_000; });
-  await wait(page, 700);
   // 2) le combiné baisse
   await page.evaluate(() => {
     for (const g of window.__gs[1].guests) g.combined = 10_000;

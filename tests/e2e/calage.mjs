@@ -564,9 +564,15 @@ scenario('180. La sonde, après le second rapport réel — rechargement, tampon
      && hist.split(' · ').length >= 14 && hist.split(' · ').every((h) => /^-?\d+ \(-?\d+ \d+ %\) z [\d.]+ att -?\d+$/.test(h)),
      JSON.stringify({ pics, hist, paire: r2.ecoute?.paires?.['duo1~duo2'] }));
   const picsH = r2.ecoute?.pics?.['duo1~hotel'] || '', picsG = r2.ecoute?.pics?.['duo1~golf'] || '';
-  ok('le son commun : « oui » pour les deux voix, « non » pour un stream qui n\'en partage aucun',
+  /* JAMAIS « OUI » pour « foxtrot », et non plus toujours « non » (4.33.0.30),
+     comme au 196 : un seul pic de bruit se retrouve dans les trois ou quatre
+     calculs qui partagent ce morceau de son, et trois sur quatorze font déjà
+     « incertain » — vu une fois sur soixante et une sur GitHub, 3180 ms trois
+     calculs de suite. Le « non » se prouve sur « golf », juste après : son
+     pic, au bord, est toujours le même. */
+  ok('le son commun : « oui » pour les deux voix, jamais pour un stream qui n\'en partage aucun',
      /^oui · \d+ calculs sur \d+ tiennent hors du bord$/.test(commun['duo1~duo2'] || '')
-     && /^non · \d+ calculs sur \d+ tiennent hors du bord$/.test(commun['duo1~foxtrot'] || ''),
+     && /^(non|incertain) · \d+ calculs sur \d+ tiennent hors du bord$/.test(commun['duo1~foxtrot'] || ''),
      JSON.stringify({ commun, histF: r2.ecoute?.historique?.['duo1~foxtrot'] }));
   ok('au bord des ±6 s, un pic est écarté si la latence ne l\'attend pas, gardé si elle l\'attend',
      /^non · \d+ calculs sur \d+ tiennent hors du bord$/.test(commun['duo1~golf'] || '')
@@ -1043,8 +1049,12 @@ scenario('183. La faible latence — retirée avant tout recul ; gardée, la tui
      sur LUI, qui n'a pas de ligne dans l'en-tête. « juliett » ne reste donc
      pas « à confirmer », en ambre, quand la décision est prise et que rien
      ne bougera — trouvé en écrivant ce relevé.
+     L'en-tête dit le DERNIER calcul : que deux voix sur trois s'y taisent,
+     et il attend la seconde, le temps qu'elle revienne. Le banc le lisait à
+     un instant fixe, et tombait parfois là (4.33.0.30) : il le guette.
      Mutant — le blocage du repère ignoré. */
-  const teteB = await lireTete();
+  let teteB = await lireTete();
+  for (const t0 = Date.now(); teteB?.ton !== 'bloque' && Date.now() - t0 < 300_000; teteB = await lireTete()) await wait(page, 500);
   ok('…et l\'en-tête le dit en rouge : « juliett en avance de 0,4 s : le repère n\'a pas assez de tampon pour la rejoindre »',
      /^Calage sur xray · juliett en avance de 0,[3-6]\d s : le repère n'a pas assez de tampon pour la rejoindre$/.test(teteB?.texte || '')
      && teteB.lignes[0] === 'Calage sur xray' && /^juliett : 0,[3-6]\d s, repère sans tampon$/.test(teteB.lignes[1]) && !teteB.deborde
@@ -2337,12 +2347,12 @@ scenario('192. La pub, à tout moment — ni écoutée, ni jugée, ni déplacée
     const t = await prise(ch), r = await prise('xray');
     return t == null || r == null ? null : Math.round(-(D + t - r));
   };
-  // « mike » passe sa voix 300 ms après la référence — 750 une fois décalée, plus bas.
-  const calees = async (ms, dMike = 300) => {
+  // « mike » passe sa voix 300 ms après la référence — 780 une fois décalée, plus bas, et « omega » 180.
+  const calees = async (ms, dMike = 300, dOmega = 0) => {
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 2_000)) {
       const k = (await rapport()).calage;
       if (k?.etat === 'actif · calée' && k?.tuiles?.omega === 'calée' && k?.tuiles?.mike === 'calée'
-        && Math.abs(await vraie('omega', 0) ?? 1e9) < 150 && Math.abs(await vraie('mike', dMike) ?? 1e9) < 150) return true;
+        && Math.abs(await vraie('omega', dOmega) ?? 1e9) < 150 && Math.abs(await vraie('mike', dMike) ?? 1e9) < 150) return true;
     }
     return false;
   };
@@ -2391,17 +2401,26 @@ scenario('192. La pub, à tout moment — ni écoutée, ni jugée, ni déplacée
 
   /* UNE PUB AU MILIEU, SUR UNE TUILE CALÉE — et elle en sort 8 s plus loin
      du direct, comme la référence du rapport réel en est sortie 3 s plus
-     loin. Pendant la pub, « mike » prend 0,45 s de retard : la référence
+     loin. Pendant la pub, « mike » prend 0,48 s de retard : la référence
      recule pour elle — et « omega », en pub, ne la suit pas : rien ne
      s'envoie à une pub. Après, « omega » a retombé de 8 s derrière sa
      place, son tampon aussi : elle la reprend en avançant, et le son finit.
+     ENTRE DEUX LIMITES (4.33.0.30). Calée, une tuile tient tant que sa voix
+     est à moins de 0,4 s ; et une voix seule au-delà de 0,5 s est tenue pour
+     un écho : rien ne bouge. « mike » se corrige donc entre les deux, et ce
+     que la référence recule pour elle, « omega » l'a d'avance en sortant de
+     sa pub. À 0,45 s de retard posé, l'une était entendue à 0,42 et l'autre
+     à 0,47 : sur une machine lente, « omega » passait la limite, et le calage
+     attendait à raison. « mike » est posée au milieu ; « omega », retardée
+     elle-même de 0,18 s pendant sa pub, en sort vers 0,3 s.
      Mutants — la tuile en pub entraînée par la référence ; la place jamais
      reprise. */
   const avantB = await seeks('omega');
   const nB = gestes(await rapport()).length;
   await pub('omega', 80_000, { D: 0, apres: 8 });
   await tant(() => window.tse.salle.rapport().tuiles?.omega?.pub === true, 10_000);
-  await cadre('mike')?.evaluate(() => window.__decalerSon(450)).catch(() => null);
+  await cadre('mike')?.evaluate(() => window.__decalerSon(480)).catch(() => null);
+  await cadre('omega')?.evaluate(() => window.__decalerSon(180)).catch(() => null);
   const suit = await tant((n) => Object.values(window.tse.salle.rapport().calage?.journal || {})
     .filter((x) => / → /.test(x)).slice(n).some((x) => /mike en retard de .* → xray recule de /.test(x)), 75_000, nB);
   const rB1 = await rapport();
@@ -2413,7 +2432,7 @@ scenario('192. La pub, à tout moment — ni écoutée, ni jugée, ni déplacée
      JSON.stringify({ suit, geste, pub: rB1.tuiles?.omega?.pub, etat: rB1.calage?.tuiles?.omega, seeks: [avantB, pendant] }));
   const reprise = await tant(() => Object.values(window.tse.salle.rapport().calage?.journal || {})
     .some((x) => /omega : retombée derrière sa place de [78]\.\d+ s — .* → elle reprend sa place : avance de [78]\.\d+ s$/.test(x)), 90_000);
-  const calB = await calees(240_000, 750);
+  const calB = await calees(240_000, 780, 180);
   const rB2 = await rapport();
   const detail = /avant (\d+\.?\d*) s \(tampon [\d.]+\) · après (\d+\.?\d*) s/.exec((rB2.tuiles?.omega?.pubsDetail || '').split(' ; ')[1] || '');
   ok('…et elle sort de sa pub 8 s plus loin du direct, son tampon avec elle : elle reprend sa place en avançant, et tout se recale',
@@ -2421,7 +2440,7 @@ scenario('192. La pub, à tout moment — ni écoutée, ni jugée, ni déplacée
      && rB2.tuiles.omega.retombees >= 1 && /omega 1/.test(rB2.calage?.reprises || '') && rB2.tuiles.omega.pubsVues === 2,
      JSON.stringify({ reprise, calB, detail: rB2.tuiles?.omega?.pubsDetail, retombees: rB2.tuiles?.omega?.retombees, reprises: rB2.calage?.reprises,
                       journal: journal(rB2).slice(-12), mesures: rB2.calage?.mesures, etats: rB2.calage?.tuiles, coups: rB2.calage?.corrections,
-                      vraies: [await vraie('omega', 0), await vraie('mike', 750)] }));
+                      vraies: [await vraie('omega', 180), await vraie('mike', 780)] }));
 
   /* UNE PUB CACHÉE — par un bloqueur, qui laisse la pub jouer : ses repères
      sont là, pas visibles. C'est une pub. Et rien ne s'y déplace : la
@@ -2713,8 +2732,15 @@ scenario('196. L\'événement commun — un même silence dans toutes les tuiles
   await page.evaluate(() => window.tse.salle.ecoute());
   await attendre(page, () => (window.tse.salle.rapport().ecoute?.calculs || 0) >= 6, 60_000);
   const t0 = await page.evaluate(() => Date.now() + 1_500);
-  const communs = [[0, 60], [4_000, 90], [8_000, 150], [12_000, 60]].map(([d, ms]) => [t0 + d, t0 + d + ms]);
-  const seul = [[t0 + 6_000, t0 + 6_090], [t0 + 7_000, t0 + 9_500]];
+  /* DE 160 MS, ET NON PLUS DE 60 À 150 (4.33.0.30). Sur un Firefox chargé de
+     GitHub, un silence de 60 ms s'est perdu dans une seule tuile. Le décor
+     pose la coupure et la reprise à deux tours de son minuteur, et l'horloge
+     du son glisse entre les deux : deux silences de 90 ms y ont duré 116 et
+     70 ms. Il faut 43 ms pour tenir à coup sûr un bloc de l'enveloppe, et un
+     silence de 60 n'a pas cette marge. Même remède qu'aux cent dix, plus
+     bas. */
+  const communs = [0, 4_000, 8_000, 12_000].map((d) => [t0 + d, t0 + d + 160]);
+  const seul = [[t0 + 6_000, t0 + 6_160], [t0 + 7_000, t0 + 9_500]];
   for (const ch of ['foxtrot', 'duo1', 'rho', 'sigma']) {
     await cadre(ch)?.evaluate((L) => window.__silences(L), ch === 'duo1' ? [...communs, ...seul] : communs).catch(() => null);
   }

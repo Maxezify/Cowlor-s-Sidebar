@@ -5,7 +5,7 @@ import { browser, MOTEUR } from '../support/navigateur.mjs';
 import { fileText, PIXEL, freshTwitch, hoverLogin } from '../support/pages.mjs';
 import {
   RAYONS_ACCUEIL, SUIVIES_ACCUEIL, UNE_ACCUEIL, TOP_ACCUEIL, lecteurAccueil, ouvrirAccueil, plateauAccueil,
-  rapportAccueil, opsAccueil,
+  decorEntier, rapportAccueil, opsAccueil,
 } from '../support/accueil.mjs';
 
 scenario('215. L\'accueil — inerte ailleurs, posé dans la colonne de Twitch, reposé, retiré', async () => {
@@ -1582,9 +1582,9 @@ const SONDE_IMAGES = `
   } catch (e) { window.__decalages = null; }
   const vu = (el) => !!el && el.isConnected && el.getClientRects().length > 0
     && getComputedStyle(el).visibility === 'visible';
-  const regarder = () => {
+  const relever = window.__relever = () => {
     const top = document.querySelector('#tse-accueil .tse-acc-rayon--top');
-    window.__images.push({
+    return {
       t: Math.round(performance.now()),
       accueil: !!document.querySelector('main .root-scrollable__content .page-accueil'),
       car: vu(document.querySelector('[data-a-target="front-page-carousel"]')),
@@ -1601,7 +1601,10 @@ const SONDE_IMAGES = `
         const n = [...document.querySelectorAll('#tse-accueil .tse-acc-titre')].find(vu), t = document.querySelector('[data-a-target="front-page-main-content"] h2');
         return vu(n) && vu(t) ? Math.round(n.getBoundingClientRect().left - t.getBoundingClientRect().left) : null;
       })(),
-    });
+    };
+  };
+  const regarder = () => {
+    window.__images.push(relever());
     if (window.__images.length < 4000) requestAnimationFrame(regarder);
   };
   requestAnimationFrame(regarder);`;
@@ -1643,7 +1646,8 @@ async function ouvrirDemblee({ decor = {}, visites = { korbek: [1, 3] }, suivies
     if (${cache ? 'true' : 'false'}) {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => !window.__visibleA });
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__visibleA ? 'visible' : 'hidden') });
-      window.__montrer = () => { window.__visibleA = performance.now(); document.dispatchEvent(new Event('visibilitychange')); };
+      window.__montrer = () => { window.__visibleA = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+        window.__aussitot = window.__relever(); };
     }
     ${SONDE_IMAGES}
   })();`;
@@ -1780,20 +1784,26 @@ scenario('220. L\'accueil d\'emblée — jamais celui de Twitch le temps des don
   /* f) OUVERT EN ARRIÈRE-PLAN : un onglet caché ne peint pas. L'accueil y est
      posé, pas peint ; en y venant, on voyait celui de Twitch jusqu'au réveil
      suivant. Il se peint à l'instant où l'onglet se montre, avant la première
-     image. Mutant — rien de fait au retour. */
+     image : l'état se lit donc aussi dans l'instant même (4.33.0.30) — sur une
+     machine chargée, un autre réveil avait le temps de peindre avant l'image,
+     et cachait le défaut. Mutant — rien de fait au retour. */
   const g = await ouvrirDemblee({ decor: { delai: 600 }, retard: { TseChannels: 120 }, cache: true });
   await attendre(g, () => !!document.getElementById('tse-accueil') && window.tse.accueil.rapport().amorce.faites === 1, 8000);
   await wait(g, 500);
   await g.evaluate(() => window.__montrer());
-  await wait(g, 600);
+  /* On compte les images, pas les millisecondes (4.33.0.30) : six cents n'en
+     font que huit sur un Firefox chargé, et le test en veut plus de dix. */
+  await attendre(g, () => window.__images.filter((x) => x.accueil && x.t > window.__visibleA).length > 20, 10_000);
   const ig = await g.evaluate(() => {
     const im = window.__images.filter((x) => x.accueil && x.t > window.__visibleA);
     return { images: im.length, carrousel: im.filter((x) => x.car).length,
              rangsSeuls: im.filter((x) => x.rangs && !(x.sect && x.heros)).length,
-             premiere: im[0] ? { heros: im[0].heros, sect: im[0].sect } : null };
+             premiere: im[0] ? { heros: im[0].heros, sect: im[0].sect } : null,
+             aussitot: { heros: window.__aussitot.heros, sect: window.__aussitot.sect } };
   });
   ok('ouvert en arrière-plan : à l\'instant où l\'onglet se montre, notre accueil, dès la première image',
-     ig.images > 10 && ig.carrousel === 0 && ig.rangsSeuls === 0 && ig.premiere && ig.premiere.heros && ig.premiere.sect,
+     ig.images > 10 && ig.carrousel === 0 && ig.rangsSeuls === 0 && ig.premiere && ig.premiere.heros && ig.premiere.sect
+     && ig.aussitot.heros && ig.aussitot.sect,
      JSON.stringify(ig));
   await g.close();
 
@@ -2010,7 +2020,8 @@ scenario('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers
       creneaux: [{ id: 'b1', debut: iso(jour(1, 18, 30)), fin: iso(jour(1, 21, 0)), titre: 'Course du dimanche', jeu: 'Trackmania' }] });
     avec('cendre', { dernier: { id: '4', fin: iso(now - 20 * H) },
       creneaux: [{ id: 'c1', debut: iso(Math.max(now - 10 * M, j0.getTime() + 30_000)), fin: iso(now + 2 * H), titre: 'En retard' }] });
-    avec('nyxaria', { creneaux: [{ id: 'n0', debut: iso(now - 2 * H), fin: iso(now + H), titre: 'Le direct en cours' },
+    // Une heure de retard, pas deux : à deux, le créneau s'effacerait pour une autre raison (cf. le 237).
+    avec('nyxaria', { creneaux: [{ id: 'n0', debut: iso(now - H), fin: iso(now + H), titre: 'Le direct en cours' },
                                  { id: 'n2', debut: iso(jour(1, 21, 0)), fin: iso(jour(1, 23, 0)), titre: 'La suite', jeu: 'Elden Ring' }] });
     avec('jade', { dernier: { id: '5', fin: iso(now - 20 * H) },
       creneaux: [{ id: 'j1', debut: iso(now + 3 * H), fin: iso(now + 4 * H), titre: 'Annulé', annule: true }] });
@@ -2048,8 +2059,7 @@ scenario('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers
              rapport: window.tse.accueil.rapport().rdv };
   });
   const pa = await ongletRdv();
-  await plateauAccueil(pa);
-  const { tomorrow } = await decorRdv(pa);
+  const { tomorrow } = await decorEntier(pa, async () => { await plateauAccueil(pa); return decorRdv(pa); });
   /* L'AGENDA FINI, et pas seulement quatre cartes : les rediffusions viennent
      par lots de dix, et une chaîne du second lot — iris, jamais regardée —
      arriverait après une lecture faite au premier. */
@@ -2121,8 +2131,7 @@ scenario('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers
   await pa.click('.tse-acc-rayon--rdv [data-tse-cle="cendre|c1"] .tse-acc-rappel');
   await pa.click('.tse-acc-rayon--rdv [data-tse-cle="aurore|a1"] .tse-acc-rappel');
   const pb = await ongletRdv();
-  await plateauAccueil(pb);
-  await decorRdv(pb);
+  await decorEntier(pb, async () => { await plateauAccueil(pb); await decorRdv(pb); });
   await attendre(pb, () => document.querySelectorAll('.tse-acc-rayon--rdv .tse-acc-rappel[aria-pressed="true"]').length === 2, 20_000);
   const stocke = await pa.evaluate(() => JSON.parse(localStorage.getItem('tse:rappels') || '{}'));
   const btnA = await pa.evaluate(() => document.querySelector('[data-tse-cle="aurore|a1"] .tse-acc-rappel').textContent);
@@ -2274,8 +2283,7 @@ scenario('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers
     requestAnimationFrame(regarder);
   });
   await pa.reload();
-  await plateauAccueil(pa);
-  await decorRdv(pa);
+  await decorEntier(pa, async () => { await plateauAccueil(pa); await decorRdv(pa); });
   await attendre(pa, () => (window.__rdvImages || []).filter((x) => !x.attente && x.r > 0).length > 20, 40_000);
   const img = await pa.evaluate(() => window.__rdvImages);
   const premiere = img[0], vraies = img.filter((x) => !x.attente && x.r > 0);
@@ -2288,8 +2296,7 @@ scenario('221. Vos rendez-vous — aujourd\'hui et demain, l\'heure des derniers
 
   // f) Le réglage coupé : ni rayon, ni agenda demandé.
   const pf = await ouvrirAccueil({ options: { accueilRdv: false }, visites: { korbek: [1, 3], ombre: [2] } });
-  await plateauAccueil(pf);
-  await decorRdv(pf);
+  await decorEntier(pf, async () => { await plateauAccueil(pf); await decorRdv(pf); });
   await attendre(pf, () => !!document.getElementById('tse-accueil') && window.tse.accueil.rapport().heros.montre, 10_000);
   await wait(pf, 1_500);
   const vf2 = await pf.evaluate(() => ({ rdv: document.querySelector('.tse-acc-rayon--rdv')?.hidden, hab: document.querySelector('.tse-acc-rayon--habitudes')?.hidden,
@@ -2406,11 +2413,9 @@ scenario('222. Une étiquette par carte — un fait, un seul, dans l\'ordre ; su
   /* L'agenda répond d'après le décor posé APRÈS le plateau : une lecture
      partie entre les deux ne sait rien du direct d'avant d'aurore, et la
      suivante attend la fin de la mémoire (trente secondes au banc). Ses
-     réponses sont donc retenues deux secondes — elles se composent après.
+     réponses attendent donc que le décor soit entier (cf. decorEntier).
      Le co-stream de houle, de même : demandé trop tôt, il n'existait pas. */
-  await pe.evaluate(() => { window.__retardOp = { TseAgendaChaines: 2_000, TseAgendaDiffusions: 2_000, TseAgendaProgramme: 2_000, TseAgendaAcces: 2_000, TseGuestStar: 2_000 }; });
-  await plateauAccueil(pe, { suivies: SUIV, top: TOP });
-  await decorEtiq(pe);
+  await decorEntier(pe, async () => { await plateauAccueil(pe, { suivies: SUIV, top: TOP }); await decorEtiq(pe); });
   /* Nos rayons poussent ceux de Twitch sous la ligne de flottaison : on
      descend jusqu'au premier, comme on le ferait. zulu reste loin dessous. */
   await attendre(pe, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="cendre"]'), 10_000);
@@ -2424,7 +2429,6 @@ scenario('222. Une étiquette par carte — un fait, un seul, dans l\'ordre ; su
     return /De retour/.test(v('aurore') || '') && /Subathon/.test(v('brisa') || '') && !!v('houle') && !!t('xray') && !!t('aeltris') && !!t('quebec');
   }, 20_000);
   const e1 = await lireEtiq(pe);
-  await pe.evaluate(() => { window.__retardOp = {}; });
   ok('a) une étiquette par carte, dans l\'ordre : le retour avant le début, le subathon avant le début ; un début ; un co-stream ; et rien pour une chaîne sans fait',
      e1.nos.aurore === 'De retour après 41 jours' && e1.nos.brisa === 'Subathon • JOUR 9' && e1.nos.cendre === 'Vient de commencer'
      && e1.nos.houle === 'Co-stream à 3' && e1.nos.ilot === null && !('nyx' in e1.nos)
@@ -2562,8 +2566,7 @@ scenario('222. Une étiquette par carte — un fait, un seul, dans l\'ordre ; su
      étiquette posée réglage coupé ; une demande sans l'un ni l'autre. */
   const ouvrirF = async (options) => {
     const p = await ouvrirAccueil({ decor: { rayons: RAYONS, carrouselChaines: UNE }, options, visites: { nyx: [1, 2, 3] } });
-    await plateauAccueil(p, { suivies: SUIV, top: TOP });
-    await decorEtiq(p);
+    await decorEntier(p, async () => { await plateauAccueil(p, { suivies: SUIV, top: TOP }); await decorEtiq(p); });
     await attendre(p, () => !!document.querySelector('#tse-accueil .tse-acc-rayon--une [data-tse-cle="cendre"]'), 10_000);
     await p.evaluate(() => document.querySelector('a[data-a-target="preview-card-image-link"][href="/xray"]').scrollIntoView({ block: 'center' }));
     await wait(p, 2_000);
@@ -2729,8 +2732,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
   // a) Trente heures sans Twitch.
   const A = await contexte();
   const pa = await A.onglet();
-  await plateauAccueil(pa);
-  const ids = await decor(pa);
+  const ids = await decorEntier(pa, async () => { await plateauAccueil(pa); return decor(pa); });
   await pret(pa);
   // Chaque grande vignette remplace la petite une fois chargée, à son heure.
   await attendre(pa, () => ['falaise', 'bruyere', 'ressac', 'sillon'].every((l) =>
@@ -2801,8 +2803,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
      doit les replier. Mutant — pas de repli à la peinture. */
   const Etroit = await contexte({ largeur: 1000 });
   const pe = await Etroit.onglet();
-  await plateauAccueil(pe);
-  await decor(pe);
+  await decorEntier(pe, async () => { await plateauAccueil(pe); await decor(pe); });
   await pret(pe);
   const replie = await pe.evaluate(() => {
     const s = document.querySelector('.tse-acc-absence');
@@ -2826,8 +2827,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
      montre. Fermée dans l'un, elle l'est dans l'autre, par l'événement du
      stockage, et ne revient pas au rechargement. */
   const pb = await A.onglet();
-  await plateauAccueil(pb);
-  await decor(pb);
+  await decorEntier(pb, async () => { await plateauAccueil(pb); await decor(pb); });
   await pret(pb);
   const b = await lire(pb);
   ok('b) un second onglet : le même bandeau — l\'absence gardée, pas recomptée',
@@ -2842,8 +2842,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
      !fa.montre && fa.rapport.fermetures === 1 && !fb.montre && fb.rapport.synchros > 0 && fb.stocke?.ferme === true,
      JSON.stringify({ a: fa.rapport, b: fb.rapport, stocke: fb.stocke }));
   await pb.reload();
-  await plateauAccueil(pb);
-  await decor(pb);
+  await decorEntier(pb, async () => { await plateauAccueil(pb); await decor(pb); });
   const fb2 = await rien(pb);
   ok('…et il ne revient pas au rechargement', !fb2.montre && fb2.rapport.gardee === true, JSON.stringify(fb2.rapport));
   await A.ctx.close();
@@ -2851,8 +2850,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
   // c) Dix jours d'absence : les sept derniers, la portée de l'agenda, et le bandeau le dit.
   const C = await contexte({ presenceH: 240 });
   const pc = await C.onglet();
-  await plateauAccueil(pc);
-  await decor(pc, 'c');
+  await decorEntier(pc, async () => { await plateauAccueil(pc); await decor(pc, 'c'); });
   await pret(pc, 1);
   const c = await lire(pc);
   ok('c) dix jours d\'absence : les sept derniers jours seulement, et le bandeau le dit — ni le direct d\'il y a neuf jours, ni la chaîne jamais regardée',
@@ -2883,8 +2881,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
      rediffusion » à une chaîne qui en a. Chaque image est regardée. */
   const Hh = await contexte({ presenceH: null });
   const ph1 = await Hh.onglet();
-  await plateauAccueil(ph1);
-  await decor(ph1, 'h1');
+  await decorEntier(ph1, async () => { await plateauAccueil(ph1); await decor(ph1, 'h1'); });
   await attendre(ph1, () => window.tse.accueil.rapport().rdv.enCours === false, 20_000);
   await wait(ph1, 2_000);
   await ph1.evaluate(() => localStorage.setItem('tse:presence', String(Date.now() - 30 * 3600e3)));
@@ -2904,8 +2901,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
     requestAnimationFrame(regarder);
   });
   const ph2 = await Hh.onglet();
-  await plateauAccueil(ph2);
-  await decor(ph2);
+  await decorEntier(ph2, async () => { await plateauAccueil(ph2); await decor(ph2); });
   await pret(ph2);
   const hv = await ph2.evaluate(() => [...new Set(window.__absImages)]);
   ok('h) au retour, la mémoire d\'avant l\'absence ne fait pas dire « sans rediffusion » : la chaîne attend ses archives relues',
@@ -2916,8 +2912,7 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
   const sans = async (titreOk, cfg, attendu) => {
     const X = await contexte(cfg);
     const p = await X.onglet();
-    await plateauAccueil(p);
-    await decor(p);
+    await decorEntier(p, async () => { await plateauAccueil(p); await decor(p); });
     const v = await rien(p);
     ok(titreOk, !v.montre && v.clips === 0 && v.rapport.gardee === attendu.gardee, JSON.stringify({ montre: v.montre, clips: v.clips, rapport: v.rapport }));
     await X.ctx.close();
@@ -3003,8 +2998,7 @@ scenario('225. Des rayons qui disent pourquoi — la chaîne que vous regardez s
   // Les nôtres seulement : Top Chaînes interroge aussi les catégories, sans les titres (cf. page.html).
   const appels = (p) => p.evaluate(() => window.__calls.filter((c) => c.pourquoi > 0));
   const page = await ouvrirAccueil({ visites });
-  await plateauAccueil(page);
-  await decor(page);
+  await decorEntier(page, async () => { await plateauAccueil(page); await decor(page); });
   await attendre(page, () => {
     const r = window.tse.accueil.rapport();
     return r.rdv.enCours === false && r.pourquoi.rayons.length === 2
@@ -3041,11 +3035,13 @@ scenario('225. Des rayons qui disent pourquoi — la chaîne que vous regardez s
      un autre nom, qui ne dit rien de celui demandé : pas de rayon. Et lune,
      deux visites : pas une chaîne que vous regardez souvent. */
   const pe = await ouvrirAccueil({ visites: { korbek: visites.korbek, lune: visites.lune } });
-  await plateauAccueil(pe);
-  await decor(pe);
-  await pe.evaluate(() => {
-    window.__nomsSansCasse = true;
-    for (const v of window.__agenda.korbek.videos) if (v.jeu === 'Just Chatting') v.jeu = 'just chatting';
+  await decorEntier(pe, async () => {
+    await plateauAccueil(pe);
+    await decor(pe);
+    await pe.evaluate(() => {
+      window.__nomsSansCasse = true;
+      for (const v of window.__agenda.korbek.videos) if (v.jeu === 'Just Chatting') v.jeu = 'just chatting';
+    });
   });
   await attendre(pe, () => { const r = window.tse.accueil.rapport(); return r.rdv.enCours === false && r.pourquoi.refus > 0; }, 20_000);
   await wait(pe, 1_500);
@@ -3057,8 +3053,7 @@ scenario('225. Des rayons qui disent pourquoi — la chaîne que vous regardez s
 
   // d) Le réglage décoché : ni rayon, ni demande.
   const pd = await ouvrirAccueil({ visites, options: { accueilPourquoi: false } });
-  await plateauAccueil(pd);
-  await decor(pd);
+  await decorEntier(pd, async () => { await plateauAccueil(pd); await decor(pd); });
   await attendre(pd, () => { const r = window.tse.accueil.rapport(); return r.heros.montre && r.rdv.enCours === false; }, 20_000);
   await wait(pd, 1_500);
   const d = { rayons: (await lire(pd)).filter((x) => x.montre).length, appels: (await appels(pd)).length };
@@ -3142,8 +3137,7 @@ scenario('226. Ranger l\'accueil de Twitch — masquer un rayon de catégorie d\
     await p.mouse.click(r.x + 24, r.y);
   };
   const page = await ouvrirAccueil({ decor: { etageres: ETAGERES } });
-  await plateauAccueil(page);
-  await decor(page);
+  await decorEntier(page, async () => { await plateauAccueil(page); await decor(page); });
   await attendre(page, () => {
     const r = window.tse.accueil.rapport();
     return r.rdv.enCours === false && r.ranger.masquables === 1 && r.ranger.vignettes.rediffusion === 1;
@@ -3173,8 +3167,7 @@ scenario('226. Ranger l\'accueil de Twitch — masquer un rayon de catégorie d\
      b.cartes === 9 && b.noeuds === a.noeuds, JSON.stringify({ cartes: b.cartes, noeuds: [a.noeuds, b.noeuds] }));
 
   await page.reload();
-  await plateauAccueil(page);
-  await decor(page);
+  await decorEntier(page, async () => { await plateauAccueil(page); await decor(page); });
   await attendre(page, () => window.tse.accueil.rapport().ranger.masques === 1, 15_000);
   const c = await lire(page);
   ok('c) en revenant : la catégorie est toujours masquée', c.contenu === 'none' && c.apres === '"Réafficher"', JSON.stringify({ contenu: c.contenu, apres: c.apres }));
@@ -4557,8 +4550,7 @@ scenario('237. Vos rendez-vous — deux heures après son heure, sans la chaîne
   await p.route('https://player.twitch.tv/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body>x</body></html>' }));
   await p.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
   await p.goto('https://www.twitch.tv/');
-  await plateauAccueil(p);
-  const { cobalt, j0 } = await p.evaluate(() => {
+  const { cobalt, j0 } = await decorEntier(p, async () => { await plateauAccueil(p); return p.evaluate(() => {
     const H = 3_600_000, M = 60_000, now = Date.now();
     const iso = (t) => new Date(t).toISOString();
     const A = {};
@@ -4574,7 +4566,7 @@ scenario('237. Vos rendez-vous — deux heures après son heure, sans la chaîne
     for (const l of Object.keys(A)) window.__addCard(l, '', '', false);
     const d = new Date(); d.setHours(0, 0, 0, 0);
     return { cobalt: Date.parse(A.cobalt.creneaux[0].debut), j0: d.getTime() };
-  });
+  }); });
   const lire = () => p.evaluate(() => {
     const r = document.querySelector('.tse-acc-rayon--rdv');
     return {

@@ -2109,6 +2109,30 @@ for b), it waits for the previous veil to lift: the bench's maximum delay, short
 
 The bench now has 241 scenarios, 2505 assertions.
 
+### Eleven other scenarios that failed once in a while
+
+Collected from the GitHub benches since 4.33.0.17 and from ours, then taken one by one. Ten
+were not about the extension: they were betting on the speed of the machine or on the luck of
+a noise, or playing at the edge of a limit. The cause of the eleventh, 240, is not proved. No
+assertion was added or removed.
+
+| Scenario | What made it fail | What changed |
+|---|---|---|
+| 160 | Two bursts of writes at the edge of the window counted as one; a veil too short on a slow machine | A longer veil and longer windows |
+| 161 | A second read of the directory, with the session already known, marked both channels | The session is declared only afterwards |
+| 180 | One noise peak, seen again by three calculations in a row, gave "uncertain" | "Never yes", as in 196; the "no" is proved on the next pair |
+| 183 | The header read at a fixed moment, sometimes between two voices | The header is watched for |
+| 188 | A wait too short, and a rise allowed on one side only | Already fixed before 4.33.0.27; no failure since |
+| 192 | A tile 0.03 s away from the echo limit | The setting placed halfway between the two limits |
+| 196 | A 60 ms silence lost when the sound clock drifts | Silences of 160 ms |
+| 220 | A fixed wait: only eight frames on a slow Firefox | Frames are counted, and the state is read in the very same instant |
+| 221, 222 | The schedule read between the cards and their setting | Answers held back until the setting is complete |
+| 240 | Cause **not proved**: once, in Firefox, the focus was not in the open list | Each page comes to the front before it is clicked; the details give the path of the focus |
+
+224, 225, 226 and 237 had the same weakness as 221, without having failed yet. The causes of
+160, 161, 192, 196 and 221 were reproduced at will, and the corrected tests withstand them.
+Each of the nine corrected here still fails on a copy of the code broken on purpose.
+
 ## The YouTube archives and Repère (v4.33.0.27)
 
 Many streamers keep their replays on YouTube. The extension brings them into
