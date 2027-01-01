@@ -8,7 +8,7 @@ import { tokenizer, Parser } from 'acorn';
 import { chromium } from 'playwright';
 import { scenario, ok, wait, attendre, compte, erreurDePage, taillesFausses, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { browser, MOTEUR, SANS_RESEAU } from '../support/navigateur.mjs';
-import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard } from '../support/pages.mjs';
+import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard, ecouterFond } from '../support/pages.mjs';
 import { degraisser, degraisserJs, memeCode, compterCommentaires, sansCommentairesCss } from '../outils/degraisser.mjs';
 
 // ═════════ 66. Le dégraissage du code livré ═════════
@@ -196,7 +196,7 @@ scenario('66. Paquet — retirer les commentaires sans toucher au programme', as
     if (a !== b) ecart = `règle ${i} : « ${a.slice(0, 90)} » → « ${b.slice(0, 90)} »`;
   }
   ok(`Chromium rend les MÊMES règles avant et après (${avantR.length} règles)`,
-     !ecart, ecart ?? '');
+     avantR.length > 0 && !ecart, ecart ?? '');
   /* Et la feuille dégraissée n'en porte plus aucun. Le contrôle ci-dessus
      normalise les deux côtés : à lui seul, il passerait aussi pour un
      dégraisseur inerte. Celui-ci ferme la porte — et il ne se prononce QUE sur
@@ -291,6 +291,9 @@ scenario('67. Arrière-plan — ce qui s\'arrête, et ce qui repart', async () =
   // ── a) caché : plus de requêtes, plus de décoration ─────────────────────
   const page = await monter();
   ok('le pipeline se tait avant qu\'on cache l\'onglet', await calme(page));
+  // Les deux compteurs ont compté le démarrage : sans quoi les zéros attendus
+  // plus bas ne diraient rien.
+  const temoins = await page.evaluate(() => ({ replis: window.__replis, armes: window.__armes }));
 
   /* ── LA COURSE, reconstruite exprès ────────────────────────────────────
      Entre la programmation d'un balayage et son départ il s'écoule
@@ -438,9 +441,9 @@ scenario('67. Arrière-plan — ce qui s\'arrête, et ce qui repart', async () =
 
   const caches = await churn(page);
   ok('onglet caché : le relevé du repli ne tourne pas une seule fois',
-     caches.replis === 0, `${caches.replis} relevés pour 300 lots`);
+     temoins.replis > 0 && caches.replis === 0, `${caches.replis} relevés pour 300 lots, ${temoins.replis} au démarrage`);
   ok('onglet caché : aucun minuteur de balayage n\'est même armé',
-     caches.armes === 0, `${caches.armes} minuteurs armés pour 300 lots`);
+     temoins.armes > 0 && caches.armes === 0, `${caches.armes} minuteurs armés pour 300 lots, ${temoins.armes} au démarrage`);
 
   // ── b) retour COURT : le balayage retenu est rejoué ─────────────────────
   /* L'absence dure moins que REVISIT_RELOAD_MS : pas de voile, pas de purge —
@@ -639,6 +642,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
       body: '<!doctype html><html><body style="margin:0;background:#000"></body></html>' }));
     await ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
     const page = await ctx.newPage();
+    const fond = await ecouterFond(ctx);
     const erreursPage = [];
     page.on('pageerror', (e) => erreursPage.push(e.message));
     await page.goto('https://www.twitch.tv/');
@@ -780,9 +784,10 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
       return { ponts: etat?.ponts, ok: r?.ok, erreur: r?.erreur, donnees: !!r?.data };
     });
     await popup.close();
+    const fautesFond = await fond.fautes();
     ok('la popup, par le service worker et le pont : la page reçoit la demande et sa réponse revient',
-       viaPont.ponts?.length === 1 && viaPont.ok === true && viaPont.donnees === true,
-       JSON.stringify(viaPont));
+       viaPont.ponts?.length === 1 && viaPont.ok === true && viaPont.donnees === true && fautesFond.length === 0,
+       JSON.stringify({ viaPont, fautesFond }));
 
     /* ── LE MÊME CADRE, RENVOYÉ AILLEURS ─────────────────────────────────
        Un script de la page change l'adresse du cadre : même fenêtre, autre

@@ -2172,7 +2172,7 @@ scenario('214. L\'état du calage à gauche du bouton du chat — deux lignes en
   for (const [w, h, n] of [[1920, 1080, 2], [1920, 1080, 3], [1920, 1080, 4], [1920, 1080, 6], [1600, 900, 2], [1366, 768, 2], [1280, 720, 2], [1280, 720, 3]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((k) => window.tse.salle.ouvrir(...['xray', 'quebec', 'mike', 'india', 'papa', 'uniform'].slice(0, k)), n);
-    await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 1, 20_000);
+    await attendre(page, () => (window.tse.salle.rapport().instant?.releves || 0) >= 2, 20_000);
     await page.evaluate(() => window.tse.salle.auto(0.1));
     await wait(page, 7_000);
     const x = await lire();
@@ -2260,7 +2260,8 @@ scenario('214. L\'état du calage à gauche du bouton du chat — deux lignes en
   /* k) UNE TUILE SEULE : rien à caler contre quoi — en pause, et il le dit.
      Mutant — « tout est calé » sur une salle d'une tuile. */
   await page.evaluate(() => window.tse.salle.ouvrir('xray'));
-  await attendre(page, () => (window.tse.salle.rapport().instant?.tours || 0) >= 1, 20_000);
+  // Une tuile seule ne fait pas de tour : il en faut deux pour un écart.
+  await attendre(page, () => (window.tse.salle.rapport().instant?.releves || 0) >= 2, 20_000);
   await page.evaluate(() => window.tse.salle.auto(0.1));
   const seule = await texteVaut(/^Calage en pause : une seule tuile à l'écran$/);
   const k1 = await lire();

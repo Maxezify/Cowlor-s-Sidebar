@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { scenario, ok, wait, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { SANS_RESEAU } from '../support/navigateur.mjs';
-import { PIXEL } from '../support/pages.mjs';
+import { PIXEL, ecouterFond } from '../support/pages.mjs';
 import { brancherYoutube, CHAINES, pageListe, suiteListe, uc } from '../support/youtube-factice.mjs';
 
 const T = JSON.parse(readFileSync(join(RACINE, 'archives', 'src', 'langues', 'fr.json'), 'utf8'));
@@ -67,8 +67,8 @@ const monter = async (accord, { avant, hate = [] } = {}) => {
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && /archives/.test(m.location().url)) erreurs.push(m.text()); });
-  const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker', { timeout: 15_000 });
-  return { ctx, page, demandes, erreurs, id: new URL(sw.url()).host,
+  const { sw, fautes } = await ecouterFond(ctx);
+  return { ctx, page, demandes, erreurs, toutes: async () => [...erreurs, ...await fautes()], id: new URL(sw.url()).host,
     fin: async () => { await ctx.close(); rmSync(dossier, { recursive: true, force: true }); } };
 };
 const quand = (p, f, arg, ms = 15_000) => p.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
@@ -158,7 +158,8 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     await a.page.locator('#tse-bulle .tse-bulle-croix').first().click();
     const ferme = await quand(a.page, (id) => localStorage.getItem('tse:archives:refus') === id, a.id, 6_000);
     ok('…refermer cette bulle sans répondre vaut un non', ferme && a.demandes.youtube.length === 0);
-    ok('…sans une erreur', a.erreurs.length === 0, a.erreurs.join(' | '));
+    const fautes = await a.toutes();
+    ok('…sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { await a.fin(); }
 
   /* ══ b) ACCORD DONNÉ : LA BARRE ═════════════════════════════════════════ */
@@ -269,6 +270,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
        Le verrou de lecture est tenu d'ici le temps du clic : personne ne peut
        relire la barre, et ce qui en disparaît ne vient donc que du choix. */
     const autre = await b.ctx.newPage();
+    autre.on('pageerror', (e) => b.erreurs.push(e.message));
     await autre.goto('https://www.twitch.tv/');
     await quand(autre, () => document.querySelectorAll('.ta-bl-carte').length === 9);
     await p.bringToFront();
@@ -296,7 +298,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     await p.goto('https://www.twitch.tv/directory?tse=archives&chaine=tovarno');
     await wait(p, 2_500);
     ok('…une chaîne que l\'on ne suit pas n\'a pas d\'archives : elle n\'est cherchée ni sur Twitch ni sur YouTube',
-       await p.locator('#tse-archives .ta-carte:not(.ta-fantome)').count() === 0
+       await p.locator('#tse-archives').isVisible() && await p.locator('#tse-archives .ta-carte:not(.ta-fantome)').count() === 0
        && !b.demandes.youtube.some((x) => /tovarno/i.test(x)) && !b.demandes.twitch.slice(0, -1).includes('tovarno'),
        JSON.stringify({ tw: b.demandes.twitch, yt: b.demandes.youtube.filter((x) => /tovarno/i.test(x)) }));
 
@@ -371,7 +373,8 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     ok('f) dans les options : les chaînes trouvées, et un lien donné à la main, vérifié avant d\'être pris',
        ['Korbek', 'Nyxolia', 'PetitOrage'].every((x) => connus.includes(x)) && question.includes('Korbek VOD') && donnee,
        JSON.stringify({ connus, question, donnee }));
-    ok('…le tout sans une erreur', b.erreurs.length === 0, b.erreurs.join(' | '));
+    const fautes = await b.toutes();
+    ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { CHAINES[uc('petitoragevod')].listes = []; await b.fin(); }
 });
 
@@ -487,7 +490,8 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
     await quand(p, () => document.querySelector('#tse-archives .ta-carte'));
     const nommee = { titre: await fiche(p.locator('#tse-archives .ta-etagere-tete h2')), filtre: await p.evaluate(() => document.querySelector('#tse-archives .ta-tri select')?.selectedOptions[0]?.textContent) };
     ok('…une playlist ouverte par son adresse, que la chaîne n\'annonce pas, garde son nom, dans la page et dans le filtre', nommee.titre === 'VOD Twitch' && nommee.filtre === 'VOD Twitch', JSON.stringify(nommee));
-    ok('…sans une erreur', c.erreurs.length === 0, c.erreurs.join(' | '));
+    const fautes = await c.toutes();
+    ok('…sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { delete KORBEK.videos; await c.fin(); }
 
   /* ══ c) UNE CHAÎNE QUI NE RÉPOND PAS, UN LIEN AJOUTÉ, L'OPTION ÉTEINTE ═══ */
@@ -541,6 +545,7 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
     await q.locator('[data-grp="archives"] input[type=checkbox]').first().setChecked(false, { force: true });
     const sansBouton = await quand(p, () => !document.querySelector('#tse-archives-haut'), null, 8_000);
     ok('…éteindre l\'option rend « Parcourir » à lui-même : sans le bouton « Archives », il ne reste pas en retrait', avantOption && sansBouton && !(await retrait()), JSON.stringify({ avantOption, sansBouton, apres: await retrait() }));
-    ok('…le tout sans une erreur', d.erreurs.length === 0, d.erreurs.join(' | '));
+    const fautes = await d.toutes();
+    ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { await d.fin(); }
 });

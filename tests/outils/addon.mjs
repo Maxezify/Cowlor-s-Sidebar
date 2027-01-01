@@ -362,8 +362,12 @@ const manquants = nommes.filter(f => !dedans.includes(f));
 ok('tout ce que le manifeste nomme est dans le paquet',
    manquants.length === 0, JSON.stringify(manquants));
 
-/* Et rien d'autre : aucun fichier ne doit venir d'ailleurs que de la liste. */
-const horsListe = dedans.filter(f => !LIVRE.some(r => f === r || f.startsWith(r + '/')));
+/* Et rien d'autre. Un dossier de la liste part ENTIER, avec ce qu'on y aurait
+   oublié : un brouillon dans icons/, une note dans guide/. Chaque fichier d'un
+   dossier a donc sa forme. Comparer le paquet à la seule liste ne pouvait pas
+   échouer : c'est d'elle qu'il vient d'être assemblé. */
+const FORMES = [/^icons\/icon\d+\.png$/, /^_locales\/\w+\/messages\.json$/, /^guide\/\w+\.json$/];
+const horsListe = dedans.filter(f => !LIVRE.includes(f) && !FORMES.some(x => x.test(f)));
 ok('et rien qui ne vienne de la liste blanche',
    horsListe.length === 0, JSON.stringify(horsListe));
 

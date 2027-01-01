@@ -131,7 +131,8 @@ const jugerAxe = (res) => {
 const juger = (res, attendus, { complet }) => {
   const vus = Object.keys(res);
   const manquants = attendus.filter((n) => !vus.includes(n));
-  const confirmes = vus.filter((n) => res[n].statut === 'confirmé'), instables = vus.filter((n) => res[n].statut === 'instable');
+  // Tout ce qui n'est ni vert ni instable est rouge : un lot arrêté avant ses rejeux laisse « à rejouer » derrière lui.
+  const instables = vus.filter((n) => res[n].statut === 'instable'), confirmes = vus.filter((n) => !['vert', 'instable'].includes(res[n].statut));
   const assertions = vus.reduce((s, n) => s + res[n].assertions, 0);
   const fautes = [];
   for (const n of confirmes) {

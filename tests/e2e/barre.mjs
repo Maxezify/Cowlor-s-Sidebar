@@ -221,7 +221,7 @@ scenario('7. Panne réseau — état préservé, pas de martèlement', async () 
   const nCalls = await page.evaluate(() => window.__calls.length);
   ok('aucun faux « Terminé »', !during.offline && !during.gqlOff, JSON.stringify(during));
   ok('dernière valeur connue conservée', nz(during.shown) === '5 k', during.shown);
-  ok('requêtes bornées par le cooldown', nCalls <= 6, nCalls + ' requêtes en 3 s (sans cooldown : ~120)');
+  ok('requêtes bornées par le cooldown', nCalls >= 1 && nCalls <= 6, nCalls + ' requêtes en 3 s (sans cooldown : ~120)');
   console.log(`     → ${nCalls} requêtes pendant 3 s de panne avec bruit DOM à 50 Hz`);
 
   await page.evaluate(() => { window.__failNext = 0; window.__fx.alpha.viewers = 9100; });
@@ -1661,9 +1661,28 @@ scenario('126. Le cache avant/arrière — une page restaurée est une page pér
    dans la page et ne se déclenche qu'après avoir VU le voile posé — sans cette
    condition il capturerait la première mutation venue, voile absent, et serait
    vert pour rien. */
+/* LE VERROU, SES FENÊTRES ET LE VOILE, QUATRE FOIS PLUS LENTS QU'AU BANC. Le
+   verrou y dure 300 ms pour cinq fenêtres de 50 : cent millisecondes de marge,
+   que les minuteurs d'une machine chargée dépassent. Le 144, le 145 et le 146
+   tombaient alors, le verrou rendu à son heure avec seize à trente-deux
+   origines sur quarante. Les cinq durées grandissent ENSEMBLE : le rapport de
+   six entre le verrou et la fenêtre, celui de la production, ne change pas ; et
+   sans celles de la croisière, un voile plus long la laisserait apprendre seule
+   ce que le 144 attend de la bourse du voile, et rattraper le refus du 145. */
+const verrouLent = async () => {
+  const { page, ratees } = await pageVariante([
+    [/RECONNECT_PROBE_VEIL_WINDOW:\s*50\b/, 'RECONNECT_PROBE_VEIL_WINDOW: 200'],
+    [/RECONNECT_PROBE_HOLD_MAX:\s*300\b/, 'RECONNECT_PROBE_HOLD_MAX: 1_200'],
+    [/RECONNECT_PROBE_WINDOW:\s*2_000\b/, 'RECONNECT_PROBE_WINDOW: 8_000'],
+    [/RECONNECT_PROBE_RETRY:\s*1_200\b/, 'RECONNECT_PROBE_RETRY: 4_800'],
+    [/LOADING_TIMEOUT_MS:\s*1_200\b/, 'LOADING_TIMEOUT_MS: 4_800'],
+  ]);
+  if (ratees.length) throw new Error('durées introuvables : ' + ratees.join(' '));
+  return page;
+};
 scenario('144. Le voile — les origines sont apprises avant qu\'il ne tombe', async () => {
 
-  const page = await fresh();
+  const page = await verrouLent();
   await page.evaluate(() => {
     const neuf  = new Date(Date.now() - 60_000).toISOString();
     const vieux = new Date(Date.now() - 5 * 3600_000).toISOString();
@@ -1744,9 +1763,9 @@ scenario('144. Le voile — les origines sont apprises avant qu\'il ne tombe', a
    après l'ouverture — pour que les sondes, qui en prennent moins de 420
    seules, aient encore 500 ms devant elles. Sinon il rouvre la page ; à la troisième, il
    pose quand même, et la prémisse du scénario dira ce qui manque. */
-async function sousLeVoileDuDemarrage(poser) {
+async function sousLeVoileDuDemarrage(poser, ouvrir = fresh) {
   for (let essai = 1; ; essai++) {
-    const page = await fresh();
+    const page = await ouvrir();
     if (await page.evaluate(poser, essai >= 3)) return page;
     await page.close();
   }
@@ -1802,7 +1821,7 @@ scenario('145. Un refus de Twitch ne coûte pas une minute sous le voile', async
       return vrai(url, opt);
     };
     return true;
-  });
+  }, verrouLent);
   await attendre(page, () => {
     const cs = [...document.querySelectorAll('.side-nav-card')]
       .filter((c) => /^rev\d+$/.test(c.dataset.tseLogin || ''));
@@ -1905,8 +1924,8 @@ scenario('146. Le voile — la borne du verrou, et la cadence des sondes', async
         }
       }, 10);
       return true;
-    });
-    await attendre(page, () => (window.__spans || []).length >= 1, 8000);
+    }, verrouLent);
+    await attendre(page, () => (window.__spans || []).length >= 1, 12_000);
     const vu = await page.evaluate(() => {
       const r = window.tse.panneau.rapport().reseau;
       return { spans: window.__spans, refus: window.__refus,
@@ -1919,11 +1938,12 @@ scenario('146. Le voile — la borne du verrou, et la cadence des sondes', async
     ok('le décor tient le travail ouvert, et le verrou a bien été posé',
        vu.refus >= 3 && (vu.spans || []).length >= 1 && vu.spans[0] > 0,
        JSON.stringify(vu));
-    /* L'ASSERTION QUI PORTE LE RAPPORT. La borne vaut 300 ms au banc ; on
+    /* L'ASSERTION QUI PORTE LE RAPPORT. La borne vaut 1,2 s ici ; on
        laisse le double, ce qui couvre le réveil de secours (+50 ms) et le pas
-       d'échantillonnage sans jamais approcher les 1029 ms du mutant. */
+       d'échantillonnage sans approcher le mutant, qui tient jusqu'au plafond du
+       voile, à 4,8 s. */
     ok('…et il n\'a pas tenu plus que la borne qu\'il s\'annonce',
-       vu.spans[0] <= 600, JSON.stringify(vu));
+       vu.spans[0] <= 2_400, JSON.stringify(vu));
     /* ET LE RAPPORT LE DIT. Le dernier rapport de terrain portait « echecs 0 »
        au-dessus de quarante-quatre refus consignés deux sections plus bas :
        qui le lisait concluait que le transport allait bien. Un refus se compte
@@ -1964,18 +1984,18 @@ scenario('146. Le voile — la borne du verrou, et la cadence des sondes', async
         return vrai(url, opt);
       };
       return true;
-    });
+    }, verrouLent);
     await attendre(page, () =>
       window.tse.panneau.rapport().reseau.chapitres.reprise.adoptees >= 40, 8000);
     const vu = await page.evaluate(() => {
       const s = window.__sondes;
-      /* LA POINTE SE MESURE SUR LA FENÊTRE QUE LA CADENCE BORNE — 50 ms ici —
+      /* LA POINTE SE MESURE SUR LA FENÊTRE QUE LA CADENCE BORNE — 200 ms ici —
          et pas sur une seconde ronde : une fenêtre choisie au hasard ne
          dirait rien du nombre que le code tient. */
       let pointe = 0;
       for (let i = 0; i < s.length; i++) {
         let n = 0;
-        for (let j = i; j < s.length && s[j] - s[i] < 50; j++) n++;
+        for (let j = i; j < s.length && s[j] - s[i] < 200; j++) n++;
         if (n > pointe) pointe = n;
       }
       const b = window.tse.panneau.rapport().reseau.chapitres.reprise;
@@ -1992,7 +2012,7 @@ scenario('146. Le voile — la borne du verrou, et la cadence des sondes', async
        sur un point d'entrée anonyme, la forme même qu'un limiteur punit, et
        les 40,7 % de refus que le terrain a mesurés. */
     ok('…sans que plus de huit sondes ne partent dans la même fenêtre',
-       vu.pointe <= 8 && vu.etendueMs >= 150, JSON.stringify(vu));
+       vu.pointe <= 8 && vu.etendueMs >= 600, JSON.stringify(vu));
     await page.close();
   }
 });
@@ -3965,10 +3985,11 @@ scenario('236. La barre qui glisse — chaque carte part d\'où elle était, l\'
             .filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p))))].sort(),
           debut: a.effect.getKeyframes()[0], duree: a.effect.getTiming().duration,
           delai: a.effect.getTiming().delay, courbe: a.effect.getTiming().easing,
-          remplissage: a.effect.getTiming().fill }));
+          remplissage: a.effect.getTiming().fill, ou: Math.round(Number(a.currentTime) * 10) / 10 }));
       const pas = () => {
         const t = performance.now() - t0;
-        const im = { t: Math.round(t) };
+        // `tl` : l'horloge des animations, celle de l'image ; `ou`, plus haut : où en est chacune.
+        const im = { t: Math.round(t), tl: Math.round(document.timeline.currentTime * 10) / 10 };
         for (const l of ['haut', 'milieu', 'bas', 'voisin']) {
           const c = el(l);
           const r = c && c.getClientRects().length ? c.getBoundingClientRect() : null;
@@ -3986,17 +4007,26 @@ scenario('236. La barre qui glisse — chaque carte part d\'où elle était, l\'
     }), ms);
 
     // f) « bas » passe en tête.
-    const film1 = filmer(1200);
+    const film1 = filmer(4000);
     await page.evaluate(() => { window.__fx.bas.viewers = 5000; });
     const f1 = await film1;
     const vol = f1.filter((im) => im.basA.length);
     const premiere = vol[0];
     const basY = f1.map((im) => im.bas);
     const monte = basY.every((y, i) => i === 0 || y <= basY[i - 1] + 0.5);
-    const debut = f1.findIndex((im, i) => i > 0 && im.bas < f1[0].bas - 0.5);
-    const finI = f1.findIndex((im, i) => i > debut && Math.abs(im.bas - basY[basY.length - 1]) < 0.5
-      && f1.slice(i).every((x) => Math.abs(x.bas - basY[basY.length - 1]) < 0.5));
-    const saut = Math.max(...basY.slice(1).map((y, i) => Math.abs(y - basY[i])));
+    /* LE TRAJET SE JUGE SUR SON HORLOGE, PAS SUR CELLE DE LA MACHINE. Une image
+       sautée fait un grand pas à l'écran, et chaque reprise attend l'image
+       d'après pour repartir : sous la charge, un bond de 54 px et 448 ms de
+       trajet, l'extension intacte. Ce qui ne dépend pas de la charge : d'une
+       image à l'autre, l'avancement ne recule pas — une relance repartirait de
+       zéro —, et n'avance pas de plus que le temps passé — un bond, si ;
+       l'envol fini, il vaut la durée entière, à une image près. */
+    const D = DUREES.BARRE_GLISSE_MS;
+    const i0 = f1.findIndex((im) => im.basA.length);
+    const iFin = f1.findIndex((im, i) => i > i0 && !im.basA.length);
+    const avance = f1.slice(i0, iFin).map((im) => ({ tl: im.tl, ou: im.basA[0].ou, y: im.bas }));
+    avance.push({ tl: f1[iFin]?.tl, ou: D, y: f1[iFin]?.bas });
+    const pasDeTrajet = avance.slice(1).map((x, i) => ({ de: Math.round((x.ou - avance[i].ou) * 10) / 10, en: Math.round((x.tl - avance[i].tl) * 10) / 10 }));
     ok('la variante porte les durées de production', ratees.length === 0, JSON.stringify(ratees));
     ok(`f) « bas » monte de deux places EN GLISSANT : un trajet « translate » seul, de +${2 * pas} px à 0, ${DUREES.BARRE_GLISSE_MS} ms, courbe cubic-bezier(0.2, 0, 0, 1)`,
        !!premiere && premiere.basA.length === 1 && JSON.stringify(premiere.basA[0].props) === '["translate"]'
@@ -4006,10 +4036,11 @@ scenario('236. La barre qui glisse — chaque carte part d\'où elle était, l\'
        && premiere.basA[0].courbe === 'cubic-bezier(0.2, 0, 0, 1)',
        JSON.stringify(premiere || f1.slice(0, 3)));
     ok('…à l\'écran, d\'une traite : jamais en arrière, aucun bond d\'une image à l\'autre de plus d\'un tiers du trajet',
-       monte && debut > 0 && saut <= (2 * pas) / 3, JSON.stringify({ saut, basY }));
+       i0 > 0 && iFin > i0 && monte && avance.length >= 3 && avance[0].ou <= D / 3 && avance[0].y > f1[iFin].bas + pas / 2
+       && pasDeTrajet.every((x) => x.de <= x.en + 20), JSON.stringify({ avance, basY }));
     ok(`…et en ${DUREES.BARRE_GLISSE_MS} ms, pas davantage : les balayages tombés en plein vol l'ont REPRIS à l'instant où il en était, sans le relancer`,
-       finI > debut && f1[finI].t - f1[debut].t <= DUREES.BARRE_GLISSE_MS + 80,
-       JSON.stringify({ debut: f1[debut]?.t, fin: f1[finI]?.t, rapport: await mvt(page) }));
+       iFin > i0 && pasDeTrajet.every((x) => x.de >= -1) && f1.slice(iFin).every((im) => !im.basA.length && Math.abs(im.bas - f1[iFin].bas) < 0.5),
+       JSON.stringify({ avance, rapport: await mvt(page) }));
     const haut1 = f1.find((im) => im.hautA.length)?.hautA[0];
     ok('…« haut » et « milieu » descendent d\'une place, chacune son trajet, de −pas à 0',
        !!haut1 && Math.abs(parseFloat(haut1.debut.translate.split(/\s+/)[1]) + pas) <= 1

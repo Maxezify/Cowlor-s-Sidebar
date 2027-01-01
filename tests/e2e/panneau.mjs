@@ -593,6 +593,23 @@ scenario('70. Panneau — la page rendue, mesurée', async () => {
     window.__envois.filter(m => m.action === 'reset').length);
   ok('…et la confirmation, elle, envoie bien l\'ordre', efface === 1, String(efface));
 
+  /* ANNULÉE PUIS REDEMANDÉE DANS LA MÊME IMAGE (4.33.0.30). Le navigateur
+     n'annonce la fermeture qu'à l'image suivante : l'annonce de la première
+     effaçait l'ordre de la seconde, et « Effacer » ne faisait plus rien.
+     Mutant — l'état vidé sans regarder si la boîte est rouverte. */
+  const redemandee = await page.evaluate(async () => {
+    document.getElementById('btn-reset').click();
+    document.getElementById('voile').close();
+    document.getElementById('btn-reset').click();
+    await new Promise((r) => setTimeout(r, 200));
+    const ouverte = document.getElementById('voile').open;
+    document.getElementById('boite-ok').click();
+    await new Promise((r) => setTimeout(r, 200));
+    return { ouverte, envois: window.__envois.filter((m) => m.action === 'reset').length };
+  });
+  ok('…annulée puis redemandée aussitôt, elle l\'envoie encore',
+     redemandee.ouverte && redemandee.envois === 2, JSON.stringify(redemandee));
+
   /* ── DEUX PANNES QU'IL NE FAUT PAS CONFONDRE ───────────────────────────
      Rapport réel : le panneau affichait « ouvrez un onglet twitch.tv et
      mettez-le au premier plan » à quelqu'un qui en avait un sous les yeux,
@@ -2373,6 +2390,32 @@ scenario('122. Le panneau incrusté — son adresse, sa taille, et comment on en
   });
   ok('quatre allers-retours ne laissent aucun voile derrière eux',
      propre.voiles === 0 && propre.cadres === 0, JSON.stringify(propre));
+
+  /* REFERMÉ PUIS ROUVERT DANS LA MÊME IMAGE (4.33.0.30). Le navigateur
+     n'annonce la fermeture qu'à l'image suivante, et cette annonce refermait
+     le panneau neuf. Vu une fois sur une machine chargée, où une image dure ;
+     ici, à coup sûr, par les trois sorties. Mutants — l'annonce suivie d'où
+     qu'elle vienne (les trois tombent) ; le voile refermé pris pour un
+     panneau ouvert (« échap »). */
+  const rouverts = await page.evaluate(async () => {
+    const vus = () => document.querySelectorAll('.tse-incruste[open]').length, res = {};
+    for (const g of ['voile', 'message', 'echap']) {
+      if (!vus()) document.getElementById('tse-roue').click();
+      await new Promise((r) => setTimeout(r, 120));
+      const v = document.getElementById('tse-incruste');
+      if (g === 'voile') v.click();
+      else if (g === 'echap') v.close();   // ce qu'Échap fait : le <dialog> se ferme seul
+      else window.dispatchEvent(new MessageEvent('message', { data: { tse: 'tse-panneau-fermer' },
+        source: v.querySelector('iframe').contentWindow, origin: 'chrome-extension://tse' }));
+      const ferme = vus();
+      document.getElementById('tse-roue').click();
+      await new Promise((r) => setTimeout(r, 200));
+      res[g] = [ferme, vus(), document.querySelectorAll('.tse-incruste').length].join();
+    }
+    return res;
+  });
+  ok('refermé puis rouvert aussitôt, le panneau reste ouvert — par les trois sorties',
+     Object.values(rouverts).every((x) => x === '0,1,1'), JSON.stringify(rouverts));
 
   /* ── LE CHEMIN COURT ──────────────────────────────────────────────────
      LE DÉTOUR N'AVAIT DE SENS QUE POUR LA POPUP. Depuis la barre d'outils, le
