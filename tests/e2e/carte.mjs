@@ -1775,11 +1775,15 @@ scenario('142. La durée d\'un direct — la carte et la frise disent le même n
       const croisiere = envois.filter((a) => !a.voile);
       /* LA POINTE : combien de sondes ont tenu dans la fenêtre la plus
          chargée. C'est exactement la grandeur que la règle borne, et elle ne
-         se lit pas dans une liste — d'où l'horodatage posé par le harnais. */
+         se lit pas dans une liste — d'où l'horodatage posé par le harnais.
+         SUR 1,8 s, ET NON LES DEUX SECONDES DE LA FENÊTRE : l'extension compte
+         au départ, le harnais à l'arrivée, et il n'y a que vingt
+         millisecondes de marge entre deux fenêtres. Un à-coup de quarante sur
+         la première sonde, et l'on lisait « pointe 13 » pour douze départs. */
       const ts = croisiere.map((a) => a.t).sort((x, y) => x - y);
       let pointe = 0;
       for (let i = 0; i < ts.length; i++) {
-        const dans = ts.filter((t) => t >= ts[i] && t < ts[i] + 2000).length;
+        const dans = ts.filter((t) => t >= ts[i] && t < ts[i] + 1800).length;
         if (dans > pointe) pointe = dans;
       }
       return { durees: cs.map((c) => c.querySelector('.tse-uptime')?.textContent || ''),

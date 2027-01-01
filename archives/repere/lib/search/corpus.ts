@@ -1,4 +1,4 @@
-import type { Chapter, Transcript, VideoMeta } from '../types';
+import type { Transcript, VideoMeta } from '../types';
 import { detectLanguage } from '../text/language';
 import { normalize } from '../text/normalize';
 
@@ -13,7 +13,6 @@ export interface Doc {
   offsets: number[];
   starts: number[];
   end: number;
-  chapters: Chapter[];
   lang?: string;
 }
 
@@ -38,7 +37,6 @@ export function toDoc(meta: VideoMeta, transcript: Transcript): Doc {
     offsets,
     starts: transcript.starts,
     end: Math.max(meta.duration ?? 0, last + (meta.duration ? 0 : LAST_LINE)),
-    chapters: transcript.chapters,
     // Trop peu de mots pour la reconnaître : on croit la langue annoncée.
     lang: detectLanguage(flat) ?? (transcript.lang.split('-')[0] || undefined),
   };
@@ -56,7 +54,7 @@ export function floorIndex(sorted: ArrayLike<number>, value: number): number {
   return lo;
 }
 
-export const lineEnd = (doc: Doc, line: number): number =>
+const lineEnd = (doc: Doc, line: number): number =>
   Math.max(doc.starts[line + 1] ?? doc.end, doc.starts[line]!);
 
 export const lineText = (doc: Doc, line: number): string =>
@@ -74,12 +72,3 @@ export function timeAt(doc: Doc, position: number, line = floorIndex(doc.offsets
   const spoken = Math.min(lineEnd(doc, line) - start, Math.max(4, length / 9));
   return start + share * spoken;
 }
-
-export const chapterAt = (doc: Doc, time: number): string | undefined => {
-  let found: string | undefined;
-  for (const c of doc.chapters) {
-    if (c.start > time + 0.5) break;
-    found = c.title;
-  }
-  return found;
-};

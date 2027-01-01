@@ -1,12 +1,11 @@
 /* Le script posé dans les cadres YouTube, une fois l'accès accordé.
    Il lit YouTube comme le fait le site, sans cookie, et ne répond qu'à la page Twitch qui l'affiche. */
-import { serve, type Handlers } from '@/lib/rpc';
-import { fetchPage, parseFeed, parsePage, resolveChannel } from '@/lib/youtube/collection';
+import { fetchPage, parseFeed, parsePage } from '@/lib/youtube/collection';
 import { YoutubeError } from '@/lib/youtube/errors';
 import { innertube } from '@/lib/youtube/innertube';
 import { fetchTranscript } from '@/lib/youtube/transcript';
 import * as lecteur from '@/entrypoints/youtube.content/player';
-import { DEHORS, YOUTUBE, type ChaineLue, type Nouvelle, type OngletPlaylists, type Questions } from '../contrat';
+import { DEHORS, YOUTUBE, type ChaineLue, type Demande, type Nouvelle, type OngletPlaylists, type Questions, type Reponse } from '../contrat';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- format non documenté */
 const RE_CHAINE = /^UC[\w-]{22}$/;
@@ -39,7 +38,7 @@ const exiger = (ok: boolean, quoi: string): void => {
 const chaineDe = (d: any): ChaineLue | undefined => {
   const m = d?.metadata?.channelMetadataRenderer;
   if (!m || !RE_CHAINE.test(m.externalId)) return undefined;
-  return { id: m.externalId, titre: String(m.title ?? ''), pseudo: String(m.vanityChannelUrl ?? '').split('/').pop() || undefined, avatar: image(m.avatar?.thumbnails), description: String(m.description ?? '').slice(0, 600) };
+  return { id: m.externalId, titre: String(m.title ?? ''), pseudo: String(m.vanityChannelUrl ?? '').split('/').pop() || undefined, description: String(m.description ?? '').slice(0, 600) };
 };
 
 function lirePlaylists(d: any): OngletPlaylists {
@@ -161,8 +160,7 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
     if (RE_CHAINE.test(b)) return { genre: 'chaine', cle: b };
     if (typeof b === 'string' && b.startsWith('VL')) return { genre: 'playlist', cle: b.slice(2) };
     if (w?.playlistId && RE_LISTE.test(w.playlistId)) return { genre: 'playlist', cle: w.playlistId };
-    if (RE_VIDEO.test(w?.videoId)) return { genre: 'video', cle: w.videoId };
-    return { genre: 'inconnu' };
+    return { genre: 'autre' };
   },
   async playlists(p, s) {
     if ('suite' in p) return lirePlaylists(await innertube('browse', { continuation: p.suite }, p.lang, s));
@@ -181,7 +179,7 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
   },
   flux: ({ liste }, s) => lireFlux(liste, s),
   async cherche({ q, lang }, s) {
-    const d: any = await innertube('search' as never, { query: String(q).slice(0, 100), params: 'EgIQAg==' }, lang, s);
+    const d: any = await innertube('search', { query: String(q).slice(0, 100), params: 'EgIQAg==' }, lang, s);
     return tous(d, 'channelRenderer').filter((c) => RE_CHAINE.test(c.channelId)).slice(0, 8).map((c) => ({
       id: c.channelId, titre: texte(c.title), avatar: image(c.thumbnail?.thumbnails), description: texte(c.descriptionSnippet),
       abonnes: texte(c.videoCountText), pseudo: texte(c.subscriberCountText),
@@ -193,8 +191,7 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
     exiger(RE_VIDEO.test(video), 'Vidéo invalide');
     const r = await fetch(`${YOUTUBE}/oembed?format=json&url=${encodeURIComponent(`${YOUTUBE}/watch?v=${video}`)}`, { credentials: 'omit', signal: s });
     exiger(r.ok, 'Vidéo introuvable');
-    const d = await r.json();
-    return { titre: String(d.author_name ?? ''), url: String(d.author_url ?? '') };
+    return { url: String((await r.json()).author_url ?? '') };
   },
   transcript: ({ videoId, lang }, s) => (exiger(RE_VIDEO.test(videoId), 'Vidéo invalide'), fetchTranscript(videoId, lang, s)),
   async list({ target, lang }, s) {
@@ -206,6 +203,24 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
   stop: () => lecteur.stop(),
   marks: ({ times }) => lecteur.showMarks(times),
 });
+
+/** Répond aux demandes de la page, une par une ou ensemble, et oublie celles qu'elle abandonne. */
+function servir(port: MessagePort, faire: Reponses): void {
+  const enCours = new Map<number, AbortController>();
+  port.onmessage = async ({ data: d }: MessageEvent<Demande>) => {
+    if ('cancel' in d) return enCours.get(d.id)?.abort();
+    const arret = new AbortController();
+    enCours.set(d.id, arret);
+    const rendre = (r: Reponse) => { if (!arret.signal.aborted) port.postMessage(r); };
+    try {
+      rendre({ id: d.id, result: await (faire[d.method] as (p: unknown, s: AbortSignal) => unknown)(d.params, arret.signal) });
+    } catch (e) {
+      rendre({ id: d.id, error: e instanceof Error ? e.message : String(e), kind: e instanceof YoutubeError ? e.kind : 'format' });
+    } finally {
+      enCours.delete(d.id);
+    }
+  };
+}
 
 // L'accord vaut pour les cadres de YouTube, où qu'ils soient : le navigateur pose donc ce script aussi dans une vidéo intégrée
 // ailleurs que sur Twitch. Là, il s'arrête ici, sans rien écouter ni rien dire. Firefox ne nomme pas toujours la page du dessus :
@@ -223,11 +238,7 @@ if (window.parent !== window && (!DESSUS || DESSUS === 'null' || DESSUS === DEHO
     const port = e.ports[0];
     arreter?.();
     const dire = (n: Nouvelle) => port.postMessage(n);
-    // `serve` attend un port d'extension : on lui en donne la forme.
-    serve(
-      { postMessage: (m: unknown) => port.postMessage(m), onMessage: { addListener: (f: (m: unknown) => void) => { port.onmessage = (m) => f(m.data); } }, onDisconnect: { addListener: () => {} } } as never,
-      reponses(dire) as unknown as Handlers,
-    );
+    servir(port, reponses(dire));
     const temps = lecteur.onTime((time) => dire({ event: 'time', time }));
     const fin = surveiller(dire);
     arreter = () => (temps(), fin());

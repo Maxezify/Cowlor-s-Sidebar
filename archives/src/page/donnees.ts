@@ -1,4 +1,4 @@
-import type { Langue } from '@/lib/i18n';
+import type { Langue } from '../langues/i18n.svelte';
 import type { RawPage, RawVideo } from '@/lib/youtube/collection';
 import { parseAge } from '@/lib/youtube/dates';
 import { kindOf } from '@/lib/youtube/errors';
@@ -51,7 +51,7 @@ export interface Playlist {
 export const quandVideo = (v: Video, l?: Langue): string => (v.le ? ilYA(v.le, l) : v.age ? ageDit(v.age, l) : '');
 
 /** Ce qui se passe pendant qu'on lit : la page le dit au lieu de rester vide. */
-export const avis = { ancien: (_: number) => {} };
+const avis = { ancien: (_: number) => {} };
 const surAncienne = (le: number) => avis.ancien(le);
 
 /** La première page de l'onglet Playlists dit ce qu'est une chaîne. Les suivantes ne se lisent que lorsqu'on l'ouvre. */
@@ -59,19 +59,23 @@ export const debutOnglet = async (id: string, vieux = SIX): Promise<OngletPlayli
   const g = await relire<OngletPlaylists>(`onglet:${id}`);
   return g && Date.now() - g.le < vieux ? g.v : lireAvec(`debut:${id}`, vieux, () => youtube('playlists', { chaine: id, lang: LANGUE }), surAncienne);
 };
-export const ongletDe = (id: string): Promise<OngletPlaylists> =>
-  lireAvec(`onglet:${id}`, SIX, async () => {
+export const ongletDe = async (id: string): Promise<OngletPlaylists> => {
+  const cle = `onglet:${id}`;
+  /** `coupe` : une page n'est pas venue. Ce début sert, mais ne se garde pas six heures. */
+  type Onglet = OngletPlaylists & { coupe?: boolean };
+  return lireAvec<Onglet>(cle, (await relire<Onglet>(cle))?.v.coupe ? DEMI / 6 : SIX, async () => {
     const lu = await debutOnglet(id);
-    const o = { ...lu, playlists: [...lu.playlists] };
+    const o: Onglet = { ...lu, playlists: [...lu.playlists], coupe: false };
     // Trente par page : au-delà de quatre pages, le reste se lit sur YouTube.
     for (let n = 0; o.suite && n < 3; n++) {
       const p = await youtube('playlists', { suite: o.suite, lang: LANGUE }).catch(() => undefined);
-      if (!p) break;
+      if (!p) { o.coupe = true; break; }
       o.playlists.push(...p.playlists.filter((x) => !o.playlists.some((y) => y.id === x.id)));
       o.suite = p.suite;
     }
     return o;
   }, surAncienne);
+};
 export const listeDe = (id: string, vieux = SIX): Promise<ListeLue> => lireAvec(`liste:${id}`, vieux, () => youtube('liste', { id, lang: LANGUE }), surAncienne);
 
 /** Les vidéos longues et les rediffusions de direct ont chacune leur flux ; les Shorts n'y sont pas. */
@@ -81,7 +85,7 @@ const rythme = (f: Flux): number => {
   const age = Date.now() - Math.max(0, ...f.map((e) => e.publishedAt));
   return age < 14 * JOUR ? DEMI : age < 60 * JOUR ? 3 * H : SIX;
 };
-export const fluxListe = async (liste: string): Promise<Flux> => {
+const fluxListe = async (liste: string): Promise<Flux> => {
   const g = await relire<Flux>(`flux:${liste}`);
   return lireAvec(`flux:${liste}`, g ? rythme(g.v) : DEMI, () => youtube('flux', { liste }));
 };
@@ -129,7 +133,7 @@ async function detail(p: PlaylistLue, de: De): Promise<Playlist | undefined> {
   // Une playlist vide, ou faite de Shorts, n'est pas une archive.
   if (!videos.length || videos.every((v) => v.duree !== undefined && v.duree <= SHORT)) return undefined;
   const { sure, ...date } = dater(videos, liste.maj);
-  const out: Playlist = { id: p.id, titre: p.titre, nombre: melee ? undefined : (liste.total ?? p.nombre), videos, suite: liste.continuation, maj: liste.maj, ...date, vignette: date.derniere?.id ?? p.vignette };
+  const out: Playlist = { id: p.id, titre: p.titre || (liste.title ?? ''), nombre: melee ? undefined : (liste.total ?? p.nombre), videos, suite: liste.continuation, maj: liste.maj, ...date, vignette: date.derniere?.id ?? p.vignette };
   // Rien de récent dans les cent premières alors que la liste vient de changer : la nouveauté est à la fin.
   return !sure && out.suite ? completer(out, de).catch(() => out) : out;
 }
@@ -228,9 +232,9 @@ export async function toutesLesVideos(chaine: string): Promise<Playlist | undefi
   return (await lire(id)) ?? (id.startsWith('UULF') ? lire(`UU${chaine.slice(2)}`) : undefined);
 }
 
-/** Les dernières archives d'une source : de toute la chaîne, ou des seules playlists que l'on montre. */
-export async function dernieres(s: Source, combien: number): Promise<Video[]> {
-  if (s.genre === 'chaine' && !s.partielle) return dernieresDeChaine(s.id, combien);
+/** Les dernières archives d'une source : de toute la chaîne, ou des seules playlists que l'on montre. `manque` : YouTube n'a pas dit tout ce qu'il fallait savoir, on ne rend que le reste. */
+export async function dernieres(s: Source, combien: number, manque: (e: unknown) => void = () => {}): Promise<Video[]> {
+  if (s.genre === 'chaine' && !s.partielle) return dernieresDeChaine(s.id, combien, manque);
   const yt = await ouvrirSource(s);
   const out = new Map<string, Video>();
   // YouTube les classe par « dernière vidéo ajoutée ». Sans heure exacte, une vidéo est trop ancienne pour figurer ici.
@@ -242,34 +246,36 @@ export const derniereHeure = async (s: Source): Promise<number> =>
   (s.genre === 'chaine' && !s.partielle ? (await fluxDe(s.id))[0]?.publishedAt : (await dernieres(s, 1))[0]?.le) ?? 0;
 
 /** Les vraies archives d'un flux : sans Short, sans direct en cours, sans vidéo programmée. */
-async function dernieresDeChaine(chaine: string, combien: number): Promise<Video[]> {
+async function dernieresDeChaine(chaine: string, combien: number, manque: (e: unknown) => void): Promise<Video[]> {
   const flux = await fluxDe(chaine);
   const tete = flux.filter((e) => e.publishedAt <= Date.now()).slice(0, combien + 3);
   if (!tete.length) return [];
   const cle = `durees:${chaine}`;
   let durees = (await relire<Record<string, number>>(cle))?.v ?? {};
   if (tete.some((e) => durees[e.id] === undefined)) {
-    durees = await lireAvec(`${cle}:${tete[0]!.id}`, DEMI, async () => {
-      const l = await youtube('list', { target: { listId: `UU${chaine.slice(2)}` }, lang: LANGUE });
-      return Object.fromEntries(l.videos.flatMap((v) => (v.duration ? [[v.id, v.duration]] : [])));
-    }).catch(() => ({}));
-    if (Object.keys(durees).length) await garder(cle, durees);
+    try {
+      durees = await lireAvec(`${cle}:${tete[0]!.id}`, DEMI, async () => {
+        const l = await youtube('list', { target: { listId: await listeEntiere(chaine) }, lang: LANGUE });
+        return Object.fromEntries(l.videos.flatMap((v) => (v.duration ? [[v.id, v.duration]] : [])));
+      });
+      if (Object.keys(durees).length) await garder(cle, durees);
+    } catch (e) { manque(e); }
   }
   // Sans durée, YouTube n'a pas fini : le direct tourne encore, ou la vidéo est programmée.
   return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({ id: e.id, titre: e.title, le: e.publishedAt, duree: durees[e.id] }));
 }
 
 /**
- * La playlist où chacune de ces vidéos a été ajoutée, même une que les archives ne montrent pas. Rangée nulle part, une vidéo n'a pas de réponse.
+ * La playlist où chacune de ces vidéos a été ajoutée, même une que les archives ne montrent pas, ou `parmi` celles-là seulement. Rangée nulle part, une vidéo n'a pas de réponse.
  * YouTube les classe par « dernière vidéo ajoutée » : dès que l'une n'a pas bougé depuis la mise en ligne, les suivantes non plus.
  */
-export async function rangees(s: Source, videos: Video[]): Promise<Map<string, PlaylistLue>> {
+export async function rangees(s: Source, videos: Video[], parmi?: PlaylistLue[]): Promise<Map<string, PlaylistLue>> {
   if (s.genre === 'playlist') { const { playlists: [p] } = await ouvrirSource(s); return new Map(videos.map((v) => [v.id, p!])); }
   const ou = new Map<string, PlaylistLue>();
   const le = Math.max(...videos.map((v) => v.le!)), age = Date.now() - le;
   // On range parfois après coup : la question se repose à deux fois l'âge de la vidéo, puis quatre, puis huit.
   let vieux = Math.min(SIX, age / 2);
-  const { playlists } = await debutOnglet(s.id, vieux);
+  const playlists = parmi ?? (await debutOnglet(s.id, vieux)).playlists;
   for (const p of playlists.slice(0, 8)) {
     const l = await listeDe(p.id, vieux).catch(() => undefined);
     if (!l) continue;

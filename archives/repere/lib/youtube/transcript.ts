@@ -1,4 +1,4 @@
-import type { Chapter, Transcript } from '../types';
+import type { Transcript } from '../types';
 import { YoutubeError } from './errors';
 import { innertube } from './innertube';
 
@@ -18,7 +18,7 @@ export const clockToSeconds = (clock: string): number =>
 /* eslint-disable @typescript-eslint/no-explicit-any -- format non documenté */
 
 export function parseTranscript(videoId: string, lang: string, data: any, now = Date.now()): Transcript {
-  const transcript: Transcript = { videoId, lang, starts: [], texts: [], chapters: [], fetchedAt: now };
+  const transcript: Transcript = { videoId, lang, starts: [], texts: [], fetchedAt: now };
   // Sans sous-titres, YouTube renvoie une réponse valide mais sans contenu.
   if (!data?.content) {
     if (data?.responseContext) return transcript;
@@ -28,11 +28,6 @@ export function parseTranscript(videoId: string, lang: string, data: any, now = 
   if (!Array.isArray(sections)) throw new YoutubeError('format', 'Liste de sous-titres introuvable');
 
   for (const { itemSectionRenderer: section } of sections) {
-    const title: unknown = section?.header?.macroMarkersPanelItemViewModel?.item?.timelineChapterViewModel?.title;
-    let chapter: Chapter | undefined;
-    // « Chapitre 3 : Les listes » → « Les listes »
-    if (typeof title === 'string') chapter = { start: 0, title: title.replace(/^\p{L}+\s+\d+\s*[:：]\s*/u, '') };
-
     for (const entry of section?.contents ?? []) {
       const item = entry.macroMarkersPanelItemViewModel;
       const line = item?.item?.timelineItemViewModel;
@@ -44,10 +39,6 @@ export function parseTranscript(videoId: string, lang: string, data: any, now = 
         .join(' ')
         .trim();
       if (!Number.isFinite(start)) throw new YoutubeError('format', 'Ligne de sous-titres sans horaire');
-      if (chapter) {
-        transcript.chapters.push({ ...chapter, start });
-        chapter = undefined;
-      }
       if (!text) continue;
       transcript.starts.push(start);
       transcript.texts.push(text);

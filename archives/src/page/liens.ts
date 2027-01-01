@@ -1,11 +1,11 @@
-import { t, type Langue } from '@/lib/i18n';
+import { t, type Langue } from '../langues/i18n.svelte';
 import { kindOf } from '@/lib/youtube/errors';
 import { dernieres, ouvrirSource, lirePlaylist } from './donnees';
 import { panne } from './gestes';
 import { lireAdresse, resoudre, type Source } from './sources';
 import { ilYACourt } from './textes';
 
-export interface Verdict { source: Source; titre: string; detail: string }
+interface Verdict { source: Source; titre: string; detail: string }
 
 /** Une adresse collée : ce qu'elle désigne, et ce qu'on y trouve, avant de l'ajouter. `l` : le panneau parle la langue du navigateur. */
 export async function verifier(brut: string, l?: Langue): Promise<Verdict | { erreur: string }> {

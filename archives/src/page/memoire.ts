@@ -12,11 +12,11 @@ const base = (): Promise<IDBPDatabase> =>
     terminated() { ouverture = undefined; },
   }));
 
-/** Sans l'ouvrir, donc sans la créer : qui n'a jamais accepté les archives n'a pas à en trouver la trace vide. Celle de Repère reçoit son nom à la compilation (archives/batir.mjs). */
+/** Sans l'ouvrir, donc sans la créer : qui n'a jamais accepté les archives n'a pas à en trouver la trace vide. */
 export const existe = async (nom: 'tse-archives' | 'tse-repere'): Promise<boolean> => { try { return (await indexedDB.databases()).some((d) => d.name === nom); } catch { return true; } };
 
 const vive = new Map<string, Garde>();
-export interface Lu<T> { v: T; le: number }
+interface Lu<T> { v: T; le: number }
 
 /** `partout` : ce qu'un autre onglet a gardé depuis compte aussi. Sans cela, ce que cette page a déjà en tête suffit. */
 export async function relire<T>(cle: string, partout = false): Promise<Lu<T> | undefined> {
@@ -36,10 +36,11 @@ export async function garder(cle: string, v: unknown): Promise<void> {
   vive.set(cle, g);
   try { await (await base()).put('reponses', g); } catch { /* navigation privée : la page marche quand même */ }
 }
-export async function oublier(debut: string): Promise<void> {
-  for (const k of vive.keys()) if (k.startsWith(debut)) vive.delete(k);
+/** Une réponse, ou toutes. */
+export async function oublier(cle?: string): Promise<void> {
+  if (cle) vive.delete(cle); else vive.clear();
   if (!(await existe('tse-archives'))) return;
-  try { await (await base()).delete('reponses', IDBKeyRange.bound(debut, `${debut}\uffff`)); } catch { /* rien à effacer */ }
+  try { const b = await base(); await (cle ? b.delete('reponses', cle) : b.clear('reponses')); } catch { /* rien à effacer */ }
 }
 export const combien = async (): Promise<number> => { try { return !(await existe('tse-archives')) ? 0 : await (await base()).count('reponses'); } catch { return 0; } };
 /** Une fois par page : ce qui a plus de trente jours s'en va. */

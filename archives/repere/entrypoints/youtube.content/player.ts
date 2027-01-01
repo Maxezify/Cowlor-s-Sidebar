@@ -1,15 +1,7 @@
 import { spans } from '@/lib/spans';
-import { button, shape } from './elements';
 
-/** Pilotage du lecteur YouTube : saut, extraits, repères et bouton. */
-export const video = (): HTMLVideoElement | null =>
-  document.querySelector<HTMLVideoElement>(
-    location.pathname.startsWith('/shorts/') ? '#shorts-player video' : '#movie_player video',
-  );
-
-/** Cadre du lecteur, visible aussi en plein écran. */
-export const frame = (): HTMLElement | null =>
-  document.querySelector(location.pathname.startsWith('/shorts/') ? '#shorts-player' : '#movie_player');
+/** Pilotage du lecteur YouTube : saut, extraits et repères. */
+export const video = (): HTMLVideoElement | null => document.querySelector<HTMLVideoElement>('#movie_player video');
 
 export const adShowing = (): boolean => document.querySelector('#movie_player.ad-showing') !== null;
 
@@ -89,28 +81,16 @@ export function onTime(listener: (time: number) => void): () => void {
 
 /* Repères sur la barre de lecture */
 
-interface Span {
-  start: number;
-  end: number;
-}
-
-/** Ce que la barre doit montrer : les passages trouvés, et les moments évités. */
-let shown: { times: number[]; zones: Span[] } = { times: [], zones: [] };
 let painted: { layer: HTMLElement; watcher: MutationObserver; resizer: ResizeObserver } | undefined;
 /** Annule une pose de repères encore en attente, par exemple pendant une publicité. */
 let painting = new AbortController();
-
-export const showMarks = (times: number[]): Promise<void> => paint({ ...shown, times });
-export const showZones = (zones: Span[]): Promise<void> => paint({ ...shown, zones });
-export const clearMarks = (): void => void paint({ ...shown, times: [] });
-export const clearBar = (): void => void paint({ times: [], zones: [] });
 
 /**
  * Convertit un instant en abscisse. Avec des chapitres, YouTube découpe la barre
  * en morceaux séparés par de petits vides : il faut retrouver le bon morceau.
  */
 function positions(bar: HTMLElement, times: number[], duration: number): number[] {
-  const pieces = [...bar.querySelectorAll<HTMLElement>('.ytp-chapter-hover-container')].map((p) => ({
+  const pieces = [...bar.querySelectorAll<HTMLElement>('.ytp-chapter-hover-container, .ytChapteredProgressBarChapteredPlayerBarChapter')].map((p) => ({
     left: p.offsetLeft,
     width: p.offsetWidth,
   }));
@@ -126,19 +106,17 @@ function positions(bar: HTMLElement, times: number[], duration: number): number[
   });
 }
 
-async function paint(next: typeof shown): Promise<void> {
-  shown = next;
+export async function showMarks(times: number[]): Promise<void> {
   painting.abort();
   painted?.watcher.disconnect();
   painted?.resizer.disconnect();
   painted?.layer.remove();
   painted = undefined;
-  const { times, zones } = shown;
-  if (!times.length && !zones.length) return;
+  if (!times.length) return;
   painting = new AbortController();
   const { signal } = painting;
   const v = await ready(signal);
-  const bar = document.querySelector<HTMLElement>('#movie_player .ytp-progress-bar');
+  const bar = document.querySelector<HTMLElement>('#movie_player .ytp-progress-bar, .ytPlayerProgressBarProgressBar');
   if (!v || !bar || signal.aborted) return;
 
   const layer = document.createElement('div');
@@ -149,13 +127,6 @@ async function paint(next: typeof shown): Promise<void> {
     redrawing = 0;
     if (!Number.isFinite(v.duration) || v.duration <= 0) return;
     layer.replaceChildren(
-      ...zones.map(({ start, end }) => {
-        const [from, to] = positions(bar, [start, Math.min(end, v.duration)], v.duration);
-        const zone = document.createElement('b');
-        zone.style.left = `${Math.round(from!)}px`;
-        zone.style.width = `${Math.max(3, Math.round(to! - from!))}px`;
-        return zone;
-      }),
       ...spans(positions(bar, times, v.duration), 7).map(([from, to]) => {
         const mark = document.createElement('i');
         mark.style.left = `${Math.round(from)}px`;
@@ -173,17 +144,4 @@ async function paint(next: typeof shown): Promise<void> {
   bar.append(layer);
   painted = { layer, watcher, resizer };
   draw();
-}
-
-/* Bouton dans le lecteur */
-
-/** Renvoie faux si le lecteur n'est pas encore construit. */
-export function addButton(label: string, onClick: () => void): boolean {
-  if (document.querySelector('.repere-button')) return true;
-  const anchor = document.querySelector('#movie_player .ytp-right-controls .ytp-subtitles-button');
-  if (!anchor) return false;
-  const node = button('ytp-button repere-button', label, onClick);
-  node.append(shape('svg', { viewBox: '0 0 24 24' }, shape('path', { d: 'M11 4.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm3.8 8.8 2.7 2.7M4.5 20h15' })));
-  anchor.before(node);
-  return true;
 }

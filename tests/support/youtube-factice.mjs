@@ -77,11 +77,14 @@ const videosDe = (c) => c.videos ?? [...new Set(c.listes.flatMap((l) => l.videos
 const ligne = (v) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: v.id,
   contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: v.duree } }] } }] } },
   metadata: { lockupMetadataViewModel: { title: { content: v.titre } } } } });
-const pageListe = (titre, videos) => ({
+const jeton = (suite) => (suite ? [{ continuationItemViewModel: { continuationCommand: { innertubeCommand: { continuationCommand: { token: suite } } } } }] : []);
+export const pageListe = (titre, videos, suite) => ({
   metadata: { playlistMetadataRenderer: { title: titre } },
   contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [
-    { itemSectionRenderer: { contents: videos.map(ligne) } }] } } } }] } },
+    { itemSectionRenderer: { contents: [...videos.map(ligne), ...jeton(suite)] } }] } } } }] } },
 });
+/** Les vidéos suivantes d'une playlist, comme YouTube les rend quand on déroule. */
+export const suiteListe = (videos, suite) => ({ onResponseReceivedActions: [{ appendContinuationItemsAction: { continuationItems: [...videos.map(ligne), ...jeton(suite)] } }] });
 const enTete = (id) => ({ channelMetadataRenderer: { externalId: id, title: CHAINES[id].titre, description: CHAINES[id].description ?? '' } });
 const onglet = (id) => ({ metadata: enTete(id), contents: { tabRenderer: { selected: true,
   endpoint: { commandMetadata: { webCommandMetadata: { url: `/channel/${id}/${CHAINES[id].listes.length ? 'playlists' : 'featured'}` } } },
@@ -125,8 +128,8 @@ const lecteur = (depart) => `<!doctype html><html><body style="margin:0;backgrou
 <script>"INNERTUBE_CLIENT_VERSION":"2.0"</script><script>const v=document.querySelector('video');v.src='/son.wav';v.addEventListener('loadedmetadata',()=>{v.playbackRate=6;v.currentTime=${depart};v.play()},{once:true})</script></body></html>`
   .replace('<script>"INNERTUBE', '<script type="application/json">{"INNERTUBE').replace('"2.0"<', '"2.0"}<');
 
-/** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. */
-export async function brancherYoutube(ctx) {
+/** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. `avant(chemin, corps)` passe d'abord : « coupe », un code d'erreur, une réponse à sa place, ou rien. */
+export async function brancherYoutube(ctx, avant = () => undefined) {
   const demandes = { twitch: [], youtube: [] };
   const piste = son();
   await ctx.route('https://gql.twitch.tv/gql', (r) => {
@@ -151,6 +154,10 @@ export async function brancherYoutube(ctx) {
         headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${piste.length}` } });
     }
     demandes.youtube.push(decodeURIComponent(u.pathname + u.search) + (r.request().postData() ?? ''));
+    const autre = avant(u.pathname, r.request().postData() ? r.request().postDataJSON() : {});
+    if (autre === 'coupe') return r.abort('internetdisconnected');
+    if (typeof autre === 'number') return r.fulfill({ status: autre, body: '' });
+    if (autre) return json(autre);
     if (u.pathname.startsWith('/embed/')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: lecteur(Number(u.searchParams.get('start') ?? 0)) });
     if (u.pathname === '/feeds/videos.xml') {
       const f = flux(u.searchParams.get('playlist_id') ?? '');

@@ -14,6 +14,21 @@ Top Chaînes : le voile reste jusqu'aux bonnes chaînes.
   avant que la barre ne réapparaisse, vos chaînes suivies s'affichaient une à deux secondes
   sous « Top Chaînes ». La barre attend maintenant les chaînes du second choix.
 
+Archives YouTube : plus solides quand YouTube répond mal, et plus légères.
+
+- **Une réponse perdue se dit et se redemande** : une chaîne muette, une playlist illisible,
+  la suite d'une longue playlist ont leur message et leur bouton « Réessayer ». Une page
+  ouverte pendant une courte coupure se remplit d'elle-même ensuite.
+- **La bonne chaîne de rediffusions** : quand YouTube refusait une recherche, un streamer
+  pouvait montrer sa chaîne principale pendant douze heures. La question se repose maintenant
+  dix minutes plus tard.
+- **Plus rien ne saute sous la main** : un menu ouvert le reste, et le clavier garde sa place
+  quand les dates se mettent à jour, dans la page comme dans la barre.
+- **Un lien donné sur la page d'un streamer** le fait entrer aussitôt dans la page Archives.
+  Les noms YouTube accentués ou d'un autre alphabet sont acceptés.
+- **Moins de demandes, moins de mémoire** : ouvrir une vidéo en coûte bien moins, et le
+  lecteur caché se ferme quand il ne sert plus.
+
 ### English
 
 Top Channels: the veil stays until the right channels are there.
@@ -21,6 +36,20 @@ Top Channels: the veil stays until the right channels are there.
 - **Two languages picked in a row** (or two categories): if the second choice fell just
   before the sidebar came back, your followed channels showed for a second or two under
   "Top Channels". The sidebar now waits for the channels of the second choice.
+
+YouTube archives: sturdier when YouTube answers badly, and lighter.
+
+- **A lost answer is said and asked for again**: a silent channel, an unreadable playlist, the
+  rest of a long playlist each have their message and their "Retry" button. A page opened
+  during a short outage fills by itself afterwards.
+- **The right replay channel**: when YouTube refused a search, a streamer could show their main
+  channel for twelve hours. The question is now asked again ten minutes later.
+- **Nothing jumps under your hand any more**: an open menu stays open, and the keyboard keeps
+  its place when the dates are refreshed, in the page and in the sidebar.
+- **A link given on a streamer's page** brings them into the Archives page at once. YouTube
+  names with accents or in another alphabet are accepted.
+- **Fewer requests, less memory**: opening a video costs far fewer, and the hidden player
+  closes when it is no longer needed.
 
 ## 4.33.0.29
 

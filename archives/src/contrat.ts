@@ -1,5 +1,6 @@
-import type { FeedEntry, RawPage } from '@/lib/youtube/collection';
+import type { FeedEntry, RawPage, Target } from '@/lib/youtube/collection';
 import type { Transcript } from '@/lib/types';
+import type { FailureKind } from '@/lib/youtube/errors';
 
 /** Ce que la page peut demander au cadre YouTube. Rien d'autre n'est accepté. */
 export const DEHORS = 'https://www.twitch.tv';
@@ -17,7 +18,6 @@ export interface ChaineLue {
   titre: string;
   /** Son adresse à elle, « @nom » : le mot « VOD » n'est parfois que là. */
   pseudo?: string;
-  avatar?: string;
   description?: string;
 }
 export interface OngletPlaylists {
@@ -32,9 +32,10 @@ export interface ListeLue extends RawPage {
   chaine?: string;
 }
 export interface ChaineTrouvee extends ChaineLue {
+  avatar?: string;
   abonnes?: string;
 }
-export type Adresse = { genre: 'chaine' | 'playlist' | 'video' | 'inconnu'; cle?: string };
+type Adresse = { genre: 'chaine' | 'playlist'; cle: string } | { genre: 'autre' };
 
 export interface Questions {
   adresse: [{ url: string; lang: string }, Adresse];
@@ -45,13 +46,17 @@ export interface Questions {
   /** Les comptes Twitch auxquels une chaîne renvoie, dans ses liens et sa description. */
   renvois: [{ chaine: string; lang: string }, { twitch: string[]; description: string }];
   citees: [{ chaine: string; lang: string }, { titre: string; url: string }[]];
-  auteur: [{ video: string }, { titre: string; url: string }];
+  /** L'adresse de la chaîne qui a mis cette vidéo en ligne. */
+  auteur: [{ video: string }, { url: string }];
   /* Celles de Repère, sous leurs noms. */
   transcript: [{ videoId: string; lang: string }, Transcript];
-  list: [{ target: { listId: string } | { continuation: string }; lang: string }, RawPage];
-  play: [{ time: number; at: number }, void];
-  segment: [{ start: number; end: number; at: number }, void];
+  list: [{ target: Target; lang: string }, RawPage];
+  play: [{ time: number }, void];
+  segment: [{ start: number; end: number }, void];
   stop: [undefined, void];
   marks: [{ times: number[] }, void];
 }
+/** Une demande, ou l'abandon d'une demande ; et ce que le cadre en dit. */
+export type Demande = { id: number; method: keyof Questions; params: unknown } | { id: number; cancel: true };
+export type Reponse = { id: number; result: unknown } | { id: number; error: string; kind: FailureKind };
 export type Nouvelle = { event: 'time'; time: number } | { event: 'segment-end' } | { event: 'segment-cancel' } | { event: 'fin' } | { event: 'refus' };

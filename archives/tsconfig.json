@@ -20,9 +20,6 @@
       "dom-chromium-ai"
     ],
     "paths": {
-      "@/lib/i18n": [
-        "./src/langues/i18n.svelte.ts"
-      ],
       "@/*": [
         "./repere/*"
       ]

@@ -11,7 +11,7 @@ const UNITS: [RegExp, number][] = [
   [/^(an|year)/, 365.25 * DAY],
 ];
 
-export interface Age {
+interface Age {
   /** Bornes de l'intervalle, en millisecondes avant maintenant. */
   from: number;
   to: number;
@@ -29,7 +29,6 @@ export function parseAge(text: string): Age | undefined {
 /**
  * YouTube ne donne que des âges arrondis. Dans une chaîne, l'ordre des vidéos
  * est connu : on répartit donc régulièrement celles qui portent la même mention.
- * Les dates restent approximatives, et signalées comme telles.
  */
 export function estimateDates(videos: (VideoMeta & { age?: string })[], ordered: boolean, now = Date.now()): VideoMeta[] {
   const out: VideoMeta[] = [];
@@ -42,7 +41,6 @@ export function estimateDates(videos: (VideoMeta & { age?: string })[], ordered:
       if (age) {
         const share = (k - i + 0.5) / (j - i);
         meta.publishedAt = Math.round(now - age.from - share * (age.to - age.from));
-        meta.dateApprox = true;
       }
       out.push(meta);
     }

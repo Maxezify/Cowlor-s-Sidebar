@@ -129,14 +129,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		comment: 8
 	});
 	// node_modules/svelte/src/internal/client/warnings.js
-	var bold$1 = "font-weight: bold";
-	var normal$1 = "font-weight: normal";
+	var bold = "font-weight: bold";
+	var normal = "font-weight: normal";
 	/**
 	* Detected reactivity loss when reading `%name%`. This happens when state is read in an async function after an earlier `await`
 	* @param {{ "name": string }} values
 	*/
 	function await_reactivity_loss(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] await_reactivity_loss\n%c${`Detected reactivity loss when reading \`${values.name}\`. This happens when state is read in an async function after an earlier \`await\``}\nhttps://svelte.dev/e/await_reactivity_loss`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] await_reactivity_loss\n%c${`Detected reactivity loss when reading \`${values.name}\`. This happens when state is read in an async function after an earlier \`await\``}\nhttps://svelte.dev/e/await_reactivity_loss`, bold, normal);
 		else console.warn(`https://svelte.dev/e/await_reactivity_loss`);
 	}
 	/**
@@ -144,7 +144,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {void} values
 	*/
 	function derived_inert(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] derived_inert\n%cReading a derived belonging to a now-destroyed effect may result in stale values\nhttps://svelte.dev/e/derived_inert`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] derived_inert\n%cReading a derived belonging to a now-destroyed effect may result in stale values\nhttps://svelte.dev/e/derived_inert`, bold, normal);
 		else console.warn(`https://svelte.dev/e/derived_inert`);
 	}
 	/**
@@ -152,7 +152,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {void} values
 	*/
 	function flush_sync_ignored(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] flush_sync_ignored\n%cIn Svelte 6, \`flushSync\` will be a no-op while updates are being processed. Its callback will still run, but pending updates will not be flushed by this call. Using the \`experimental.async\` flag opts into this behaviour today\nhttps://svelte.dev/e/flush_sync_ignored`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] flush_sync_ignored\n%cIn Svelte 6, \`flushSync\` will be a no-op while updates are being processed. Its callback will still run, but pending updates will not be flushed by this call. Using the \`experimental.async\` flag opts into this behaviour today\nhttps://svelte.dev/e/flush_sync_ignored`, bold, normal);
 		else console.warn(`https://svelte.dev/e/flush_sync_ignored`);
 	}
 	/**
@@ -160,7 +160,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {{ "attribute": string; "html": string; "value": string }} values
 	*/
 	function hydration_attribute_changed(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] hydration_attribute_changed\n%c${`The \`${values.attribute}\` attribute on \`${values.html}\` changed its value between server and client renders. The client value, \`${values.value}\`, will be ignored in favour of the server value`}\nhttps://svelte.dev/e/hydration_attribute_changed`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] hydration_attribute_changed\n%c${`The \`${values.attribute}\` attribute on \`${values.html}\` changed its value between server and client renders. The client value, \`${values.value}\`, will be ignored in favour of the server value`}\nhttps://svelte.dev/e/hydration_attribute_changed`, bold, normal);
 		else console.warn(`https://svelte.dev/e/hydration_attribute_changed`);
 	}
 	/**
@@ -168,7 +168,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {void | { "location": string }} values
 	*/
 	function hydration_mismatch(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] hydration_mismatch\n%c${values?.location !== void 0 ? `Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near ${values.location}` : `Hydration failed because the initial UI does not match what was rendered on the server`}\nhttps://svelte.dev/e/hydration_mismatch`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] hydration_mismatch\n%c${values?.location !== void 0 ? `Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near ${values.location}` : `Hydration failed because the initial UI does not match what was rendered on the server`}\nhttps://svelte.dev/e/hydration_mismatch`, bold, normal);
 		else console.warn(`https://svelte.dev/e/hydration_mismatch`);
 	}
 	/**
@@ -176,7 +176,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {void} values
 	*/
 	function select_multiple_invalid_value(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] select_multiple_invalid_value\n%cThe \`value\` property of a \`<select multiple>\` element should be an array, but it received a non-array value. The selection will be kept as is.\nhttps://svelte.dev/e/select_multiple_invalid_value`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] select_multiple_invalid_value\n%cThe \`value\` property of a \`<select multiple>\` element should be an array, but it received a non-array value. The selection will be kept as is.\nhttps://svelte.dev/e/select_multiple_invalid_value`, bold, normal);
 		else console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
 	}
 	/**
@@ -184,7 +184,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {{ "operator": string }} values
 	*/
 	function state_proxy_equality_mismatch(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] state_proxy_equality_mismatch\n%c${`Reactive \`$state(...)\` proxies and the values they proxy have different identities. Because of this, comparisons with \`${values.operator}\` will produce unexpected results`}\nhttps://svelte.dev/e/state_proxy_equality_mismatch`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] state_proxy_equality_mismatch\n%c${`Reactive \`$state(...)\` proxies and the values they proxy have different identities. Because of this, comparisons with \`${values.operator}\` will produce unexpected results`}\nhttps://svelte.dev/e/state_proxy_equality_mismatch`, bold, normal);
 		else console.warn(`https://svelte.dev/e/state_proxy_equality_mismatch`);
 	}
 	/**
@@ -192,7 +192,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	* @param {void} values
 	*/
 	function svelte_boundary_reset_noop(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] svelte_boundary_reset_noop\n%cA \`<svelte:boundary>\` \`reset\` function only resets the boundary the first time it is called\nhttps://svelte.dev/e/svelte_boundary_reset_noop`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] svelte_boundary_reset_noop\n%cA \`<svelte:boundary>\` \`reset\` function only resets the boundary the first time it is called\nhttps://svelte.dev/e/svelte_boundary_reset_noop`, bold, normal);
 		else console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
 	}
 	// node_modules/svelte/src/internal/client/dom/hydration.js
@@ -525,112 +525,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			error.name = "Svelte error";
 			throw error;
 		} else throw new Error(`https://svelte.dev/e/svelte_boundary_reset_onerror`);
-	}
-	// node_modules/svelte/src/internal/shared/warnings.js
-	var bold = "font-weight: bold";
-	var normal = "font-weight: normal";
-	/**
-	* Value cannot be cloned with `$state.snapshot` — the original value was returned
-	* @param {void | { "properties": string }} values
-	*/
-	function state_snapshot_uncloneable(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] state_snapshot_uncloneable\n%c${values?.properties !== void 0 ? `The following properties cannot be cloned with \`$state.snapshot\` — the return value contains the originals:
-
-${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the original value was returned`}\nhttps://svelte.dev/e/state_snapshot_uncloneable`, bold, normal);
-		else console.warn(`https://svelte.dev/e/state_snapshot_uncloneable`);
-	}
-	// node_modules/svelte/src/internal/shared/clone.js
-	/** @import { Snapshot } from './types' */
-	/**
-	* In dev, we keep track of which properties could not be cloned. In prod
-	* we don't bother, but we keep a dummy array around so that the
-	* signature stays the same
-	* @type {string[]}
-	*/
-	var empty = [];
-	/**
-	* @template T
-	* @param {T} value
-	* @param {boolean} [skip_warning]
-	* @param {boolean} [no_tojson]
-	* @returns {Snapshot<T>}
-	*/
-	function snapshot(value, skip_warning = false, no_tojson = false) {
-		if (dev_fallback_default && !skip_warning) {
-			/** @type {string[]} */
-			const paths = [];
-			const copy = clone(value, /* @__PURE__ */ new Map(), "", paths, null, no_tojson);
-			if (paths.length === 1 && paths[0] === "") state_snapshot_uncloneable();
-			else if (paths.length > 0) {
-				const slice = paths.length > 10 ? paths.slice(0, 7) : paths.slice(0, 10);
-				const excess = paths.length - slice.length;
-				let uncloned = slice.map((path) => `- <value>${path}`).join("\n");
-				if (excess > 0) uncloned += `\n- ...and ${excess} more`;
-				state_snapshot_uncloneable({ properties: uncloned });
-			}
-			return copy;
-		}
-		return clone(value, /* @__PURE__ */ new Map(), "", empty, null, no_tojson);
-	}
-	/**
-	* @template T
-	* @param {T} value
-	* @param {Map<T, Snapshot<T>>} cloned
-	* @param {string} path
-	* @param {string[]} paths
-	* @param {null | T} [original] The original value, if `value` was produced from a `toJSON` call
-	* @param {boolean} [no_tojson]
-	* @returns {Snapshot<T>}
-	*/
-	function clone(value, cloned, path, paths, original = null, no_tojson = false) {
-		if (typeof value === "object" && value !== null) {
-			var unwrapped = cloned.get(value);
-			if (unwrapped !== void 0) return unwrapped;
-			if (value instanceof Map) return new Map(value) /** @type {Snapshot<T>} */;
-			if (value instanceof Set) return new Set(value) /** @type {Snapshot<T>} */;
-			if (is_array(value)) {
-				var copy = /** @type {Snapshot<any>} */ (Array(value.length));
-				cloned.set(value, copy);
-				if (original !== null) cloned.set(original, copy);
-				for (var i = 0; i < value.length; i += 1) {
-					var element = value[i];
-					if (i in value) copy[i] = clone(element, cloned, dev_fallback_default ? `${path}[${i}]` : path, paths, null, no_tojson);
-				}
-				return copy;
-			}
-			if (get_prototype_of(value) === object_prototype) {
-				/** @type {Snapshot<any>} */
-				copy = {};
-				cloned.set(value, copy);
-				if (original !== null) cloned.set(original, copy);
-				for (var key of Object.keys(value)) define_property(copy, key, {
-					value: clone(value[key], cloned, dev_fallback_default ? `${path}.${key}` : path, paths, null, no_tojson),
-					writable: true,
-					enumerable: true,
-					configurable: true
-				});
-				return copy;
-			}
-			if (value instanceof Date) {
-				value.getTime();
-				return structuredClone(value) /** @type {Snapshot<T>} */;
-			}
-			if (typeof /** @type {T & { toJSON?: any } } */ value.toJSON === "function" && !no_tojson) return clone(
-				/** @type {T & { toJSON(): any } } */
-				value.toJSON(),
-				cloned,
-				dev_fallback_default ? `${path}.toJSON()` : path,
-				paths,
-				value
-			);
-		}
-		if (value instanceof EventTarget) return value /** @type {Snapshot<T>} */;
-		try {
-			return structuredClone(value) /** @type {Snapshot<T>} */;
-		} catch (e) {
-			if (dev_fallback_default) paths.push(path);
-			return value /** @type {Snapshot<T>} */;
-		}
 	}
 	// node_modules/svelte/src/internal/client/dom/task.js
 	/** @type {Array<() => void>} */
@@ -2731,8 +2625,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	/** @import { Renderer } from '../custom-renderer/types.js' */
 	/** @type {Window} */
 	var $window;
-	/** @type {Document} */
-	var $document;
 	/** @type {boolean} */
 	var is_firefox;
 	/** @type {() => Node | null} */
@@ -2746,7 +2638,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	function init_operations() {
 		if ($window !== void 0) return;
 		$window = window;
-		$document = document;
 		var element_prototype = Element.prototype;
 		var node_prototype = Node.prototype;
 		var text_prototype = Text.prototype;
@@ -10693,14 +10584,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		["Canais seguidos", "pt_BR"],
 		["Canais que segues", "pt_PT"]
 	];
-	function lire$4() {
+	function lire$3() {
 		const page = globalThis.document;
 		const declaree = langueDe(page?.documentElement.lang);
 		const vue = page && LIBELLES.find(([t]) => page.querySelector(`[aria-label="${t}"]`))?.[1];
 		if (vue === "es" && declaree?.startsWith("es")) return declaree;
 		return vue ?? declaree ?? "en";
 	}
-	var depart = lire$4();
+	var depart = lire$3();
 	var courante = /* @__PURE__ */ state(proxy(depart));
 	var langue = () => get(courante);
 	/** « pt_BR » → « pt-BR », pour les dates et les nombres. */
@@ -10709,7 +10600,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var uiLang = depart === "fr" ? "fr" : "en";
 	/** Twitch pose sa langue après coup : relue pendant que la page se construit. Vrai si elle a changé. */
 	function actualiser() {
-		const l = lire$4();
+		const l = lire$3();
 		if (l === get(courante)) return false;
 		set(courante, l, true);
 		uiLang = l === "fr" ? "fr" : "en";
@@ -10736,10 +10627,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return r === "one" ? f[0] : f.length > 2 && r === "few" ? f[1] : f.at(-1);
 		});
 	}
-	var t = (cle, valeurs = {}, l = get(courante)) => fill(TABLES[l][cle] ?? "", valeurs, l);
+	var t = (cle, valeurs = {}, l = get(courante)) => fill(TABLES[l][cle], valeurs, l);
 	/** Langue de l'utilisateur, sans la région : celle de ses mots et des modèles d'IA. */
 	var ownLanguage = () => get(courante).split("_")[0];
-	var captionLanguage = (settings) => settings.captions || (toYoutubeLanguage(etiquette()) ?? "en");
+	/** Celle des sous-titres demandés à YouTube. */
+	var captionLanguage = () => toYoutubeLanguage(etiquette()) ?? "en";
 	function languageName(code) {
 		try {
 			return nomsDe(get(courante)).of(code) ?? code;
@@ -10751,16 +10643,37 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	init_operations();
 	// node_modules/svelte/src/internal/disclose-version.js
 	if (typeof window !== "undefined") ((globalThis.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add("5");
+	// archives/src/page/dom.ts
+	var el = (tag, classe, ...enfants) => {
+		const e = document.createElement(tag);
+		e.className = classe;
+		e.append(...enfants);
+		return e;
+	};
+	/** Le titre de l'onglet, tenu tant que l'écran est là : Twitch remet le sien. */
+	function tenirTitre(voulu) {
+		const poser = () => {
+			if (document.title !== voulu) document.title = voulu;
+		};
+		poser();
+		const o = new MutationObserver(poser);
+		o.observe(document.head, {
+			childList: true,
+			subtree: true,
+			characterData: true
+		});
+		return () => o.disconnect();
+	}
 	// archives/repere/lib/youtube/dates.ts
-	var DAY$2 = 864e5;
+	var DAY = 864e5;
 	var UNITS = [
-		[/^second/, DAY$2 / 86400],
-		[/^minute/, DAY$2 / 1440],
-		[/^(heure|hour)/, DAY$2 / 24],
-		[/^(jour|day)/, DAY$2],
-		[/^(semaine|week)/, 7 * DAY$2],
-		[/^(mois|month)/, 30.44 * DAY$2],
-		[/^(an|year)/, 365.25 * DAY$2]
+		[/^second/, DAY / 86400],
+		[/^minute/, DAY / 1440],
+		[/^(heure|hour)/, DAY / 24],
+		[/^(jour|day)/, DAY],
+		[/^(semaine|week)/, 7 * DAY],
+		[/^(mois|month)/, 30.44 * DAY],
+		[/^(an|year)/, 365.25 * DAY]
 	];
 	/** « il y a 3 ans », « Streamed 2 weeks ago » → intervalle d'âge. */
 	function parseAge(text) {
@@ -10776,7 +10689,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	/**
 	* YouTube ne donne que des âges arrondis. Dans une chaîne, l'ordre des vidéos
 	* est connu : on répartit donc régulièrement celles qui portent la même mention.
-	* Les dates restent approximatives, et signalées comme telles.
 	*/
 	function estimateDates(videos, ordered, now = Date.now()) {
 		const out = [];
@@ -10789,7 +10701,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				if (age) {
 					const share = (k - i + .5) / (j - i);
 					meta.publishedAt = Math.round(now - age.from - share * (age.to - age.from));
-					meta.dateApprox = true;
 				}
 				out.push(meta);
 			}
@@ -11030,7 +10941,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ouverture = void 0;
 		}
 	});
-	/** Sans l'ouvrir, donc sans la créer : qui n'a jamais accepté les archives n'a pas à en trouver la trace vide. Celle de Repère reçoit son nom à la compilation (archives/batir.mjs). */
+	/** Sans l'ouvrir, donc sans la créer : qui n'a jamais accepté les archives n'a pas à en trouver la trace vide. */
 	var existe = async (nom) => {
 		try {
 			return (await indexedDB.databases()).some((d) => d.name === nom);
@@ -11063,11 +10974,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			await (await base()).put("reponses", g);
 		} catch {}
 	}
-	async function oublier(debut) {
-		for (const k of vive.keys()) if (k.startsWith(debut)) vive.delete(k);
+	/** Une réponse, ou toutes. */
+	async function oublier(cle) {
+		if (cle) vive.delete(cle);
+		else vive.clear();
 		if (!await existe("tse-archives")) return;
 		try {
-			await (await base()).delete("reponses", IDBKeyRange.bound(debut, `${debut}\uffff`));
+			const b = await base();
+			await (cle ? b.delete("reponses", cle) : b.clear("reponses"));
 		} catch {}
 	}
 	var combien$1 = async () => {
@@ -11118,7 +11032,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	// archives/src/page/journal.ts
 	var CLE$3 = "tse:archives:journal";
 	var REPOS = "tse:archives:repos";
-	var lire$3 = (cle) => {
+	var lire$2 = (cle) => {
 		try {
 			return localStorage.getItem(cle);
 		} catch {
@@ -11136,7 +11050,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	var lireJournal = () => {
 		try {
-			return JSON.parse(lire$3(CLE$3) ?? "{}") ?? {};
+			return JSON.parse(lire$2(CLE$3) ?? "{}") ?? {};
 		} catch {
 			return {};
 		}
@@ -11183,9 +11097,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		minuteur ||= window.setTimeout(verser, 1e3);
 	};
 	/** Dix minutes sans rien demander après un refus. */
-	var reposer = () => ecrire$1(REPOS, String(Date.now() + 6e5));
-	var reposJusqua = () => Number(lire$3(REPOS)) || 0;
+	var PAUSE = 6e5;
+	var reposer = () => ecrire$1(REPOS, String(Date.now() + PAUSE));
+	var reposJusqua = () => Number(lire$2(REPOS)) || 0;
 	// archives/src/page/pont.ts
+	var muet = () => new YoutubeError("offline", "YouTube ne répond pas");
 	/** Le dialogue avec un cadre YouTube : un canal privé, ouvert quand le cadre se présente. */
 	var Pont = class {
 		cadre;
@@ -11198,8 +11114,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		reveils = [];
 		controles = 0;
 		enControle = false;
-		/** YouTube n'a rendu que des pages de contrôle : ce cadre ne servira plus. */
-		refusee = false;
+		/** Ce cadre ne servira plus : YouTube n'a rendu que des pages de contrôle, ou rien du tout (réseau coupé, page du cadre perdue). */
+		perdu = false;
+		/** La dernière fois que le cadre a donné signe de vie. */
+		vu = 0;
 		fin = new AbortController();
 		constructor(cadre, surNouvelle = () => {}, surPret = () => {}, 
 		/** Le lecteur caché se recharge ; celui que l'on regarde montre la page de YouTube telle quelle. */
@@ -11233,7 +11151,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}, 2e3 * this.controles);
 				return;
 			}
-			this.refusee = true;
+			this.perdu = true;
 			reposer();
 			for (const r of this.reveils.splice(0)) r.ko(enRepos());
 		}
@@ -11241,6 +11159,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.perdre();
 			const { port1, port2 } = new MessageChannel();
 			port1.onmessage = ({ data }) => {
+				this.vu = Date.now();
 				if ("event" in data) return this.surNouvelle(data);
 				const a = this.attentes.get(data.id);
 				this.attentes.delete(data.id);
@@ -11264,7 +11183,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		attendre(signal) {
 			if (this.port) return Promise.resolve();
 			return new Promise((ok, ko) => {
-				const minuteur = setTimeout(() => ko(new YoutubeError("offline", "YouTube ne répond pas")), 2e4);
+				const minuteur = setTimeout(() => {
+					this.perdu = true;
+					ko(muet());
+				}, 2e4);
 				this.reveils.push({
 					ok: () => (clearTimeout(minuteur), ok()),
 					ko: (e) => (clearTimeout(minuteur), ko(e))
@@ -11276,8 +11198,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			signal?.throwIfAborted();
 			await this.attendre(signal);
 			return new Promise((resolve, reject) => {
-				const id = this.suivant++;
-				const minuteur = setTimeout(() => annuler(new YoutubeError("offline", "YouTube ne répond pas")), 3e4);
+				const id = this.suivant++, debut = Date.now();
+				const minuteur = setTimeout(() => {
+					this.perdu ||= this.vu < debut;
+					annuler(muet());
+				}, 3e4);
 				const annuler = (raison) => {
 					this.attentes.delete(id);
 					this.port?.postMessage({
@@ -11307,13 +11232,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		fermer() {
 			this.fin.abort();
 			this.perdre();
+			for (const r of this.reveils.splice(0)) r.ko(muet());
 		}
 	};
 	var cache;
 	var lecteurCache = () => {
-		if (cache?.cadre.isConnected && !cache.refusee) return cache;
-		cache?.cadre.remove();
-		cache?.fermer();
+		if (cache?.cadre.isConnected && !cache.perdu) return cache;
+		fermerLecteurCache();
 		const cadre = document.createElement("iframe");
 		cadre.id = "tse-archives-lecteur";
 		cadre.tabIndex = -1;
@@ -11342,19 +11267,27 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if (s) s();
 		else occupees--;
 	};
+	/** Sans question depuis deux minutes, le lecteur caché s'en va : il tient à lui seul un processus du navigateur. La question suivante le rouvre. */
+	var SIESTE = 12e4;
+	var enVol = 0;
+	var sieste;
 	/** Trois refus de suite, et la page se tait dix minutes. */
 	var refus$1 = 0;
-	var enRepos = () => reposJusqua() > Date.now() ? new YoutubeError("blocked", "YouTube demande de ralentir") : void 0;
+	/** La recherche est ce que YouTube refuse le plus vite : au premier refus elle se tait dix minutes, elle seule. */
+	var sansRecherche = 0;
+	var enRepos = (method) => Math.max(reposJusqua(), method === "cherche" ? sansRecherche : 0) > Date.now() ? new YoutubeError("blocked", "YouTube demande de ralentir") : void 0;
 	/** Une question à YouTube. */
 	async function youtube(method, params, signal) {
 		const sousTitres = method === "transcript";
-		const repos = !sousTitres && enRepos();
+		const repos = !sousTitres && enRepos(method);
 		if (repos) throw repos;
 		if (!sousTitres) await prendre();
+		enVol++;
+		clearTimeout(sieste);
 		try {
 			signal?.throwIfAborted();
 			for (let essai = 0;; essai++) {
-				const encore = !sousTitres && enRepos();
+				const encore = !sousTitres && enRepos(method);
 				if (encore) throw encore;
 				try {
 					const r = await lecteurCache().demander(method, params, signal);
@@ -11364,10 +11297,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				} catch (e) {
 					if (signal?.aborted) throw e;
 					const genre = e instanceof YoutubeError ? e.kind : "offline";
-					const tue = genre === "blocked" ? enRepos() : void 0;
+					const tue = genre === "blocked" ? enRepos(method) : void 0;
 					if (tue) throw tue;
 					noterDemande(genre === "blocked" ? "refus" : "echec");
-					if (genre === "blocked" && !sousTitres && ++refus$1 >= 3) {
+					if (genre === "blocked" && method === "cherche") sansRecherche = Date.now() + PAUSE;
+					else if (genre === "blocked" && !sousTitres && ++refus$1 >= 3) {
 						refus$1 = 0;
 						reposer();
 					}
@@ -11376,6 +11310,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 			}
 		} finally {
+			if (!--enVol) sieste = setTimeout(fermerLecteurCache, SIESTE);
 			if (!sousTitres) rendre();
 		}
 	}
@@ -11534,7 +11469,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}) : "";
 	/** Les listes que YouTube tient lui-même n'ont pas de titre à elles : ses directs passés, et tout ce qu'une chaîne publie. */
 	var nomListe = (p) => p.id.startsWith("UULV") ? t("directs") : p.id.startsWith("UU") ? t("toutesVideos") : p.titre;
-	var plat$2 = (texte) => normalize(texte);
+	/** 3723 → « 1:02:03 ». */
+	var horloge = (s) => {
+		const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = Math.floor(s % 60);
+		return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+	};
 	// archives/src/page/twitch.ts
 	var CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 	var RE_LOGIN = /^[a-z0-9_]{1,25}$/;
@@ -11759,23 +11698,30 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			lang: uiLang
 		}), surAncienne);
 	};
-	var ongletDe$1 = (id) => lireAvec(`onglet:${id}`, SIX, async () => {
-		const lu = await debutOnglet(id);
-		const o = {
-			...lu,
-			playlists: [...lu.playlists]
-		};
-		for (let n = 0; o.suite && n < 3; n++) {
-			const p = await youtube("playlists", {
-				suite: o.suite,
-				lang: uiLang
-			}).catch(() => void 0);
-			if (!p) break;
-			o.playlists.push(...p.playlists.filter((x) => !o.playlists.some((y) => y.id === x.id)));
-			o.suite = p.suite;
-		}
-		return o;
-	}, surAncienne);
+	var ongletDe$1 = async (id) => {
+		const cle = `onglet:${id}`;
+		return lireAvec(cle, (await relire(cle))?.v.coupe ? DEMI$1 / 6 : SIX, async () => {
+			const lu = await debutOnglet(id);
+			const o = {
+				...lu,
+				playlists: [...lu.playlists],
+				coupe: false
+			};
+			for (let n = 0; o.suite && n < 3; n++) {
+				const p = await youtube("playlists", {
+					suite: o.suite,
+					lang: uiLang
+				}).catch(() => void 0);
+				if (!p) {
+					o.coupe = true;
+					break;
+				}
+				o.playlists.push(...p.playlists.filter((x) => !o.playlists.some((y) => y.id === x.id)));
+				o.suite = p.suite;
+			}
+			return o;
+		}, surAncienne);
+	};
 	var listeDe = (id, vieux = SIX) => lireAvec(`liste:${id}`, vieux, () => youtube("liste", {
 		id,
 		lang: uiLang
@@ -11836,7 +11782,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const { sure, ...date } = dater(videos, liste.maj);
 		const out = {
 			id: p.id,
-			titre: p.titre,
+			titre: p.titre || (liste.title ?? ""),
 			nombre: melee ? void 0 : liste.total ?? p.nombre,
 			videos,
 			suite: liste.continuation,
@@ -11976,9 +11922,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		return await lire(id) ?? (id.startsWith("UULF") ? lire(`UU${chaine.slice(2)}`) : void 0);
 	}
-	/** Les dernières archives d'une source : de toute la chaîne, ou des seules playlists que l'on montre. */
-	async function dernieres(s, combien) {
-		if (s.genre === "chaine" && !s.partielle) return dernieresDeChaine(s.id, combien);
+	/** Les dernières archives d'une source : de toute la chaîne, ou des seules playlists que l'on montre. `manque` : YouTube n'a pas dit tout ce qu'il fallait savoir, on ne rend que le reste. */
+	async function dernieres(s, combien, manque = () => {}) {
+		if (s.genre === "chaine" && !s.partielle) return dernieresDeChaine(s.id, combien, manque);
 		const yt = await ouvrirSource(s);
 		const out = /* @__PURE__ */ new Map();
 		for (const p of await Promise.all(yt.playlists.slice(0, 3).map((l) => detail(l, yt)))) for (const v of p?.videos ?? []) if (v.le && v.le <= Date.now() && (v.duree ?? 0) > SHORT) out.set(v.id, v);
@@ -11987,20 +11933,22 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	/** L'heure de sa dernière archive ; 0 si rien ne la donne. */
 	var derniereHeure = async (s) => (s.genre === "chaine" && !s.partielle ? (await fluxDe(s.id))[0]?.publishedAt : (await dernieres(s, 1))[0]?.le) ?? 0;
 	/** Les vraies archives d'un flux : sans Short, sans direct en cours, sans vidéo programmée. */
-	async function dernieresDeChaine(chaine, combien) {
+	async function dernieresDeChaine(chaine, combien, manque) {
 		const tete = (await fluxDe(chaine)).filter((e) => e.publishedAt <= Date.now()).slice(0, combien + 3);
 		if (!tete.length) return [];
 		const cle = `durees:${chaine}`;
 		let durees = (await relire(cle))?.v ?? {};
-		if (tete.some((e) => durees[e.id] === void 0)) {
+		if (tete.some((e) => durees[e.id] === void 0)) try {
 			durees = await lireAvec(`${cle}:${tete[0].id}`, DEMI$1, async () => {
 				const l = await youtube("list", {
-					target: { listId: `UU${chaine.slice(2)}` },
+					target: { listId: await listeEntiere(chaine) },
 					lang: uiLang
 				});
 				return Object.fromEntries(l.videos.flatMap((v) => v.duration ? [[v.id, v.duration]] : []));
-			}).catch(() => ({}));
+			});
 			if (Object.keys(durees).length) await garder(cle, durees);
+		} catch (e) {
+			manque(e);
 		}
 		return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({
 			id: e.id,
@@ -12010,10 +11958,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}));
 	}
 	/**
-	* La playlist où chacune de ces vidéos a été ajoutée, même une que les archives ne montrent pas. Rangée nulle part, une vidéo n'a pas de réponse.
+	* La playlist où chacune de ces vidéos a été ajoutée, même une que les archives ne montrent pas, ou `parmi` celles-là seulement. Rangée nulle part, une vidéo n'a pas de réponse.
 	* YouTube les classe par « dernière vidéo ajoutée » : dès que l'une n'a pas bougé depuis la mise en ligne, les suivantes non plus.
 	*/
-	async function rangees(s, videos) {
+	async function rangees(s, videos, parmi) {
 		if (s.genre === "playlist") {
 			const { playlists: [p] } = await ouvrirSource(s);
 			return new Map(videos.map((v) => [v.id, p]));
@@ -12021,7 +11969,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const ou = /* @__PURE__ */ new Map();
 		const le = Math.max(...videos.map((v) => v.le)), age = Date.now() - le;
 		let vieux = Math.min(SIX, age / 2);
-		const { playlists } = await debutOnglet(s.id, vieux);
+		const playlists = parmi ?? (await debutOnglet(s.id, vieux)).playlists;
 		for (const p of playlists.slice(0, 8)) {
 			const l = await listeDe(p.id, vieux).catch(() => void 0);
 			if (!l) continue;
@@ -12291,16 +12239,17 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		colonne.ouvrir(texte);
 		pilote.montrer({
 			kind: "channel",
-			url: id,
+			id,
 			title: titre
 		});
 	}
 	// archives/src/page/sienne.ts
-	var plat$1 = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+	/** Ni majuscule, ni accent, ni signe : « Élodie_VOD » → « elodievod ». */
+	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 	/** Tout le monde met ces mots dans un nom : les avoir en commun ne dit rien. */
 	var COMMUNS = /(?:live|direct)?stream(?:er|ing|s)?|lives?|vods?|replays?|rediff?(?:usion)?s?|twitch|youtube|gaming|games?|offici[ae]l(?:le)?|channel|cha[iî]ne|archives?/g;
 	var utile = (t) => {
-		const entier = plat$1(t);
+		const entier = plat(t);
 		const reste = entier.replace(COMMUNS, "");
 		return reste.length > 2 ? reste : entier;
 	};
@@ -12379,10 +12328,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			genre: "chaine",
 			id: t
 		};
-		if (/^@[\w.·-]{2,60}$/u.test(t)) return {
-			genre: "demander",
-			url: `${YOUTUBE}/${t}`
-		};
+		if (/^@[\p{L}\p{M}\p{N}_.·-]{2,60}$/u.test(t)) return lireAdresse(`${YOUTUBE}/${t}`);
 		let u;
 		try {
 			u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
@@ -12434,7 +12380,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				url: tape.url,
 				lang: uiLang
 			}));
-			return r.cle && (r.genre === "chaine" || r.genre === "playlist") ? {
+			return r.genre === "chaine" || r.genre === "playlist" ? {
 				genre: r.genre,
 				id: r.cle
 			} : void 0;
@@ -12444,6 +12390,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 	}
 	var DEMI_JOUR = 432e5;
+	/** Une réponse incomplète se montre, mais se repose vite. */
+	var DOUTE = 6e5;
 	var perdue = (e) => {
 		if (e instanceof YoutubeError && e.kind === "missing") return void 0;
 		throw e;
@@ -12499,7 +12447,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		chaine: x.id,
 		lang: uiLang
 	}))).twitch.includes(s.login);
-	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 	/**
 	* « <streamer> VOD », cherché sur YouTube. Le nom ne prouve rien : les homonymes et les archives de fans le portent aussi.
 	* On ne retient qu'une chaîne qui renvoie à SA page Twitch, parle de rediffusions, et ne se dit pas non officielle.
@@ -12560,8 +12507,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		return recente(await directsDe(chaine), VIVANTE) ? "directs" : void 0;
 	}
+	/** `manque` : ce que YouTube a refusé, et qui aurait pu donner une meilleure chaîne. */
 	async function trouver(s) {
 		const out = /* @__PURE__ */ new Map();
+		let manque;
+		const rater = (e) => {
+			if (kindOf(e) !== "missing") manque ??= e;
+		};
 		const lus = await Promise.all(s.liens.map(async (l) => {
 			const t = lireAdresse(l.url);
 			if (!t || t.genre === "video") return void 0;
@@ -12592,14 +12544,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const citees = await lireAvec(`citees:${p.id}`, 6048e5, () => youtube("citees", {
 				chaine: p.id,
 				lang: uiLang
-			})).catch(() => []);
-			const mots = [s.login, s.nom].map((x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")).filter((x) => x.length >= 3);
+			})).catch((e) => (rater(e), []));
+			const mots = [s.login, s.nom].map(plat).filter((x) => x.length >= 3);
 			for (const c of citees) {
 				const nom = `${c.titre} ${decoder(c.url.replace(`${YOUTUBE}/`, ""))}`;
-				const plat = nom.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-				if (!RE_VOD.test(nom) || !mots.some((m) => plat.includes(m))) continue;
+				if (!RE_VOD.test(nom) || !mots.some((m) => plat(nom).includes(m))) continue;
 				const t = lireAdresse(c.url);
-				const r = t && t.genre !== "video" ? await resoudre(t).catch(() => void 0) : void 0;
+				const r = t && t.genre !== "video" ? await resoudre(t).catch(rater) : void 0;
 				if (r && !out.has(r.id)) out.set(r.id, {
 					...r,
 					titre: c.titre,
@@ -12609,13 +12560,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 		}
 		if (!sure()) {
-			const trouvees = await lireAvec(`cherchee2:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => {
-				if ([...out.values()].some((x) => x.partielle || x.vod)) return [];
-				throw e;
-			});
+			const trouvees = await lireAvec(`cherchee2:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => (rater(e), []));
 			const deja = [...out.values()].some((x) => x.vod);
 			for (const x of trouvees) if (!out.has(x.id) && (!deja || x.nommee && !x.dite)) out.set(x.id, x);
 		}
+		if (sure()) manque = void 0;
 		if (sure()) for (const x of [...out.values()].filter((y) => y.dite && y.origine === "twitch")) {
 			const j = await juger({
 				...x,
@@ -12634,7 +12583,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				partielle: l !== "entiers"
 			});
 		}));
-		return [...out.values()].filter((x) => x.vod || x.partielle);
+		return {
+			sources: [...out.values()].filter((x) => x.vod || x.partielle),
+			manque
+		};
 	}
 	/** Le « 7 » : la chaîne d'un autre, qui ne fait que le citer, pouvait passer pour la sienne ; ce qui avait été gardé avant ne vaut plus. */
 	var CLE_TROUVEES = "sources7:";
@@ -12643,7 +12595,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const c = lireChoix()[s.login] ?? {};
 		let auto = [];
 		try {
-			auto = await lireAvec(CLE_TROUVEES + s.login, DEMI_JOUR, () => trouver(s));
+			const avant = await dejaTrouvees(s.login);
+			auto = await lireAvec(CLE_TROUVEES + s.login, avant?.some((x) => x.doute) ? DOUTE : DEMI_JOUR, async () => {
+				const { sources, manque } = await trouver(s);
+				if (!manque) return sources;
+				if (!sources.length) throw manque;
+				return sources.map((x) => ({
+					...x,
+					doute: true
+				}));
+			});
 		} catch (e) {
 			if (!c.vous) throw e;
 		}
@@ -12834,7 +12795,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		prete = false;
 		voulu = 0;
 		vouluVideos = 0;
-		tour = 0;
+		#tour = /* @__PURE__ */ state(0);
+		get tour() {
+			return get(this.#tour);
+		}
+		set tour(value) {
+			set(this.#tour, value, true);
+		}
 		oublier() {
 			this.tour++;
 			this.vus.clear();
@@ -12869,11 +12836,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		palier() {
 			return new Promise((r) => this.reveils.push(r));
 		}
-		rater(login, e) {
+		rater(login, e, nom = login) {
 			const k = kindOf(e);
 			if (k === "missing") return;
 			this.panne = k;
-			if (!this.muettes.includes(login)) this.muettes = [...this.muettes, login];
+			if (!this.muettes.some((x) => x.login === login)) this.muettes = [...this.muettes, {
+				login,
+				nom
+			}];
 		}
 		async examiner(login, streamer, tour) {
 			try {
@@ -12899,7 +12869,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				this.trouvees++;
 				this.neuves.push(f);
 			} catch (e) {
-				if (tour === this.tour) this.rater(login, e);
+				if (tour === this.tour) this.rater(login, e, streamer?.nom);
 			}
 		}
 		/** Cherche les chaînes YouTube des chaînes suivies que l'on n'a pas encore examinées. Sans effet si une recherche tourne, ou si rien n'est nouveau. */
@@ -12941,12 +12911,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		/** Une chaîne muette a droit à un second essai, au calme. Si YouTube demande de ralentir, on n'insiste pas. */
 		async rappeler(actif, tour) {
-			const { muettes } = this;
+			const muettes = this.muettes.map((x) => x.login);
 			if (!muettes.length || this.panne === "blocked") return;
 			await new Promise((r) => setTimeout(r, 3e3));
 			if (!actif()) return;
 			this.muettes = [];
 			this.panne = void 0;
+			for (const f of this.files.filter((x) => muettes.includes(x.streamer.login))) {
+				this.ids.delete(f.source.id);
+				this.attendVideos.delete(f);
+				this.trouvees--;
+			}
+			this.files = this.files.filter((x) => !muettes.includes(x.streamer.login));
 			const perdues = /* @__PURE__ */ new Set();
 			const gens = await streamers(muettes, perdues);
 			await parcourir(muettes, (l) => perdues.has(l) ? Promise.resolve(this.rater(l, /* @__PURE__ */ new Error("Twitch"))) : this.examiner(l, gens.get(l), tour), actif);
@@ -12958,6 +12934,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		/** Ouvre la prochaine playlist d'une file, et abaisse sa borne. Les trois premières ensemble : il les faut toutes pour conclure. */
 		async avancer(f, tour) {
+			const poser = (p) => {
+				if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({
+					streamer: f.streamer,
+					source: f.source,
+					chaineYT: f.chaineYT,
+					playlist: p
+				});
+			};
 			try {
 				if (!f.reste) {
 					f.chaineYT = await ouvrirSource(f.source);
@@ -12965,27 +12949,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 				for (const p of await Promise.all(f.reste.splice(0, Math.max(1, 3 - f.dates.length)).map((l) => lirePlaylist(l, f.chaineYT)))) {
 					if (p) f.garnie = true;
-					if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({
-						streamer: f.streamer,
-						source: f.source,
-						chaineYT: f.chaineYT,
-						playlist: p
-					});
+					poser(p);
 					f.borne = borner(f, p);
 				}
 				if (f.reste.length) return;
 				f.borne = -1e400;
 				if (f.garnie || f.source.genre !== "chaine" || f.source.partielle) return;
-				const p = await toutesLesVideos(f.source.id);
-				if (p && tour === this.tour) this.toutes.push({
-					streamer: f.streamer,
-					source: f.source,
-					chaineYT: f.chaineYT,
-					playlist: p
-				});
+				poser(await toutesLesVideos(f.source.id));
 			} catch (e) {
 				f.borne = -1e400;
-				if (tour === this.tour) this.rater(f.streamer.login, e);
+				if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
 			}
 		}
 		/** Fait avancer la page d'un cran : posée le temps d'une lecture, appelée à chaque réponse. */
@@ -13060,7 +13033,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				await Promise.all(tetes.slice(0, 5).map(async ({ f }) => {
 					this.attendVideos.delete(f);
 					try {
-						const vs = await dernieres(f.source, 15);
+						const vs = await dernieres(f.source, 15, (e) => {
+							if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
+						});
 						if (tour === this.tour) {
 							for (const video of vs) if (!this.toutesVideos.some((c) => c.video.id === video.id)) this.toutesVideos.push({
 								streamer: f.streamer,
@@ -13069,7 +13044,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							});
 						}
 					} catch (e) {
-						if (tour === this.tour) this.rater(f.streamer.login, e);
+						if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
 					}
 				}));
 			}
@@ -13257,7 +13232,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		async toutesDe(entiere) {
 			const yt = this.yt;
 			if (!yt.id || yt.partielle) return void 0;
-			const p = this.toutes ?? await toutesLesVideos(yt.id).catch(() => void 0);
+			const p = this.toutes ?? await toutesLesVideos(yt.id);
 			return p && (entiere ? completer(p, yt) : jusquAuBout(p, yt)).catch(() => p);
 		}
 		/** Redemander ce que YouTube n'a pas rendu. */
@@ -13269,11 +13244,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.reste = this.file.length;
 			await this.suite();
 		}
+		/** La playlist où une vidéo est rangée, parmi celles de la page. */
+		async rangee(video) {
+			const yt = this.yt;
+			const le = yt.id ? (await fluxDe(yt.id).catch(() => [])).find((e) => e.id === video)?.publishedAt : void 0;
+			if (le) return (await rangees(this.source, [{
+				id: video,
+				titre: "",
+				le
+			}], this.annoncees)).get(video);
+			const lues = await Promise.all(this.annoncees.slice(0, 8).map((p) => lirePlaylist(p, yt).catch(() => void 0)));
+			const dedans = (p) => !!p?.videos.some((v) => v.id === video);
+			const vue = lues.find(dedans);
+			if (vue) return vue;
+			for (const p of lues) if (p?.suite && dedans(await completer(p, yt).catch(() => void 0))) return p;
+		}
 		/** Une playlist précise, même si la page ne l'a pas encore atteinte. Entière quand on y cherche la place d'une vidéo ; sinon la page la déroule. */
 		async trouver(liste, video) {
 			const yt = this.yt;
 			const lire = async (p) => {
-				const l = this.playlists.find((x) => x.id === p.id) ?? await lirePlaylist(p, yt).catch(() => void 0);
+				const l = this.playlists.find((x) => x.id === p.id) ?? await lirePlaylist(p, yt);
 				return l && (video ? completer(l, yt) : jusquAuBout(l, yt)).catch(() => l);
 			};
 			if (liste && estToutes(liste)) return this.toutesDe(!!video);
@@ -13281,11 +13271,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				id: liste,
 				titre: ""
 			});
-			for (const p of this.annoncees.slice(0, 8)) {
-				const l = await lire(p);
-				if (l?.videos.some((v) => v.id === video)) return l;
-			}
-			return this.toutesDe(true);
+			const ou = await this.rangee(video).catch(() => void 0);
+			return ou ? lire(ou) : this.toutesDe(true);
 		}
 	};
 	/** Une longue liste met près d'une minute : `montrer` reçoit l'état du moment à chaque palier, celles que l'on connaissait déjà comprises. `avant` : ce que la barre montrait. */
@@ -13311,7 +13298,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const out = [];
 			for (const t of tetes.toSorted((a, b) => b.t - a.t)) {
 				if (out.length >= combien && out.sort((a, b) => b.video.le - a.video.le)[combien - 1].video.le >= t.t) break;
-				for (const video of await dernieres(t.source, 5).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({
+				for (const video of await dernieres(t.source, 5, () => manquees++).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({
 					streamer: t.streamer,
 					source: t.source,
 					video
@@ -13353,7 +13340,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var db = () => opening ??= openDB("tse-repere", 1, {
 		upgrade(d) {
 			d.createObjectStore("transcripts", { keyPath: ["videoId", "lang"] });
-			d.createObjectStore("videos", { keyPath: "id" }).createIndex("openedAt", "openedAt");
 		},
 		terminated() {
 			opening = void 0;
@@ -13364,64 +13350,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const found = await Promise.all(ids.map((id) => store.get([id, lang])));
 		return new Map(found.flatMap((t) => t && (t.texts.length || now - t.fetchedAt < EMPTY_LIFETIME) ? [[t.videoId, t]] : []));
 	}
-	async function saveTranscript(transcript, video, openedAt) {
-		const tx = (await db()).transaction(["transcripts", "videos"], "readwrite");
-		tx.objectStore("transcripts").put(transcript);
-		if (video) {
-			const videos = tx.objectStore("videos");
-			const known = await videos.get(video.id);
-			const date = known?.publishedAt !== void 0 && !known.dateApprox && video.dateApprox ? {
-				publishedAt: known.publishedAt,
-				dateApprox: void 0
-			} : {};
-			const defined = Object.fromEntries(Object.entries(video).filter(([, v]) => v !== void 0));
-			videos.put({
-				...known,
-				...defined,
-				...date,
-				openedAt: openedAt ?? known?.openedAt
-			});
-		}
-		await tx.done;
+	async function saveTranscript(transcript) {
+		await (await db()).put("transcripts", transcript);
 	}
 	/** Oublie les sous-titres d'une vidéo, pour les redemander à YouTube. */
 	async function dropTranscript(videoId, lang) {
 		await (await db()).delete("transcripts", [videoId, lang]);
 	}
-	/** Vidéos ouvertes avec la bibliothèque active, de la plus récente à la plus ancienne. */
-	async function readLibrary() {
-		const tx = (await db()).transaction(["videos", "transcripts"]);
-		const videos = await tx.objectStore("videos").index("openedAt").getAll();
-		const transcripts = tx.objectStore("transcripts");
-		return (await Promise.all(videos.reverse().map(async ({ openedAt: _, ...video }) => {
-			const transcript = (await transcripts.getAll(IDBKeyRange.bound([video.id, ""], [video.id, "\uffff"]))).find((found) => found.texts.length);
-			return transcript ? {
-				video,
-				transcript
-			} : void 0;
-		}))).filter((r) => r !== void 0);
-	}
-	/** Vide l'historique de la bibliothèque sans effacer les sous-titres déjà lus. */
-	async function forgetLibrary() {
-		const tx = (await db()).transaction("videos", "readwrite");
-		for (const video of await tx.store.index("openedAt").getAll()) {
-			delete video.openedAt;
-			tx.store.put(video);
-		}
-		await tx.done;
-	}
-	async function cacheStats() {
-		const d = await db();
-		const [videos, library] = await Promise.all([d.count("transcripts"), d.countFromIndex("videos", "openedAt")]);
-		return {
-			videos,
-			library
-		};
-	}
+	/** Combien de vidéos dont les sous-titres sont gardés. */
+	var cacheCount = async () => (await db()).count("transcripts");
+	/** Tout, y compris la table des vidéos qu'une version passée a pu laisser ici. */
 	async function clearCache() {
-		const tx = (await db()).transaction(["transcripts", "videos"], "readwrite");
-		tx.objectStore("transcripts").clear();
-		tx.objectStore("videos").clear();
+		const tx = (await db()).transaction([...(await db()).objectStoreNames], "readwrite");
+		for (const name of tx.objectStoreNames) tx.objectStore(name).clear();
 		await tx.done;
 	}
 	// archives/src/page/route.svelte.ts
@@ -13509,7 +13450,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var PLACE = 5e3, COMMENCEES = 200;
 	var SAUT = 4;
 	var FIN = .95, MOITIE = .5;
-	var lire$2 = (cle) => {
+	var lire$1 = (cle) => {
 		try {
 			const d = JSON.parse(localStorage.getItem(cle) ?? "{}");
 			return d && typeof d === "object" && !Array.isArray(d) ? d : {};
@@ -13540,7 +13481,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return out;
 	};
 	var Vues = class {
-		#table = /* @__PURE__ */ state(lire$2(VUES));
+		#table = /* @__PURE__ */ state(lire$1(VUES));
 		get table() {
 			return get(this.#table);
 		}
@@ -13553,7 +13494,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		avant = -1;
 		constructor() {
 			window.addEventListener("storage", (e) => {
-				if (e.key === VUES || e.key === null) this.poser(lire$2(VUES));
+				if (e.key === VUES || e.key === null) this.poser(lire$1(VUES));
 			});
 		}
 		poser(t) {
@@ -13572,10 +13513,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		/** Relu avant d'écrire : un autre onglet a pu en cocher une entre-temps. */
 		marquer(id, oui) {
-			const { [id]: _, ...t } = lire$2(VUES);
+			const { [id]: _, ...t } = lire$1(VUES);
 			if (oui) t[id] = Math.floor(Date.now() / 864e5);
 			ecrire(VUES, t, PLACE);
-			const { [id]: __, ...r } = lire$2(REGARDS);
+			const { [id]: __, ...r } = lire$1(REGARDS);
 			ecrire(REGARDS, r, COMMENCEES);
 			if (id === this.id) this.minutes = /* @__PURE__ */ new Set();
 			this.poser(t);
@@ -13585,7 +13526,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (this.est(id)) return;
 			if (id !== this.id) {
 				this.id = id;
-				this.minutes = enMinutes(lire$2(REGARDS)[id]);
+				this.minutes = enMinutes(lire$1(REGARDS)[id]);
 				this.avant = -1;
 			}
 			const avance = t - this.avant;
@@ -13594,7 +13535,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const m = Math.floor(t / 60);
 			if (suivi && !this.minutes.has(m)) {
 				this.minutes.add(m);
-				const { [id]: _, ...r } = lire$2(REGARDS);
+				const { [id]: _, ...r } = lire$1(REGARDS);
 				ecrire(REGARDS, {
 					...r,
 					[id]: enPlages(this.minutes)
@@ -13649,11 +13590,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		{
 			nom: t("pasSaChaine"),
-			faire: () => {
-				retirer(login, source.id);
-				accueil.oublier();
-				accueil.voir(24);
-			}
+			faire: () => retirer(login, source.id)
 		}
 	];
 	async function changerSource(c, id) {
@@ -13673,10 +13610,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && f(), { rootMargin: "600px 0px" });
 		o.observe(el);
 		return () => o.disconnect();
-	};
-	var horloge = (s) => {
-		const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = Math.floor(s % 60);
-		return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 	};
 	var PANNES = {
 		blocked: "panneBlocked",
@@ -13728,7 +13661,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	// archives/src/page/releve.svelte.ts
 	var TIMBRE = "tse:suiviests", BAIL = "tse:suiviesrun", ABONNEMENTS = "tse:subsrun";
-	var lire$1 = (cle) => {
+	var lire = (cle) => {
 		try {
 			return localStorage.getItem(cle) ?? "";
 		} catch {
@@ -13738,7 +13671,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	/** Les archives ne se fondent que sur un relevé entier fait depuis leur première ouverture : la première fois, elles relisent la liste même si l'extension la croit entière. */
 	var VU = "tse:archives:releve";
 	var depuis = () => {
-		const d = Number(lire$1(VU));
+		const d = Number(lire(VU));
 		if (d) return d - 5e3;
 		try {
 			localStorage.setItem(VU, String(Date.now()));
@@ -13749,7 +13682,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	/** « <lecteur>:<date>:<essais incomplets de suite> », écrit par l'extension à la fin de chaque relevé. */
 	var timbre = () => {
-		const [v, t, n] = lire$1(TIMBRE).split(":").map(Number);
+		const [v, t, n] = lire(TIMBRE).split(":").map(Number);
 		return {
 			le: v === 1 && t ? t : 0,
 			entier: v === 1 && !!t && n === 0
@@ -13757,7 +13690,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	/** Un autre onglet, ou l'extension d'elle-même, relève déjà : sa liste servira. */
 	var tenu = (cle) => {
-		const t = Number(lire$1(cle).split(":")[1]);
+		const t = Number(lire(cle).split(":")[1]);
 		return t > 0 && Date.now() - t < 15e4;
 	};
 	var OUVERTE = Date.now();
@@ -13946,7 +13879,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	/** Les liens connus, pour les options : ceux qu'on a ajoutés, puis ceux trouvés sur les pages Twitch. */
 	async function liens(l) {
 		const choix = lireChoix();
-		const logins = [.../* @__PURE__ */ new Set([...Object.keys(choix), ...suivies()])].slice(0, 300);
+		const logins = [.../* @__PURE__ */ new Set([...Object.keys(choix), ...suivies()])].slice(0, 600);
 		const gens = await streamers(logins);
 		const barre = new Map((await barreGardee())?.v.cartes.map((c) => [c.source.id, c.video]) ?? []);
 		const lignes = await Promise.all(logins.map(async (login) => {
@@ -13974,7 +13907,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	var garde = async () => ({
 		reponses: await combien$1(),
-		sousTitres: await existe("tse-repere") ? (await cacheStats().catch(() => ({ videos: 0 }))).videos : 0
+		sousTitres: await existe("tse-repere") ? await cacheCount().catch(() => 0) : 0
 	});
 	async function repondre(action, arg) {
 		const l = langueDe(arg.langue) ?? "en";
@@ -14036,7 +13969,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				retirer(arg.login, arg.id);
 				break;
 			case "effacer":
-				await oublier("");
+				await oublier();
 				if (await existe("tse-repere")) await clearCache().catch(() => {});
 				oublierJournal();
 				break;
@@ -14089,13 +14022,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	// archives/repere/lib/youtube/urls.ts
 	/** Miniature 16:9, servie par un domaine de YouTube qui n'a pas de cookies. */
 	var thumbnailUrl = (videoId) => `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
-	var watchUrl = (videoId, time = 0, listId) => {
-		const url = new URL("https://www.youtube.com/watch");
-		url.searchParams.set("v", videoId);
-		if (listId) url.searchParams.set("list", listId);
-		if (time >= 1) url.searchParams.set("t", `${Math.floor(time)}s`);
-		return url.href;
-	};
 	// archives/src/ecrans/Avatar.svelte
 	var root$18 = /* @__PURE__ */ from_tree([["img", {
 		class: "ta-avatar",
@@ -14103,7 +14029,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$13 = /* @__PURE__ */ from_tree([[
+	var root_1$12 = /* @__PURE__ */ from_tree([[
 		"span",
 		{
 			class: "ta-avatar ta-avatar--lettre",
@@ -14143,7 +14069,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			append($$anchor, img);
 		};
 		var alternate = ($$anchor) => {
-			var span = root_1$13();
+			var span = root_1$12();
 			let styles_1;
 			var text = only_child(span, true);
 			template_effect(($0) => {
@@ -14221,7 +14147,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_1$12 = /* @__PURE__ */ from_tree([[
+	var root_1$11 = /* @__PURE__ */ from_tree([[
 		"button",
 		{
 			type: "button",
@@ -14229,7 +14155,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_2$8 = /* @__PURE__ */ from_tree([["div", {
+	var root_2$9 = /* @__PURE__ */ from_tree([["div", {
 		class: "ta-menu-liste",
 		role: "menu"
 	}]]);
@@ -14268,6 +14194,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			set(ouvert, false);
 			if (rendre) bouton.focus();
 		}
+		user_effect(() => {
+			if (!get(ouvert)) return;
+			const a = new AbortController(), o = {
+				signal: a.signal,
+				capture: true
+			};
+			addEventListener("pointerdown", (e) => {
+				if (!hote.contains(e.target)) fermer();
+			}, o);
+			addEventListener("resize", () => fermer(), o);
+			document.addEventListener("scroll", () => fermer(), o);
+			return () => a.abort();
+		});
 		function touche(e) {
 			if (!get(ouvert)) return;
 			if (e.key === "Escape") {
@@ -14285,34 +14224,31 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			tous[(tous.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + tous.length) % tous.length]?.focus();
 		}
 		var div = root_3$7();
-		event("pointerdown", $window, (e) => get(ouvert) && !hote.contains(e.target) && fermer());
-		event("resize", $window, () => fermer());
-		event("scroll", $document, () => fermer(), true);
 		var button = child(div);
 		Icone(child(button), { nom: "points" });
 		reset(button);
 		bind_this(button, ($$value) => bouton = $$value, () => bouton);
 		var node_1 = sibling(button, 2);
 		var consequent_1 = ($$anchor) => {
-			var div_1 = root_2$8();
+			var div_1 = root_2$9();
 			each(div_1, 21, () => $$props.choix, (c) => c.nom, ($$anchor, c) => {
 				var fragment = comment();
 				var node_2 = first_child(fragment);
 				var consequent = ($$anchor) => {
-					var a = root$16();
-					var text = only_child(a, true);
+					var a_1 = root$16();
+					var text = only_child(a_1, true);
 					template_effect(() => {
-						set_attribute(a, "href", get(c).href);
+						set_attribute(a_1, "href", get(c).href);
 						set_text(text, get(c).nom);
 					});
-					delegated("click", a, () => {
+					delegated("click", a_1, () => {
 						get(c).faire();
 						fermer();
 					});
-					append($$anchor, a);
+					append($$anchor, a_1);
 				};
 				var alternate = ($$anchor) => {
-					var button_1 = root_1$12();
+					var button_1 = root_1$11();
 					var text_1 = only_child(button_1, true);
 					template_effect(() => set_text(text_1, get(c).nom));
 					delegated("click", button_1, () => {
@@ -14379,13 +14315,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$11 = /* @__PURE__ */ from_tree([[
+	var root_1$10 = /* @__PURE__ */ from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--haut" },
 		,
 		" "
 	]]);
-	var root_2$7 = /* @__PURE__ */ from_tree([[
+	var root_2$8 = /* @__PURE__ */ from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--vue" },
 		,
@@ -14500,7 +14436,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_1 = sibling(node, 2);
 		var consequent_2 = ($$anchor) => {
-			var span = root_1$11();
+			var span = root_1$10();
 			var node_2 = child(span);
 			var consequent_1 = ($$anchor) => {
 				Icone($$anchor, {
@@ -14521,7 +14457,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_3 = sibling(node_1, 2);
 		var consequent_3 = ($$anchor) => {
-			var span_1 = root_2$7();
+			var span_1 = root_2$8();
 			var node_4 = child(span_1);
 			Icone(node_4, {
 				nom: "coche",
@@ -14637,7 +14573,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		{ type: "button" },
 		,
 	]]);
-	var root_1$10 = /* @__PURE__ */ from_tree([[
+	var root_1$9 = /* @__PURE__ */ from_tree([[
 		"div",
 		{ class: "ta-champ" },
 		,
@@ -14655,7 +14591,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		push($$props, true);
 		let valeur = prop($$props, "valeur", 15, ""), large = prop($$props, "large", 3, 265);
 		let champ;
-		var div = root_1$10();
+		var div = root_1$9();
 		let styles;
 		var node = child(div);
 		Icone(node, { nom: "loupe" });
@@ -14670,7 +14606,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			template_effect(($0) => set_attribute(button, "aria-label", $0), [() => t("clear")]);
 			delegated("click", button, () => {
 				valeur("");
-				$$props.change?.();
 				champ.focus();
 			});
 			append($$anchor, button);
@@ -14684,14 +14619,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			set_attribute(input, "placeholder", $$props.texte);
 			set_attribute(input, "aria-label", $$props.texte);
 		});
-		delegated("input", input, function(...$$args) {
-			$$props.change?.apply(this, $$args);
-		});
 		delegated("keydown", input, (e) => {
 			if (e.key === "Enter" && !e.isComposing) $$props.entree?.();
 			else if (e.key === "Escape" && valeur()) {
 				valeur("");
-				$$props.change?.();
 				e.stopPropagation();
 			}
 		});
@@ -14699,42 +14630,23 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		append($$anchor, div);
 		pop();
 	}
-	delegate([
-		"input",
-		"keydown",
-		"click"
-	]);
+	delegate(["keydown", "click"]);
 	// archives/src/ecrans/Fantomes.svelte
-	var root$12 = /* @__PURE__ */ from_tree([
-		["i"],
-		["b"],
-		["b"]
-	], 1);
-	var root_1$9 = /* @__PURE__ */ from_tree([[
+	var root$12 = /* @__PURE__ */ from_tree([[
 		"div",
 		{
 			class: "ta-fantome",
 			"aria-hidden": "true"
 		},
 		["span"],
-		,
+		["i"],
+		["b"],
+		["b"]
 	]]);
 	function Fantomes($$anchor, $$props) {
-		let texte = prop($$props, "texte", 3, true);
 		var fragment = comment();
 		each(first_child(fragment), 16, () => Array.from({ length: $$props.n }, (_, i) => i), (i) => i, ($$anchor, i) => {
-			var div = root_1$9();
-			var node_1 = sibling(child(div));
-			var consequent = ($$anchor) => {
-				var fragment_1 = root$12();
-				next$12(2);
-				append($$anchor, fragment_1);
-			};
-			if_block(node_1, ($$render) => {
-				if (texte()) $$render(consequent);
-			});
-			reset(div);
-			append($$anchor, div);
+			append($$anchor, root$12());
 		});
 		append($$anchor, fragment);
 	}
@@ -14786,7 +14698,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		{ class: "ta-vide-gestes" },
 		,
 	]]);
-	var root_2$6 = /* @__PURE__ */ from_tree([[
+	var root_2$7 = /* @__PURE__ */ from_tree([[
 		"div",
 		{ class: "ta-vide" },
 		[
@@ -14800,7 +14712,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		,
 	]]);
 	function Vide($$anchor, $$props) {
-		var div = root_2$6();
+		var div = root_2$7();
 		var h2 = child(div);
 		var text = only_child(h2, true);
 		var node = sibling(h2, 2);
@@ -14875,7 +14787,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			" "
 		]
 	]]);
-	var root_2$5 = /* @__PURE__ */ from_tree([[
+	var root_2$6 = /* @__PURE__ */ from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -14900,21 +14812,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var root_4$5 = /* @__PURE__ */ from_tree([[
 		"p",
 		{
-			class: "ta-note ta-compte",
+			class: "ta-note",
 			role: "status"
 		},
 		" ",
 		,
 	]]);
-	var root_5$5 = /* @__PURE__ */ from_tree([[
-		"div",
-		{ class: "ta-grille" },
-		,
-		" ",
-		,
-	]]);
-	var root_6$5 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
-	var root_7$5 = /* @__PURE__ */ from_tree([[
+	var root_5$5 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
+	var root_6$5 = /* @__PURE__ */ from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -14935,11 +14840,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	]]);
-	var root_8$4 = /* @__PURE__ */ from_tree([[
+	var root_7$5 = /* @__PURE__ */ from_tree([[
 		"button",
 		{
 			type: "button",
 			class: "ta-bouton ta-bouton--fort"
+		},
+		" "
+	]]);
+	var root_8$4 = /* @__PURE__ */ from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
 		},
 		" "
 	]]);
@@ -14951,15 +14864,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_10$4 = /* @__PURE__ */ from_tree([[
-		"button",
-		{
-			type: "button",
-			class: "ta-bouton"
-		},
-		" "
-	]]);
-	var root_11$3 = /* @__PURE__ */ from_tree([
+	var root_10$4 = /* @__PURE__ */ from_tree([
 		[
 			"h1",
 			{ class: "ta-titre" },
@@ -14986,7 +14891,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 		" ",
-		,
+		[
+			"div",
+			{ class: "ta-grille" },
+			,
+			" ",
+			,
+		],
 		" ",
 		,
 		" ",
@@ -14999,15 +14910,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const PAGE = 24;
 		let filtre = /* @__PURE__ */ state("");
 		let tri = /* @__PURE__ */ state("date");
-		/** Les dates « il y a 3 minutes » vieillissent pendant qu'on regarde. */
+		/** Les dates « il y a 3 minutes » vieillissent pendant qu'on regarde. Elles seules se refont : la carte que l'on tient au clavier, ou son menu ouvert, reste là. */
 		let minute = /* @__PURE__ */ state(0);
+		const aLHeure = (dire) => {
+			get(minute);
+			return dire();
+		};
 		user_effect(() => {
 			const m = setInterval(() => update(minute), 6e4);
 			return () => clearInterval(m);
 		});
 		user_effect(() => {
 			const videos = $$props.onglet === "videos";
-			acces.version;
+			accueil.tour;
 			untrack(() => void (videos ? accueil.voirVideos(PAGE) : accueil.voir(PAGE)));
 		});
 		user_effect(() => {
@@ -15035,8 +14950,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		/** La barre ne montre qu'une partie des chaînes suivies : la liste entière est en route. */
 		const attendListe = /* @__PURE__ */ user_derived(() => releve.etat === "cours" || releve.etat === "attente");
-		const cherche = /* @__PURE__ */ user_derived(() => plat$2(get(filtre)).trim());
-		const garde = (mot, ...textes) => !mot || textes.some((x) => plat$2(x).includes(mot));
+		const cherche = /* @__PURE__ */ user_derived(() => normalize(get(filtre)).trim());
+		const garde = (mot, ...textes) => !mot || textes.some((x) => normalize(x).includes(mot));
 		const cartesDe = (mot) => {
 			const c = accueil.cartes.filter((x) => garde(mot, nomListe(x.playlist), x.streamer.nom, x.streamer.login, x.chaineYT.titre));
 			if (get(tri) === "nom") return c.toSorted((a, b) => compare(a.streamer.nom, b.streamer.nom) || b.playlist.tri - a.playlist.tri);
@@ -15055,10 +14970,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if ($$props.onglet === "videos") accueil.voirVideos(accueil.videos.length + PAGE);
 			else accueil.voir(accueil.cartes.length + PAGE);
 		};
-		const reprendre = () => {
-			accueil.oublier();
-			$$props.onglet === "videos" ? accueil.voirVideos(PAGE) : accueil.voir(PAGE);
-		};
+		const reprendre = () => accueil.oublier();
 		/** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche, et sur ce qu'il affichera en finissant de se remplir. */
 		const prononce = () => {
 			const mot = get(filtre).trim();
@@ -15086,7 +14998,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}, mot);
 			if (get(vide)) set(filtre, "");
 		};
-		var fragment = root_11$3();
+		var fragment = root_10$4();
 		var h1 = first_child(fragment);
 		var text$2 = only_child(h1, true);
 		var div = sibling(h1, 2);
@@ -15195,7 +15107,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_5 = sibling(node_4, 2);
 		var consequent_2 = ($$anchor) => {
-			var p_1 = root_2$5();
+			var p_1 = root_2$6();
 			var node_6 = child(p_1);
 			Icone(node_6, { nom: "note" });
 			var text_7 = sibling(node_6, 1, true);
@@ -15240,147 +15152,143 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if_block(node_7, ($$render) => {
 			if (!get(cherche) && (get(compte) || get(attendListe))) $$render(consequent_5);
 		});
-		var node_9 = sibling(node_7, 2);
-		key(node_9, () => get(minute), ($$anchor) => {
-			var div_2 = root_5$5();
-			var node_10 = child(div_2);
-			var consequent_6 = ($$anchor) => {
-				var fragment_2 = comment();
-				each(first_child(fragment_2), 17, () => get(videos), (c) => c.video.id, ($$anchor, c) => {
-					{
-						let $0 = /* @__PURE__ */ user_derived(() => ({
-							vue: "lecture",
-							login: get(c).streamer.login,
-							video: get(c).video.id
-						}));
-						let $1 = /* @__PURE__ */ user_derived(() => get(c).source.titre || get(c).streamer.nom);
-						let $2 = /* @__PURE__ */ user_derived(() => get(c).video.duree ? horloge(get(c).video.duree) : void 0);
-						let $3 = /* @__PURE__ */ user_derived(() => quandVideo(get(c).video));
-						let $4 = /* @__PURE__ */ user_derived(() => menuCarte(get(c).video.id));
-						let $5 = /* @__PURE__ */ user_derived(() => vues.est(get(c).video.id));
-						Carte($$anchor, {
-							get vers() {
-								return get($0);
-							},
-							get titre() {
-								return get(c).video.titre;
-							},
-							get vignette() {
-								return get(c).video.id;
-							},
-							get streamer() {
-								return get(c).streamer;
-							},
-							get chaine() {
-								return get($1);
-							},
-							get haut() {
-								return get($2);
-							},
-							get bas() {
-								return get($3);
-							},
-							get menu() {
-								return get($4);
-							},
-							get vue() {
-								return get($5);
-							},
-							niveau: 2
-						});
-					}
-				});
-				append($$anchor, fragment_2);
-			};
-			var alternate = ($$anchor) => {
-				var fragment_4 = comment();
-				each(first_child(fragment_4), 17, () => get(cartes), (c) => c.playlist.id, ($$anchor, c) => {
-					const n = /* @__PURE__ */ user_derived(() => vues.combien(get(c).playlist.videos));
-					const ou = /* @__PURE__ */ user_derived(() => avancee(get(c).playlist, get(n)));
-					{
-						let $0 = /* @__PURE__ */ user_derived(() => ({
-							vue: "chaine",
-							login: get(c).streamer.login,
-							liste: get(c).playlist.id
-						}));
-						let $1 = /* @__PURE__ */ user_derived(() => nomListe(get(c).playlist));
-						let $2 = /* @__PURE__ */ user_derived(() => get(ou) || (get(c).playlist.nombre ? t("nVideos", { n: get(c).playlist.nombre }) : void 0));
-						let $3 = /* @__PURE__ */ user_derived(() => !!get(ou) && get(n) === get(c).playlist.videos.length);
-						let $4 = /* @__PURE__ */ user_derived(() => get(c).playlist.quand && (get(c).playlist.exacte ? get(c).playlist.quand() : t("majLe", { quand: get(c).playlist.quand() })));
-						let $5 = /* @__PURE__ */ user_derived(() => menuListe(get(c).streamer.login, get(c).playlist.id, get(c).source));
-						Carte($$anchor, {
-							get vers() {
-								return get($0);
-							},
-							get titre() {
-								return get($1);
-							},
-							get vignette() {
-								return get(c).playlist.vignette;
-							},
-							get streamer() {
-								return get(c).streamer;
-							},
-							get chaine() {
-								return get(c).chaineYT.titre;
-							},
-							get haut() {
-								return get($2);
-							},
-							pile: true,
-							get vue() {
-								return get($3);
-							},
-							get bas() {
-								return get($4);
-							},
-							get menu() {
-								return get($5);
-							},
-							niveau: 2
-						});
-					}
-				});
-				append($$anchor, fragment_4);
-			};
-			if_block(node_10, ($$render) => {
-				if ($$props.onglet === "videos") $$render(consequent_6);
-				else $$render(alternate, -1);
-			});
-			var node_13 = sibling(node_10, 2);
-			var consequent_7 = ($$anchor) => {
+		var div_2 = sibling(node_7, 2);
+		var node_9 = child(div_2);
+		var consequent_6 = ($$anchor) => {
+			var fragment_2 = comment();
+			each(first_child(fragment_2), 17, () => get(videos), (c) => c.video.id, ($$anchor, c) => {
 				{
-					let $0 = /* @__PURE__ */ user_derived(() => get(vide) ? 9 : 3);
-					Fantomes($$anchor, { get n() {
-						return get($0);
-					} });
+					let $0 = /* @__PURE__ */ user_derived(() => ({
+						vue: "lecture",
+						login: get(c).streamer.login,
+						video: get(c).video.id
+					}));
+					let $1 = /* @__PURE__ */ user_derived(() => get(c).source.titre || get(c).streamer.nom);
+					let $2 = /* @__PURE__ */ user_derived(() => get(c).video.duree ? horloge(get(c).video.duree) : void 0);
+					let $3 = /* @__PURE__ */ user_derived(() => aLHeure(() => quandVideo(get(c).video)));
+					let $4 = /* @__PURE__ */ user_derived(() => menuCarte(get(c).video.id));
+					let $5 = /* @__PURE__ */ user_derived(() => vues.est(get(c).video.id));
+					Carte($$anchor, {
+						get vers() {
+							return get($0);
+						},
+						get titre() {
+							return get(c).video.titre;
+						},
+						get vignette() {
+							return get(c).video.id;
+						},
+						get streamer() {
+							return get(c).streamer;
+						},
+						get chaine() {
+							return get($1);
+						},
+						get haut() {
+							return get($2);
+						},
+						get bas() {
+							return get($3);
+						},
+						get menu() {
+							return get($4);
+						},
+						get vue() {
+							return get($5);
+						},
+						niveau: 2
+					});
 				}
-			};
-			if_block(node_13, ($$render) => {
-				if (!get(fini) && (get(occupe) || !get(cherche)) || get(vide) && get(attente)) $$render(consequent_7);
 			});
-			reset(div_2);
-			append($$anchor, div_2);
+			append($$anchor, fragment_2);
+		};
+		var alternate = ($$anchor) => {
+			var fragment_4 = comment();
+			each(first_child(fragment_4), 17, () => get(cartes), (c) => c.playlist.id, ($$anchor, c) => {
+				const n = /* @__PURE__ */ user_derived(() => vues.combien(get(c).playlist.videos));
+				const ou = /* @__PURE__ */ user_derived(() => avancee(get(c).playlist, get(n)));
+				{
+					let $0 = /* @__PURE__ */ user_derived(() => ({
+						vue: "chaine",
+						login: get(c).streamer.login,
+						liste: get(c).playlist.id
+					}));
+					let $1 = /* @__PURE__ */ user_derived(() => nomListe(get(c).playlist));
+					let $2 = /* @__PURE__ */ user_derived(() => get(ou) || (get(c).playlist.nombre ? t("nVideos", { n: get(c).playlist.nombre }) : void 0));
+					let $3 = /* @__PURE__ */ user_derived(() => !!get(ou) && get(n) === get(c).playlist.videos.length);
+					let $4 = /* @__PURE__ */ user_derived(() => aLHeure(() => get(c).playlist.quand && (get(c).playlist.exacte ? get(c).playlist.quand() : t("majLe", { quand: get(c).playlist.quand() }))));
+					let $5 = /* @__PURE__ */ user_derived(() => menuListe(get(c).streamer.login, get(c).playlist.id, get(c).source));
+					Carte($$anchor, {
+						get vers() {
+							return get($0);
+						},
+						get titre() {
+							return get($1);
+						},
+						get vignette() {
+							return get(c).playlist.vignette;
+						},
+						get streamer() {
+							return get(c).streamer;
+						},
+						get chaine() {
+							return get(c).chaineYT.titre;
+						},
+						get haut() {
+							return get($2);
+						},
+						pile: true,
+						get vue() {
+							return get($3);
+						},
+						get bas() {
+							return get($4);
+						},
+						get menu() {
+							return get($5);
+						},
+						niveau: 2
+					});
+				}
+			});
+			append($$anchor, fragment_4);
+		};
+		if_block(node_9, ($$render) => {
+			if ($$props.onglet === "videos") $$render(consequent_6);
+			else $$render(alternate, -1);
 		});
-		var node_14 = sibling(node_9, 2);
+		var node_12 = sibling(node_9, 2);
+		var consequent_7 = ($$anchor) => {
+			{
+				let $0 = /* @__PURE__ */ user_derived(() => get(vide) ? 9 : 3);
+				Fantomes($$anchor, { get n() {
+					return get($0);
+				} });
+			}
+		};
+		if_block(node_12, ($$render) => {
+			if (!get(fini) && (get(occupe) || !get(cherche)) || get(vide) && get(attente)) $$render(consequent_7);
+		});
+		reset(div_2);
+		var node_13 = sibling(div_2, 2);
 		var consequent_8 = ($$anchor) => {
 			var fragment_7 = comment();
 			key(first_child(fragment_7), () => $$props.onglet, ($$anchor) => {
-				var div_3 = root_6$5();
+				var div_3 = root_5$5();
 				attach(div_3, () => enVue(plus));
 				append($$anchor, div_3);
 			});
 			append($$anchor, fragment_7);
 		};
-		if_block(node_14, ($$render) => {
+		if_block(node_13, ($$render) => {
 			if (!get(fini) && !get(cherche)) $$render(consequent_8);
 		});
-		var node_16 = sibling(node_14, 2);
+		var node_15 = sibling(node_13, 2);
 		var consequent_9 = ($$anchor) => {
-			var p_3 = root_7$5();
-			var node_17 = child(p_3);
-			Icone(node_17, { nom: "note" });
-			var span_2 = sibling(node_17);
+			var p_3 = root_6$5();
+			var node_16 = child(p_3);
+			Icone(node_16, { nom: "note" });
+			var span_2 = sibling(node_16);
 			var text_12 = child(span_2);
 			var button_2 = sibling(text_12);
 			var text_13 = only_child(button_2, true);
@@ -15391,15 +15299,15 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				set_text(text_13, $1);
 			}, [() => t("muettes", {
 				n: accueil.muettes.length,
-				noms: accueil.muettes.slice(0, 5).join(", ") + (accueil.muettes.length > 5 ? "…" : "")
+				noms: accueil.muettes.slice(0, 5).map((x) => x.nom).join(", ") + (accueil.muettes.length > 5 ? "…" : "")
 			}), () => t("retry")]);
 			delegated("click", button_2, reprendre);
 			append($$anchor, p_3);
 		};
-		if_block(node_16, ($$render) => {
+		if_block(node_15, ($$render) => {
 			if (get(fini) && !get(vide) && !get(cherche) && accueil.muettes.length) $$render(consequent_9);
 		});
-		var node_18 = sibling(node_16, 2);
+		var node_17 = sibling(node_15, 2);
 		var consequent_10 = ($$anchor) => {
 			{
 				let $0 = /* @__PURE__ */ user_derived(() => t($$props.onglet === "videos" ? "videVideos" : "videListes"));
@@ -15412,7 +15320,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 						return get($1);
 					},
 					children: ($$anchor, $$slotProps) => {
-						var button_3 = root_8$4();
+						var button_3 = root_7$5();
 						var text_14 = only_child(button_3, true);
 						template_effect(($0) => set_text(text_14, $0), [() => t("chercherMot")]);
 						delegated("click", button_3, prononce);
@@ -15424,7 +15332,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 		var consequent_13 = ($$anchor) => {
 			var fragment_9 = comment();
-			var node_19 = first_child(fragment_9);
+			var node_18 = first_child(fragment_9);
 			var consequent_11 = ($$anchor) => {
 				{
 					let $0 = /* @__PURE__ */ user_derived(() => t("illisibles"));
@@ -15437,7 +15345,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_4 = root_9$4();
+							var button_4 = root_8$4();
 							var text_15 = only_child(button_4, true);
 							template_effect(($0) => set_text(text_15, $0), [() => t("retry")]);
 							delegated("click", button_4, reprendre);
@@ -15459,7 +15367,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_5 = root_10$4();
+							var button_5 = root_9$4();
 							var text_16 = only_child(button_5, true);
 							template_effect(($0) => set_text(text_16, $0), [() => t("retry")]);
 							delegated("click", button_5, reprendre);
@@ -15483,14 +15391,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					});
 				}
 			};
-			if_block(node_19, ($$render) => {
+			if_block(node_18, ($$render) => {
 				if (accueil.panne) $$render(consequent_11);
 				else if (!accueil.suivies) $$render(consequent_12, 1);
 				else $$render(alternate_1, -1);
 			});
 			append($$anchor, fragment_9);
 		};
-		if_block(node_18, ($$render) => {
+		if_block(node_17, ($$render) => {
 			if (get(vide) && get(cherche) && !get(occupe)) $$render(consequent_10);
 			else if (get(vide) && get(fini) && !get(attente)) $$render(consequent_13, 1);
 		});
@@ -15613,8 +15521,29 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	delegate(["click"]);
 	// archives/src/ecrans/Grille.svelte
-	var root$6 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
-	var root_1$5 = /* @__PURE__ */ from_tree([
+	var root$6 = /* @__PURE__ */ from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_1$5 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
+	var root_2$5 = /* @__PURE__ */ from_tree([
 		[
 			"div",
 			{ class: "ta-grille" },
@@ -15631,6 +15560,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const PAS = 60;
 		let vues = /* @__PURE__ */ state(PAS);
 		let occupe = /* @__PURE__ */ state(false);
+		/** La suite n'est pas venue. Elle reste à demander : sans elle, la playlist se croirait complète. */
+		let ratee = /* @__PURE__ */ state(void 0);
 		const p = /* @__PURE__ */ user_derived(() => allongee()?.id === $$props.playlist.id ? allongee() : $$props.playlist);
 		const videos = /* @__PURE__ */ user_derived(() => recentes(get(p).videos));
 		const encore = /* @__PURE__ */ user_derived(() => !!(get(p).suite || get(p).encore));
@@ -15641,15 +15572,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				return;
 			}
 			set(occupe, true);
-			allongee(await continuer(get(p), $$props.de).catch(() => ({
-				...get(p),
-				suite: void 0,
-				encore: void 0
-			})));
-			set(vues, get(vues) + PAS);
+			set(ratee, void 0);
+			try {
+				allongee(await continuer(get(p), $$props.de));
+				set(vues, get(vues) + PAS);
+			} catch (e) {
+				set(ratee, kindOf(e), true);
+			}
 			set(occupe, false);
 		}
-		var fragment = root_1$5();
+		var fragment = root_2$5();
 		var div = first_child(fragment);
 		var node = child(div);
 		each(node, 17, () => get(videos).slice(0, get(vues)), (v) => v.id, ($$anchor, v) => {
@@ -15667,20 +15599,39 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		reset(div);
 		var node_3 = sibling(div, 2);
 		var consequent_1 = ($$anchor) => {
+			var p_1 = root$6();
+			var node_4 = child(p_1);
+			Icone(node_4, { nom: "note" });
+			var span = sibling(node_4);
+			var text = child(span);
+			var button = sibling(text);
+			var text_1 = only_child(button, true);
+			reset(span);
+			reset(p_1);
+			template_effect(($0, $1) => {
+				set_text(text, `${$0 ?? ""} `);
+				set_text(text_1, $1);
+			}, [() => panne(get(ratee)), () => t("retry")]);
+			delegated("click", button, () => void plus());
+			append($$anchor, p_1);
+		};
+		var consequent_2 = ($$anchor) => {
 			var fragment_3 = comment();
 			key(first_child(fragment_3), () => get(vues), ($$anchor) => {
-				var div_1 = root$6();
+				var div_1 = root_1$5();
 				attach(div_1, () => enVue(() => void plus()));
 				append($$anchor, div_1);
 			});
 			append($$anchor, fragment_3);
 		};
 		if_block(node_3, ($$render) => {
-			if (!get(occupe) && (get(vues) < get(videos).length || get(encore))) $$render(consequent_1);
+			if (get(ratee)) $$render(consequent_1);
+			else if (!get(occupe) && (get(vues) < get(videos).length || get(encore))) $$render(consequent_2, 1);
 		});
 		append($$anchor, fragment);
 		pop();
 	}
+	delegate(["click"]);
 	// archives/src/ecrans/SansLien.svelte
 	var root$5 = /* @__PURE__ */ from_tree([[
 		"form",
@@ -16093,7 +16044,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var root_4$3 = /* @__PURE__ */ from_tree([
 		[
 			"a",
-			{ class: "ta-entete-avatar" },
+			null,
 			,
 		],
 		" ",
@@ -16126,7 +16077,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	], 1);
-	var root_5$3 = /* @__PURE__ */ from_tree([["span", { class: "ta-entete-avatar ta-fantome-rond" }]]);
+	var root_5$3 = /* @__PURE__ */ from_tree([["span", { class: "ta-fantome-rond" }]]);
 	var root_6$3 = /* @__PURE__ */ from_tree([[
 		"button",
 		{
@@ -16214,11 +16165,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		,
 	]]);
 	var root_15$1 = /* @__PURE__ */ from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_16$1 = /* @__PURE__ */ from_tree([[
 		"a",
 		null,
 		" "
 	]]);
-	var root_16$1 = /* @__PURE__ */ from_tree([[
+	var root_17$1 = /* @__PURE__ */ from_tree([[
 		"section",
 		{ class: "ta-rayon" },
 		[
@@ -16247,7 +16206,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	]]);
-	var root_17$1 = /* @__PURE__ */ from_tree([[
+	var root_18$1 = /* @__PURE__ */ from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -16268,8 +16227,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	]]);
-	var root_18$1 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
-	var root_19$1 = /* @__PURE__ */ from_tree([
+	var root_19$1 = /* @__PURE__ */ from_tree([["div", { class: "ta-sonde" }]]);
+	var root_20$1 = /* @__PURE__ */ from_tree([
 		[
 			"section",
 			{
@@ -16291,7 +16250,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_20$1 = /* @__PURE__ */ from_tree([[
+	var root_21$1 = /* @__PURE__ */ from_tree([[
 		"button",
 		{
 			type: "button",
@@ -16299,7 +16258,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_21$1 = /* @__PURE__ */ from_tree([
+	var root_22$1 = /* @__PURE__ */ from_tree([
 		,
 		,
 		" ",
@@ -16307,7 +16266,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_22$1 = /* @__PURE__ */ from_tree([
+	var root_23$1 = /* @__PURE__ */ from_tree([
 		[
 			"div",
 			{ class: "ta-barre ta-barre--chaine" },
@@ -16324,7 +16283,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_23$1 = /* @__PURE__ */ from_tree([
+	var root_24$1 = /* @__PURE__ */ from_tree([
 		[
 			"header",
 			{ class: "ta-entete" },
@@ -16342,7 +16301,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	function Chaine($$anchor, $$props) {
 		push($$props, true);
 		const 
+		/** YouTube ne l'a pas rendue : ce n'est pas la même chose qu'une playlist disparue. */
 		/** Sa page Twitch ne cite que sa chaîne principale : une autre garde peut-être toutes ses rediffusions. */
+		/** Une playlist ouverte par son adresse, que l'onglet n'annonce pas, a quand même son nom dans le filtre. */
 		/** Entrée avant que la page ne soit prête : la demande attend, au lieu de se perdre. */
 		carte = ($$anchor, p = noop, v = noop) => {
 			{
@@ -16440,20 +16401,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		let precise = /* @__PURE__ */ state(void 0);
 		let deroulee = /* @__PURE__ */ state(void 0);
 		let cherchePrecise = /* @__PURE__ */ state(false);
+		let muette = /* @__PURE__ */ state(void 0);
+		let essai = /* @__PURE__ */ state(0);
 		let autre = /* @__PURE__ */ state(false);
 		const sansVod = /* @__PURE__ */ user_derived(() => !$$props.liste && $$props.chaine.etat === "pret" && !!$$props.chaine.source?.partielle && !$$props.chaine.sources.some((x) => x.vod));
+		const proposees = /* @__PURE__ */ user_derived(() => [...$$props.chaine.annoncees, ...get(precise) && !$$props.chaine.annoncees.some((x) => x.id === get(precise).id) ? [get(precise)] : []].filter((x) => !estToutes(x.id)));
 		const entiere = /* @__PURE__ */ user_derived(() => get(precise) ?? ($$props.liste ? void 0 : $$props.chaine.toutes));
 		user_effect(() => {
 			set(precise, void 0);
 			set(cherchePrecise, false);
+			set(muette, void 0);
+			get(essai);
 			if (!$$props.liste || $$props.chaine.etat !== "pret") return;
 			let vivant = true;
 			set(cherchePrecise, true);
 			untrack(() => $$props.chaine.trouver($$props.liste)).then((p) => {
-				if (vivant) {
-					set(precise, p);
-					set(cherchePrecise, false);
-				}
+				if (vivant) set(precise, p);
+			}, (e) => {
+				if (vivant) set(muette, kindOf(e), true);
+			}).finally(() => {
+				if (vivant) set(cherchePrecise, false);
 			});
 			return () => {
 				vivant = false;
@@ -16520,7 +16487,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 		};
 		var alternate_4 = ($$anchor) => {
-			var fragment_4 = root_23$1();
+			var fragment_4 = root_24$1();
 			var header = first_child(fragment_4);
 			var node_5 = child(header);
 			var consequent_4 = ($$anchor) => {
@@ -16693,7 +16660,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 			};
 			var alternate_3 = ($$anchor) => {
-				var fragment_10 = root_22$1();
+				var fragment_10 = root_23$1();
 				var div_4 = first_child(fragment_10);
 				var node_14 = child(div_4);
 				var consequent_9 = ($$anchor) => {
@@ -16705,7 +16672,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					var text_9 = only_child(option, true);
 					option.value = option.__value = "";
 					var node_15 = sibling(option);
-					each(node_15, 17, () => $$props.chaine.annoncees.filter((x) => !estToutes(x.id)), (p) => p.id, ($$anchor, p) => {
+					each(node_15, 17, () => get(proposees), (p) => p.id, ($$anchor, p) => {
 						var option_1 = root_7$3();
 						var text_10 = only_child(option_1, true);
 						var option_1_value = {};
@@ -16838,7 +16805,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					else if (get(sansVod)) $$render(consequent_13, 1);
 				});
 				var node_24 = sibling(node_22, 2);
-				var consequent_16 = ($$anchor) => {
+				var consequent_17 = ($$anchor) => {
 					var fragment_12 = comment();
 					var node_25 = first_child(fragment_12);
 					var consequent_14 = ($$anchor) => {
@@ -16849,6 +16816,28 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 						Fantomes(child(div_5), { n: 6 });
 						reset(div_5);
 						append($$anchor, div_5);
+					};
+					var consequent_16 = ($$anchor) => {
+						{
+							let $0 = /* @__PURE__ */ user_derived(() => t("illisibles"));
+							let $1 = /* @__PURE__ */ user_derived(() => panne(get(muette)));
+							Vide($$anchor, {
+								get titre() {
+									return get($0);
+								},
+								get texte() {
+									return get($1);
+								},
+								children: ($$anchor, $$slotProps) => {
+									var button_2 = root_15$1();
+									var text_17 = only_child(button_2, true);
+									template_effect(($0) => set_text(text_17, $0), [() => t("retry")]);
+									delegated("click", button_2, () => update(essai));
+									append($$anchor, button_2);
+								},
+								$$slots: { default: true }
+							});
+						}
 					};
 					var alternate_1 = ($$anchor) => {
 						{
@@ -16862,7 +16851,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var a_5 = root_15$1();
+									var a_5 = root_16$1();
 									attribute_effect(a_5, ($0) => ({
 										class: "ta-bouton",
 										...$0
@@ -16870,8 +16859,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 										vue: "chaine",
 										login: $$props.chaine.login
 									})]);
-									var text_17 = only_child(a_5, true);
-									template_effect(($0) => set_text(text_17, $0), [() => t("autresPlaylists")]);
+									var text_18 = only_child(a_5, true);
+									template_effect(($0) => set_text(text_18, $0), [() => t("autresPlaylists")]);
 									append($$anchor, a_5);
 								},
 								$$slots: { default: true }
@@ -16881,22 +16870,23 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					if_block(node_25, ($$render) => {
 						if (get(precise)) $$render(consequent_14);
 						else if (get(cherchePrecise) || $$props.chaine.etat === "charge") $$render(consequent_15, 1);
+						else if (get(muette) && get(muette) !== "missing") $$render(consequent_16, 2);
 						else $$render(alternate_1, -1);
 					});
 					append($$anchor, fragment_12);
 				};
 				var alternate_2 = ($$anchor) => {
-					var fragment_15 = root_21$1();
-					var node_27 = first_child(fragment_15);
-					var consequent_17 = ($$anchor) => {
+					var fragment_16 = root_22$1();
+					var node_27 = first_child(fragment_16);
+					var consequent_18 = ($$anchor) => {
 						tout($$anchor, () => $$props.chaine.toutes);
 					};
 					if_block(node_27, ($$render) => {
-						if ($$props.chaine.toutes) $$render(consequent_17);
+						if ($$props.chaine.toutes) $$render(consequent_18);
 					});
 					var node_28 = sibling(node_27, 2);
 					each(node_28, 17, () => $$props.chaine.playlists, (p) => p.id, ($$anchor, p) => {
-						var section = root_16$1();
+						var section = root_17$1();
 						var div_6 = child(section);
 						var h2_1 = child(div_6);
 						var a_6 = child(h2_1);
@@ -16905,7 +16895,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							login: $$props.chaine.login,
 							liste: get(p).id
 						})]);
-						var text_18 = only_child(a_6, true);
+						var text_19 = only_child(a_6, true);
 						reset(h2_1);
 						var node_29 = sibling(h2_1);
 						Avancee(node_29, { get playlist() {
@@ -16921,7 +16911,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							nom: "lire",
 							taille: 14
 						});
-						var text_19 = sibling(node_30, 1, true);
+						var text_20 = sibling(node_30, 1, true);
 						reset(a_7);
 						quand(sibling(a_7, 2), () => get(p));
 						reset(div_6);
@@ -16933,63 +16923,63 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($0);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var fragment_17 = comment();
-									each(first_child(fragment_17), 17, () => recentes(get(p).videos).slice(0, 30), (v) => v.id, ($$anchor, v) => {
+									var fragment_18 = comment();
+									each(first_child(fragment_18), 17, () => recentes(get(p).videos).slice(0, 30), (v) => v.id, ($$anchor, v) => {
 										carte($$anchor, () => get(p), () => get(v));
 									});
-									append($$anchor, fragment_17);
+									append($$anchor, fragment_18);
 								},
 								$$slots: { default: true }
 							});
 						}
 						reset(section);
 						template_effect(($0, $1) => {
-							set_text(text_18, $0);
-							set_text(text_19, $1);
+							set_text(text_19, $0);
+							set_text(text_20, $1);
 						}, [() => nomListe(get(p)), () => t("toutLire")]);
 						append($$anchor, section);
 					});
 					var node_34 = sibling(node_28, 2);
-					var consequent_18 = ($$anchor) => {
-						var p_5 = root_17$1();
+					var consequent_19 = ($$anchor) => {
+						var p_5 = root_18$1();
 						var node_35 = child(p_5);
 						Icone(node_35, { nom: "note" });
 						var span_4 = sibling(node_35);
-						var text_20 = child(span_4);
-						var button_2 = sibling(text_20);
-						var text_21 = only_child(button_2, true);
+						var text_21 = child(span_4);
+						var button_3 = sibling(text_21);
+						var text_22 = only_child(button_3, true);
 						reset(span_4);
 						reset(p_5);
 						template_effect(($0, $1, $2) => {
-							set_text(text_20, `${$0 ?? ""} ${$1 ?? ""} `);
-							set_text(text_21, $2);
+							set_text(text_21, `${$0 ?? ""} ${$1 ?? ""} `);
+							set_text(text_22, $2);
 						}, [
 							() => t("ratees", { n: $$props.chaine.ratees.length }),
 							() => panne($$props.chaine.panne ?? "retry"),
 							() => t("retry")
 						]);
-						delegated("click", button_2, () => $$props.chaine.reprendre());
+						delegated("click", button_3, () => $$props.chaine.reprendre());
 						append($$anchor, p_5);
 					};
-					var consequent_20 = ($$anchor) => {
-						var fragment_19 = root_19$1();
-						var section_1 = first_child(fragment_19);
+					var consequent_21 = ($$anchor) => {
+						var fragment_20 = root_20$1();
+						var section_1 = first_child(fragment_20);
 						var div_7 = sibling(child(section_1));
 						Fantomes(child(div_7), { n: 4 });
 						reset(div_7);
 						reset(section_1);
 						var node_37 = sibling(section_1, 2);
-						var consequent_19 = ($$anchor) => {
-							var div_8 = root_18$1();
+						var consequent_20 = ($$anchor) => {
+							var div_8 = root_19$1();
 							attach(div_8, () => enVue(() => void $$props.chaine.suite(4)));
 							append($$anchor, div_8);
 						};
 						if_block(node_37, ($$render) => {
-							if ($$props.chaine.etat === "pret") $$render(consequent_19);
+							if ($$props.chaine.etat === "pret") $$render(consequent_20);
 						});
-						append($$anchor, fragment_19);
+						append($$anchor, fragment_20);
 					};
-					var consequent_21 = ($$anchor) => {
+					var consequent_22 = ($$anchor) => {
 						{
 							let $0 = /* @__PURE__ */ user_derived(() => t("sansArchive"));
 							let $1 = /* @__PURE__ */ user_derived(() => $$props.chaine.panne ? panne($$props.chaine.panne) : t("sansLongue"));
@@ -17001,25 +16991,25 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var button_3 = root_20$1();
-									var text_22 = only_child(button_3, true);
-									template_effect(($0) => set_text(text_22, $0), [() => t("retry")]);
-									delegated("click", button_3, () => reprendre($$props.chaine));
-									append($$anchor, button_3);
+									var button_4 = root_21$1();
+									var text_23 = only_child(button_4, true);
+									template_effect(($0) => set_text(text_23, $0), [() => t("retry")]);
+									delegated("click", button_4, () => reprendre($$props.chaine));
+									append($$anchor, button_4);
 								},
 								$$slots: { default: true }
 							});
 						}
 					};
 					if_block(node_34, ($$render) => {
-						if ($$props.chaine.ratees.length && !$$props.chaine.occupe && ($$props.chaine.arret || !$$props.chaine.reste)) $$render(consequent_18);
-						else if ($$props.chaine.etat === "charge" || $$props.chaine.reste || $$props.chaine.occupe) $$render(consequent_20, 1);
-						else if (!$$props.chaine.playlists.length && !$$props.chaine.toutes) $$render(consequent_21, 2);
+						if ($$props.chaine.ratees.length && !$$props.chaine.occupe && ($$props.chaine.arret || !$$props.chaine.reste)) $$render(consequent_19);
+						else if ($$props.chaine.etat === "charge" || $$props.chaine.reste || $$props.chaine.occupe) $$render(consequent_21, 1);
+						else if (!$$props.chaine.playlists.length && !$$props.chaine.toutes) $$render(consequent_22, 2);
 					});
-					append($$anchor, fragment_15);
+					append($$anchor, fragment_16);
 				};
 				if_block(node_24, ($$render) => {
-					if ($$props.liste) $$render(consequent_16);
+					if ($$props.liste) $$render(consequent_17);
 					else $$render(alternate_2, -1);
 				});
 				append($$anchor, fragment_10);
@@ -17159,7 +17149,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		[
 			"div",
-			{ class: "ta-grille ta-grille--lecture" },
+			{ class: "ta-grille" },
 			,
 		]
 	]]);
@@ -17273,7 +17263,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 			let vivant = true;
 			set(charge, true);
-			const lue = c && c.etat === "pret" ? untrack(() => c.trouver(liste, video)) : Promise.resolve(void 0);
+			const lue = c && c.etat === "pret" ? untrack(() => c.trouver(liste, video)).catch(() => void 0) : Promise.resolve(void 0);
 			(async () => {
 				const trouvee = await lue;
 				if (!vivant) return;
@@ -17300,7 +17290,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			colonne.login = $$props.route.login;
 			const page = {
 				kind: "watch",
-				tracks: [],
 				listId: get(playlist)?.id,
 				video: {
 					id: $$props.route.video,
@@ -17324,20 +17313,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				pilote.surFin = pilote.surTemps = () => {};
 			};
 		});
-		user_effect(() => {
-			const voulu = `${get(video)?.titre ?? t("archives")} - Twitch`;
-			const poser = () => {
-				if (document.title !== voulu) document.title = voulu;
-			};
-			poser();
-			const o = new MutationObserver(poser);
-			o.observe(document.head, {
-				childList: true,
-				subtree: true,
-				characterData: true
-			});
-			return () => o.disconnect();
-		});
+		user_effect(() => tenirTitre(`${get(video)?.titre ?? t("archives")} - Twitch`));
 		const vue = /* @__PURE__ */ user_derived(() => vues.est($$props.route.video));
 		async function partager() {
 			set(copie, await copier(surYoutube({ video: $$props.route.video })), true);
@@ -17745,30 +17721,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		"fr"
 	];
 	var speak = (lang) => lang && FLUENT.includes(lang) ? lang : "en";
-	var summaryOptions = (heard, wanted) => ({
-		type: "tldr",
-		format: "plain-text",
-		length: "short",
-		expectedInputLanguages: [speak(heard)],
-		outputLanguage: speak(wanted)
-	});
-	var summaryReadiness = (heard, wanted) => heard && !FLUENT.includes(heard) ? Promise.resolve("none") : readiness("Summarizer" in self ? () => Summarizer.availability(summaryOptions(heard, wanted)) : void 0);
-	async function summarize(text, title, heard, wanted, o = {}) {
-		const summarizer = await Summarizer.create({
-			...summaryOptions(heard, wanted),
-			sharedContext: "Automatic subtitles of an online video. They may contain transcription mistakes.",
-			monitor: monitor(o.onDownload),
-			signal: o.signal
-		});
-		try {
-			return (await summarizer.summarize(text, {
-				context: `Video title: ${title}`,
-				signal: o.signal
-			})).trim();
-		} finally {
-			summarizer.destroy();
-		}
-	}
 	var meaningOptions = (asked, heard) => ({
 		expectedInputs: [{
 			type: "text",
@@ -17825,30 +17777,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			out.push(text);
 		}
 		return out.slice(0, 14);
-	}
-	// archives/repere/lib/search/remote.ts
-	function connect(worker, onProgress) {
-		let nextId = 1;
-		const pending = /* @__PURE__ */ new Map();
-		worker.onmessage = ({ data }) => {
-			if ("progress" in data) return onProgress(data.progress);
-			const call = pending.get(data.id);
-			pending.delete(data.id);
-			if (data.error === void 0) call?.resolve(data.result);
-			else call?.reject(new Error(data.error));
-		};
-		return new Proxy({}, { get: (_, method) => (...args) => new Promise((resolve, reject) => {
-			const id = nextId++;
-			pending.set(id, {
-				resolve,
-				reject
-			});
-			worker.postMessage({
-				id,
-				method,
-				args
-			});
-		}) });
 	}
 	// archives/repere/lib/search/query.ts
 	var TOKEN = /(-?)(?:"([^"]*)(?:"|$)|«\s*([^»]*?)\s*(?:»|$)|“([^”]*)(?:”|$)|(\S+))/g;
@@ -17926,167 +17854,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if (joined.length < 5 || isUnspaced(joined)) return void 0;
 		return make(START + [...joined].map(escape).join("[^\\p{L}\\p{N}]?") + END);
 	}
-	// archives/repere/lib/settings.ts
-	var DEFAULTS = {
-		captions: "",
-		whole: false,
-		fuzzy: false,
-		translate: false,
-		near: 30,
-		lead: 3,
-		library: false,
-		follows: [],
-		alerts: [],
-		checkedAt: 0,
-		recent: [],
-		avoid: [],
-		avoidTight: false,
-		avoidPassing: false
-	};
-	// archives/src/cales/settings.ts
-	var CLE = "tse:repere";
-	var GARDES = [
-		"captions",
-		"whole",
-		"fuzzy",
-		"translate",
-		"near",
-		"lead"
-	];
-	var lire = () => {
-		try {
-			const d = JSON.parse(localStorage.getItem(CLE) ?? "{}") ?? {};
-			return Object.fromEntries(GARDES.filter((k) => typeof d[k] === typeof DEFAULTS[k]).map((k) => [k, d[k]]));
-		} catch {
-			return {};
-		}
-	};
-	var loadSettings = async () => ({
-		...DEFAULTS,
-		...lire()
-	});
-	var saveSettings = async (patch) => {
-		const garde = Object.fromEntries(Object.entries(patch).filter(([k]) => GARDES.includes(k)));
-		if (!Object.keys(garde).length) return;
-		try {
-			localStorage.setItem(CLE, JSON.stringify({
-				...lire(),
-				...garde
-			}));
-		} catch {}
-	};
-	function onSettings(listener) {
-		const f = (e) => {
-			if (e.key === CLE) listener({
-				...DEFAULTS,
-				...lire()
-			});
-		};
-		addEventListener("storage", f);
-		return () => removeEventListener("storage", f);
-	}
-	// archives/repere/lib/share.ts
-	/** 3723 → « 1:02:03 ». */
-	function clock(seconds) {
-		const s = Math.max(0, Math.floor(seconds));
-		const h = Math.floor(s / 3600);
-		const m = Math.floor(s % 3600 / 60);
-		const two = (n) => String(n).padStart(2, "0");
-		return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
-	}
-	/** Lien court qui ouvre la vidéo juste avant le passage. */
-	var momentUrl = (videoId, time, lead = 0) => `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(time - lead))}`;
-	/** Citation resserrée autour du premier mot trouvé. */
-	function quote(hit, max = 160) {
-		if (hit.text.length <= max) return hit.text;
-		const [from, to] = hit.marks[0] ?? [0, 0];
-		let a = Math.max(0, Math.round((from + to) / 2 - max / 2));
-		let b = Math.min(hit.text.length, a + max);
-		a = Math.max(0, b - max);
-		if (a > 0) a = hit.text.indexOf(" ", a) + 1;
-		if (b < hit.text.length) b = hit.text.lastIndexOf(" ", b);
-		if (from < a || b <= from) return hit.text.slice(from, from + max);
-		return `${a > 0 ? "… " : ""}${hit.text.slice(a, b)}${b < hit.text.length ? " …" : ""}`;
-	}
-	var momentText = (hit, video, lead) => `« ${quote(hit)} »\n${video.title} — ${clock(hit.time)}\n${momentUrl(hit.videoId, hit.time, lead)}`;
-	var mdEscape = (s) => s.replace(/([\\`*_[\]<>#|])/g, "\\$1");
-	/** Seuls les passages trouvés sont exportés, jamais les sous-titres complets. */
-	function toMarkdown(query, hits, videos, lead) {
-		const lines = [`# ${mdEscape(query)}`, ""];
-		let current = "";
-		for (const hit of hits) {
-			if (hit.videoId !== current) {
-				current = hit.videoId;
-				if (lines.at(-1) !== "") lines.push("");
-				lines.push(`## ${mdEscape(videos.get(current)?.title ?? current)}`, "");
-			}
-			lines.push(`- [${clock(hit.time)}](${momentUrl(hit.videoId, hit.time, lead)}) ${mdEscape(quote(hit, 240))}`);
-		}
-		return `${lines.join("\n")}\n`;
-	}
-	/** Les tableurs exécutent les cellules qui commencent par ces signes. */
-	var csvCell = (value) => {
-		const text = String(value);
-		return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replace(/"/g, "\"\"")}"`;
-	};
-	function toCsv(header, hits, videos, lead) {
-		return `\ufeff${[header, ...hits.map((hit) => {
-			const video = videos.get(hit.videoId);
-			return [
-				video?.title ?? hit.videoId,
-				video?.channel ?? "",
-				clock(hit.time),
-				hit.text,
-				momentUrl(hit.videoId, hit.time, lead)
-			];
-		})].map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`;
-	}
-	// archives/repere/lib/timeline.ts
-	var floor = (time, unit) => {
-		const d = new Date(time);
-		const month = unit === "year" ? 0 : unit === "quarter" ? d.getMonth() - d.getMonth() % 3 : d.getMonth();
-		return new Date(d.getFullYear(), month, 1);
-	};
-	var STEP$2 = {
-		month: 1,
-		quarter: 3,
-		year: 12
-	};
-	/**
-	* Répartition d'un sujet dans le temps. Au-delà d'un an, YouTube ne donne que
-	* l'année de mise en ligne : la période s'élargit pour ne pas simuler une
-	* précision que l'on n'a pas.
-	*/
-	function buildTimeline(videos, mentions) {
-		const dated = videos.filter((v) => v.publishedAt !== void 0);
-		if (dated.length < 3) return void 0;
-		const times = dated.map((v) => v.publishedAt);
-		const oldest = times.reduce((a, b) => Math.min(a, b));
-		const newest = times.reduce((a, b) => Math.max(a, b));
-		const years = (newest - oldest) / 315576e5;
-		const unit = years <= 1.5 ? "month" : years <= 6 ? "quarter" : "year";
-		const bins = /* @__PURE__ */ new Map();
-		const last = floor(newest, unit).getTime();
-		for (let d = floor(oldest, unit); d.getTime() <= last; d = new Date(d.getFullYear(), d.getMonth() + STEP$2[unit], 1)) bins.set(d.getTime(), {
-			start: d.getTime(),
-			mentions: 0,
-			matching: 0,
-			videos: 0
-		});
-		if (bins.size < 2) return void 0;
-		for (const video of dated) {
-			const bin = bins.get(floor(video.publishedAt, unit).getTime());
-			const found = mentions.get(video.id) ?? 0;
-			bin.videos++;
-			bin.mentions += found;
-			if (found) bin.matching++;
-		}
-		return {
-			unit,
-			bins: [...bins.values()],
-			approx: dated.some((v) => v.dateApprox)
-		};
-	}
 	var STOPWORDS = Object.fromEntries(Object.entries({
 		fr: `a ai aie aient aies ait alors apres as au aucun aucune aujourd auquel aura aurait aussi autre autres aux avaient avais avait avant avec avez aviez avoir avons ayant beaucoup bien bon bonne bonjour bref c ca car ce ceci cela celle celles celui cependant ces cet cette ceux chaque chez chose choses ci comme comment d dans de deja depuis derriere des desormais deux devant dire dis disait dit dites dix doit doivent donc donne donner dont du elle elles en encore enfin ensuite entre es est et etaient etais etait etant etc ete etes etre eu eux fais faisait fait faire fallait faut fois font grand grande gros gens genre hein hop ici il ils j jamais je jour juste l la la-bas laquelle le lequel les lesquels leur leurs loin lors lorsque lui m ma maintenant mais mal me meme memes merci mes met mettre mieux mis moi moins moment mon monde n ne ni nom non nos notre nous nouveau nouvelle on ont ou oui par parce parfois parle parler parmi partie partir pas passe pendant petit petite peu peut peuvent peux place plein plus plusieurs plutot point pour pourquoi pourrait pouvait pouvez pouvoir premier premiere presque pris prend prendre puis puisque qu quand quasi que quel quelle quelles quelque quelques quels qui quoi rien s sa sais sait salut sans se selon sera serait ses seulement si sinon sir soi sois soit sommes son sont sous souvent suis sur surtout t ta tant te tel telle tellement temps tes toi ton toujours tous tout toute toutes tres trois trop trouve trouver truc trucs tu un une va vais vas venir vers veut veux video videos vient vois voit voila voir vont vos votre vous vraiment vrai vu y yeux coup cote effectivement forcement finalement justement simplement exactement petits grands ouais voulait quatre cinq musique applaudissements pourrais dirais allez aller allait mettre met arrive arriver regarder regardez parait semble peut-etre abonner abonnez`,
 		en: `a able about above actually after again against ago ain all almost already also although always am an and another any anybody anyone anything are aren around as at away back basically be became because become been before being below best better between big both but by call called came can cannot can't come comes could couldn d did didn different do does doesn doing don done down during each either else end enough even ever every everybody everyone everything exactly far few find first for from get gets getting give given go goes going gonna good got gotta great guess guy guys had has have haven having he hello her here hers him his how however i if in instead into is isn it its itself just keep kind kinda know known last least left less let lets like little ll look looking looks lot lots made make makes making many may maybe me mean means might mine more most much must my myself need needs never new next nice no nobody none nor not nothing now of off oh ok okay old on once one ones only onto or other others our ours out over own part people perhaps place point pretty probably put quite rather re really right s said same saw say saying says second see seen set she should show shows simply since so some somebody someone something sometimes somewhere sort start started still stuff such sure t take taken takes talk talking tell than thank thanks that the their them themselves then there these they thing things think this those though three through time times to today together too took towards tried try trying two um under until up upon us use used using ve very video videos wanna want wanted wants was wasn watch way we welcome well went were weren what whatever when where whether which while who whole whom whose why will with within without won work working works would wouldn wow yeah year years yes yet you your yours yourself music applause laughter doesn't don't didn't that's it's`,
@@ -18130,7 +17897,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			offsets,
 			starts: transcript.starts,
 			end: Math.max(meta.duration ?? 0, last + (meta.duration ? 0 : LAST_LINE)),
-			chapters: transcript.chapters,
 			lang: detectLanguage(flat) ?? (transcript.lang.split("-")[0] || void 0)
 		};
 	}
@@ -18156,14 +17922,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const length = (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1 - doc.offsets[line];
 		return start + (length > 0 ? (position - doc.offsets[line]) / length : 0) * Math.min(lineEnd(doc, line) - start, Math.max(4, length / 9));
 	}
-	var chapterAt = (doc, time) => {
-		let found;
-		for (const c of doc.chapters) {
-			if (c.start > time + .5) break;
-			found = c.title;
-		}
-		return found;
-	};
 	// archives/repere/lib/search/engine.ts
 	function compile(query, options, extra = []) {
 		const usable = (m) => m !== void 0;
@@ -18237,7 +17995,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	function toHit(doc, found) {
 		const line = floorIndex(doc.offsets, found[0].from);
-		const lastLine = floorIndex(doc.offsets, found.at(-1).to - 1);
 		const marks = [];
 		let text = "";
 		let shown = -1;
@@ -18262,10 +18019,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			time,
 			until: found.at(-1).time,
 			line,
-			lastLine,
 			text,
 			marks: union(marks),
-			chapter: chapterAt(doc, time),
 			count,
 			score: new Set(found.map((f) => `${f.group}:${f.matcher}`)).size + Math.min(count, 9) / 10
 		};
@@ -18298,850 +18053,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			});
 		}
 		return passages.map((p) => toHit(doc, p));
-	}
-	// archives/repere/lib/watch.ts
-	/** Les sous-titres automatiques arrivent parfois des heures après la vidéo. */
-	var PATIENCE = 1728e5;
-	var MOST_PER_CHANNEL = 5;
-	/** Lit les nouvelles vidéos des chaînes suivies et y cherche les sujets demandés. */
-	async function checkFollows(follows, sources, now = Date.now()) {
-		const report = {
-			alerts: [],
-			seen: []
-		};
-		for (const [channelId, topics] of Map.groupBy(follows, (f) => f.channelId)) try {
-			const entries = await sources.feed(channelId);
-			const isNew = (id) => topics.some((t) => !t.seen.includes(id));
-			const seen = [];
-			for (const entry of entries.filter((e) => isNew(e.id)).slice(0, MOST_PER_CHANNEL)) {
-				const transcript = await sources.transcript(entry.id);
-				if (transcript.texts.length || now - entry.publishedAt > PATIENCE) seen.push(entry.id);
-				if (!transcript.texts.length) continue;
-				const doc = toDoc({
-					id: entry.id,
-					title: entry.title
-				}, transcript);
-				for (const topic of topics) {
-					const query = parseQuery(topic.query);
-					if (topic.seen.includes(entry.id) || isEmpty(query)) continue;
-					const hits = searchDoc(doc, compile(query, {
-						whole: true,
-						near: 30
-					}));
-					if (!hits.length) continue;
-					report.alerts.push({
-						videoId: entry.id,
-						title: entry.title,
-						channel: topic.channel,
-						query: topic.query,
-						time: hits[0].time,
-						text: quote(hits[0], 140),
-						count: hits.reduce((n, h) => n + h.count, 0),
-						foundAt: now
-					});
-				}
-			}
-			if (seen.length) report.seen.push({
-				channelId,
-				ids: seen
-			});
-		} catch {}
-		return report;
-	}
-	var MOST_SEEN = 60;
-	var markSeen = (follows, seen) => follows.map((f) => {
-		const ids = seen.find((s) => s.channelId === f.channelId)?.ids ?? [];
-		return ids.length ? {
-			...f,
-			seen: [.../* @__PURE__ */ new Set([...ids, ...f.seen])].slice(0, MOST_SEEN)
-		} : f;
-	});
-	// archives/repere/lib/youtube/collection.ts
-	/** Toutes les vidéos d'une chaîne se trouvent dans une playlist cachée, du même identifiant. */
-	var uploadsOf = (channelId) => `UU${channelId.slice(2)}`;
-	// archives/repere/lib/youtube/listing.ts
-	/** Les refus passagers de YouTube disparaissent en général au deuxième essai. */
-	async function patiently(job, signal) {
-		for (let attempt = 0;; attempt++) try {
-			return await job();
-		} catch (e) {
-			const kind = kindOf(e);
-			if (signal.aborted || attempt >= 3 || kind !== "retry" && kind !== "offline") throw e;
-			await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
-		}
-	}
-	/** Parcourt la liste page après page ; chaque étape donne toutes les vidéos connues jusque-là. */
-	async function* listVideos(source, call, lang, signal) {
-		const channel = source.scope === "channel";
-		let { key, title } = source;
-		if (channel && !key.startsWith("UC")) key = await patiently(() => call("channel", {
-			url: source.key,
-			lang
-		}, signal), signal);
-		let target = { listId: channel ? uploadsOf(key) : key };
-		const raw = [];
-		const seen = /* @__PURE__ */ new Set();
-		while (target) {
-			const asked = target;
-			const page = await patiently(() => call("list", {
-				target: asked,
-				lang
-			}, signal), signal);
-			if ("listId" in asked) title = (channel ? page.owner : page.title) ?? title;
-			for (const video of page.videos) {
-				if (seen.has(video.id)) continue;
-				seen.add(video.id);
-				raw.push({
-					...video,
-					channel: video.channel ?? (channel ? title : void 0)
-				});
-			}
-			yield {
-				scope: source.scope,
-				key,
-				title,
-				videos: estimateDates(raw, channel)
-			};
-			target = page.continuation ? { continuation: page.continuation } : void 0;
-		}
-	}
-	// archives/repere/lib/youtube/pool.ts
-	var sleep = (ms, signal) => new Promise((resolve) => {
-		if (signal.aborted) return resolve();
-		const stop = () => {
-			clearTimeout(timer);
-			resolve();
-		};
-		const timer = setTimeout(() => {
-			signal.removeEventListener("abort", stop);
-			resolve();
-		}, ms);
-		signal.addEventListener("abort", stop, { once: true });
-	});
-	/** Échecs d'affilée au-delà desquels insister ne ferait qu'aggraver un blocage. */
-	var GIVE_UP = 8;
-	/**
-	* Lit plusieurs vidéos à la fois, en levant le pied dès que YouTube refuse.
-	*
-	* Un refus isolé est courant (environ 1 %) et ne change rien au rythme. Deux
-	* refus rapprochés le divisent par deux ; il remonte après 20 succès.
-	*/
-	var Pool = class {
-		o;
-		queue = [];
-		halt = new AbortController();
-		signal;
-		most;
-		allowed;
-		active = 0;
-		streak = 0;
-		failures = 0;
-		sinceFailure = 1e400;
-		idle = true;
-		reason;
-		constructor(o) {
-			this.o = o;
-			this.most = o.concurrency ?? 8;
-			this.allowed = this.most;
-			this.signal = AbortSignal.any([o.signal, this.halt.signal]);
-			this.signal.addEventListener("abort", () => this.settle(), { once: true });
-		}
-		add(items) {
-			for (const item of items) this.queue.push({
-				item,
-				attempt: 0
-			});
-			this.idle = false;
-			this.pump();
-			this.settle();
-		}
-		settle() {
-			if (this.idle || this.active) return;
-			const stopped = this.signal.aborted;
-			if (!stopped && this.queue.length) return;
-			this.idle = true;
-			if (this.halt.signal.aborted) this.o.onIdle("blocked", this.reason);
-			else this.o.onIdle(stopped ? "aborted" : "done");
-		}
-		pump() {
-			while (!this.signal.aborted && this.active < this.allowed && this.queue.length) {
-				this.active++;
-				this.work(this.queue.shift()).finally(() => {
-					this.active--;
-					this.pump();
-					this.settle();
-				});
-			}
-		}
-		async work({ item, attempt }) {
-			const { signal, o } = this;
-			let result;
-			try {
-				result = await o.run(item, signal);
-			} catch (error) {
-				if (!signal.aborted) await this.failed(item, attempt, error);
-				return;
-			}
-			if (signal.aborted) return;
-			this.failures = 0;
-			this.sinceFailure++;
-			if (++this.streak >= 20 && this.allowed < this.most) {
-				this.allowed++;
-				this.streak = 0;
-			}
-			o.onDone(item, result);
-		}
-		async failed(item, attempt, error) {
-			const { signal, o } = this;
-			const kind = kindOf(error);
-			if (kind === "format" || kind === "missing") return o.onFailed(item, error);
-			this.failures++;
-			this.streak = 0;
-			if (kind === "blocked" || this.sinceFailure < 10) this.allowed = Math.max(1, this.allowed >> 1);
-			this.sinceFailure = 0;
-			if (this.failures >= GIVE_UP) {
-				this.reason = kind;
-				this.halt.abort();
-				return;
-			}
-			if (attempt + 1 >= (o.tries ?? 4)) return o.onFailed(item, error);
-			await (o.wait ?? sleep)((kind === "blocked" ? 2e3 : 250) * 2 ** attempt, signal);
-			if (!signal.aborted) this.queue.unshift({
-				item,
-				attempt: attempt + 1
-			});
-		}
-	};
-	var everyday_default = {
-		fr: [
-			"abord absolument accord acheter adore age aide ailleurs aime ainsi air ait allait aller allez alors amis annee annees annonce ans appelle apres argent arrete arreter arrive arriver assez attendre attention aucun aucune aujourd aura aurais aurait aussi autant autour autre autres aux avaient avais avait avance avant avec avez avis avoir bah bas base beau beaucoup belle ben besoin bien bientot bon bonne bonnes bons bout bref but capable car cas cause cela celle celui certain certaines certains ces cet cette ceux chacun chaine chance change changer chaque cher cherche chercher chez choix chose choses cinq clair clairement classique combien comme commence commencer comment completement complique comprendre compris compte connait connu continue continuer contre corps cote coup cours cree creer crois cœur dans debut decide decouvrir dedans deja dela demande demander depart depuis dernier derniere dernieres derniers derriere des dessus deux deuxieme devant devenir devenu devient differentes differents difficile dire directement dis disent dit doit donc donne donner dont doute droit ecrit effet egalement elle elles encore enfants enfin enorme enormement ensemble ensuite entendu entre envie episode epoque equipe espere essaie essayer est etaient etais etait etant etat etats ete etes etre euh eux evidemment exactement exemple existe experience explique expliquer extremement face facile facon faire fais faisait fait faites famille faut femme fil fin finalement fini finir fois fonctionne fond font force forcement forme fort fou francais france franchement garde garder general genre gens grace grand grande grandes grands gros grosse guerre habitude haut hein heure heures histoire homme hui ici idee ils image important importe impression incroyable instant interessant interesse interieur jamais jeu jeune joue jouer jour journee jours jusqu juste justement laisse laisser lance laquelle lequel les leur leurs lien lieu ligne liste loin long longtemps lors lui main maintenant mais maison mal malgre malheureusement maniere manque marche marque meilleur meilleure meilleurs meme memes merci mes mesure met mets mettre mieux milieu millions minutes mis mise mode moi moins mois moment moments mon monde monte montre montrer mort mot moyen musique niveau nom nombre non nos notamment notre nous nouveau nouveaux nouvelle nouvelles nuit numero objectif ont ouais oublie oui par parce pareil parfait parfois paris parle parler parmi part parti partie partir partout pas passe passer pays peine pendant pense penser perdre perdu periode permet personne personnes petit petite petites petits peu peur peut peuvent peux place plaisir plan plein plupart plus plusieurs plutot point porte pose poser possible pour pourquoi pourra pourrait pourtant pouvait pouvez pouvoir prefere premier premiere premieres premiers prend prendre pres presente presque pris prix probleme problemes prochaine produit projet propose propre public puis puisque puisse qualite quand quatre que quel quelle quelqu quelque quelques question questions qui quoi raison rapidement rappelle rapport realite regarde regarder rend rendre rentre rentrer reponse reste rester retour retrouve retrouver reussi revenir revient rien role sais sait sans sauf savoir selon semaine semaines semble sens sera serait serie ses seul seule seulement simple simplement sinon situation societe soir soit son sont sort sorte sorti sortie sortir sous souvent suis suite suivre sujet super sur surtout systeme tant tard tellement temps terme termine terre tes tete titre toi tombe ton top tot totalement touche toujours tour tourne tous tout toute toutes train travail travers tres trois trop trouve trouver truc une utilise utiliser vais vas venir vers version veulent veut veux video videos vie vient ville vite vivre voila voir vois voit vont vos votre voulez vous vrai vraie vraiment vue",
-			"abandonne abonner accepte accepter acces accompagne achat achete action actions activite actualite actuelle actuellement affaire affaires affronter afin agit agreable aider aiment aimerais aimes aimez ajoute allais alle allemagne ambiance ambition ameliorer amene americain americaine ami amour analyse ancien ancienne anciens and anglais aout apparait appareil appel appelait appele appeler apporte apporter apprecie apprend apprendre appris approche arme armee armes arriere arrivee arrivent arrives art artistique aspect attaque attaquer atteindre atteint attend attendais attendait attendant attendent attendez attends attendu attente attire aupres auquel auraient aurez autrement avancer avantage avenir aventure avion avons avoue avril ayant bande barre bataille bateau battre beaute beaux belles bienvenue bilan bizarre blanc blanche bois boite bonheur bonjour bonus bord bosse boucle bouge bouger boulot bouton bras bruit budget bureau business cache cadre calme camera camp campagne cap capables capacite carrement carriere carte cartes casse casser categorie celles cense centaines centre certaine certes cerveau cesse cetera chambre champ chances changement charge chat chaud chef chemin cheveux chier chiffre chiffres choisi choisir chute ciao ciel cinema cite citer city classe cle club code coin combat commencent commentaire commentaires commun communaute compagnie compare complet complexe comprend comprends compter comptes con concept concernant concerne conclusion condition conditions confiance confirme connais connaissance connaissent connaissez connaitre connus conscience conseil conseille considere constamment construction construire construit contact content contenu contexte contraire contrairement contrat controle convaincu cool correspond cotes coupe couper couple coups courant course court coute creation crise critique croire croise croit cru cuisine culture curieux danger dangereux date davantage debat decembre decider decision decisions declare decouvert decouverte decouvre decu defaut defendre dehors demain demandent demi depasse depend deroule description desole desormais dessous detail details deteste deuxeme devait developpe developpement developper deviennent devoir devrait dieu difference different differente difficulte dimension dingue dirais direct direction disais disait disant discours disons disparaitre disparu disponible distance dites dizaine dizaines dois doivent dollars domaine dommage don donnees donnent dos double droite drole dur dure duree durer eau echange echec echelle ecole ecoute ecouter ecoutez ecran ecrire ecriture education effectivement efficace effort efforts element elements eleve eleves eloigne emission emotion emotions empeche endroit energie enfance enfant enleve enquete entend entendre entends entier entiere entierement entoure entree entreprise entreprises environ environnement envoie envoye envoyer episodes equilibre equipes erreur espace espece espoir esprit essaye essentiel estad estime etape etrange etudes europe euros evenement evenements evident eviter evolue evolution evoque excellent exceptionnel explication explorer explose exploser exterieur extraordinaire extreme facilement faible faisais faisant faite faits fallait falloir fallu fameuse fameux fan fans fasse fatigue faudra faudrait faute faux femmes fera ferait ferme fete feu fevrier fille film films fils final finit fixe folle fonction forces format formation forte forts fous frais francaise frappe frere freres froid fur futur gagne gagner game garcon gars gauche geant generale generalement generation generations genial gerer gestion globalement google gorge gout gratuit grave grognement grosses groupe gueule guillemets habitants hasard hate haute hauteur heros hesite hesitez heureusement heureux hier histoires historique hiver hommes honnete honnetement horreur hors hotel humain humaine humains hyper idees identite ile images imagine immediatement immense impact implique importance importante importantes impossible impressionnant inconnu influence information informations inspire instagram installe installer integre intelligence interessante interet internet interview inverse invite janvier jean jeunes jeux joueur joueurs juge juillet juin jusque justice kilometres lancement lancer langue large largement lendemain lesquelles lesquels leve lever liberte libre lie liens lignes limite limites lire lis lit litteralement livre livres logique loi longue longues lorsqu lorsque louis lumiere machine magnifique mai mains maintenir maitre maitrise majorite malade man mange manger marcher mari marie marques marrant mars matiere matin mauvais mauvaise mauvaises max maximum mec mecs medias meilleures melange memoire menace mene mer merde mere merite message methode metier mettait mettent midi milliards milliers million mine minimum mission modele modeles moderne moindre moitie mondiale monsieur montagne monter morts mots mourir mouvement moyenne moyens mystere nature naturel naturellement necessaire neuf new nez noel noir nombreuses nombreux nomme noms nord normal normalement note notes nouvel novembre nul objet oblige observe obtenir occasion occupe occuper octobre officiellement offre offrir ombre one ordre organisation organise organiser original origine oublier oubliez ouf ouvert ouvre ouvrir papier parait parallele parcours pardon parents parfaitement parlais parlait parlant parlent parlera parles parole partage partager participe participer particulier particuliere particulierement parties passage passant passee passent passes passion passionne paye payer peau pensais pensait pensee pensent penses pensez perd pere performance permettent permettre permis perso personnage personnages personnel personnellement perte phenomene photo photos phrase physique piece pied pieds pierre pire places plait planete plans plateforme plateformes pleine plonge plu podcast poids points politique porter portes positif position possede possibilite possibilites poste potentiel potentiellement pourraient pourrais pousse pousser pouvais pratique precis precise prends prenez prennent prepare preparer presence present presenter president presse pression pret prete preuve preuves prevu principal principe prise prison prive pro probablement prochain prochaines proche proches production produire produits profite profiter profond profonde profondement profondeur programme projets propos proposer propres proteger publie puisqu puissance puissant pur quantite quasiment quels quete quitte quitter quotidien raclement raconte raconter raisons ramene ramener rapide rappeler rapproche rare rarement rares rate reaction realise realiser recemment recevoir recherche recherches recit recompense recu recupere recuperer reel reelle reellement refaire reference reflechir refuse regard regardes regardez region regle regles regulierement rejoindre relation relations remarque remettre remonter remplacer rencontre rencontrer rendez rends rendu repartir repas repete repond repondre reponses reprend reprendre represente reseau reseaux reserve resoudre respect responsable ressemble ressenti restent restes resultat resultats resume retard retenir retourne retourner retours retrouves reussir reussite revanche reve revele revenu revoir riche rire rires risque roi rouge route royaume rue rythme sachant sacre saint saison salle salut sang sante sauver savais savait savent savez scenario scene scenes science second seconde secondes secret securite sein sensation sent sentiment sentir septembre series serieux seront sert service servir seuls siecle signe site situations six social sociale sociaux soi soient soin soiree sol soleil solide solution sombre somme sommes sortent sorties sortis souci souffle souhaite source soutenir soutien souvenir souviens sport stade star strategie structure studio style succes sud suffisamment suffit suit suivant suivante suivent suivi sujets surement surface surpris surprise sympa sœur table tableau taches taille talent tandis tape taper technique techniques technologie tel tele telephone telle tendance tenir tente tenter tenu terminer terrain terrible test teste tester the theorie tiens tient tire tirer tomber total totale toucher tourner trace traite tranquille transforme transformer travaille travailler traverse traverser triste troiseme troisieme trompe trouvais trucs tuas tue tuer type ultra unique uniquement unis univers utile utilisation vacances vachement valeur vaut vecu veille vend vendre vendredi vendu vente venu veritable verite verra vert victoire vide viennent viens vieux village violence violent vis visage vision vit vitesse vivant vivent voici voie voire voiture voix vol volonte voulais voulait vouloir voulu voyage voyez vrais yeux youtube zero zone zones œil œuvre",
-			"abandonner abonne abonnement abonnes abonnez aborde aborder abri absence absolu absolue acceder accelerer accent accessible accident accompagner accomplir accorde accroche accrocher accueillir accumule accuse achetes acquis acte actes acteur acteurs actif active activer activites actuel adaptation adapte adapter administration adresse adulte adversaire adversaires affiche affirme affirment affronte afrique agence agent agents ages agir agissait aides aient aille aimais aimer aimerait aise ajouter alcool alentours alerte alex algerie aligne all allaient allant allee allemand allemande alles alliance allie allies allons allume amazon ambitieux ambitions ame ameliore amener americaines americains amerique amie amitie amoureuse amoureux ampleur amuse amuser analyser anciennes ancre anecdote angle angleterre angoisse animal animation animaux anime animes anniversaire annoncee annoncer annonces apercu apparaissent apparaitre appareils apparemment apparence apparition appartement appartiennent appartient appelee appellent apple application applications applique apprecier apprends apprennent apprentissage apprete appuie appuyer arbre arc architecture argument arguments arret arretes arrivais arrivait arrivera arrivez arsenal article artificielle artiste artistes arts asie aspects assassin assemblee assis assistant assister association associe assume assumer assurance assure assurer atmosphere attache attaques attentes attirer audience audio auditeurs augmente augmenter auparavant aurai auras auront aussitot auteur authentique automatique automatiquement automne automobile autonome autonomie autorites autrefois auxquels avancee avancees avancent aventures avere aviez avions avocat axe ayez baisse baisser balade balance balancer balle balles ballon bancaire banque bar barriere bascule bases basse bat batailles batterie batteries battu bebe bel besoins bete betises big billet bisous bizarrement black blague blagues blancs blesse blessure blessures bleu bleus bloc bloque boire boites bordel boss bosser bouche bouffe boule bouquin bourse box branche bravo brillant brillante brise britannique brule bruler bus buzz cacher cadeau cadeaux cadres cafe calcul calendrier call cameras canada canal capacites capitaine capital capitale capte capture caractere carburant carre cartonne case cases casting catastrophe catastrophique categories catholique ceci ceder celebre celebres central centrale cependant cercle certainement certitude chacune chaines chaleur challenge champions champs changements changent chaos chapitre charges charles charme chasse chateau chaude chauffe chauffer chefs chemins cherchait cherchent cherches chercheurs cherie chers cheval chevaux chiant chien chine chinois choc choisis choisit choper choque chouette cible circonstances civilisation claire claque classement classes classiques cles cliches client clients climat cliquer cloche clos clubs coach codes coffre coherent coince colere collaboration colle collectif collegues colossal com combats combattre comedie comite commande commencait commences commerce commercial commis commune communication comparaison comparer competences competition complete complexes compliquee comportement compose composition comprehension comprenez comprennent comte concentre concentrer conception conclure concours concret concretement concu concurrence concurrents condamne conducteur conduire conduit conduite conference confie confier confirmer conflit confort confortable confronte confronter connaissais connaissait connecte conneries connexion connue conquete consacre conscient conseiller conseils consequence consequences consequent conserve conserver considerer consiste console consoles consommation consomme consommer constante constate constructeurs construite contacte contenant contente contents contenus contient continent continuent continuite contribue controler convaincre conversation conviction copains copie correctement corriger cou couche coucher coucou coule couleur couleurs couloir coupable cour courage courir couronne courses courte cout couter couvert couverture covid crane createur createurs creature creatures credit creee crees creuse creuser cri crime critiquer critiques croiser croissance croyais croyait croyances croyez cul culpabilite culte cultures curiosite cycle dame dangereuse danse dark david day deal debarque debarrasse debats debattre debloquer debout debute debuts decede decennies deception deces decident decisif declaration declenche declencher decor decouvertes decouvrent decrit dedie defaite defauts defense defenseur defi definition definitive definitivement defis degage degats degre degres degueulasse delire demandait demandes demarre demarrer demeure dents depasser depense depenser depenses deplace deplacement deplacements deplacer depose derange descend descendre desert design designe desir dessin dessine destin destination destine detache determination determine determiner detour detruire detruit dette deuil devaient devais developpeurs devenue devenus devez deviendra devienne deviens devra devrais diable dialogue dieux differemment difficiles diffuse dimanche diner dira dirait directeur dirige dirigeants diriger diront disaient discipline discussion discussions discute discuter dise disney disparait disparition dispo disponibles dispose dispute divers divertissement divise division dix docteur documentaire doigt doigts domicile donnait donnes donnez dormir dort dossier dote douce doucement douleur douter doutes doux dragon dramatique drame drogue droits duo durant dynamique eaux ecart echappe echapper echecs echo echoue eclate ecoles economie economique economiser ecosysteme ecoutent ecrans ecrase ecraser ecrite edition effets effondre eglise ego electricite electrique electriques elevee elever elite eloigner elu embrasse emissions emmanuel emmene emmener emotionnel empecher empereur empire emploi employe employes emporte emu enchaine enchainent enchainer end endroits enerve enf enfer enferme engage enjeux enlever ennemi ennemis enormes enqueter enqueteurs enregistre entourage entourent entraine entrainement entrainer entrent entrepreneur entrepreneuriat entrer entretien envers envies epaules epee epouse epreuve epuise equivalent erreurs espagne espagnol especes esperant esperer esprits essai essayent essayes essence esta estadire esthetique etabli etage etapes etoile etoiles etonnant etonne etranger etranges etres etude etudiant etudiants etudie etudier europeen europeenne europeens eventuellement evidence evidente evite evoluer exact exagere excellente excellents exception exceptionnelle excuse excusez execute execution exemples exercice exigeant existait existence existent exister expedition experiences expert experts explications exploration explore explosion expose expression exprimer extrait fabrique fabriquer facebook faciles facilite faconne facons faibles faiblesse faiblesses failli faim faisaient familial familiale familles fantastique fantasy fascinant fausse faveur fenetre fer ferai fermer fermes festival fetes fiable fiche fiction fidele fidelite fier figure file filles filme filmer filtre finale finance financer financier financiere finis finissent fit fixer flammes flotte flou fluide focus foi folie folles fonce fonctionnement fonctionnent fonctionner fondateur fonds foot football for forcer foret former formes formidable formule fortement fortes fortune foule fournir fout foutu foyer fragile franc francaises francois francs frapper froide front frontiere frontieres fruits frustrant frustration frustre fuir fuite full fun furieux fut future futurs gagnant gagnent gagnes galere gameplay gamin gaming gamme garcons gardant gardes gardien gare gate gaz gen genere generer genereux generique geniale genie gentil gere geste gigantesque glace glisse global globale gloire gouvernement grandi grandir grandit graphique gratuite groupes gta guerres guerriers guide guillaume habite habitudes habitue habituellement haine heritage heroine heur historiques hommage honneur honte hop hopital horizon horrible house hugo huit humaines humanite humour hype hypothese ideal identifie identifier ignore illustre imaginer imagines imaginez immediat importants impose imposer impots impressionne inattendu incapable incarne incident incroyables inde independance independant independants indice indique indispensable industrie info informatique informe infos inquietant inquietante inquiete inquietez inscrire inscrit insiste inspirer instable instants insupportable integralite integrer intellectuel intelligent intelligente intense intensite intention intentions inter interaction interactions interdit interessantes interessants interessent interesser interesses interets interieure international internationale interne interprete interroge intervention intrigue intro invente investi investir investissement investissements investisseurs invisible invitation invites iphone ira isole issue italie itineraire jambes james japon japonais japonaise jardin jaune jesus jeter jette jeudi jeunesse job john joie joli jones jouait jouent joues journal journaliste journalistes journaux journees jugement juger julien jure justifie justifier kiff kiffe kiffer laboratoire lac lache lacher laissant laissent laisses laissez lait lancee lances langage leader lecon lecture legendaire legende leger legere legerement legitime lent lentement let lettre lettres lia liberation libere liberer licence liee lies lieux life lignee ligue like liker limiter liquide live locale locaux logement logiciel lois londres longs longueur los lot lourd lourde love lumieres lundi lune lunettes lutte luxe lycee lyon machin machines magasin magie magique magnifiques mail maisons maitriser majeur majeure maladie malaise malheureux malin maman manieres manifeste manquait manquer map marc marchait marches mardi marge mariage marine mario marketing marquer marre marseille marvel masque masse massive mat match matchs materiel mature mecanique mecaniques mechant mechants medecin medecins media membre membres menaces mener mental mentale mention mentionne mentir mercredi merveilleux messages messe mesures meta methodes metres mettant mette mettez mettrai meuf meurt meurtre mexique michael michel micro milan milieux militaire militaires milliard mini ministre minuit minute miracle miroir mises missions mix mobile moche modernes mondes mondial monstre monstres monstrueux mont montage montagnes montant montee montrent montres moral morale morceau morceaux morte moteur motivation motive mouvements multiples mur murs musiques musk mysteres mysterieuse mysterieux naissance naitre napoleon narration national nationale naturelle navigation navire neanmoins necessairement necessaires necessite nee negatif negocier neige net netflix nettoyer news nintendo niveaux noire noirs normale noter notion nourrir nourriture nouveaute nouveautes nuance nuits nulle numerique objectifs objets obligatoire obscur obscure observer obsession obtenu obtient occident occurrence ocean odeur off offert office officiel officielle offrent offres open operation operations opportunite opportunites oppose opposition optimiser option options optique orange ordinaire ordinateur oreille oreilles orient oriente originale origines ose ouest outil outils ouverte ouverture page pages pain paire paix palais panique papa paquet paraitre parc parcourir parenthese parfaite parisien parisienne parlons pars partenaire partent particularite partis parvient pass passages passait passees passez passionnant pate patience patient patron pattes paul pause pauvre payes pencher pensees pepite perce perdent perds perdue performances performant periodes permanence permettait permettant permettra personnalite personnalites personnelle personnelles perspective persuade pertinent pese pete peter peuple peuples phare phase philippe philosophie phrases physiquement physiques pic pieces piege pile pilote pique pires pis piste pistes pitch placer plage plaire plante plantes plat playstation pleinement pleurer plonger pluie poche podium poil pointe police politiques pompe pont pop populaire population port portait portee poses positifs positions positive possibles post postes pot pote potes pouce pouces pourcentage pourras pourrez pourront poursuit poursuivre pouvaient pouvoirs pratiquement pratiques pre precedent precedente precedentes precedents precieux precisement preciser precision preferee preferes premium prenait prenant prendra prenne preparation presentation presentes presents preserver prets prevue prime prince principale principalement principales principaux printemps priori priorite prises privee probable problematique proces processus prochains professeur professionnel professionnelle professionnels profil profils profit profondes progres progresse progresser progression progressivement prolonge prolonger promesse promet promis promo promotion proposition proprietaire protection protege prouve prouver provoque provoquer proximite psychologique pub publics publique puissante puissants puissent pure purement putain qualifier qualites quant quartier quasi queen queil quelles quiconque quinzaine racheter racontent radio rage rajoute rajouter ramasse rang range rapides rappel rapporte rapports rassure rassurer rater rattrape rattraper ravi reagir real realisateur realisation realiste rebondir recent recente recette recits recois recoit recoltes recommande recommencer reconnais reconnait reconnaitre reconnu reconstruire record recrute recruter recul red reduire reduit refait referme reflexe reflexion refusent regale regardais regardait regardant regardent regime regions regler regne regrette regulier reine rejoint relance relancer relativement releve relever relie religieuse religion remake remarquer rembourser remercie remercier remet remets remis remise remonte remplacant remplace rempli remplir remporte rencontres rendait rendent renforcer rentable rentree rentres reparler reparlera repart repere reperer repeter repondu repose reposer repousse reprends representer repris reprise reprises reproche reprocher reproduire republique reputation resistance resiste resolution respecte respecter respirer responsabilite responsables ressemblait ressemblent ressembler ressent ressentir ressort ressortir ressources restait restant restaurant restera resumer retenu retire retirer retraite retro retrouvent reunion reussis reussissent reussit reveille reveiller revelation reveler revenue revenus rever reves reviendra reviennent reviens revolution revu richard riches richesse rigole rigolo ring risques riviere robert roles romain roman rond rose roues rouges roule routes routine royale rpg rues rumeur rumeurs rupture russie sable sac sache sachez sacrifier saga saisir saisit saisons salaire salaires sale salles salon salue samedi saoule satisfaction satisfaisant satisfait saura saut saute sauter sauvage sauve savaient scientifique scientifiques seance seche secrets secteur sejour sel selection selectionne semblait semblant semblent semi sensible senti sentiments sep separe separer sequence sequences ser serai seraient serais seras serez serieusement serpent serre servent servi services seules severe siecles siege signal signale signature signer signes signifie silence similaire similaires simples sincerement sites situe sociales societes soigne soirees soirs sois solaire soldat soldats solo solutions sombres sommeil sommet sonne sors sortant sortira soucis soudain soudainement sources sourire souris soutenu souvenez souvenirs souvient soyez space spatiale special speciale specialement specialiste specifique spectacle spectaculaire spoiler stabilite stable stars start station statut steam steve stop story strategique stress strict structures studios subi subir sublime succession suffisant suisse suivants suivez superbe superieur supplementaire supplementaires supporter suppose sure surprenant surprendre surprises surveillance surveiller survie survivre switch symbolique sympas sympathique systemes sœurs tac tache taf tapis tas taux team tech techniquement technologies technologique television telles tels temoignages temoin temoins temperature tempete tenait tendre tendu tension tentative tenue termes terminee terres terreur terrifiant territoire tests tetes texte textes theatre theme themes thomas tiennent tiers tiktok time timing tir titres tombee tombent tombes tort tournage tournee traces tradition traduire tragique trahison traine traitement traiter trajectoire trajet tranche trancher tranquillement transition transmettre transmission transport travaillait travaillent travaux trentaine tresor tribunal triple tromper trone trophee trou trouvait trouvent trouves trouvez trucl twist twitch twitter types typiquement ultime unes uni union united universite uns urgence usage utilisee utilisent utilises vague valable valeurs vallee van vaste vehicule venait venez vengeance venger vent ventes ventre venue venus verifie verifier veritablement verre verrez verse verser versions versus vetements via vibe victime victimes victoires victor vides vieille viendra vienne vies vif villages villes vin vingtaine visages vise visibilite visible visiblement visibles visite visuel visuellement vivait vivante vive voi voient voisin voisins voitures volant vole voler volontairement volume vote voter voudrais voudrait voulaient voyager voyages voyageurs voyais voyait voyant vraies vues waouh war weekend west world wou xbox york you œuvres"
-		],
-		en: [
-			"able about above absolutely across actually after again against age ago ahead all almost along already also always amazing amount and another any anyone anything are aren around ask away back bad based basically beautiful because become been before behind being believe below best better between big biggest bit black both break bring brought build building built but call called came can care case certain change channel check city clear close come comes coming comments completely control cool could couldn couple course crazy create cut day days deep definitely did didn different does doesn doing don done down during each earlier early easy eight either else end ended enjoy enough entire especially even ever every everybody everyone everything exactly example experience face fact family far fast favorite feel feeling feels felt few figure final finally find fine first five for form forward found four free friends from front full fun further future game gave get gets getting give given giving god goes going gone good got great guess guy guys had half hand happen happened happens happy hard has have haven having head hear heard heart help her here hey high higher him his history hit hold home honestly hope hour hours house how huge human idea imagine important including incredible inside instead interesting into isn its itself job just keep kept kind knew know known knows last later learn least leave left less let level life light like line list literally little live living long longer look looked looking looks lost lot love loved low made main make makes making man many massive matter may maybe mean means middle might million mind minutes modern moment money months more most move moving much music name near need needs never new next nice night not nothing now number obviously off often okay old once one ones only open order other our out outside over own part past pay people perfect person personal pick place play playing please point possible power pretty probably problem put putting question quick quickly quite rather read real really reason remember rest right room run running said same saw say saying says second see seeing seem seems seen sense set seven she short should show shows side similar simple since single six small some someone something sometimes soon sort sound sounds space start started starting stay still stop stories story straight strong stuff such super sure system take takes taking talk talked talking team tell than thank thanks that the their them themselves then there these they thing things think thinking third this those though thought three through throughout time times today together told too took top towards tried true truly try trying turn two type under understand until use used using usually version very video wait want wanted was wasn watch watching water way ways week weeks weird well went were what whatever when where whether which while white who whole why will with within without won work worked working works world worth would wouldn wrong yeah year years yes yet you your yourself",
-			"ability absolute access according account act acting action active actual add added adding advanced agree air alive allow allowed alone alongside although america american among ancient animal announced answer answers anybody anymore anyway anywhere apart app apparently apple appreciate approach area areas argue art aside asked asking ass attack attention available average avoid aware awesome baby background bag balance ball bar barely base basic battle beat became becomes becoming bed began begin beginning believed bell beyond bigger blood blue board body book books born bottom bought box boy brain brand breaking bridge bright brilliant bringing brings broke broken brother brothers bunch burn business busy button buy calling calls camera cannot capable car card career carry carrying cases cast catch category caught cause center central century certainly challenge chance changed changes changing character characters charge chat child children china choice choose christmas class classic clean clearly clears click closer club coast code cold color combined comfortable comment common community companies company compared complete complex complicated computer concept connect connected connection consider considered considering constantly content context continue continues conversation core corner correct cost count country cover covered created creates creating creative credit critical cross culture curious current currently cuz dad daily damage damn dangerous dark data date daughter dead deal dealing death decade decades december decent decide decided decision decisions deeper deeply defense depending depth describe description deserves design designed despite detail details developed development die died difference difficult direct direction directly discovered distance dog door double doubt draw dream drive driving drop dropped dry dude due dying dynamic earth easier easily east eat eating edge effect effort elements emotional ending ends energy english enjoyed enjoying entirely environment episode era escape essentially europe event events eventually everywhere evidence evil exact excellent except excited exciting exist expect expectations expected expecting expensive experienced experiences explain explore extra extremely eye eyes failed fair fall falling falls familiar famous fan fans fantastic fantasy faster father fear feature features february feet fell field fight fighting filled film finding finish finished fire fit flat floor flow focus focused follow followed following food foot force forced forest forever forget forgot former forth fourth fresh friend fully funny games general generally generation genuinely giant girl gives glad goal gold golden gonna google gotten government grab grand greatest green grew ground group grow growing growth guard hair hands happening harder hasn hate health hearing heat heavily heavy held hell hello helped helping helps hidden highest highly hill himself hits holding holds honest hopefully hoping horror hot however humans hundred hundreds ideas image immediately impact impossible impressive include included incredibly individual industry information initially insane inspired intense interest interested internet involved island issue issues james january john join journey jump keeping keeps key kick kid kids kill killed killing kinds king knowing knowledge lack lake land language large larger largest late latest laughter launch launched law lead leading leads learned learning leaves leaving led levels lie liked likely likes limited lines link listen listening lived lives local locked lose losing loss lots loves lower machine mad magic major managed map march mark market mass match material matters meaning meant media meet meeting members memory men mention mentioned met metal mid miles mine minute miss missed missing mission mix mode model mom moments month morning mostly mother mountain moved moves movie movies multiple must myself mystery named names narrative natural nature nearly necessarily needed news nine nobody non none normal normally north note notes notice noticed nowhere numbers obvious ocean odd offer offers office official older online onto opened opening opinion opportunity opposite option options original originally others otherwise overall page paid pain paper parents park particular particularly parts party pass passed passing path paying peak per perfectly performance perhaps period personally perspective phone physical picked picking picture piece pieces places plan planet planning platform played player players plays plenty plot plus podcast points political poor pop popular position positive possibly post potential potentially powerful pre present press pressure previous price pro problems process product production progress project promise proper protect prove public pull pulled pure purpose push pushed puts quality questions quiet race raised ran random range rare rate reach reached reading ready reality realize realized reasons recent recently recommend record red region regular related relationship relatively release released remains report research respect result results return reveal review rich ride ridiculous ring rise risk river road rock role roll rough roughly round rule rules runs sad safe safety sat save scale scene scenes school science screen sea season seat seconds secret section seemed self sell selling send sent separate series serious seriously service sets setting several shape share shared shift ship shoot shot shouldn showed showing sick sides sign significant signs simply sit site sitting situation size skin sky sleep slightly slow slowly smaller smart snorts social society soft software sold solid somebody somehow somewhat somewhere son song sorry soul source south speak speaking special specific specifically speed spend spending spent split spot spread square stage stand standard standing stands star stars starts state states step steps stick stone stood stopped store strange street structure struggle stuck studio stunning stupid style subscribe success successful suddenly summer sun support supposed surface surprise surprised surprising survive sweet switch systems table taken taste teams tech technically technology telling tells term terms terrible test testing theme theory thinks thoughts thousand thousands throat throw tiny title ton tools total totally touch tough town track trade traditional train travel tree trip trouble trust truth turned turning turns twice types ultimately understanding unfortunately unique united universe unless unlike upon useful uses value various vast versus vibe videos view visit voice waiting wake walk walked walking wall wants war warm watched weather weight welcome weren west western whenever whose wide wife wild willing win window winning winter wish woman women wonder wonderful word words worried worry worse worst wow write writing written wrote york young younger youtube zero",
-			"aaron abandoned abilities accept accepted accessible accident accidentally accounts accurate achieve actions actively activities activity actor actors acts addition additional address adds admit adult adults advance advantage adventure adventures advice aesthetic affect affected afford afraid africa afternoon afterwards agency agent agents ages aggressive agreed alert alex alien allowing allows alternative amazon ambition ambitious americans amounts analysis angel angle angles angry animals animated animation anime announcement annoying answered anthony anti anticipated anxiety anytime anyways apartment appeal appear appearance appeared appears apply approached approaching apps april arc architecture arguably argument arm armor arms army arrive arrived article artificial artist artists asia asian asks asleep aspect aspects associated assume assumed ate atlantic atmosphere attached attacked attacking attacks attempt attempts attract audience audio august australia author authority auto automatically award awards awful awkward backed badly balls band bang bank banks bare bars basis bat battery battles bay beach bear beast beaten beating beats beautifully beauty beef begins behavior belief believes beloved ben beneath benefit benefits besides bet bill billion bird birds birth bite bits bizarre blade blame blast blend blew blind block blocks bloody blow blowing blown blows boat bodies bond bone bones bonus boom border boring boss bother bound bowl boys brands breaks breath breathe breathing brian brick brief briefly british bro broad brown brutal bucks budget buildings builds buried burned burning bus businesses buying bye calendar california calm cameras camp campaign canada cap capabilities capacity capital captain capture captured carbon cards careful carefully cares carried carries cars carved cash castle cat caused causes causing cave cell centers centuries ceo chain chair challenges challenging chances channels chaos chaotic chapter charged charges charging charm charming chase chasing cheap cheaper checked checking chemistry chest chicken chief childhood chill chilling chinese chip chips choices chose chosen chris christian church cinematic circle circumstances cities civil civilization claim claimed claims clarity clever cliff climate climb climbing clip clips clock closed closely closest closing clothes cloud clubs clue coach coffee collect collecting collection college colorful colors com combat combination combine comedy comfort commercial committed communication communities compact compare comparing comparison compelling compete competing competition competitive completed components concern concerned concerns conclusion condition conditions confidence confident confirmed conflict confused confusing connecting connections consequences consistent consistently console conspiracy constant construction consumer contact contain continent continued continuing contrast controlled controls controversial conversations convinced cook cooked cooking copy corners correctly costs counter counting countries counts court covering covers cozy crack craft crap crash creation creator creature creatures credits creepy crew crime crimes criminal crisis criticism crossed crowd crown crucial cry crying crystal cultural cultures cup customer customers cute cuts cutting cycle dance dancing danger darker darkness dates dating david dawn deadly deals dear deaths debate debut decides deck declared dedicated default defend defensive define degree delayed delicious deliver delivered delivering delivers delivery demand demon dense department depends described describing desert deserve deserved designs desire desperate desperately destination destroy destroyed detailed detective determine determined devastating develop developer developers developing device devices devil dialogue dies differently difficulty dig digging digital dinner directions director disagree disappear disappeared disappointed disappointing disappointment disaster discover discovery discuss discussed discussion disease display distant distinct disturbing dive diverse divided dna doctor dogs dollar dollars dominated doom doors download dozens drag dragged dragon drama dramatic drawing drawn dreams dressed drew drink drinking driven driver drivers drives dropping drops drove drug drugs dual dumb dust duty dynamics earn earned ears ease easiest eastern eaten echo economic economy edges editing edition effective effectively effects efficiency efficient efforts eggs egypt electric electricity element elite email emerged emergency emotion emotionally emotions empire employees empty encounter endless enemies enemy engaged engaging engine engineer engineering engineers england enjoyable enormous ensure enter entered entering entertaining entertainment entry environments epic episodes equal equally equipment equivalent error escaped essential establish established estimated etc european evening everyday examples exception exceptional exchange exclusive excuse executed existed existence existing exists expand expanded expansion expedition experiencing experiment expert experts explained explaining explanation exploration explored explores exploring exposed extended extensive extent extraordinary extreme faced faces facing factor factory facts fail failure fairly faith fake fallen false fame families fancy farm fascinating fat fate fault favor favorites featuring fed feed feedback feelings fellow female fewer fiction fields fifth fights figured figures figuring fill filming films financial finds fingers finishing fired firm fish fishing fits fix fixed flag flash flavor flew flight flip floating flowers fly flying focusing folks follows footage football forces foreign forgotten formed forms formula fortune fought foundation founded founder frame france franchise frank frankly freak freaking freedom french frequently friday friendly friendship frozen fruit frustrated frustrating function gain gained gameplay gaming gap garden gas gasps gate gather gathered gear gemini generate generated generations generous genius genre genres gentle genuine george german germany ghost giants gift girlfriend girls glass global goals goat gods goodness gorgeous gosh grabbed grace grain granted grateful gravity gray greater greece greek grief grim gross groups grown grows guarantee guest guide guilty gun gut hadn halfway hall handed handful handle handled handling hang hanging hardest hardware harry hat hated haunting headed heading headlines heads healthy hearts heaven height helpful hero heroes herself hide hiding highlight highlights highway hilarious hills hire historical hitting hole holes holiday hollywood holy homes honey honor hook hooked hop hoped hopes horizon horrible horrific horse horses hospital host hotel houses huh humanity humor hung hungry hunt hunter hunting hurt husband hype ice iconic ideal identified identify identity ignore images immediate importantly impressed improve improved improvement incident includes increase increasing increasingly indeed independent india indie individuals industrial influence influenced initial injuries injury inner innovation insanely insight inspiration instagram instance instant instantly intelligence intelligent intended intentional interact interactions interactive interestingly interior internal international interview interviews intriguing introduce introduced introduction invented invested investment invited involves iphone iron islands italian italy items jack japan japanese jason jesus jobs joe joined joining joke jordan joy judge judgment juice july jumped jumping june justice kicking kidding killer kingdom kings kitchen knight knock knocked lab labor lady laid lakes landed landing lands landscape languages largely lasted lately laugh laughing launching laws lay layer layers laying leader leaders leadership league lean leaning lee leg legacy legal legend legendary legends legs length lens lesson lessons lets letter letters letting library lies lifetime lift lightning lights liking limit limits lineup linked links listed listened lists load loaded located location locations lock london longest loop loose lord lore loud lovely loving lowest luck lucky lunch luxury lying machines magical mainly mainstream maintain majority maker male manage management manager managing maps marked marketing markets marks marriage married mars marvel mary massively master masterpiece matches materials math max maximum meal meaningful meanwhile measure meat mechanical mechanics medical medicine medieval mediterranean medium meets mega member memorable memories mental mentioning mentions mess message messages messy meta method methods mexico mhm michael microsoft mike mile military milk millions minds mini minimal minor mirror missions mistake mistakes mixed mixture mobile models momentum monday monster monsters mood moon motion motor mount mountains mouth movement movements multi murder murdered museum musical mysterious myth naked narrow nation national native naturally navigate nearby necessary neck negative neighbor neighborhood neighbors neither nervous net netflix network newer newest niche nick nightmare nights noise nope nor northern nose nostalgia novel november numerous nuts object objective objects obscure obsessed occasionally october odds offered offering officially oil oldest ongoing opens operating operation opinions opportunities opposed orange ordered orders ordinary organization organized origin ourselves outcome overly overnight overwhelming owned owner owners ownership owns pace pacing pack package packed pages painful paint painted painting pair palace pan panic paris parties partner partners passes passion passionate patient pattern patterns paul pause peace perform performances performed performing periods permanent permission personality peter phase phenomenal phenomenon philosophy phones photo photos phrase physically picks pictures pile pit pitch placed plain plane planned plans plant plants plastic plate platforms pleasure plug pocket pointed pointing police policy politics pool population port portion possibility posted powered powers practical practice precise prefer premise premium prepare prepared preparing presence presented presents preserved president prevent previously prices pricing primarily primary prime prince prior prison private processing produce produced producer producing products professional profile program progression projects promised promising proof properly property protagonist protected protection proud proved proven provide provided provides providing proving psychological publicly published pulling pulls punishment purchase purely pushing puzzle quarter queen quest quietly quote racing radar radio rage rain raise raising rank ranked ranking rapid rapidly rarely rated rates rating raw ray reaches reaching reaction realistic realizing realm rear receive received recipe recognize recognized recommended recorded recording records reference reflection reflects refused regardless regret regularly relationships relative releases releasing reliable relief religious rely remain remained remaining remake remarkable remembered remind reminded reminder reminds remote remove removed replace replaced reported reports represents republic reputation require required requires rescue researchers resident residents resources respond response responsible restaurant retired returned returning returns revealed revealing reveals revenge reverse reviews revolution reward rhythm rice rid riding rights rising rival rivals rivers roads robert robot robots rocks rocky rolled rolling rolls roman romance romans romantic rome roof rooms roots rose route routes row royal rpg ruin ruins ruled rumors rural rush ryan sadly sake sale sales salt sam sample san sand satisfying saved saves saving scan scared scary scattered scenario schedule sci scientific scientists score scored scores scratch screaming script search searching seasons seats secrets secure security seek seeking seemingly sees segment sending sends senior sensitive sentence separated september sequel serial serve served services serving settings settle settled setup shadow shake shame shaped shares sharing sharp sheer sheet shield shifted shifting ships shirt shock shocked shocking shoes shooter shooting shop shopping shore shorter shortly shots shoulder shout shown shut sighs sight signal signed significantly silence silent silly silver simultaneously singing sister sisters sites sits situations sixth skill skills skip skull sleeping slice smallest smarter smash smell smile smith smoke smooth snow solar soldiers solo solution solve solved solving sometime songs sooner sorts souls sounded soundtrack sources southern spaces spain span spanish spark speaks species spectacle spectacular spin spirit spiritual spoke spoken sponsor sports spots spotted spring spy stable stack staff stages standards stated statement station status stayed staying stays steady steal steam stepped stepping steve steven sticking sticks stock stolen stones stopping stops storage storm storytelling stranger strategic strategy stream streaming streets strength stress stretch stretched stretches strike striking stronger strongest strongly struck structures struggled struggles struggling student students studied studies studios study subject substance successfully suck sucks sudden suffered suffering suggest suggested suggesting suggests suit sunday sunny supply supported supporting supposedly surely surprises surprisingly surrounded surrounding survival survived surviving suspect swear swing sword symbol tag tale talent talented talks tall tank tape target task tasks tastes taught teach teacher tear tears technical techniques teeth television temperature temple tend tension terrified terrifying territory testament tested tests texas text thankfully theater themes theories therefore thick thin thomas thoroughly thread threat threw thriller throne throwing thrown throws thus tie tied tier ties tight tik till timeline timing tip tired tok tom tomorrow tone tonight tons tool topic touched touching tour toward tower towns trace tracks trading tradition traffic tragedy tragic trail trailer trained training transfer transition transport trap trapped trauma traveling treat treated trees trend trial trick tricky tries trigger trilogy truck trusted tuesday tune tuned turkey twin twist twitter typical typically ultimate ultra unbelievable uncle uncomfortable underground underneath underrated understood underwater unexpected unfortunate union unit units universal university unknown unlock unusual upcoming update updated updates upgrade upper upset urban user users usual vacation valley valuable values van variety vehicle vehicles versions vertical via vibes victim victory viewers views village villain violence violent viral virtual visible vision visited visiting visual visually visuals voices volume vote vulnerable waited waking walks walls wanting warning wars wash washington waste waters wave waves weak wealth wealthy weapon weapons wear wearing web website wedding wednesday weekend weekly wet whatsoever wheel wheels whereas wherever whoa whoever whom widely wider wind windows wine wing winner wins wise witness woke wolf wondering wooden woods workers worlds worldwide wrap wrapped writer writers writes yellow yep yesterday yours zone zoom"
-		]
-	};
-	// archives/repere/lib/text/everyday.ts
-	/**
-	* Mots de tous les jours, relevés dans 521 vidéos de sujets variés et rangés en
-	* trois listes : dits dans plus de 40 %, 18 % et 8 % des vidéos.
-	*/
-	var levels = /* @__PURE__ */ new Map();
-	for (const [lang, tiers] of Object.entries(everyday_default)) {
-		const known = /* @__PURE__ */ new Map();
-		tiers.forEach((tier, i) => {
-			for (const word of tier.split(" ")) known.set(word, 3 - i);
-		});
-		levels.set(lang, known);
-	}
-	/** De 0 (mot rare) à 3 (dit dans presque toutes les vidéos). */
-	var commonness = (word, lang) => isStopword(word, lang) ? 3 : levels.get(lang ?? "")?.get(word) ?? 0;
-	var determiners = new Map(Object.entries({
-		fr: "le la les l un une des du au aux ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs quel quelle quels quelles chaque aucun aucune plusieurs quelques",
-		en: "the a an this that these those my your his her its our their some any no each every which whose another",
-		es: "el la los las un una unos unas del al este esta estos estas ese esa mi tu su sus mis nuestro nuestra cada",
-		de: "der die das den dem des ein eine einen einem einer eines dieser diese dieses mein meine sein seine ihr ihre kein keine jeder jede",
-		it: "il lo la i gli le l un uno una del della dei delle degli al alla questo questa questi queste mio mia suo sua ogni",
-		pt: "o a os as um uma uns umas do da dos das no na nos nas este esta esse essa meu minha seu sua cada"
-	}).map(([lang, list]) => [lang, new Set(list.split(" "))]));
-	/** Un nom commun suit souvent un déterminant ; un verbe, presque jamais. */
-	var determinersOf = (lang) => determiners.get(lang ?? "");
-	var objects = new Map(Object.entries({
-		fr: "le la les l un une ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs",
-		en: "the a an these those my your his her its our their",
-		es: "el la los las un una mi tu su sus",
-		it: "il lo la i gli le un una mio mia suo sua",
-		pt: "os as um uma meu minha seu sua"
-	}).map(([lang, list]) => [lang, new Set(list.split(" "))]));
-	var objectsOf = (lang) => objects.get(lang ?? "");
-	// archives/repere/lib/search/vocabulary.ts
-	var LETTER = /[\p{L}\p{N}]/u;
-	/** 0 : pas encore classé ; 1 : lettre ou chiffre ; 2 : autre. */
-	var kinds = /* @__PURE__ */ new Uint8Array(65536);
-	/**
-	* Parcourt les mots d'un texte normalisé. Équivaut à `matchAll(WORD)`, en bien
-	* plus rapide : les grandes chaînes comptent des dizaines de millions de mots.
-	*/
-	function eachWord(flat, visit) {
-		let start = -1;
-		for (let i = 0; i <= flat.length; i++) {
-			const code = i < flat.length ? flat.charCodeAt(i) : 32;
-			if ((kinds[code] || (kinds[code] = LETTER.test(String.fromCharCode(code)) ? 1 : 2)) === 1) {
-				if (start < 0) start = i;
-			} else if (start >= 0) {
-				visit(flat.slice(start, i), start);
-				start = -1;
-			}
-		}
-	}
-	/** Tous les mots entendus dans les vidéos lues, avec leur nombre d'apparitions. */
-	var Vocabulary = class {
-		entries = /* @__PURE__ */ new Map();
-		seen = /* @__PURE__ */ new Set();
-		/** Nombre total de mots. */
-		size = 0;
-		/** Ajoute une vidéo, une seule fois ; renvoie les mots jamais rencontrés avant elle. */
-		absorb(doc) {
-			if (this.seen.has(doc)) return [];
-			this.seen.add(doc);
-			const mark = this.seen.size;
-			const fresh = [];
-			eachWord(doc.flat, (word) => {
-				this.size++;
-				const entry = this.entries.get(word);
-				if (!entry) {
-					this.entries.set(word, {
-						total: 1,
-						videos: 1,
-						last: mark
-					});
-					fresh.push(word);
-					return;
-				}
-				entry.total++;
-				if (entry.last !== mark) {
-					entry.last = mark;
-					entry.videos++;
-				}
-			});
-			return fresh;
-		}
-		words() {
-			return this.entries.keys();
-		}
-		count(word) {
-			return this.entries.get(word)?.total ?? 0;
-		}
-		videos(word) {
-			return this.entries.get(word)?.videos ?? 0;
-		}
-	};
-	// archives/repere/lib/search/keywords.ts
-	/** Bruits notés par les sous-titres automatiques : [Musique], [Applause]… */
-	var NOISE = new Set("musique music musica musik applaudissements applause applaus aplausos applausi rires laughter gelachter risas risate risos".split(" "));
-	/** Assez de vidéos pour connaître la graphie habituelle d'un mot. */
-	var SAMPLE = 300;
-	/** Graphie la plus fréquente de chaque mot, avec accents et majuscules. */
-	function originals(docs, wanted) {
-		const forms = /* @__PURE__ */ new Map();
-		const every = Math.max(1, Math.floor(docs.length / SAMPLE));
-		for (let i = 0; i < docs.length; i += every) {
-			const { flat, raw } = docs[i];
-			eachWord(flat, (word, start) => {
-				if (!wanted.has(word)) return;
-				const form = raw.slice(start, start + word.length);
-				const seen = forms.get(word) ?? /* @__PURE__ */ new Map();
-				seen.set(form, (seen.get(form) ?? 0) + 1);
-				forms.set(word, seen);
-			});
-		}
-		return new Map([...forms].map(([word, seen]) => [word, [...seen].sort((a, b) => b[1] - a[1])[0][0]]));
-	}
-	/** Débuts de mots coupés par une apostrophe : « jusqu'à », « lorsqu'il ». */
-	var CUT = /^(?:jusqu|lorsqu|puisqu|quoiqu|presqu|quelqu|entr)$/;
-	var isPlain = (word) => word.length < 4 || CUT.test(word) || /^\d+$/.test(word) || NOISE.has(word);
-	/** Mots qui caractérisent un ensemble de vidéos, pour lancer une recherche sans idée. */
-	function suggest(docs, vocabulary, limit = 12) {
-		const languages = [...new Set(docs.map((d) => d.lang))];
-		const least = docs.length > 1 ? 4 : 3;
-		const frequent = [...vocabulary.words()].filter((w) => vocabulary.count(w) >= 2 && !isPlain(w) && !languages.some((lang) => isStopword(w, lang))).sort((a, b) => vocabulary.count(b) - vocabulary.count(a));
-		const taken = /* @__PURE__ */ new Set();
-		const ranked = [];
-		for (const word of frequent) {
-			if (taken.has(word)) continue;
-			let count = 0;
-			for (const form of inflections(word)) {
-				if (!taken.has(form)) count += vocabulary.count(form);
-				taken.add(form);
-			}
-			if (count < least) continue;
-			const rarity = Math.log(1 + docs.length / vocabulary.videos(word));
-			ranked.push({
-				word,
-				count,
-				score: count ** .7 * rarity * Math.min(word.length, 9) ** .5
-			});
-		}
-		const best = ranked.sort((a, b) => b.score - a.score).slice(0, limit * 6);
-		const forms = originals(docs, new Set(best.map((k) => k.word)));
-		return best.map((k) => {
-			const text = forms.get(k.word) ?? k.word;
-			return {
-				text,
-				count: k.count,
-				score: k.score * (/^\p{Lu}/u.test(text) ? 1.6 : 1)
-			};
-		}).sort((a, b) => b.score - a.score).slice(0, limit).map(({ text, count }) => ({
-			text,
-			count
-		}));
-	}
-	/**
-	* Mots anormalement fréquents autour des passages donnés (test de Dunning).
-	* Sert de repli à la recherche par sens quand l'IA de Chrome est absente.
-	*/
-	function related(docs, vocabulary, places, skip, limit = 10) {
-		const byVideo = /* @__PURE__ */ new Map();
-		for (const { videoId, line } of places) {
-			const lines = byVideo.get(videoId) ?? /* @__PURE__ */ new Set();
-			for (let l = line - 1; l <= line + 1; l++) lines.add(l);
-			byVideo.set(videoId, lines);
-		}
-		const langs = new Set([...byVideo.keys()].map((id) => docs.get(id)?.lang));
-		const everyday = (word) => [...langs].some((lang) => commonness(word, lang) > 2);
-		const near = /* @__PURE__ */ new Map();
-		let nearTotal = 0;
-		for (const [videoId, lines] of byVideo) {
-			const doc = docs.get(videoId);
-			if (!doc) continue;
-			eachWord(doc.flat, (word, start) => {
-				if (!lines.has(floorIndex(doc.offsets, start))) return;
-				near.set(word, (near.get(word) ?? 0) + 1);
-				nearTotal++;
-			});
-		}
-		const allTotal = vocabulary.size;
-		const rest = allTotal - nearTotal;
-		if (!nearTotal || rest <= 0) return [];
-		const part = (observed, expected) => observed ? observed * Math.log(observed / expected) : 0;
-		const scored = [...near].filter(([word, count]) => count >= 2 && !isPlain(word) && !skip.has(word) && !isStopword(word) && !everyday(word)).map(([word, count]) => {
-			const overall = vocabulary.count(word);
-			const expected = nearTotal * overall / allTotal;
-			return {
-				word,
-				count,
-				score: count > expected ? 2 * (part(count, expected) + part(overall - count, rest * overall / allTotal)) : 0
-			};
-		}).filter((k) => k.score > 6.63).sort((a, b) => b.score - a.score).filter(({ word }, i, all) => !all.slice(0, i).some((k) => inflections(k.word).includes(word))).slice(0, limit);
-		const forms = originals([...byVideo.keys()].flatMap((id) => docs.get(id) ?? []), new Set(scored.map((k) => k.word)));
-		return scored.map(({ word, count }) => ({
-			text: forms.get(word) ?? word,
-			count
-		}));
-	}
-	// archives/repere/lib/search/letters.ts
-	/** Rang alphabétique : on ignore l'article, comme dans un vrai index. */
-	var sortKey = (text) => normalize(text).replace(/^(?:(?:the|les?|la|an?)\s+|[ld]')(?=\S{2})/, "");
-	// archives/repere/lib/search/terms.ts
-	/** Petits mots admis au milieu d'un nom : « Guerre de Cent Ans », « The Last of Us ». */
-	var LINKS = new Set("de du des la le les d l of the von van der del di da".split(" "));
-	var UPPER = /\p{Lu}/u;
-	/** Ce qui peut séparer deux mots d'un même nom. */
-	var JOINED = /^(?:[\s'’-]| & )$/;
-	var LONGEST$1 = 6;
-	/** Part des vidéos à partir de laquelle une langue compte dans l'ensemble. */
-	var SPOKEN$1 = .05;
-	/** Un mot plus souvent suivi que précédé d'un article, et au moins à ce point, est un verbe. */
-	var VERB = .2;
-	/** Le second mot d'une notion n'a jamais d'article devant lui : il en faut davantage derrière. */
-	var VERB_IN_PAIR = .45;
-	var isDigits = (word) => /^\d+$/.test(word);
-	var opensAt = (raw, start) => {
-		let i = start - 1;
-		while (i >= 0 && /[\s«"“(¿¡'’-]/.test(raw[i])) i--;
-		return i < 0 || /[.!?…:>\])♪]/.test(raw[i]);
-	};
-	/** Une vidéo en capitales, ou sans aucune, n'apprend rien sur les noms propres. */
-	function hasCase(doc) {
-		let upper = 0;
-		let all = 0;
-		eachWord(doc.flat, (_, start) => {
-			all++;
-			if (UPPER.test(doc.raw[start])) upper++;
-		});
-		return upper > 0 && upper < all * .4;
-	}
-	/** Relève les noms propres et les notions d'un ensemble de vidéos, dans leur graphie la plus courante. */
-	var Lexicon = class {
-		stats = /* @__PURE__ */ new Map();
-		runs = /* @__PURE__ */ new Map();
-		/** Suites qui ouvrent une phrase : leur majuscule ne prouve rien. */
-		openings = /* @__PURE__ */ new Map();
-		pairs = /* @__PURE__ */ new Map();
-		languages = /* @__PURE__ */ new Map();
-		seen = 0;
-		absorb(doc) {
-			const mark = ++this.seen;
-			this.languages.set(doc.lang, (this.languages.get(doc.lang) ?? 0) + 1);
-			const { raw } = doc;
-			const cased = hasCase(doc);
-			const leading = determinersOf(doc.lang);
-			const objects = objectsOf(doc.lang);
-			let run = [];
-			/** Nombre de mots de liaison en fin de suite, à retirer s'aucun nom ne les suit. */
-			let hanging = 0;
-			let opened = false;
-			const close = () => {
-				if (hanging) run = run.slice(0, -hanging);
-				if (opened && run.length && isStopword(run[0].word, doc.lang)) {
-					run = run.slice(1);
-					opened = false;
-					while (run.length && LINKS.has(run[0].word) && !UPPER.test(raw[run[0].start])) run = run.slice(1);
-				}
-				if (run.length > 1 && run.length <= LONGEST$1) {
-					const key = run.map((r) => r.word).join(" ");
-					const into = opened ? this.openings : this.runs;
-					const known = into.get(key);
-					if (known) known.count++;
-					else into.set(key, {
-						count: 1,
-						text: raw.slice(run[0].start, run.at(-1).end).replace(/\s+/g, " ")
-					});
-				}
-				run = [];
-				hanging = 0;
-			};
-			let before = {
-				word: "",
-				end: -1,
-				plain: false
-			};
-			let earlier = "";
-			let previous;
-			eachWord(doc.flat, (word, start) => {
-				const end = start + word.length;
-				const between = before.end < 0 ? "." : raw.slice(before.end, start);
-				const joined = JOINED.test(between);
-				const upper = cased && UPPER.test(raw[start]);
-				const opens = !joined && opensAt(raw, start);
-				let stat = this.stats.get(word);
-				if (!stat) this.stats.set(word, stat = {
-					count: 0,
-					videos: 0,
-					last: 0,
-					inside: 0,
-					upper: 0,
-					led: 0,
-					leads: 0
-				});
-				if (joined && previous && objects?.has(word)) previous.leads++;
-				previous = stat;
-				stat.count++;
-				if (stat.last !== mark) {
-					stat.last = mark;
-					stat.videos++;
-				}
-				if (!opens) {
-					stat.inside++;
-					if (upper) stat.upper++;
-					if (leading?.has(before.word)) stat.led++;
-				}
-				if (cased) {
-					if (!joined) close();
-					if (upper && (word.length > 1 || run.length)) {
-						if (!run.length) opened = opens;
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging = 0;
-					} else if (run.length && isDigits(word) && word.length < 5) {
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging = 0;
-					} else if (run.length && LINKS.has(word) && hanging < 2) {
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging++;
-					} else close();
-				}
-				const plain = word.length > 2 && !isDigits(word) && commonness(word, doc.lang) < 3;
-				if (joined && plain) {
-					const link = !before.plain && (before.word === "de" || before.word === "d" || before.word === "of") && earlier;
-					const first = before.plain ? before.word : link || "";
-					if (first) {
-						const key = before.plain ? `${first} ${word}` : `${first} ${before.word} ${word}`;
-						const known = this.pairs.get(key);
-						if (known) known.count++;
-						else if (this.pairs.size < 6e5) {
-							const from = before.plain ? before.end - first.length : raw.lastIndexOf(" ", before.end - before.word.length - 2) + 1;
-							this.pairs.set(key, {
-								count: 1,
-								text: raw.slice(from, end).replace(/\s+/g, " ")
-							});
-						}
-					}
-				}
-				earlier = joined && before.plain ? before.word : "";
-				before = {
-					word,
-					end,
-					plain
-				};
-			});
-			close();
-		}
-		get language() {
-			return [...this.languages].sort((a, b) => b[1] - a[1])[0]?.[0];
-		}
-		get spoken() {
-			return [...this.languages].filter(([, n]) => n >= this.seen * SPOKEN$1).map(([lang]) => lang);
-		}
-		/** Un mot banal dans une seule des langues parlées reste banal. */
-		common(word, spoken) {
-			return Math.max(0, ...spoken.map((lang) => commonness(word, lang)));
-		}
-		isVerb(words, least = VERB) {
-			let [leads, led, count] = [
-				0,
-				0,
-				0
-			];
-			for (const word of words) {
-				const s = this.stats.get(word);
-				leads += s?.leads ?? 0;
-				led += s?.led ?? 0;
-				count += s?.count ?? 0;
-			}
-			return leads > count * least && leads > led;
-		}
-		/** Un mot est un nom propre s'il garde sa majuscule au milieu des phrases. */
-		isName(word) {
-			const s = this.stats.get(word);
-			return s !== void 0 && s.upper > 0 && s.upper >= s.inside * .6;
-		}
-		names(least) {
-			const { spoken } = this;
-			const phrases = new Map([...this.runs].map(([key, r]) => [key, { ...r }]));
-			for (const [key, r] of this.openings) {
-				const rest = key.slice(key.indexOf(" ") + 1);
-				const known = phrases.get(key) ?? (this.isName(key.slice(0, key.indexOf(" "))) ? r : phrases.get(rest));
-				if (known === r) phrases.set(key, { ...r });
-				else if (known) known.count += r.count;
-			}
-			for (const [key, r] of phrases) if (r.count < 2 && /\d/.test(key)) phrases.delete(key);
-			const byLength = [...phrases].sort((a, b) => a[0].length - b[0].length);
-			for (const [short, r] of byLength) {
-				for (const [long, other] of byLength) {
-					if (long.length <= short.length || !phrases.has(long) || !phrases.has(short)) continue;
-					if (!` ${long} `.includes(` ${short} `)) continue;
-					if (other.count * 3 <= r.count) phrases.delete(long);
-				}
-				if (byLength.length > 3e3) break;
-			}
-			const inside = /* @__PURE__ */ new Map();
-			for (const [key, r] of phrases) {
-				const parts = key.split(" ");
-				parts.forEach((part, i) => {
-					const known = inside.get(part) ?? {
-						count: 0,
-						ending: []
-					};
-					known.count += r.count;
-					if (i === parts.length - 1) known.ending.push([key, r.count]);
-					inside.set(part, known);
-				});
-			}
-			const out = /* @__PURE__ */ new Map();
-			for (const [key, r] of phrases) {
-				const parts = key.split(" ").filter((p) => !LINKS.has(p));
-				if (r.count < least || parts.every((p) => this.common(p, spoken) > 1) || parts.some((p) => NOISE.has(p))) continue;
-				out.set(key, {
-					text: r.text,
-					forms: [key],
-					name: true,
-					count: r.count,
-					score: 0
-				});
-			}
-			for (const [word, s] of this.stats) {
-				if (word.length < 3 || !this.isName(word) || isDigits(word) || NOISE.has(word)) continue;
-				const held = inside.get(word);
-				const alone = s.count - (held?.count ?? 0);
-				if (alone <= 0 && held) continue;
-				const best = held?.ending.sort((a, b) => b[1] - a[1])[0];
-				const total = held?.ending.reduce((n, [, c]) => n + c, 0) ?? 0;
-				if (best && out.has(best[0]) && best[1] >= total * .7 && !best[0].split(" ").some((p) => LINKS.has(p))) {
-					const phrase = out.get(best[0]);
-					phrase.forms.push(word);
-					phrase.count += alone;
-					continue;
-				}
-				const level = this.common(word, spoken);
-				if (level > 1 || s.upper < 2 && (level || word.length < 4 || this.isVerb([word]))) continue;
-				out.set(word, {
-					text: "",
-					forms: [word],
-					name: true,
-					count: alone,
-					score: 0
-				});
-			}
-			for (const [key, term] of out) {
-				const plural = out.get(`${key}s`);
-				if (!plural) continue;
-				const [keep, drop] = plural.count > term.count ? [plural, term] : [term, plural];
-				keep.forms.push(...drop.forms);
-				keep.count += drop.count;
-				out.delete(drop === term ? key : `${key}s`);
-			}
-			return [...out.values()].filter((term) => term.count >= least);
-		}
-		notions(least) {
-			const { spoken } = this;
-			const checked = spoken.every((lang) => determinersOf(lang));
-			const out = [];
-			const taken = /* @__PURE__ */ new Set();
-			const part = /* @__PURE__ */ new Map();
-			for (const [key, r] of [...this.pairs].filter(([, p]) => p.count >= Math.max(3, least)).sort((a, b) => b[1].count - a[1].count)) {
-				const parts = key.split(" ");
-				const [first, last] = [parts[0], parts.at(-1)];
-				if (taken.has(key) || this.isName(first) || this.isName(last)) continue;
-				const a = this.stats.get(first);
-				const b = this.stats.get(last);
-				if (r.count < .3 * Math.min(a.count, b.count) || this.common(first, spoken) + this.common(last, spoken) > 3) continue;
-				if (checked && (a.led < a.inside * .25 || this.isVerb([last], VERB_IN_PAIR))) continue;
-				const forms = [key];
-				for (const f of inflections(first)) for (const l of inflections(last)) forms.push([
-					f,
-					...parts.slice(1, -1),
-					l
-				].join(" "));
-				const all = [...new Set(forms)].filter((f) => f === key || this.pairs.has(f));
-				const count = all.reduce((n, f) => n + (this.pairs.get(f)?.count ?? 0), 0);
-				for (const f of all) taken.add(f);
-				for (const w of [first, last]) part.set(w, (part.get(w) ?? 0) + count);
-				out.push({
-					text: r.text.toLocaleLowerCase(),
-					forms: all,
-					name: false,
-					count,
-					score: 0
-				});
-			}
-			const needed = [
-				least,
-				least * 2,
-				least * 5
-			];
-			for (const [word, s] of [...this.stats].filter(([, x]) => x.count >= 2).sort((a, b) => b[1].count - a[1].count)) {
-				if (taken.has(word) || word.length < 4 || isDigits(word) || NOISE.has(word)) continue;
-				const forms = inflections(word).filter((f) => this.stats.has(f) && !taken.has(f));
-				for (const f of forms) taken.add(f);
-				const level = Math.max(...forms.map((f) => this.common(f, spoken)));
-				if (level > 2 || forms.some((f) => this.isName(f))) continue;
-				const sum = (pick) => forms.reduce((n, f) => n + pick(this.stats.get(f)), 0);
-				const count = sum((x) => x.count) - (part.get(word) ?? 0);
-				if (count < needed[level]) continue;
-				if (checked && (sum((x) => x.led) < sum((x) => x.inside) * .3 || this.isVerb(forms))) continue;
-				out.push({
-					text: "",
-					forms,
-					name: false,
-					count,
-					score: 0
-				});
-			}
-			return out;
-		}
-		/** Les termes les plus marquants, du plus au moins important. */
-		terms({ names, notions, limit }) {
-			const { language: lang, spoken } = this;
-			const proper = lang !== "de";
-			const all = [...this.names(names).map((term) => ({
-				...term,
-				name: proper
-			})), ...this.notions(notions)];
-			for (const term of all) {
-				const parts = term.forms[0].split(" ");
-				const level = Math.min(...parts.map((p) => this.common(p, spoken)));
-				term.score = term.count ** .7 * [
-					3.5,
-					2.1,
-					1.3,
-					.5
-				][level] * (term.name ? 1.6 : 1) * (parts.length > 1 ? 1.4 : 1);
-			}
-			return all.sort((a, b) => b.score - a.score).slice(0, limit);
-		}
-	};
-	/** Repère des termes dans une vidéo : à chaque endroit, le plus long l'emporte. */
-	var Finder = class {
-		starts = /* @__PURE__ */ new Map();
-		constructor(forms) {
-			forms.forEach((list, term) => {
-				for (const form of list) {
-					const [first, ...rest] = form.split(" ");
-					const known = this.starts.get(first) ?? [];
-					known.push({
-						words: rest,
-						term
-					});
-					this.starts.set(first, known);
-				}
-			});
-			for (const list of this.starts.values()) list.sort((a, b) => b.words.length - a.words.length);
-		}
-		scan(doc, visit) {
-			const words = [];
-			const at = [];
-			eachWord(doc.flat, (word, start) => {
-				words.push(word);
-				at.push(start);
-			});
-			for (let i = 0; i < words.length; i++) {
-				const found = this.starts.get(words[i])?.find((c) => c.words.every((w, k) => words[i + 1 + k] === w));
-				if (!found) continue;
-				const last = i + found.words.length;
-				visit(found.term, at[i], at[last] + words[last].length);
-				i = last;
-			}
-		}
-	};
-	// archives/repere/lib/search/book.ts
-	/** Deux mentions rapprochées renvoient au même endroit. */
-	var SAME_PLACE = 25;
-	/** Nom le plus lisible de chaque terme, avec ses accents et ses majuscules. */
-	function label(docs, terms) {
-		const forms = originals(docs, new Set(terms.filter((k) => !k.text).map((k) => k.forms[0])));
-		for (const term of terms) {
-			term.text ||= forms.get(term.forms[0]) ?? term.forms[0];
-			if (!term.name) term.text = term.text.toLocaleLowerCase();
-		}
-	}
-	/** Index alphabétique des noms et des notions, comme à la fin d'un livre. */
-	function buildBook(docs, lexicon) {
-		const single = docs.length === 1;
-		const minutes = docs.reduce((sum, d) => sum + d.end, 0) / 60;
-		const terms = lexicon.terms({
-			names: single ? 1 : 2,
-			notions: single ? minutes > 45 ? 4 : 3 : 5,
-			limit: single ? Math.round(Math.min(140, 25 + minutes * 2)) : 400
-		});
-		label(docs, terms);
-		const entries = terms.map(({ text, name, forms }) => ({
-			text,
-			name,
-			forms,
-			count: 0,
-			places: []
-		}));
-		const finder = new Finder(terms.map((k) => k.forms));
-		for (const doc of docs) finder.scan(doc, (term, from) => {
-			const entry = entries[term];
-			entry.count++;
-			const time = timeAt(doc, from);
-			const last = entry.places.at(-1);
-			if (last?.videoId !== doc.meta.id) entry.places.push({
-				videoId: doc.meta.id,
-				times: [time]
-			});
-			else if (time - last.times.at(-1) > SAME_PLACE && last.times.length < 60) last.times.push(time);
-		});
-		return entries.filter((e) => e.places.length).map((e) => ({
-			...e,
-			key: sortKey(e.text)
-		})).sort((a, b) => a.key.localeCompare(b.key)).map(({ key: _, ...e }) => e);
 	}
 	// archives/repere/lib/text/phonetic.ts
 	/**
@@ -19310,453 +18221,200 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			})).sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
 		}
 	};
-	// archives/repere/lib/search/quote.ts
-	var NUMBERS = {
-		zero: "0",
-		un: "1",
-		une: "1",
-		one: "1",
-		deux: "2",
-		two: "2",
-		trois: "3",
-		three: "3",
-		quatre: "4",
-		four: "4",
-		cinq: "5",
-		five: "5",
-		six: "6",
-		sept: "7",
-		seven: "7",
-		huit: "8",
-		eight: "8",
-		neuf: "9",
-		nine: "9",
-		dix: "10",
-		ten: "10",
-		onze: "11",
-		eleven: "11",
-		douze: "12",
-		twelve: "12",
-		treize: "13",
-		thirteen: "13",
-		quatorze: "14",
-		fourteen: "14",
-		quinze: "15",
-		fifteen: "15",
-		seize: "16",
-		sixteen: "16",
-		vingt: "20",
-		twenty: "20",
-		trente: "30",
-		thirty: "30",
-		quarante: "40",
-		forty: "40",
-		cinquante: "50",
-		fifty: "50",
-		soixante: "60",
-		sixty: "60",
-		cent: "100",
-		hundred: "100",
-		mille: "1000",
-		thousand: "1000"
+	var everyday_default = {
+		fr: [
+			"abord absolument accord acheter adore age aide ailleurs aime ainsi air ait allait aller allez alors amis annee annees annonce ans appelle apres argent arrete arreter arrive arriver assez attendre attention aucun aucune aujourd aura aurais aurait aussi autant autour autre autres aux avaient avais avait avance avant avec avez avis avoir bah bas base beau beaucoup belle ben besoin bien bientot bon bonne bonnes bons bout bref but capable car cas cause cela celle celui certain certaines certains ces cet cette ceux chacun chaine chance change changer chaque cher cherche chercher chez choix chose choses cinq clair clairement classique combien comme commence commencer comment completement complique comprendre compris compte connait connu continue continuer contre corps cote coup cours cree creer crois cœur dans debut decide decouvrir dedans deja dela demande demander depart depuis dernier derniere dernieres derniers derriere des dessus deux deuxieme devant devenir devenu devient differentes differents difficile dire directement dis disent dit doit donc donne donner dont doute droit ecrit effet egalement elle elles encore enfants enfin enorme enormement ensemble ensuite entendu entre envie episode epoque equipe espere essaie essayer est etaient etais etait etant etat etats ete etes etre euh eux evidemment exactement exemple existe experience explique expliquer extremement face facile facon faire fais faisait fait faites famille faut femme fil fin finalement fini finir fois fonctionne fond font force forcement forme fort fou francais france franchement garde garder general genre gens grace grand grande grandes grands gros grosse guerre habitude haut hein heure heures histoire homme hui ici idee ils image important importe impression incroyable instant interessant interesse interieur jamais jeu jeune joue jouer jour journee jours jusqu juste justement laisse laisser lance laquelle lequel les leur leurs lien lieu ligne liste loin long longtemps lors lui main maintenant mais maison mal malgre malheureusement maniere manque marche marque meilleur meilleure meilleurs meme memes merci mes mesure met mets mettre mieux milieu millions minutes mis mise mode moi moins mois moment moments mon monde monte montre montrer mort mot moyen musique niveau nom nombre non nos notamment notre nous nouveau nouveaux nouvelle nouvelles nuit numero objectif ont ouais oublie oui par parce pareil parfait parfois paris parle parler parmi part parti partie partir partout pas passe passer pays peine pendant pense penser perdre perdu periode permet personne personnes petit petite petites petits peu peur peut peuvent peux place plaisir plan plein plupart plus plusieurs plutot point porte pose poser possible pour pourquoi pourra pourrait pourtant pouvait pouvez pouvoir prefere premier premiere premieres premiers prend prendre pres presente presque pris prix probleme problemes prochaine produit projet propose propre public puis puisque puisse qualite quand quatre que quel quelle quelqu quelque quelques question questions qui quoi raison rapidement rappelle rapport realite regarde regarder rend rendre rentre rentrer reponse reste rester retour retrouve retrouver reussi revenir revient rien role sais sait sans sauf savoir selon semaine semaines semble sens sera serait serie ses seul seule seulement simple simplement sinon situation societe soir soit son sont sort sorte sorti sortie sortir sous souvent suis suite suivre sujet super sur surtout systeme tant tard tellement temps terme termine terre tes tete titre toi tombe ton top tot totalement touche toujours tour tourne tous tout toute toutes train travail travers tres trois trop trouve trouver truc une utilise utiliser vais vas venir vers version veulent veut veux video videos vie vient ville vite vivre voila voir vois voit vont vos votre voulez vous vrai vraie vraiment vue",
+			"abandonne abonner accepte accepter acces accompagne achat achete action actions activite actualite actuelle actuellement affaire affaires affronter afin agit agreable aider aiment aimerais aimes aimez ajoute allais alle allemagne ambiance ambition ameliorer amene americain americaine ami amour analyse ancien ancienne anciens and anglais aout apparait appareil appel appelait appele appeler apporte apporter apprecie apprend apprendre appris approche arme armee armes arriere arrivee arrivent arrives art artistique aspect attaque attaquer atteindre atteint attend attendais attendait attendant attendent attendez attends attendu attente attire aupres auquel auraient aurez autrement avancer avantage avenir aventure avion avons avoue avril ayant bande barre bataille bateau battre beaute beaux belles bienvenue bilan bizarre blanc blanche bois boite bonheur bonjour bonus bord bosse boucle bouge bouger boulot bouton bras bruit budget bureau business cache cadre calme camera camp campagne cap capables capacite carrement carriere carte cartes casse casser categorie celles cense centaines centre certaine certes cerveau cesse cetera chambre champ chances changement charge chat chaud chef chemin cheveux chier chiffre chiffres choisi choisir chute ciao ciel cinema cite citer city classe cle club code coin combat commencent commentaire commentaires commun communaute compagnie compare complet complexe comprend comprends compter comptes con concept concernant concerne conclusion condition conditions confiance confirme connais connaissance connaissent connaissez connaitre connus conscience conseil conseille considere constamment construction construire construit contact content contenu contexte contraire contrairement contrat controle convaincu cool correspond cotes coupe couper couple coups courant course court coute creation crise critique croire croise croit cru cuisine culture curieux danger dangereux date davantage debat decembre decider decision decisions declare decouvert decouverte decouvre decu defaut defendre dehors demain demandent demi depasse depend deroule description desole desormais dessous detail details deteste deuxeme devait developpe developpement developper deviennent devoir devrait dieu difference different differente difficulte dimension dingue dirais direct direction disais disait disant discours disons disparaitre disparu disponible distance dites dizaine dizaines dois doivent dollars domaine dommage don donnees donnent dos double droite drole dur dure duree durer eau echange echec echelle ecole ecoute ecouter ecoutez ecran ecrire ecriture education effectivement efficace effort efforts element elements eleve eleves eloigne emission emotion emotions empeche endroit energie enfance enfant enleve enquete entend entendre entends entier entiere entierement entoure entree entreprise entreprises environ environnement envoie envoye envoyer episodes equilibre equipes erreur espace espece espoir esprit essaye essentiel estad estime etape etrange etudes europe euros evenement evenements evident eviter evolue evolution evoque excellent exceptionnel explication explorer explose exploser exterieur extraordinaire extreme facilement faible faisais faisant faite faits fallait falloir fallu fameuse fameux fan fans fasse fatigue faudra faudrait faute faux femmes fera ferait ferme fete feu fevrier fille film films fils final finit fixe folle fonction forces format formation forte forts fous frais francaise frappe frere freres froid fur futur gagne gagner game garcon gars gauche geant generale generalement generation generations genial gerer gestion globalement google gorge gout gratuit grave grognement grosses groupe gueule guillemets habitants hasard hate haute hauteur heros hesite hesitez heureusement heureux hier histoires historique hiver hommes honnete honnetement horreur hors hotel humain humaine humains hyper idees identite ile images imagine immediatement immense impact implique importance importante importantes impossible impressionnant inconnu influence information informations inspire instagram installe installer integre intelligence interessante interet internet interview inverse invite janvier jean jeunes jeux joueur joueurs juge juillet juin jusque justice kilometres lancement lancer langue large largement lendemain lesquelles lesquels leve lever liberte libre lie liens lignes limite limites lire lis lit litteralement livre livres logique loi longue longues lorsqu lorsque louis lumiere machine magnifique mai mains maintenir maitre maitrise majorite malade man mange manger marcher mari marie marques marrant mars matiere matin mauvais mauvaise mauvaises max maximum mec mecs medias meilleures melange memoire menace mene mer merde mere merite message methode metier mettait mettent midi milliards milliers million mine minimum mission modele modeles moderne moindre moitie mondiale monsieur montagne monter morts mots mourir mouvement moyenne moyens mystere nature naturel naturellement necessaire neuf new nez noel noir nombreuses nombreux nomme noms nord normal normalement note notes nouvel novembre nul objet oblige observe obtenir occasion occupe occuper octobre officiellement offre offrir ombre one ordre organisation organise organiser original origine oublier oubliez ouf ouvert ouvre ouvrir papier parait parallele parcours pardon parents parfaitement parlais parlait parlant parlent parlera parles parole partage partager participe participer particulier particuliere particulierement parties passage passant passee passent passes passion passionne paye payer peau pensais pensait pensee pensent penses pensez perd pere performance permettent permettre permis perso personnage personnages personnel personnellement perte phenomene photo photos phrase physique piece pied pieds pierre pire places plait planete plans plateforme plateformes pleine plonge plu podcast poids points politique porter portes positif position possede possibilite possibilites poste potentiel potentiellement pourraient pourrais pousse pousser pouvais pratique precis precise prends prenez prennent prepare preparer presence present presenter president presse pression pret prete preuve preuves prevu principal principe prise prison prive pro probablement prochain prochaines proche proches production produire produits profite profiter profond profonde profondement profondeur programme projets propos proposer propres proteger publie puisqu puissance puissant pur quantite quasiment quels quete quitte quitter quotidien raclement raconte raconter raisons ramene ramener rapide rappeler rapproche rare rarement rares rate reaction realise realiser recemment recevoir recherche recherches recit recompense recu recupere recuperer reel reelle reellement refaire reference reflechir refuse regard regardes regardez region regle regles regulierement rejoindre relation relations remarque remettre remonter remplacer rencontre rencontrer rendez rends rendu repartir repas repete repond repondre reponses reprend reprendre represente reseau reseaux reserve resoudre respect responsable ressemble ressenti restent restes resultat resultats resume retard retenir retourne retourner retours retrouves reussir reussite revanche reve revele revenu revoir riche rire rires risque roi rouge route royaume rue rythme sachant sacre saint saison salle salut sang sante sauver savais savait savent savez scenario scene scenes science second seconde secondes secret securite sein sensation sent sentiment sentir septembre series serieux seront sert service servir seuls siecle signe site situations six social sociale sociaux soi soient soin soiree sol soleil solide solution sombre somme sommes sortent sorties sortis souci souffle souhaite source soutenir soutien souvenir souviens sport stade star strategie structure studio style succes sud suffisamment suffit suit suivant suivante suivent suivi sujets surement surface surpris surprise sympa sœur table tableau taches taille talent tandis tape taper technique techniques technologie tel tele telephone telle tendance tenir tente tenter tenu terminer terrain terrible test teste tester the theorie tiens tient tire tirer tomber total totale toucher tourner trace traite tranquille transforme transformer travaille travailler traverse traverser triste troiseme troisieme trompe trouvais trucs tuas tue tuer type ultra unique uniquement unis univers utile utilisation vacances vachement valeur vaut vecu veille vend vendre vendredi vendu vente venu veritable verite verra vert victoire vide viennent viens vieux village violence violent vis visage vision vit vitesse vivant vivent voici voie voire voiture voix vol volonte voulais voulait vouloir voulu voyage voyez vrais yeux youtube zero zone zones œil œuvre",
+			"abandonner abonne abonnement abonnes abonnez aborde aborder abri absence absolu absolue acceder accelerer accent accessible accident accompagner accomplir accorde accroche accrocher accueillir accumule accuse achetes acquis acte actes acteur acteurs actif active activer activites actuel adaptation adapte adapter administration adresse adulte adversaire adversaires affiche affirme affirment affronte afrique agence agent agents ages agir agissait aides aient aille aimais aimer aimerait aise ajouter alcool alentours alerte alex algerie aligne all allaient allant allee allemand allemande alles alliance allie allies allons allume amazon ambitieux ambitions ame ameliore amener americaines americains amerique amie amitie amoureuse amoureux ampleur amuse amuser analyser anciennes ancre anecdote angle angleterre angoisse animal animation animaux anime animes anniversaire annoncee annoncer annonces apercu apparaissent apparaitre appareils apparemment apparence apparition appartement appartiennent appartient appelee appellent apple application applications applique apprecier apprends apprennent apprentissage apprete appuie appuyer arbre arc architecture argument arguments arret arretes arrivais arrivait arrivera arrivez arsenal article artificielle artiste artistes arts asie aspects assassin assemblee assis assistant assister association associe assume assumer assurance assure assurer atmosphere attache attaques attentes attirer audience audio auditeurs augmente augmenter auparavant aurai auras auront aussitot auteur authentique automatique automatiquement automne automobile autonome autonomie autorites autrefois auxquels avancee avancees avancent aventures avere aviez avions avocat axe ayez baisse baisser balade balance balancer balle balles ballon bancaire banque bar barriere bascule bases basse bat batailles batterie batteries battu bebe bel besoins bete betises big billet bisous bizarrement black blague blagues blancs blesse blessure blessures bleu bleus bloc bloque boire boites bordel boss bosser bouche bouffe boule bouquin bourse box branche bravo brillant brillante brise britannique brule bruler bus buzz cacher cadeau cadeaux cadres cafe calcul calendrier call cameras canada canal capacites capitaine capital capitale capte capture caractere carburant carre cartonne case cases casting catastrophe catastrophique categories catholique ceci ceder celebre celebres central centrale cependant cercle certainement certitude chacune chaines chaleur challenge champions champs changements changent chaos chapitre charges charles charme chasse chateau chaude chauffe chauffer chefs chemins cherchait cherchent cherches chercheurs cherie chers cheval chevaux chiant chien chine chinois choc choisis choisit choper choque chouette cible circonstances civilisation claire claque classement classes classiques cles cliches client clients climat cliquer cloche clos clubs coach codes coffre coherent coince colere collaboration colle collectif collegues colossal com combats combattre comedie comite commande commencait commences commerce commercial commis commune communication comparaison comparer competences competition complete complexes compliquee comportement compose composition comprehension comprenez comprennent comte concentre concentrer conception conclure concours concret concretement concu concurrence concurrents condamne conducteur conduire conduit conduite conference confie confier confirmer conflit confort confortable confronte confronter connaissais connaissait connecte conneries connexion connue conquete consacre conscient conseiller conseils consequence consequences consequent conserve conserver considerer consiste console consoles consommation consomme consommer constante constate constructeurs construite contacte contenant contente contents contenus contient continent continuent continuite contribue controler convaincre conversation conviction copains copie correctement corriger cou couche coucher coucou coule couleur couleurs couloir coupable cour courage courir couronne courses courte cout couter couvert couverture covid crane createur createurs creature creatures credit creee crees creuse creuser cri crime critiquer critiques croiser croissance croyais croyait croyances croyez cul culpabilite culte cultures curiosite cycle dame dangereuse danse dark david day deal debarque debarrasse debats debattre debloquer debout debute debuts decede decennies deception deces decident decisif declaration declenche declencher decor decouvertes decouvrent decrit dedie defaite defauts defense defenseur defi definition definitive definitivement defis degage degats degre degres degueulasse delire demandait demandes demarre demarrer demeure dents depasser depense depenser depenses deplace deplacement deplacements deplacer depose derange descend descendre desert design designe desir dessin dessine destin destination destine detache determination determine determiner detour detruire detruit dette deuil devaient devais developpeurs devenue devenus devez deviendra devienne deviens devra devrais diable dialogue dieux differemment difficiles diffuse dimanche diner dira dirait directeur dirige dirigeants diriger diront disaient discipline discussion discussions discute discuter dise disney disparait disparition dispo disponibles dispose dispute divers divertissement divise division dix docteur documentaire doigt doigts domicile donnait donnes donnez dormir dort dossier dote douce doucement douleur douter doutes doux dragon dramatique drame drogue droits duo durant dynamique eaux ecart echappe echapper echecs echo echoue eclate ecoles economie economique economiser ecosysteme ecoutent ecrans ecrase ecraser ecrite edition effets effondre eglise ego electricite electrique electriques elevee elever elite eloigner elu embrasse emissions emmanuel emmene emmener emotionnel empecher empereur empire emploi employe employes emporte emu enchaine enchainent enchainer end endroits enerve enf enfer enferme engage enjeux enlever ennemi ennemis enormes enqueter enqueteurs enregistre entourage entourent entraine entrainement entrainer entrent entrepreneur entrepreneuriat entrer entretien envers envies epaules epee epouse epreuve epuise equivalent erreurs espagne espagnol especes esperant esperer esprits essai essayent essayes essence esta estadire esthetique etabli etage etapes etoile etoiles etonnant etonne etranger etranges etres etude etudiant etudiants etudie etudier europeen europeenne europeens eventuellement evidence evidente evite evoluer exact exagere excellente excellents exception exceptionnelle excuse excusez execute execution exemples exercice exigeant existait existence existent exister expedition experiences expert experts explications exploration explore explosion expose expression exprimer extrait fabrique fabriquer facebook faciles facilite faconne facons faibles faiblesse faiblesses failli faim faisaient familial familiale familles fantastique fantasy fascinant fausse faveur fenetre fer ferai fermer fermes festival fetes fiable fiche fiction fidele fidelite fier figure file filles filme filmer filtre finale finance financer financier financiere finis finissent fit fixer flammes flotte flou fluide focus foi folie folles fonce fonctionnement fonctionnent fonctionner fondateur fonds foot football for forcer foret former formes formidable formule fortement fortes fortune foule fournir fout foutu foyer fragile franc francaises francois francs frapper froide front frontiere frontieres fruits frustrant frustration frustre fuir fuite full fun furieux fut future futurs gagnant gagnent gagnes galere gameplay gamin gaming gamme garcons gardant gardes gardien gare gate gaz gen genere generer genereux generique geniale genie gentil gere geste gigantesque glace glisse global globale gloire gouvernement grandi grandir grandit graphique gratuite groupes gta guerres guerriers guide guillaume habite habitudes habitue habituellement haine heritage heroine heur historiques hommage honneur honte hop hopital horizon horrible house hugo huit humaines humanite humour hype hypothese ideal identifie identifier ignore illustre imaginer imagines imaginez immediat importants impose imposer impots impressionne inattendu incapable incarne incident incroyables inde independance independant independants indice indique indispensable industrie info informatique informe infos inquietant inquietante inquiete inquietez inscrire inscrit insiste inspirer instable instants insupportable integralite integrer intellectuel intelligent intelligente intense intensite intention intentions inter interaction interactions interdit interessantes interessants interessent interesser interesses interets interieure international internationale interne interprete interroge intervention intrigue intro invente investi investir investissement investissements investisseurs invisible invitation invites iphone ira isole issue italie itineraire jambes james japon japonais japonaise jardin jaune jesus jeter jette jeudi jeunesse job john joie joli jones jouait jouent joues journal journaliste journalistes journaux journees jugement juger julien jure justifie justifier kiff kiffe kiffer laboratoire lac lache lacher laissant laissent laisses laissez lait lancee lances langage leader lecon lecture legendaire legende leger legere legerement legitime lent lentement let lettre lettres lia liberation libere liberer licence liee lies lieux life lignee ligue like liker limiter liquide live locale locaux logement logiciel lois londres longs longueur los lot lourd lourde love lumieres lundi lune lunettes lutte luxe lycee lyon machin machines magasin magie magique magnifiques mail maisons maitriser majeur majeure maladie malaise malheureux malin maman manieres manifeste manquait manquer map marc marchait marches mardi marge mariage marine mario marketing marquer marre marseille marvel masque masse massive mat match matchs materiel mature mecanique mecaniques mechant mechants medecin medecins media membre membres menaces mener mental mentale mention mentionne mentir mercredi merveilleux messages messe mesures meta methodes metres mettant mette mettez mettrai meuf meurt meurtre mexique michael michel micro milan milieux militaire militaires milliard mini ministre minuit minute miracle miroir mises missions mix mobile moche modernes mondes mondial monstre monstres monstrueux mont montage montagnes montant montee montrent montres moral morale morceau morceaux morte moteur motivation motive mouvements multiples mur murs musiques musk mysteres mysterieuse mysterieux naissance naitre napoleon narration national nationale naturelle navigation navire neanmoins necessairement necessaires necessite nee negatif negocier neige net netflix nettoyer news nintendo niveaux noire noirs normale noter notion nourrir nourriture nouveaute nouveautes nuance nuits nulle numerique objectifs objets obligatoire obscur obscure observer obsession obtenu obtient occident occurrence ocean odeur off offert office officiel officielle offrent offres open operation operations opportunite opportunites oppose opposition optimiser option options optique orange ordinaire ordinateur oreille oreilles orient oriente originale origines ose ouest outil outils ouverte ouverture page pages pain paire paix palais panique papa paquet paraitre parc parcourir parenthese parfaite parisien parisienne parlons pars partenaire partent particularite partis parvient pass passages passait passees passez passionnant pate patience patient patron pattes paul pause pauvre payes pencher pensees pepite perce perdent perds perdue performances performant periodes permanence permettait permettant permettra personnalite personnalites personnelle personnelles perspective persuade pertinent pese pete peter peuple peuples phare phase philippe philosophie phrases physiquement physiques pic pieces piege pile pilote pique pires pis piste pistes pitch placer plage plaire plante plantes plat playstation pleinement pleurer plonger pluie poche podium poil pointe police politiques pompe pont pop populaire population port portait portee poses positifs positions positive possibles post postes pot pote potes pouce pouces pourcentage pourras pourrez pourront poursuit poursuivre pouvaient pouvoirs pratiquement pratiques pre precedent precedente precedentes precedents precieux precisement preciser precision preferee preferes premium prenait prenant prendra prenne preparation presentation presentes presents preserver prets prevue prime prince principale principalement principales principaux printemps priori priorite prises privee probable problematique proces processus prochains professeur professionnel professionnelle professionnels profil profils profit profondes progres progresse progresser progression progressivement prolonge prolonger promesse promet promis promo promotion proposition proprietaire protection protege prouve prouver provoque provoquer proximite psychologique pub publics publique puissante puissants puissent pure purement putain qualifier qualites quant quartier quasi queen queil quelles quiconque quinzaine racheter racontent radio rage rajoute rajouter ramasse rang range rapides rappel rapporte rapports rassure rassurer rater rattrape rattraper ravi reagir real realisateur realisation realiste rebondir recent recente recette recits recois recoit recoltes recommande recommencer reconnais reconnait reconnaitre reconnu reconstruire record recrute recruter recul red reduire reduit refait referme reflexe reflexion refusent regale regardais regardait regardant regardent regime regions regler regne regrette regulier reine rejoint relance relancer relativement releve relever relie religieuse religion remake remarquer rembourser remercie remercier remet remets remis remise remonte remplacant remplace rempli remplir remporte rencontres rendait rendent renforcer rentable rentree rentres reparler reparlera repart repere reperer repeter repondu repose reposer repousse reprends representer repris reprise reprises reproche reprocher reproduire republique reputation resistance resiste resolution respecte respecter respirer responsabilite responsables ressemblait ressemblent ressembler ressent ressentir ressort ressortir ressources restait restant restaurant restera resumer retenu retire retirer retraite retro retrouvent reunion reussis reussissent reussit reveille reveiller revelation reveler revenue revenus rever reves reviendra reviennent reviens revolution revu richard riches richesse rigole rigolo ring risques riviere robert roles romain roman rond rose roues rouges roule routes routine royale rpg rues rumeur rumeurs rupture russie sable sac sache sachez sacrifier saga saisir saisit saisons salaire salaires sale salles salon salue samedi saoule satisfaction satisfaisant satisfait saura saut saute sauter sauvage sauve savaient scientifique scientifiques seance seche secrets secteur sejour sel selection selectionne semblait semblant semblent semi sensible senti sentiments sep separe separer sequence sequences ser serai seraient serais seras serez serieusement serpent serre servent servi services seules severe siecles siege signal signale signature signer signes signifie silence similaire similaires simples sincerement sites situe sociales societes soigne soirees soirs sois solaire soldat soldats solo solutions sombres sommeil sommet sonne sors sortant sortira soucis soudain soudainement sources sourire souris soutenu souvenez souvenirs souvient soyez space spatiale special speciale specialement specialiste specifique spectacle spectaculaire spoiler stabilite stable stars start station statut steam steve stop story strategique stress strict structures studios subi subir sublime succession suffisant suisse suivants suivez superbe superieur supplementaire supplementaires supporter suppose sure surprenant surprendre surprises surveillance surveiller survie survivre switch symbolique sympas sympathique systemes sœurs tac tache taf tapis tas taux team tech techniquement technologies technologique television telles tels temoignages temoin temoins temperature tempete tenait tendre tendu tension tentative tenue termes terminee terres terreur terrifiant territoire tests tetes texte textes theatre theme themes thomas tiennent tiers tiktok time timing tir titres tombee tombent tombes tort tournage tournee traces tradition traduire tragique trahison traine traitement traiter trajectoire trajet tranche trancher tranquillement transition transmettre transmission transport travaillait travaillent travaux trentaine tresor tribunal triple tromper trone trophee trou trouvait trouvent trouves trouvez trucl twist twitch twitter types typiquement ultime unes uni union united universite uns urgence usage utilisee utilisent utilises vague valable valeurs vallee van vaste vehicule venait venez vengeance venger vent ventes ventre venue venus verifie verifier veritablement verre verrez verse verser versions versus vetements via vibe victime victimes victoires victor vides vieille viendra vienne vies vif villages villes vin vingtaine visages vise visibilite visible visiblement visibles visite visuel visuellement vivait vivante vive voi voient voisin voisins voitures volant vole voler volontairement volume vote voter voudrais voudrait voulaient voyager voyages voyageurs voyais voyait voyant vraies vues waouh war weekend west world wou xbox york you œuvres"
+		],
+		en: [
+			"able about above absolutely across actually after again against age ago ahead all almost along already also always amazing amount and another any anyone anything are aren around ask away back bad based basically beautiful because become been before behind being believe below best better between big biggest bit black both break bring brought build building built but call called came can care case certain change channel check city clear close come comes coming comments completely control cool could couldn couple course crazy create cut day days deep definitely did didn different does doesn doing don done down during each earlier early easy eight either else end ended enjoy enough entire especially even ever every everybody everyone everything exactly example experience face fact family far fast favorite feel feeling feels felt few figure final finally find fine first five for form forward found four free friends from front full fun further future game gave get gets getting give given giving god goes going gone good got great guess guy guys had half hand happen happened happens happy hard has have haven having head hear heard heart help her here hey high higher him his history hit hold home honestly hope hour hours house how huge human idea imagine important including incredible inside instead interesting into isn its itself job just keep kept kind knew know known knows last later learn least leave left less let level life light like line list literally little live living long longer look looked looking looks lost lot love loved low made main make makes making man many massive matter may maybe mean means middle might million mind minutes modern moment money months more most move moving much music name near need needs never new next nice night not nothing now number obviously off often okay old once one ones only open order other our out outside over own part past pay people perfect person personal pick place play playing please point possible power pretty probably problem put putting question quick quickly quite rather read real really reason remember rest right room run running said same saw say saying says second see seeing seem seems seen sense set seven she short should show shows side similar simple since single six small some someone something sometimes soon sort sound sounds space start started starting stay still stop stories story straight strong stuff such super sure system take takes taking talk talked talking team tell than thank thanks that the their them themselves then there these they thing things think thinking third this those though thought three through throughout time times today together told too took top towards tried true truly try trying turn two type under understand until use used using usually version very video wait want wanted was wasn watch watching water way ways week weeks weird well went were what whatever when where whether which while white who whole why will with within without won work worked working works world worth would wouldn wrong yeah year years yes yet you your yourself",
+			"ability absolute access according account act acting action active actual add added adding advanced agree air alive allow allowed alone alongside although america american among ancient animal announced answer answers anybody anymore anyway anywhere apart app apparently apple appreciate approach area areas argue art aside asked asking ass attack attention available average avoid aware awesome baby background bag balance ball bar barely base basic battle beat became becomes becoming bed began begin beginning believed bell beyond bigger blood blue board body book books born bottom bought box boy brain brand breaking bridge bright brilliant bringing brings broke broken brother brothers bunch burn business busy button buy calling calls camera cannot capable car card career carry carrying cases cast catch category caught cause center central century certainly challenge chance changed changes changing character characters charge chat child children china choice choose christmas class classic clean clearly clears click closer club coast code cold color combined comfortable comment common community companies company compared complete complex complicated computer concept connect connected connection consider considered considering constantly content context continue continues conversation core corner correct cost count country cover covered created creates creating creative credit critical cross culture curious current currently cuz dad daily damage damn dangerous dark data date daughter dead deal dealing death decade decades december decent decide decided decision decisions deeper deeply defense depending depth describe description deserves design designed despite detail details developed development die died difference difficult direct direction directly discovered distance dog door double doubt draw dream drive driving drop dropped dry dude due dying dynamic earth easier easily east eat eating edge effect effort elements emotional ending ends energy english enjoyed enjoying entirely environment episode era escape essentially europe event events eventually everywhere evidence evil exact excellent except excited exciting exist expect expectations expected expecting expensive experienced experiences explain explore extra extremely eye eyes failed fair fall falling falls familiar famous fan fans fantastic fantasy faster father fear feature features february feet fell field fight fighting filled film finding finish finished fire fit flat floor flow focus focused follow followed following food foot force forced forest forever forget forgot former forth fourth fresh friend fully funny games general generally generation genuinely giant girl gives glad goal gold golden gonna google gotten government grab grand greatest green grew ground group grow growing growth guard hair hands happening harder hasn hate health hearing heat heavily heavy held hell hello helped helping helps hidden highest highly hill himself hits holding holds honest hopefully hoping horror hot however humans hundred hundreds ideas image immediately impact impossible impressive include included incredibly individual industry information initially insane inspired intense interest interested internet involved island issue issues james january john join journey jump keeping keeps key kick kid kids kill killed killing kinds king knowing knowledge lack lake land language large larger largest late latest laughter launch launched law lead leading leads learned learning leaves leaving led levels lie liked likely likes limited lines link listen listening lived lives local locked lose losing loss lots loves lower machine mad magic major managed map march mark market mass match material matters meaning meant media meet meeting members memory men mention mentioned met metal mid miles mine minute miss missed missing mission mix mode model mom moments month morning mostly mother mountain moved moves movie movies multiple must myself mystery named names narrative natural nature nearly necessarily needed news nine nobody non none normal normally north note notes notice noticed nowhere numbers obvious ocean odd offer offers office official older online onto opened opening opinion opportunity opposite option options original originally others otherwise overall page paid pain paper parents park particular particularly parts party pass passed passing path paying peak per perfectly performance perhaps period personally perspective phone physical picked picking picture piece pieces places plan planet planning platform played player players plays plenty plot plus podcast points political poor pop popular position positive possibly post potential potentially powerful pre present press pressure previous price pro problems process product production progress project promise proper protect prove public pull pulled pure purpose push pushed puts quality questions quiet race raised ran random range rare rate reach reached reading ready reality realize realized reasons recent recently recommend record red region regular related relationship relatively release released remains report research respect result results return reveal review rich ride ridiculous ring rise risk river road rock role roll rough roughly round rule rules runs sad safe safety sat save scale scene scenes school science screen sea season seat seconds secret section seemed self sell selling send sent separate series serious seriously service sets setting several shape share shared shift ship shoot shot shouldn showed showing sick sides sign significant signs simply sit site sitting situation size skin sky sleep slightly slow slowly smaller smart snorts social society soft software sold solid somebody somehow somewhat somewhere son song sorry soul source south speak speaking special specific specifically speed spend spending spent split spot spread square stage stand standard standing stands star stars starts state states step steps stick stone stood stopped store strange street structure struggle stuck studio stunning stupid style subscribe success successful suddenly summer sun support supposed surface surprise surprised surprising survive sweet switch systems table taken taste teams tech technically technology telling tells term terms terrible test testing theme theory thinks thoughts thousand thousands throat throw tiny title ton tools total totally touch tough town track trade traditional train travel tree trip trouble trust truth turned turning turns twice types ultimately understanding unfortunately unique united universe unless unlike upon useful uses value various vast versus vibe videos view visit voice waiting wake walk walked walking wall wants war warm watched weather weight welcome weren west western whenever whose wide wife wild willing win window winning winter wish woman women wonder wonderful word words worried worry worse worst wow write writing written wrote york young younger youtube zero",
+			"aaron abandoned abilities accept accepted accessible accident accidentally accounts accurate achieve actions actively activities activity actor actors acts addition additional address adds admit adult adults advance advantage adventure adventures advice aesthetic affect affected afford afraid africa afternoon afterwards agency agent agents ages aggressive agreed alert alex alien allowing allows alternative amazon ambition ambitious americans amounts analysis angel angle angles angry animals animated animation anime announcement annoying answered anthony anti anticipated anxiety anytime anyways apartment appeal appear appearance appeared appears apply approached approaching apps april arc architecture arguably argument arm armor arms army arrive arrived article artificial artist artists asia asian asks asleep aspect aspects associated assume assumed ate atlantic atmosphere attached attacked attacking attacks attempt attempts attract audience audio august australia author authority auto automatically award awards awful awkward backed badly balls band bang bank banks bare bars basis bat battery battles bay beach bear beast beaten beating beats beautifully beauty beef begins behavior belief believes beloved ben beneath benefit benefits besides bet bill billion bird birds birth bite bits bizarre blade blame blast blend blew blind block blocks bloody blow blowing blown blows boat bodies bond bone bones bonus boom border boring boss bother bound bowl boys brands breaks breath breathe breathing brian brick brief briefly british bro broad brown brutal bucks budget buildings builds buried burned burning bus businesses buying bye calendar california calm cameras camp campaign canada cap capabilities capacity capital captain capture captured carbon cards careful carefully cares carried carries cars carved cash castle cat caused causes causing cave cell centers centuries ceo chain chair challenges challenging chances channels chaos chaotic chapter charged charges charging charm charming chase chasing cheap cheaper checked checking chemistry chest chicken chief childhood chill chilling chinese chip chips choices chose chosen chris christian church cinematic circle circumstances cities civil civilization claim claimed claims clarity clever cliff climate climb climbing clip clips clock closed closely closest closing clothes cloud clubs clue coach coffee collect collecting collection college colorful colors com combat combination combine comedy comfort commercial committed communication communities compact compare comparing comparison compelling compete competing competition competitive completed components concern concerned concerns conclusion condition conditions confidence confident confirmed conflict confused confusing connecting connections consequences consistent consistently console conspiracy constant construction consumer contact contain continent continued continuing contrast controlled controls controversial conversations convinced cook cooked cooking copy corners correctly costs counter counting countries counts court covering covers cozy crack craft crap crash creation creator creature creatures credits creepy crew crime crimes criminal crisis criticism crossed crowd crown crucial cry crying crystal cultural cultures cup customer customers cute cuts cutting cycle dance dancing danger darker darkness dates dating david dawn deadly deals dear deaths debate debut decides deck declared dedicated default defend defensive define degree delayed delicious deliver delivered delivering delivers delivery demand demon dense department depends described describing desert deserve deserved designs desire desperate desperately destination destroy destroyed detailed detective determine determined devastating develop developer developers developing device devices devil dialogue dies differently difficulty dig digging digital dinner directions director disagree disappear disappeared disappointed disappointing disappointment disaster discover discovery discuss discussed discussion disease display distant distinct disturbing dive diverse divided dna doctor dogs dollar dollars dominated doom doors download dozens drag dragged dragon drama dramatic drawing drawn dreams dressed drew drink drinking driven driver drivers drives dropping drops drove drug drugs dual dumb dust duty dynamics earn earned ears ease easiest eastern eaten echo economic economy edges editing edition effective effectively effects efficiency efficient efforts eggs egypt electric electricity element elite email emerged emergency emotion emotionally emotions empire employees empty encounter endless enemies enemy engaged engaging engine engineer engineering engineers england enjoyable enormous ensure enter entered entering entertaining entertainment entry environments epic episodes equal equally equipment equivalent error escaped essential establish established estimated etc european evening everyday examples exception exceptional exchange exclusive excuse executed existed existence existing exists expand expanded expansion expedition experiencing experiment expert experts explained explaining explanation exploration explored explores exploring exposed extended extensive extent extraordinary extreme faced faces facing factor factory facts fail failure fairly faith fake fallen false fame families fancy farm fascinating fat fate fault favor favorites featuring fed feed feedback feelings fellow female fewer fiction fields fifth fights figured figures figuring fill filming films financial finds fingers finishing fired firm fish fishing fits fix fixed flag flash flavor flew flight flip floating flowers fly flying focusing folks follows footage football forces foreign forgotten formed forms formula fortune fought foundation founded founder frame france franchise frank frankly freak freaking freedom french frequently friday friendly friendship frozen fruit frustrated frustrating function gain gained gameplay gaming gap garden gas gasps gate gather gathered gear gemini generate generated generations generous genius genre genres gentle genuine george german germany ghost giants gift girlfriend girls glass global goals goat gods goodness gorgeous gosh grabbed grace grain granted grateful gravity gray greater greece greek grief grim gross groups grown grows guarantee guest guide guilty gun gut hadn halfway hall handed handful handle handled handling hang hanging hardest hardware harry hat hated haunting headed heading headlines heads healthy hearts heaven height helpful hero heroes herself hide hiding highlight highlights highway hilarious hills hire historical hitting hole holes holiday hollywood holy homes honey honor hook hooked hop hoped hopes horizon horrible horrific horse horses hospital host hotel houses huh humanity humor hung hungry hunt hunter hunting hurt husband hype ice iconic ideal identified identify identity ignore images immediate importantly impressed improve improved improvement incident includes increase increasing increasingly indeed independent india indie individuals industrial influence influenced initial injuries injury inner innovation insanely insight inspiration instagram instance instant instantly intelligence intelligent intended intentional interact interactions interactive interestingly interior internal international interview interviews intriguing introduce introduced introduction invented invested investment invited involves iphone iron islands italian italy items jack japan japanese jason jesus jobs joe joined joining joke jordan joy judge judgment juice july jumped jumping june justice kicking kidding killer kingdom kings kitchen knight knock knocked lab labor lady laid lakes landed landing lands landscape languages largely lasted lately laugh laughing launching laws lay layer layers laying leader leaders leadership league lean leaning lee leg legacy legal legend legendary legends legs length lens lesson lessons lets letter letters letting library lies lifetime lift lightning lights liking limit limits lineup linked links listed listened lists load loaded located location locations lock london longest loop loose lord lore loud lovely loving lowest luck lucky lunch luxury lying machines magical mainly mainstream maintain majority maker male manage management manager managing maps marked marketing markets marks marriage married mars marvel mary massively master masterpiece matches materials math max maximum meal meaningful meanwhile measure meat mechanical mechanics medical medicine medieval mediterranean medium meets mega member memorable memories mental mentioning mentions mess message messages messy meta method methods mexico mhm michael microsoft mike mile military milk millions minds mini minimal minor mirror missions mistake mistakes mixed mixture mobile models momentum monday monster monsters mood moon motion motor mount mountains mouth movement movements multi murder murdered museum musical mysterious myth naked narrow nation national native naturally navigate nearby necessary neck negative neighbor neighborhood neighbors neither nervous net netflix network newer newest niche nick nightmare nights noise nope nor northern nose nostalgia novel november numerous nuts object objective objects obscure obsessed occasionally october odds offered offering officially oil oldest ongoing opens operating operation opinions opportunities opposed orange ordered orders ordinary organization organized origin ourselves outcome overly overnight overwhelming owned owner owners ownership owns pace pacing pack package packed pages painful paint painted painting pair palace pan panic paris parties partner partners passes passion passionate patient pattern patterns paul pause peace perform performances performed performing periods permanent permission personality peter phase phenomenal phenomenon philosophy phones photo photos phrase physically picks pictures pile pit pitch placed plain plane planned plans plant plants plastic plate platforms pleasure plug pocket pointed pointing police policy politics pool population port portion possibility posted powered powers practical practice precise prefer premise premium prepare prepared preparing presence presented presents preserved president prevent previously prices pricing primarily primary prime prince prior prison private processing produce produced producer producing products professional profile program progression projects promised promising proof properly property protagonist protected protection proud proved proven provide provided provides providing proving psychological publicly published pulling pulls punishment purchase purely pushing puzzle quarter queen quest quietly quote racing radar radio rage rain raise raising rank ranked ranking rapid rapidly rarely rated rates rating raw ray reaches reaching reaction realistic realizing realm rear receive received recipe recognize recognized recommended recorded recording records reference reflection reflects refused regardless regret regularly relationships relative releases releasing reliable relief religious rely remain remained remaining remake remarkable remembered remind reminded reminder reminds remote remove removed replace replaced reported reports represents republic reputation require required requires rescue researchers resident residents resources respond response responsible restaurant retired returned returning returns revealed revealing reveals revenge reverse reviews revolution reward rhythm rice rid riding rights rising rival rivals rivers roads robert robot robots rocks rocky rolled rolling rolls roman romance romans romantic rome roof rooms roots rose route routes row royal rpg ruin ruins ruled rumors rural rush ryan sadly sake sale sales salt sam sample san sand satisfying saved saves saving scan scared scary scattered scenario schedule sci scientific scientists score scored scores scratch screaming script search searching seasons seats secrets secure security seek seeking seemingly sees segment sending sends senior sensitive sentence separated september sequel serial serve served services serving settings settle settled setup shadow shake shame shaped shares sharing sharp sheer sheet shield shifted shifting ships shirt shock shocked shocking shoes shooter shooting shop shopping shore shorter shortly shots shoulder shout shown shut sighs sight signal signed significantly silence silent silly silver simultaneously singing sister sisters sites sits situations sixth skill skills skip skull sleeping slice smallest smarter smash smell smile smith smoke smooth snow solar soldiers solo solution solve solved solving sometime songs sooner sorts souls sounded soundtrack sources southern spaces spain span spanish spark speaks species spectacle spectacular spin spirit spiritual spoke spoken sponsor sports spots spotted spring spy stable stack staff stages standards stated statement station status stayed staying stays steady steal steam stepped stepping steve steven sticking sticks stock stolen stones stopping stops storage storm storytelling stranger strategic strategy stream streaming streets strength stress stretch stretched stretches strike striking stronger strongest strongly struck structures struggled struggles struggling student students studied studies studios study subject substance successfully suck sucks sudden suffered suffering suggest suggested suggesting suggests suit sunday sunny supply supported supporting supposedly surely surprises surprisingly surrounded surrounding survival survived surviving suspect swear swing sword symbol tag tale talent talented talks tall tank tape target task tasks tastes taught teach teacher tear tears technical techniques teeth television temperature temple tend tension terrified terrifying territory testament tested tests texas text thankfully theater themes theories therefore thick thin thomas thoroughly thread threat threw thriller throne throwing thrown throws thus tie tied tier ties tight tik till timeline timing tip tired tok tom tomorrow tone tonight tons tool topic touched touching tour toward tower towns trace tracks trading tradition traffic tragedy tragic trail trailer trained training transfer transition transport trap trapped trauma traveling treat treated trees trend trial trick tricky tries trigger trilogy truck trusted tuesday tune tuned turkey twin twist twitter typical typically ultimate ultra unbelievable uncle uncomfortable underground underneath underrated understood underwater unexpected unfortunate union unit units universal university unknown unlock unusual upcoming update updated updates upgrade upper upset urban user users usual vacation valley valuable values van variety vehicle vehicles versions vertical via vibes victim victory viewers views village villain violence violent viral virtual visible vision visited visiting visual visually visuals voices volume vote vulnerable waited waking walks walls wanting warning wars wash washington waste waters wave waves weak wealth wealthy weapon weapons wear wearing web website wedding wednesday weekend weekly wet whatsoever wheel wheels whereas wherever whoa whoever whom widely wider wind windows wine wing winner wins wise witness woke wolf wondering wooden woods workers worlds worldwide wrap wrapped writer writers writes yellow yep yesterday yours zone zoom"
+		]
 	};
-	var NEGATIONS = new Set("pas jamais rien aucun aucune personne guere sans non not never no none nothing nobody nor without cannot t nunca nada nadie ningun sin nicht nie nichts kein keine ohne non mai niente nessuno senza nao nunca".split(" "));
-	/** « don't » se découpe en « don » et « t » : seul, ce « t » vaut une négation en anglais. */
-	var isNegation = (word, previous) => word === "t" ? previous !== void 0 && /(n|can)$/.test(previous) : NEGATIONS.has(word);
-	/** Hésitations : personne ne les recopie dans une citation. */
-	var FILLERS = new Set("euh heu hum hein ben bah uh um uhm erm hmm mhm ah oh".split(" "));
-	function tokens(flat, from = 0) {
-		const out = [];
-		eachWord(flat, (word, start) => out.push({
-			word,
-			plain: NUMBERS[word] ?? word,
-			from: from + start,
-			to: from + start + word.length
-		}));
-		return out;
+	// archives/repere/lib/text/everyday.ts
+	/**
+	* Mots de tous les jours, relevés dans 521 vidéos de sujets variés et rangés en
+	* trois listes : dits dans plus de 40 %, 18 % et 8 % des vidéos.
+	*/
+	var levels = /* @__PURE__ */ new Map();
+	for (const [lang, tiers] of Object.entries(everyday_default)) {
+		const known = /* @__PURE__ */ new Map();
+		tiers.forEach((tier, i) => {
+			for (const word of tier.split(" ")) known.set(word, 3 - i);
+		});
+		levels.set(lang, known);
 	}
-	var weightOf = (tokens, i) => {
-		const { word } = tokens[i];
-		if (isNegation(word, tokens[i - 1]?.word) || /\d/.test(tokens[i].plain)) return 1.2;
-		if (word.length < 2) return .15;
-		return isStopword(word) ? .4 : 1;
+	/** De 0 (mot rare) à 3 (dit dans presque toutes les vidéos). */
+	var commonness = (word, lang) => isStopword(word, lang) ? 3 : levels.get(lang ?? "")?.get(word) ?? 0;
+	// archives/repere/lib/search/vocabulary.ts
+	var LETTER = /[\p{L}\p{N}]/u;
+	/** 0 : pas encore classé ; 1 : lettre ou chiffre ; 2 : autre. */
+	var kinds = /* @__PURE__ */ new Uint8Array(65536);
+	/**
+	* Parcourt les mots d'un texte normalisé. Équivaut à `matchAll(WORD)`, en bien
+	* plus rapide : les grandes chaînes comptent des dizaines de millions de mots.
+	*/
+	function eachWord(flat, visit) {
+		let start = -1;
+		for (let i = 0; i <= flat.length; i++) {
+			const code = i < flat.length ? flat.charCodeAt(i) : 32;
+			if ((kinds[code] || (kinds[code] = LETTER.test(String.fromCharCode(code)) ? 1 : 2)) === 1) {
+				if (start < 0) start = i;
+			} else if (start >= 0) {
+				visit(flat.slice(start, i), start);
+				start = -1;
+			}
+		}
+	}
+	/** Tous les mots entendus dans les vidéos lues, avec leur nombre d'apparitions. */
+	var Vocabulary = class {
+		entries = /* @__PURE__ */ new Map();
+		seen = /* @__PURE__ */ new Set();
+		/** Nombre total de mots. */
+		size = 0;
+		/** Ajoute une vidéo, une seule fois ; renvoie les mots jamais rencontrés avant elle. */
+		absorb(doc) {
+			if (this.seen.has(doc)) return [];
+			this.seen.add(doc);
+			const mark = this.seen.size;
+			const fresh = [];
+			eachWord(doc.flat, (word) => {
+				this.size++;
+				const entry = this.entries.get(word);
+				if (!entry) {
+					this.entries.set(word, {
+						total: 1,
+						videos: 1,
+						last: mark
+					});
+					fresh.push(word);
+					return;
+				}
+				entry.total++;
+				if (entry.last !== mark) {
+					entry.last = mark;
+					entry.videos++;
+				}
+			});
+			return fresh;
+		}
+		words() {
+			return this.entries.keys();
+		}
+		count(word) {
+			return this.entries.get(word)?.total ?? 0;
+		}
+		videos(word) {
+			return this.entries.get(word)?.videos ?? 0;
+		}
 	};
-	var alike = (a, b) => inflections(a).includes(b) || a.length > 3 && b.length > 3 && (soundsLike(a, b) || phoneticKey(a) === phoneticKey(b) && a[0] === b[0]);
-	var LONGEST = 90;
-	/** En dessous, trop de mots diffèrent pour parler de la même phrase. */
-	var CLOSE = .7;
-	var QuoteCheck = class {
-		quote;
-		raw;
-		/** Coupures annoncées par « […] » : on peut avoir dit autre chose entre-temps. */
-		gaps = /* @__PURE__ */ new Set();
-		weights;
-		total;
-		wanted = /* @__PURE__ */ new Map();
-		worth;
-		constructor(text, vocabulary) {
-			this.raw = text.replace(/\s+/g, " ").trim();
-			this.quote = tokens(normalize(this.raw)).slice(0, LONGEST);
-			for (let i = 1; i < this.quote.length; i++) if (/…|\.{3}/.test(this.raw.slice(this.quote[i - 1].to, this.quote[i].from))) this.gaps.add(i);
-			this.weights = this.quote.map((_, i) => weightOf(this.quote, i));
-			this.total = this.weights.reduce((a, b) => a + b, 0) || 1;
-			this.worth = this.quote.map(({ word }, i) => this.weights[i] * Math.log(1 + vocabulary.size / (1 + vocabulary.count(word))));
-			this.quote.forEach(({ word, plain }, i) => {
-				for (const form of /* @__PURE__ */ new Set([
-					word,
-					plain,
-					...inflections(word)
-				])) this.wanted.set(form, [...this.wanted.get(form) ?? [], i]);
+	// archives/repere/lib/search/keywords.ts
+	/** Bruits notés par les sous-titres automatiques : [Musique], [Applause]… */
+	var NOISE = new Set("musique music musica musik applaudissements applause applaus aplausos applausi rires laughter gelachter risas risate risos".split(" "));
+	/** Assez de vidéos pour connaître la graphie habituelle d'un mot. */
+	var SAMPLE = 300;
+	/** Graphie la plus fréquente de chaque mot, avec accents et majuscules. */
+	function originals(docs, wanted) {
+		const forms = /* @__PURE__ */ new Map();
+		const every = Math.max(1, Math.floor(docs.length / SAMPLE));
+		for (let i = 0; i < docs.length; i += every) {
+			const { flat, raw } = docs[i];
+			eachWord(flat, (word, start) => {
+				if (!wanted.has(word)) return;
+				const form = raw.slice(start, start + word.length);
+				const seen = forms.get(word) ?? /* @__PURE__ */ new Map();
+				seen.set(form, (seen.get(form) ?? 0) + 1);
+				forms.set(word, seen);
 			});
 		}
-		/** Trop court pour être une citation : un ou deux mots se trouvent partout. */
-		get usable() {
-			return this.quote.length >= 3 && this.quote.some(({ word }) => !isStopword(word));
-		}
-		/** Endroits d'une vidéo qui partagent assez de mots avec la citation, avec leur note. */
-		scout(doc) {
-			const found = [];
-			let index = 0;
-			eachWord(doc.flat, (word, start) => {
-				const which = this.wanted.get(word) ?? this.wanted.get(NUMBERS[word] ?? "");
-				if (which) found.push({
-					at: start,
-					which,
-					index
-				});
-				index++;
+		return new Map([...forms].map(([word, seen]) => [word, [...seen].sort((a, b) => b[1] - a[1])[0][0]]));
+	}
+	/** Débuts de mots coupés par une apostrophe : « jusqu'à », « lorsqu'il ». */
+	var CUT = /^(?:jusqu|lorsqu|puisqu|quoiqu|presqu|quelqu|entr)$/;
+	var isPlain = (word) => word.length < 4 || CUT.test(word) || /^\d+$/.test(word) || NOISE.has(word);
+	/** Mots qui caractérisent un ensemble de vidéos, pour lancer une recherche sans idée. */
+	function suggest(docs, vocabulary, limit = 12) {
+		const languages = [...new Set(docs.map((d) => d.lang))];
+		const least = docs.length > 1 ? 4 : 3;
+		const frequent = [...vocabulary.words()].filter((w) => vocabulary.count(w) >= 2 && !isPlain(w) && !languages.some((lang) => isStopword(w, lang))).sort((a, b) => vocabulary.count(b) - vocabulary.count(a));
+		const taken = /* @__PURE__ */ new Set();
+		const ranked = [];
+		for (const word of frequent) {
+			if (taken.has(word)) continue;
+			let count = 0;
+			for (const form of inflections(word)) {
+				if (!taken.has(form)) count += vocabulary.count(form);
+				taken.add(form);
+			}
+			if (count < least) continue;
+			const rarity = Math.log(1 + docs.length / vocabulary.videos(word));
+			ranked.push({
+				word,
+				count,
+				score: count ** .7 * rarity * Math.min(word.length, 9) ** .5
 			});
-			const span = Math.ceil(this.quote.length * 1.7) + 4 + this.gaps.size * 120;
-			const all = this.worth.reduce((a, b) => a + b, 0);
-			const held = new Int32Array(this.quote.length);
-			let sum = 0;
-			let left = 0;
-			const out = [];
-			for (let right = 0; right < found.length; right++) {
-				for (const q of found[right].which) if (held[q]++ === 0) sum += this.worth[q];
-				while (found[right].index - found[left].index >= span) {
-					for (const q of found[left].which) if (--held[q] === 0) sum -= this.worth[q];
-					left++;
-				}
-				const score = sum / all;
-				if (score < .4) continue;
-				const from = found[left].at;
-				const last = out.at(-1);
-				if (last && from <= last.to) {
-					if (score > last.score) out[out.length - 1] = {
-						doc,
-						from,
-						to: found[right].at + 1,
-						score
-					};
-				} else out.push({
-					doc,
-					from,
-					to: found[right].at + 1,
-					score
-				});
-			}
-			return out;
 		}
-		/** Aligne la citation, mot à mot, sur ce qui a été dit autour d'un endroit. */
-		prove(doc, from, to) {
-			const room = 40 + this.raw.length * .5;
-			const start = doc.flat.lastIndexOf(" ", Math.max(0, from - room)) + 1;
-			const said = tokens(doc.flat.slice(start, to + room), start);
-			const { quote, weights } = this;
-			const n = quote.length;
-			const m = said.length;
-			const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
-			const move = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1));
-			for (let i = 1; i <= n; i++) {
-				cost[i][0] = cost[i - 1][0] + weights[i - 1];
-				move[i][0] = 2;
-			}
-			const extra = said.map((s, j) => FILLERS.has(s.word) ? .02 : .45 * weightOf(said, j));
-			const facing = (i, j) => {
-				const a = quote[i];
-				const b = said[j];
-				if (a.plain === b.plain) return 0;
-				if (alike(a.word, b.word)) return .12 * weights[i];
-				return Math.max(weights[i], weightOf(said, j)) * 1.15;
-			};
-			for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
-				const options = [
-					cost[i - 1][j - 1] + facing(i - 1, j - 1),
-					cost[i - 1][j] + weights[i - 1],
-					cost[i][j - 1] + (i === n ? 0 : this.gaps.has(i) ? .01 : extra[j - 1])
-				];
-				let best = 0;
-				for (let k = 1; k < 3; k++) if (options[k] < options[best] - 1e-9) best = k;
-				cost[i][j] = options[best];
-				move[i][j] = best + 1;
-			}
-			const steps = [];
-			let i = n;
-			let j = m;
-			while (i > 0) {
-				const how = move[i][j];
-				if (how === 1) {
-					i--;
-					j--;
-					const [a, b] = [quote[i], said[j]];
-					steps.push({
-						change: a.word === b.word || a.plain === b.plain ? "same" : alike(a.word, b.word) ? "near" : "changed",
-						a: i,
-						b: j
-					});
-				} else if (how === 2) steps.push({
-					change: "missing",
-					a: --i
-				});
-				else {
-					j--;
-					if (i < n) steps.push({
-						change: "added",
-						b: j
-					});
-				}
-			}
-			steps.reverse();
-			const heard = steps.filter((s) => s.b !== void 0 && s.change !== "added").map((s) => s.b);
-			if (!heard.length) return void 0;
-			const first = said[heard[0]];
-			const last = said[heard.at(-1)];
-			const likeness = Math.max(0, 1 - cost[n][m] / this.total);
-			if (likeness < .45) return void 0;
-			const kept = steps.filter((s) => s.change !== "added" || !FILLERS.has(said[s.b].word));
-			const strict = kept.every((s) => s.change === "same" || s.change === "added" && this.inGap(steps, s));
-			const alarms = /* @__PURE__ */ new Set();
-			for (const s of kept) {
-				if (s.change === "same" || this.inGap(steps, s)) continue;
-				for (const [list, k] of [[quote, s.a], [said, s.b]]) {
-					if (k === void 0) continue;
-					if (isNegation(list[k].word, list[k - 1]?.word)) alarms.add("negation");
-					if (s.change !== "near" && /\d/.test(list[k].plain) && !/^1$/.test(list[k].plain)) alarms.add("number");
-				}
-			}
-			const pieces = [];
-			const ends = {
-				asked: -1,
-				said: -1
-			};
-			for (const s of steps) {
-				const change = s.change === "added" && FILLERS.has(said[s.b].word) ? "same" : s.change;
-				const last = pieces.at(-1);
-				const joined = last?.change === change && last.asked === void 0 === (s.a === void 0) && last.said === void 0 === (s.b === void 0);
-				const piece = joined ? last : { change };
-				if (!joined) pieces.push(piece);
-				const extend = (key, gap, text, { from, to }) => {
-					const between = ends[key] < 0 ? "" : text.slice(ends[key], from).replace(/\s+/g, " ");
-					if (piece[key] === void 0) piece[gap] = between;
-					piece[key] = piece[key] === void 0 ? text.slice(from, to) : piece[key] + between + text.slice(from, to);
-					ends[key] = to;
-				};
-				if (s.a !== void 0) extend("asked", "beforeAsked", this.raw, quote[s.a]);
-				if (s.b !== void 0) extend("said", "beforeSaid", doc.raw, said[s.b]);
-			}
-			const [a, b] = [first.from, last.to];
-			const line = floorIndex(doc.offsets, a);
-			const lastLine = floorIndex(doc.offsets, b - 1);
-			const text = doc.raw.slice(a, b).replace(/\s/g, " ");
-			const around = (x, y) => doc.raw.slice(Math.max(0, x), y).replace(/\s+/g, " ");
+		const best = ranked.sort((a, b) => b.score - a.score).slice(0, limit * 6);
+		const forms = originals(docs, new Set(best.map((k) => k.word)));
+		return best.map((k) => {
+			const text = forms.get(k.word) ?? k.word;
 			return {
-				verdict: strict ? "exact" : likeness >= CLOSE ? "close" : "loose",
-				likeness,
-				pieces,
-				alarms: [...alarms],
-				before: around(a - 160, a).replace(/^\S*\s/, ""),
-				after: around(b, b + 160).replace(/\s\S*$/, ""),
-				hit: {
-					videoId: doc.meta.id,
-					time: timeAt(doc, a),
-					until: timeAt(doc, b),
-					line,
-					lastLine,
-					text,
-					marks: [[0, text.length]],
-					count: 1,
-					score: likeness
-				}
+				text,
+				count: k.count,
+				score: k.score * (/^\p{Lu}/u.test(text) ? 1.6 : 1)
 			};
-		}
-		/** Mot prononcé à l'endroit d'une coupure annoncée par la citation. */
-		inGap(steps, step) {
-			if (step.change !== "added" || !this.gaps.size) return false;
-			const next = steps.slice(steps.indexOf(step)).find((s) => s.a !== void 0)?.a;
-			return next !== void 0 && this.gaps.has(next);
-		}
-	};
-	// archives/repere/lib/search/trends.ts
-	var DAY$1 = 864e5;
-	var SPANS = [
-		31,
-		91,
-		182,
-		365,
-		730,
-		1825
-	];
-	var BINS = 12;
-	/** Une vidéo qui répète un mot cent fois ne doit pas peser autant que cent vidéos. */
-	var MOST = 5;
-	/** Moins de trois chances sur mille d'être dû au hasard. */
-	var SURE = 9;
-	var FEWEST = 4;
-	var SHOWN = 30;
-	/** Un mot vit dans une langue s'il y est au moins le cinquième de ce qu'il est ailleurs. */
-	var SPOKEN = .2;
-	var part = (observed, expected) => observed > 0 ? observed * Math.log(observed / expected) : 0;
-	/** Écart entre les vidéos récentes qui disent un mot et ce qu'on attendait (test G). */
-	function contrast(a, all, b, others, expected) {
-		const before = a + b - expected;
-		return 2 * (part(a, expected) + part(all - a, all - expected) + part(b, before) + part(others - b, others - before));
+		}).sort((a, b) => b.score - a.score).slice(0, limit).map(({ text, count }) => ({
+			text,
+			count
+		}));
 	}
 	/**
-	* Compare les vidéos récentes aux plus anciennes, mot par mot. Chaque langue de
-	* sous-titres est comparée à elle-même : sinon, une chaîne dont les anciennes
-	* vidéos sont traduites verrait « monter » tous les mots de l'autre langue.
+	* Mots anormalement fréquents autour des passages donnés (test de Dunning).
+	* Sert de repli à la recherche par sens quand l'IA de Chrome est absente.
 	*/
-	function findTrends(docs, lexicon, dates, days) {
-		const dated = docs.filter((d) => dates.has(d.meta.id)).sort((a, b) => dates.get(a.meta.id) - dates.get(b.meta.id));
-		if (dated.length < 8) return void 0;
-		const when = dated.map((d) => dates.get(d.meta.id));
-		const [from, to] = [when[0], when.at(-1)];
-		const split = (span) => when.filter((w) => w < to - span * DAY$1).length;
-		const choices = SPANS.filter((span) => split(span) >= FEWEST && dated.length - split(span) >= FEWEST);
-		if (!choices.length) return void 0;
-		const chosen = days && choices.includes(days) ? days : choices.find((span) => dated.length - split(span) >= Math.max(6, dated.length * .12)) ?? choices[0];
-		const since = to - chosen * DAY$1;
-		const older = split(chosen);
-		const newer = dated.length - older;
-		const terms = lexicon.terms({
-			names: 3,
-			notions: 4,
-			limit: 3e3
-		});
-		const finder = new Finder(terms.map((k) => k.forms));
-		const langs = [...new Set(dated.map((d) => d.lang))];
-		const blank = () => ({
-			before: 0,
-			recent: 0,
-			weightBefore: 0,
-			weightRecent: 0,
-			bins: new Array(BINS).fill(0)
-		});
-		/** Vidéos et durée de parole, langue par langue. */
-		const totals = langs.map(blank);
-		const seen = terms.map(() => ({
-			langs: /* @__PURE__ */ new Map(),
-			first: -1,
-			firstAt: 0,
-			last: -1,
-			lastAt: 0
-		}));
-		const binOf = (time) => Math.min(11, Math.floor((time - from) / Math.max(1, to - from) * BINS));
-		dated.forEach((doc, i) => {
-			const counts = /* @__PURE__ */ new Map();
-			finder.scan(doc, (term, at) => {
-				const known = counts.get(term);
-				if (known) known.n++;
-				else counts.set(term, {
-					n: 1,
-					at
-				});
+	function related(docs, vocabulary, places, skip, limit = 10) {
+		const byVideo = /* @__PURE__ */ new Map();
+		for (const { videoId, line } of places) {
+			const lines = byVideo.get(videoId) ?? /* @__PURE__ */ new Set();
+			for (let l = line - 1; l <= line + 1; l++) lines.add(l);
+			byVideo.set(videoId, lines);
+		}
+		const langs = new Set([...byVideo.keys()].map((id) => docs.get(id)?.lang));
+		const everyday = (word) => [...langs].some((lang) => commonness(word, lang) > 2);
+		const near = /* @__PURE__ */ new Map();
+		let nearTotal = 0;
+		for (const [videoId, lines] of byVideo) {
+			const doc = docs.get(videoId);
+			if (!doc) continue;
+			eachWord(doc.flat, (word, start) => {
+				if (!lines.has(floorIndex(doc.offsets, start))) return;
+				near.set(word, (near.get(word) ?? 0) + 1);
+				nearTotal++;
 			});
-			const bin = binOf(when[i]);
-			const lang = langs.indexOf(doc.lang);
-			const add = (s, weight) => {
-				if (i < older) {
-					s.before++;
-					s.weightBefore += weight;
-				} else {
-					s.recent++;
-					s.weightRecent += weight;
-				}
-				s.bins[bin]++;
+		}
+		const allTotal = vocabulary.size;
+		const rest = allTotal - nearTotal;
+		if (!nearTotal || rest <= 0) return [];
+		const part = (observed, expected) => observed ? observed * Math.log(observed / expected) : 0;
+		const scored = [...near].filter(([word, count]) => count >= 2 && !isPlain(word) && !skip.has(word) && !isStopword(word) && !everyday(word)).map(([word, count]) => {
+			const overall = vocabulary.count(word);
+			const expected = nearTotal * overall / allTotal;
+			return {
+				word,
+				count,
+				score: count > expected ? 2 * (part(count, expected) + part(overall - count, rest * overall / allTotal)) : 0
 			};
-			add(totals[lang], doc.flat.length);
-			for (const [term, { n, at }] of counts) {
-				const s = seen[term];
-				if (!s.langs.has(lang)) s.langs.set(lang, blank());
-				add(s.langs.get(lang), Math.min(n, MOST));
-				if (s.first < 0) [s.first, s.firstAt] = [i, at];
-				[s.last, s.lastAt] = [i, at];
-			}
-		});
-		const rows = terms.flatMap((term, k) => {
-			const s = seen[k];
-			if (s.first < 0) return [];
-			const shares = [...s.langs].map(([lang, x]) => ({
-				lang,
-				x,
-				share: (x.before + x.recent) / (totals[lang].before + totals[lang].recent)
-			}));
-			const most = Math.max(...shares.map((x) => x.share));
-			const own = shares.filter((x) => x.share >= most * SPOKEN);
-			if (!term.name && term.forms.every((form) => form.split(" ").every((w) => own.some(({ lang }) => commonness(w, langs[lang]) > 1)))) return [];
-			const sum = (pick) => own.reduce((n, x) => n + pick(x), 0);
-			const [recent, before] = [sum(({ x }) => x.recent), sum(({ x }) => x.before)];
-			const [allRecent, allBefore] = [sum(({ lang }) => totals[lang].recent), sum(({ lang }) => totals[lang].before)];
-			const expected = sum(({ lang, share }) => share * totals[lang].recent);
-			const sure = contrast(recent, allRecent, before, allBefore, expected);
-			if (sure < SURE) return [];
-			const rate = ({ lang, x }) => (x.weightRecent + x.weightBefore) / (totals[lang].weightRecent + totals[lang].weightBefore);
-			const now = (sum(({ x }) => x.weightRecent) + .3) / (sum((o) => rate(o) * totals[o.lang].weightRecent) + .3);
-			const then = (sum(({ x }) => x.weightBefore) + .3) / (sum((o) => rate(o) * totals[o.lang].weightBefore) + .3);
-			const up = recent > expected;
-			if ((up ? now / then : then / now) < 2 || (up ? recent : before) < 3) return [];
-			return [{
-				term,
-				s,
-				up,
-				recent,
-				before,
-				allRecent,
-				allBefore,
-				bins: Array.from({ length: BINS }, (_, b) => {
-					const all = sum(({ lang }) => totals[lang].bins[b]);
-					return all ? sum(({ x }) => x.bins[b]) / all : null;
-				}),
-				weight: sure * (term.name ? 1.3 : 1)
-			}];
-		});
-		const pick = (up) => {
-			const best = rows.filter((r) => r.up === up).sort((a, b) => b.weight - a.weight).slice(0, SHOWN);
-			label(dated, best.map((r) => r.term));
-			return best.map(({ term, s, recent, before, allRecent, allBefore, bins }) => ({
-				text: term.text,
-				name: term.name,
-				forms: term.forms,
-				before,
-				recent,
-				allBefore,
-				allRecent,
-				bins,
-				first: {
-					videoId: dated[s.first].meta.id,
-					time: timeAt(dated[s.first], s.firstAt)
-				},
-				last: {
-					videoId: dated[s.last].meta.id,
-					time: timeAt(dated[s.last], s.lastAt)
-				}
-			}));
-		};
-		return {
-			rising: pick(true),
-			falling: pick(false),
-			before: older,
-			recent: newer,
-			days: chosen,
-			choices,
-			since,
-			from,
-			to
-		};
+		}).filter((k) => k.score > 6.63).sort((a, b) => b.score - a.score).filter(({ word }, i, all) => !all.slice(0, i).some((k) => inflections(k.word).includes(word))).slice(0, limit);
+		const forms = originals([...byVideo.keys()].flatMap((id) => docs.get(id) ?? []), new Set(scored.map((k) => k.word)));
+		return scored.map(({ word, count }) => ({
+			text: forms.get(word) ?? word,
+			count
+		}));
 	}
 	// archives/repere/lib/search/session.ts
-	/** Durée d'une tranche de travail avant d'écouter une nouvelle demande. */
+	/** Durée d'une tranche de travail. La page de Twitch partage son fil avec la recherche : des parts courtes la laissent respirer. */
 	var SLICE = 12;
 	var MOST_PER_VIDEO = 300;
 	/** Au-delà, seuls les premiers passages de chaque vidéo sont transmis. */
@@ -19774,12 +18432,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		pumping;
 		/** Change à chaque remise à zéro : une lecture du cache arrivée trop tard est ignorée. */
 		epoch = 0;
-		/** Noms et notions relevés, et les vidéos dont ils viennent : seules les nouvelles restent à apprendre. */
-		learned = {
-			lexicon: new Lexicon(),
-			docs: /* @__PURE__ */ new Map()
-		};
-		learning = Promise.resolve();
 		constructor(emit) {
 			this.emit = emit;
 		}
@@ -19787,10 +18439,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.docs.clear();
 			this.vocabulary = new Vocabulary();
 			this.active = void 0;
-			this.learned = {
-				lexicon: new Lexicon(),
-				docs: /* @__PURE__ */ new Map()
-			};
 			this.epoch++;
 		}
 		put(video, transcript) {
@@ -19816,17 +18464,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 			return known;
 		}
-		async openLibrary() {
-			const { epoch } = this;
-			const rows = await readLibrary();
-			if (epoch !== this.epoch) return [];
-			for (const { video, transcript } of rows) this.put(video, transcript);
-			return rows.map((r) => r.video);
-		}
 		/** Le résultat s'affiche sans attendre l'écriture sur le disque. */
 		async add(video, transcript) {
 			this.put(video, transcript);
-			await saveTranscript(transcript, video).catch(() => {});
+			await saveTranscript(transcript).catch(() => {});
 		}
 		search(request) {
 			const ears = /* @__PURE__ */ new Map();
@@ -19950,7 +18591,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return epoch === this.epoch ? suggest(docs, this.vocabulary) : [];
 		}
 		/** Mots souvent dits au même moment que ceux de la requête. */
-		async related(terms, only) {
+		async related(terms) {
 			const { epoch } = this;
 			const docs = await this.absorbAll();
 			if (epoch !== this.epoch) return [];
@@ -19964,602 +18605,203 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				whole: true,
 				near: 1e400
 			});
-			const places = (only ? this.pick(only) : docs).flatMap((doc) => searchDoc(doc, compiled).map((h) => ({
+			const places = docs.flatMap((doc) => searchDoc(doc, compiled).map((h) => ({
 				videoId: h.videoId,
 				line: h.line
 			})));
 			const skip = new Set(terms.flatMap((text) => words(normalize(text)).flatMap(inflections)));
 			return related(this.docs, this.vocabulary, places, skip);
 		}
-		/** Fait un travail vidéo par vidéo, en laissant passer les recherches tapées entre-temps. */
-		async visit(docs, job) {
-			const { epoch } = this;
-			let until = performance.now() + SLICE;
-			for (const doc of docs) {
-				job(doc);
-				if (performance.now() < until) continue;
-				await new Promise((r) => setTimeout(r));
-				if (epoch !== this.epoch) return false;
-				until = performance.now() + SLICE;
-			}
-			return true;
-		}
-		learnTerms() {
-			const { epoch } = this;
-			const made = this.learning.then(async () => {
-				if (epoch !== this.epoch) return void 0;
-				if ([...this.learned.docs].some(([id, doc]) => this.docs.get(id) !== doc)) this.learned = {
-					lexicon: new Lexicon(),
-					docs: /* @__PURE__ */ new Map()
-				};
-				const { lexicon, docs } = this.learned;
-				const fresh = [...this.docs.values()].filter((doc) => !docs.has(doc.meta.id));
-				return await this.visit(fresh, (doc) => {
-					lexicon.absorb(doc);
-					docs.set(doc.meta.id, doc);
-				}) ? lexicon : void 0;
-			});
-			this.learning = made.catch(() => {});
-			return made;
-		}
-		/** Index alphabétique des noms et des notions. */
-		async book() {
-			const lexicon = await this.learnTerms();
-			return lexicon ? buildBook([...this.docs.values()], lexicon) : [];
-		}
-		/** Mots qui apparaissent ou disparaissent. `dates` vient de la liste : elles s'y précisent à la lecture. */
-		async trends(dates, days) {
-			const lexicon = await this.learnTerms();
-			return lexicon && findTrends([...this.docs.values()], lexicon, new Map(dates), days);
-		}
-		pick(ids) {
-			return ids.flatMap((id) => this.docs.get(id) ?? []);
-		}
-		/** Cherche qui a vraiment dit une phrase, et comment. Du plus au moins ressemblant. */
-		async verify(text, limit = 5) {
-			const { epoch } = this;
-			const docs = await this.absorbAll();
-			if (epoch !== this.epoch) return [];
-			const check = new QuoteCheck(text, this.vocabulary);
-			if (!check.usable) return "short";
-			const places = [];
-			if (!await this.visit(docs, (doc) => places.push(...check.scout(doc)))) return [];
-			return places.sort((a, b) => b.score - a.score).slice(0, 40).flatMap(({ doc, from, to }) => check.prove(doc, from, to) ?? []).sort((a, b) => b.likeness - a.likeness).filter((p, i, all) => all.findIndex((q) => q.hit.videoId === p.hit.videoId && Math.abs(q.hit.time - p.hit.time) < 3) === i).slice(0, limit);
-		}
-		/** Lignes situées entre deux instants. */
-		between(videoId, from, to) {
-			const doc = this.docs.get(videoId);
-			if (!doc) return { lines: [] };
-			const first = floorIndex(doc.starts, from);
-			const last = floorIndex(doc.starts, to);
-			return {
-				lines: Array.from({ length: last - first + 1 }, (_, i) => first + i).map((line) => ({
-					line,
-					time: doc.starts[line],
-					text: lineText(doc, line)
-				})),
-				lang: doc.lang,
-				chapter: chapterAt(doc, from)
-			};
-		}
 		async drop(videoId, lang) {
 			await dropTranscript(videoId, lang);
 		}
-		stats() {
-			return cacheStats();
-		}
-		async clearCache() {
-			await clearCache();
-		}
-		async forgetLibrary() {
-			await forgetLibrary();
-		}
 	};
-	// archives/src/cales/index.worker.ts
-	var IndexLocal = class {
-		onmessage = null;
-		session = new SearchSession((progress) => this.rendre({ progress }));
-		rendre(data) {
-			this.onmessage?.({ data });
-		}
-		postMessage({ id, method, args }) {
-			queueMicrotask(async () => {
-				try {
-					const result = await this.session[method](...args);
-					this.rendre({
-						id,
-						result
-					});
-				} catch (e) {
-					this.rendre({
-						id,
-						error: e instanceof Error ? e.message : String(e)
-					});
-				}
-			});
-		}
-		terminate() {}
+	// archives/repere/lib/settings.ts
+	var DEFAULTS = {
+		whole: false,
+		fuzzy: false,
+		translate: false,
+		near: 30
 	};
-	// archives/repere/lib/latest.ts
-	/**
-	* Un seul calcul long à la fois. Les demandes arrivées pendant ce temps se
-	* résument à la dernière : sans cela, elles feraient la queue pour rien.
-	*/
-	function latest(job) {
-		let running = false;
-		let waiting;
-		const run = async (request) => {
-			if (running) return void (waiting = { request });
-			running = true;
-			try {
-				await job(request);
-			} catch (e) {
-				console.error("[Repère]", e);
-			}
-			running = false;
-			const next = waiting;
-			waiting = void 0;
-			if (next) run(next.request);
-		};
-		return (request) => void run(request);
+	var CLE = "tse:repere";
+	function loadSettings() {
+		let gardes = {};
+		try {
+			gardes = JSON.parse(localStorage.getItem(CLE) ?? "{}") ?? {};
+		} catch {}
+		return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, typeof gardes[k] === typeof v ? gardes[k] : v]));
 	}
-	// archives/repere/entrypoints/sidepanel/side.svelte.ts
-	var STEP$1 = 100;
-	var Side = class {
-		tab;
-		settings;
-		#channel = /* @__PURE__ */ state();
-		get channel() {
-			return get(this.#channel);
+	function saveSettings(settings) {
+		try {
+			localStorage.setItem(CLE, JSON.stringify(settings));
+		} catch {}
+	}
+	/** Un autre onglet les a changés. */
+	function onSettings(listener) {
+		addEventListener("storage", (e) => {
+			if (e.key === CLE) listener(loadSettings());
+		});
+	}
+	// archives/repere/lib/share.ts
+	/** Lien court qui ouvre la vidéo juste avant le passage. */
+	var momentUrl = (videoId, time, lead = 0) => `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(time - lead))}`;
+	/** Citation resserrée autour du premier mot trouvé. */
+	function quote(hit, max = 160) {
+		if (hit.text.length <= max) return hit.text;
+		const [from, to] = hit.marks[0] ?? [0, 0];
+		let a = Math.max(0, Math.round((from + to) / 2 - max / 2));
+		let b = Math.min(hit.text.length, a + max);
+		a = Math.max(0, b - max);
+		if (a > 0) a = hit.text.indexOf(" ", a) + 1;
+		if (b < hit.text.length) b = hit.text.lastIndexOf(" ", b);
+		if (from < a || b <= from) return hit.text.slice(from, from + max);
+		return `${a > 0 ? "… " : ""}${hit.text.slice(a, b)}${b < hit.text.length ? " …" : ""}`;
+	}
+	var momentText = (hit, video, lead) => `« ${quote(hit)} »\n${video.title} — ${horloge(hit.time)}\n${momentUrl(hit.videoId, hit.time, lead)}`;
+	// archives/repere/lib/youtube/collection.ts
+	/** Toutes les vidéos d'une chaîne se trouvent dans une playlist cachée, du même identifiant. */
+	var uploadsOf = (channelId) => `UU${channelId.slice(2)}`;
+	// archives/repere/lib/youtube/listing.ts
+	/** Les refus passagers de YouTube disparaissent en général au deuxième essai. */
+	async function patiently(job, signal) {
+		for (let attempt = 0;; attempt++) try {
+			return await job();
+		} catch (e) {
+			const kind = kindOf(e);
+			if (signal.aborted || attempt >= 3 || kind !== "retry" && kind !== "offline") throw e;
+			await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
 		}
-		set channel(value) {
-			set(this.#channel, value);
-		}
-		#videos = /* @__PURE__ */ state([]);
-		get videos() {
-			return get(this.#videos);
-		}
-		set videos(value) {
-			set(this.#videos, value);
-		}
-		#year = /* @__PURE__ */ state(0);
-		get year() {
-			return get(this.#year);
-		}
-		set year(value) {
-			set(this.#year, value, true);
-		}
-		#listing = /* @__PURE__ */ state(false);
-		get listing() {
-			return get(this.#listing);
-		}
-		set listing(value) {
-			set(this.#listing, value, true);
-		}
-		#failure = /* @__PURE__ */ state();
-		get failure() {
-			return get(this.#failure);
-		}
-		set failure(value) {
-			set(this.#failure, value, true);
-		}
-		#searching = /* @__PURE__ */ state(false);
-		get searching() {
-			return get(this.#searching);
-		}
-		set searching(value) {
-			set(this.#searching, value, true);
-		}
-		#related = /* @__PURE__ */ state([]);
-		get related() {
-			return get(this.#related);
-		}
-		set related(value) {
-			set(this.#related, value);
-		}
-		#languages = /* @__PURE__ */ state([]);
-		get languages() {
-			return get(this.#languages);
-		}
-		set languages(value) {
-			set(this.#languages, value);
-		}
-		#states = /* @__PURE__ */ state(/* @__PURE__ */ new Map());
-		get states() {
-			return get(this.#states);
-		}
-		set states(value) {
-			set(this.#states, value);
-		}
-		#results = /* @__PURE__ */ state(/* @__PURE__ */ new Map());
-		get results() {
-			return get(this.#results);
-		}
-		set results(value) {
-			set(this.#results, value);
-		}
-		limit = STEP$1;
-		text = "";
-		run = 0;
-		work = new AbortController();
-		pool;
-		worker = new IndexLocal();
-		index;
-		#years = /* @__PURE__ */ user_derived(() => [...new Set(this.videos.flatMap((v) => v.publishedAt ? new Date(v.publishedAt).getFullYear() : []))].sort((a, b) => b - a));
-		get years() {
-			return get(this.#years);
-		}
-		set years(value) {
-			set(this.#years, value);
-		}
-		#inside = /* @__PURE__ */ user_derived(() => this.year ? this.videos.filter((v) => v.publishedAt && new Date(v.publishedAt).getFullYear() === this.year) : this.videos);
-		get inside() {
-			return get(this.#inside);
-		}
-		set inside(value) {
-			set(this.#inside, value);
-		}
-		#tally = /* @__PURE__ */ user_derived(() => {
-			const n = {
-				queued: 0,
-				read: 0,
-				empty: 0,
-				failed: 0
+	}
+	/** Parcourt une playlist, ou toute une chaîne, page après page ; chaque étape donne toutes les vidéos connues jusque-là. */
+	async function* listVideos(channel, { key, title }, read, signal) {
+		let target = { listId: channel ? uploadsOf(key) : key };
+		const raw = [];
+		const seen = /* @__PURE__ */ new Set();
+		while (target) {
+			const asked = target;
+			const page = await patiently(() => read(asked, signal), signal);
+			if ("listId" in asked) title = (channel ? page.owner : page.title) ?? title;
+			for (const video of page.videos) {
+				if (seen.has(video.id)) continue;
+				seen.add(video.id);
+				raw.push({
+					...video,
+					channel: video.channel ?? (channel ? title : void 0)
+				});
+			}
+			yield {
+				title,
+				videos: estimateDates(raw, channel)
 			};
-			for (const v of this.inside) {
-				const state = this.states.get(v.id);
-				if (state) n[state]++;
-			}
-			return n;
-		});
-		get tally() {
-			return get(this.#tally);
+			target = page.continuation ? { continuation: page.continuation } : void 0;
 		}
-		set tally(value) {
-			set(this.#tally, value);
+	}
+	// archives/repere/lib/youtube/pool.ts
+	var sleep = (ms, signal) => new Promise((resolve) => {
+		if (signal.aborted) return resolve();
+		const stop = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		const timer = setTimeout(() => {
+			signal.removeEventListener("abort", stop);
+			resolve();
+		}, ms);
+		signal.addEventListener("abort", stop, { once: true });
+	});
+	/** Échecs d'affilée au-delà desquels insister ne ferait qu'aggraver un blocage. */
+	var GIVE_UP = 8;
+	/**
+	* Lit plusieurs vidéos à la fois, en levant le pied dès que YouTube refuse.
+	*
+	* Un refus isolé est courant (environ 1 %) et ne change rien au rythme. Deux
+	* refus rapprochés le divisent par deux ; il remonte après 20 succès.
+	*/
+	var Pool = class {
+		o;
+		queue = [];
+		halt = new AbortController();
+		signal;
+		most;
+		allowed;
+		active = 0;
+		streak = 0;
+		failures = 0;
+		sinceFailure = 1e400;
+		idle = true;
+		reason;
+		constructor(o) {
+			this.o = o;
+			this.most = o.concurrency ?? 8;
+			this.allowed = this.most;
+			this.signal = AbortSignal.any([o.signal, this.halt.signal]);
+			this.signal.addEventListener("abort", () => this.settle(), { once: true });
 		}
-		#read = /* @__PURE__ */ user_derived(() => this.tally.read);
-		get read() {
-			return get(this.#read);
-		}
-		set read(value) {
-			set(this.#read, value);
-		}
-		#queued = /* @__PURE__ */ user_derived(() => this.tally.queued);
-		get queued() {
-			return get(this.#queued);
-		}
-		set queued(value) {
-			set(this.#queued, value);
-		}
-		#unread = /* @__PURE__ */ user_derived(() => this.inside.length - this.tally.read - this.tally.empty - this.tally.failed - this.tally.queued);
-		get unread() {
-			return get(this.#unread);
-		}
-		set unread(value) {
-			set(this.#unread, value);
-		}
-		#busy = /* @__PURE__ */ user_derived(() => this.listing || this.queued > 0 || this.searching);
-		get busy() {
-			return get(this.#busy);
-		}
-		set busy(value) {
-			set(this.#busy, value);
-		}
-		#groups = /* @__PURE__ */ user_derived(() => this.inside.flatMap((video) => {
-			const result = this.results.get(video.id);
-			return result ? [{
-				video,
-				result
-			}] : [];
-		}).sort((a, b) => b.result.mentions - a.result.mentions));
-		get groups() {
-			return get(this.#groups);
-		}
-		set groups(value) {
-			set(this.#groups, value);
-		}
-		#mentions = /* @__PURE__ */ user_derived(() => this.groups.reduce((n, g) => n + g.result.mentions, 0));
-		get mentions() {
-			return get(this.#mentions);
-		}
-		set mentions(value) {
-			set(this.#mentions, value);
-		}
-		#share = /* @__PURE__ */ user_derived(() => this.read ? this.groups.length / this.read : 0);
-		get share() {
-			return get(this.#share);
-		}
-		set share(value) {
-			set(this.#share, value);
-		}
-		#passages = /* @__PURE__ */ user_derived(() => {
-			const lists = this.groups.map(({ video, result }) => ({
-				video,
-				hits: result.hits.toSorted((a, b) => b.count - a.count || a.time - b.time).slice(0, 3)
-			}));
-			return [
-				0,
-				1,
-				2
-			].flatMap((rank) => lists.flatMap(({ video, hits }) => hits[rank] ? [{
-				video,
-				hit: hits[rank]
-			}] : []));
-		});
-		get passages() {
-			return get(this.#passages);
-		}
-		set passages(value) {
-			set(this.#passages, value);
-		}
-		constructor(tab, settings) {
-			this.tab = tab;
-			this.settings = settings;
-			this.index = connect(this.worker, (progress) => {
-				if (progress.run !== this.run) return;
-				const results = progress.first ? /* @__PURE__ */ new Map() : new Map(this.results);
-				for (const result of progress.results) results.set(result.videoId, result);
-				this.results = results;
-				this.searching = !progress.done;
-				if (progress.done) this.associate();
+		add(items) {
+			for (const item of items) this.queue.push({
+				item,
+				attempt: 0
 			});
+			this.idle = false;
+			this.pump();
+			this.settle();
 		}
-		close() {
-			this.work.abort();
-			this.worker.terminate();
+		settle() {
+			if (this.idle || this.active) return;
+			const stopped = this.signal.aborted;
+			if (!stopped && this.queue.length) return;
+			this.idle = true;
+			if (this.halt.signal.aborted) this.o.onIdle("blocked", this.reason);
+			else this.o.onIdle(stopped ? "aborted" : "done");
 		}
-		async open(channel, year = 0) {
-			this.work.abort();
-			this.work = new AbortController();
-			this.pool = void 0;
-			this.channel = channel;
-			this.year = year;
-			this.limit = STEP$1;
-			this.videos = [];
-			this.states = /* @__PURE__ */ new Map();
-			this.results = /* @__PURE__ */ new Map();
-			this.related = [];
-			this.languages = [];
-			this.failure = void 0;
-			this.listing = false;
-			await this.index.reset();
-			this.search(this.text);
-			if (channel) await this.list(channel);
+		pump() {
+			while (!this.signal.aborted && this.active < this.allowed && this.queue.length) {
+				this.active++;
+				this.work(this.queue.shift()).finally(() => {
+					this.active--;
+					this.pump();
+					this.settle();
+				});
+			}
 		}
-		async list(channel) {
-			const { signal } = this.work;
-			this.listing = true;
+		async work({ item, attempt }) {
+			const { signal, o } = this;
+			let result;
 			try {
-				for await (const step of listVideos({
-					scope: "channel",
-					...channel
-				}, this.tab.call.bind(this.tab), uiLang, signal)) {
-					if (signal.aborted) return;
-					this.channel = {
-						key: step.key,
-						title: step.title
-					};
-					this.videos = step.videos;
-					this.fill();
-				}
-			} catch (e) {
-				if (!signal.aborted) this.failure = kindOf(e);
-			}
-			if (!signal.aborted) this.listing = false;
-		}
-		choose(year) {
-			this.year = year;
-			this.limit = STEP$1;
-			this.fill();
-			this.associate();
-		}
-		more() {
-			this.limit += STEP$1;
-			this.failure = void 0;
-			for (const [id, state] of this.states) if (state === "failed") this.states.delete(id);
-			this.fill();
-		}
-		mark(ids, state) {
-			const states = new Map(this.states);
-			for (const id of ids) states.set(id, state);
-			this.states = states;
-		}
-		/** Lit les plus récentes vidéos de la période, dans la limite annoncée. */
-		async fill() {
-			if (!this.text) return;
-			const { signal } = this.work;
-			const next = this.inside.slice(0, this.limit).filter((v) => !this.states.has(v.id));
-			if (!next.length) return;
-			this.mark(next.map((v) => v.id), "queued");
-			const lang = captionLanguage(this.settings());
-			const known = await this.index.open(next, lang);
-			if (signal.aborted) return;
-			this.mark(next.filter((v) => known[v.id]).map((v) => v.id), "read");
-			this.mark(next.filter((v) => known[v.id] === 0).map((v) => v.id), "empty");
-			const missing = next.filter((v) => known[v.id] === void 0);
-			if (!missing.length) return;
-			this.pool ??= new Pool({
-				signal,
-				concurrency: 4,
-				run: (video, s) => this.tab.call("transcript", {
-					videoId: video.id,
-					lang
-				}, s),
-				onDone: (video, transcript) => {
-					this.index.add(video, transcript);
-					this.mark([video.id], transcript.texts.length ? "read" : "empty");
-				},
-				onFailed: (video) => this.mark([video.id], "failed"),
-				onIdle: (end, reason) => {
-					if (end === "aborted") return;
-					this.pool = void 0;
-					if (end !== "blocked") return;
-					this.failure = reason === "offline" ? "offline" : "blocked";
-					this.states = new Map([...this.states].filter(([, state]) => state !== "queued"));
-				}
-			});
-			this.pool.add(missing);
-		}
-		search(text) {
-			this.text = text.trim();
-			const query = parseQuery(this.text);
-			this.run++;
-			if (isEmpty(query)) {
-				this.results = /* @__PURE__ */ new Map();
-				this.related = [];
-				this.searching = false;
+				result = await o.run(item, signal);
+			} catch (error) {
+				if (!signal.aborted) await this.failed(item, attempt, error);
 				return;
 			}
-			const { whole, near, fuzzy } = this.settings();
-			this.searching = true;
-			this.index.search({
-				run: this.run,
-				query,
-				options: {
-					whole,
-					near: near || 1e400
-				},
-				fuzzy,
-				refused: [],
-				translations: {}
-			});
-			this.fill();
-		}
-		/** Mots souvent dits au même moment : l'angle sous lequel chacun aborde le sujet. */
-		associate = latest(async () => {
-			const { run } = this;
-			this.languages = await this.index.languages();
-			if (run !== this.run) return;
-			const terms = parseQuery(this.text).groups.flat().map((term) => term.text).filter((w) => !isStopword(normalize(w)));
-			if (!terms.length || !this.groups.length) return void (this.related = []);
-			const related = await this.index.related(terms, this.groups.map((g) => g.video.id));
-			if (run === this.run) this.related = related;
-		});
-	};
-	/** Deux côtés, un sujet. */
-	var Duel = class {
-		#text = /* @__PURE__ */ state("");
-		get text() {
-			return get(this.#text);
-		}
-		set text(value) {
-			set(this.#text, value, true);
-		}
-		sides;
-		typing = 0;
-		constructor(tab, settings) {
-			this.sides = [new Side(tab, settings), new Side(tab, settings)];
-		}
-		type(text) {
-			this.text = text;
-			clearTimeout(this.typing);
-			this.typing = window.setTimeout(() => this.sides.forEach((side) => side.search(text)), 250);
-		}
-		start(channel, text) {
-			this.text = text;
-			for (const side of this.sides) side.search(text);
-			this.sides[0].open(channel);
-		}
-		/** La même chaîne des deux côtés : l'année la plus récente face à la plus ancienne. */
-		againstPast() {
-			const [left, right] = this.sides;
-			const { years } = left;
-			if (!left.channel || years.length < 2) return;
-			left.choose(years[0]);
-			right.open(left.channel, years.at(-1));
-		}
-		/** Un mot n'est trouvé que dans sa langue : il faut le savoir avant de comparer. */
-		get languages() {
-			return [...new Set(this.sides.flatMap((side) => side.languages))];
-		}
-		/** Une fois chacun, en commençant par la gauche. */
-		get turns() {
-			const [a, b] = this.sides.map((side) => side.passages.slice(0, 10).map(({ hit }) => ({
-				hit,
-				who: `${side.channel?.title ?? ""}${side.year ? ` · ${side.year}` : ""}`
-			})));
-			return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter((x) => x !== void 0);
-		}
-		close() {
-			clearTimeout(this.typing);
-			for (const side of this.sides) side.close();
-		}
-	};
-	// archives/src/cales/tab.svelte.ts
-	var YoutubeTab = class {
-		onPage;
-		onSegment;
-		onTime;
-		#status = /* @__PURE__ */ state("ready");
-		get status() {
-			return get(this.#status);
-		}
-		set status(value) {
-			set(this.#status, value, true);
-		}
-		#page = /* @__PURE__ */ state({ kind: "other" });
-		get page() {
-			return get(this.#page);
-		}
-		set page(value) {
-			set(this.#page, value);
-		}
-		#time = /* @__PURE__ */ state(0);
-		get time() {
-			return get(this.#time);
-		}
-		set time(value) {
-			set(this.#time, value, true);
-		}
-		#avoidance = /* @__PURE__ */ state({
-			state: "off",
-			zones: [],
-			whole: []
-		});
-		get avoidance() {
-			return get(this.#avoidance);
-		}
-		set avoidance(value) {
-			set(this.#avoidance, value);
-		}
-		constructor(onPage, onSegment, onTime = () => {}) {
-			this.onPage = onPage;
-			this.onSegment = onSegment;
-			this.onTime = onTime;
-		}
-		start() {
-			pilote.relier({
-				page: (page) => {
-					this.page = page;
-					this.time = 0;
-					this.onPage(page);
-				},
-				temps: (t) => {
-					this.time = t;
-					this.onTime(t);
-				},
-				extrait: (e) => this.onSegment(e)
-			});
-		}
-		async call(method, params, signal) {
-			if (method === "transcript") return youtube("transcript", params, signal);
-			if (method === "list") {
-				const { target } = params;
-				const [cle, rang] = ("listId" in target ? target.listId : target.continuation).split("#");
-				const ensemble = pilote.ensembles.get(cle);
-				return ensemble ? ensemble(Number(rang) || 0, signal) : youtube("list", params, signal);
+			if (signal.aborted) return;
+			this.failures = 0;
+			this.sinceFailure++;
+			if (++this.streak >= 20 && this.allowed < this.most) {
+				this.allowed++;
+				this.streak = 0;
 			}
-			throw new YoutubeError("missing", `Demande inconnue ici : ${method}`);
+			o.onDone(item, result);
 		}
-		tell(method, params) {
-			if (method !== "allow") pilote.commander(method, params);
+		async failed(item, attempt, error) {
+			const { signal, o } = this;
+			const kind = kindOf(error);
+			if (kind === "format" || kind === "missing") return o.onFailed(item, error);
+			this.failures++;
+			this.streak = 0;
+			if (kind === "blocked" || this.sinceFailure < 10) this.allowed = Math.max(1, this.allowed >> 1);
+			this.sinceFailure = 0;
+			if (this.failures >= GIVE_UP) {
+				this.reason = kind;
+				this.halt.abort();
+				return;
+			}
+			if (attempt + 1 >= (o.tries ?? 4)) return o.onFailed(item, error);
+			await (o.wait ?? sleep)((kind === "blocked" ? 2e3 : 250) * 2 ** attempt, signal);
+			if (!signal.aborted) this.queue.unshift({
+				item,
+				attempt: attempt + 1
+			});
 		}
-		async navigate(url) {
-			const u = new URL(url);
-			pilote.ouvrir(u.searchParams.get("v"), parseInt(u.searchParams.get("t") ?? "0", 10) || 0, u.searchParams.get("list") ?? void 0);
-		}
-		reload() {}
 	};
 	var debut = (h) => Math.max(0, h.time - 5);
 	/** Un groupe : des moments d'une même vidéo, dans l'ordre du temps, dont chacun commence avant la fin des précédents. */
@@ -20599,17 +18841,67 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		while (i < dernier && hits[i + 1].time <= temps) i++;
 		return i;
 	}
+	// archives/src/cales/tab.svelte.ts
+	var YoutubeTab = class {
+		onPage;
+		onSegment;
+		onTime;
+		#page = /* @__PURE__ */ state({ kind: "other" });
+		get page() {
+			return get(this.#page);
+		}
+		set page(value) {
+			set(this.#page, value);
+		}
+		#time = /* @__PURE__ */ state(0);
+		get time() {
+			return get(this.#time);
+		}
+		set time(value) {
+			set(this.#time, value, true);
+		}
+		constructor(onPage, onSegment, onTime) {
+			this.onPage = onPage;
+			this.onSegment = onSegment;
+			this.onTime = onTime;
+		}
+		start() {
+			pilote.relier({
+				page: (page) => {
+					this.page = page;
+					this.time = 0;
+					this.onPage(page);
+				},
+				temps: (t) => {
+					this.time = t;
+					this.onTime(t);
+				},
+				extrait: (e) => this.onSegment(e)
+			});
+		}
+		transcript(videoId, lang, signal) {
+			return youtube("transcript", {
+				videoId,
+				lang
+			}, signal);
+		}
+		async list(target, lang, signal) {
+			const [cle, rang] = ("listId" in target ? target.listId : target.continuation).split("#");
+			const ensemble = pilote.ensembles.get(cle);
+			return ensemble ? ensemble(Number(rang) || 0, signal) : youtube("list", {
+				target,
+				lang
+			}, signal);
+		}
+		tell = (method, params) => pilote.commander(method, params);
+		navigate(videoId, time, listId) {
+			pilote.ouvrir(videoId, Math.floor(time), listId);
+		}
+	};
 	// archives/repere/entrypoints/sidepanel/panel.svelte.ts
 	var STEP = 500;
-	var DAY = 864e5;
-	var DATE_SPAN = {
-		all: 1e400,
-		month: 31 * DAY,
-		year: 366 * DAY,
-		three: 1096 * DAY
-	};
 	var Panel = class {
-		#settings = /* @__PURE__ */ state(proxy({ ...DEFAULTS }));
+		#settings = /* @__PURE__ */ state(proxy(loadSettings()));
 		get settings() {
 			return get(this.#settings);
 		}
@@ -20694,34 +18986,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set armed(value) {
 			set(this.#armed, value, true);
 		}
-		#dates = /* @__PURE__ */ state("all");
-		get dates() {
-			return get(this.#dates);
-		}
-		set dates(value) {
-			set(this.#dates, value, true);
-		}
-		#length = /* @__PURE__ */ state("all");
-		get length() {
-			return get(this.#length);
-		}
-		set length(value) {
-			set(this.#length, value, true);
-		}
-		#captions = /* @__PURE__ */ state("");
-		get captions() {
-			return get(this.#captions);
-		}
-		set captions(value) {
-			set(this.#captions, value, true);
-		}
-		#heard = /* @__PURE__ */ state("");
-		get heard() {
-			return get(this.#heard);
-		}
-		set heard(value) {
-			set(this.#heard, value, true);
-		}
 		#text = /* @__PURE__ */ state("");
 		get text() {
 			return get(this.#text);
@@ -20778,20 +19042,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set selected(value) {
 			set(this.#selected, value, true);
 		}
-		#sort = /* @__PURE__ */ state("order");
-		get sort() {
-			return get(this.#sort);
-		}
-		set sort(value) {
-			set(this.#sort, value, true);
-		}
-		#period = /* @__PURE__ */ state();
-		get period() {
-			return get(this.#period);
-		}
-		set period(value) {
-			set(this.#period, value);
-		}
 		#expressions = /* @__PURE__ */ state([]);
 		get expressions() {
 			return get(this.#expressions);
@@ -20841,14 +19091,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set reel(value) {
 			set(this.#reel, value);
 		}
-		#checkingFollows = /* @__PURE__ */ state(false);
-		get checkingFollows() {
-			return get(this.#checkingFollows);
-		}
-		set checkingFollows(value) {
-			set(this.#checkingFollows, value, true);
-		}
-		index;
+		index = new SearchSession((p) => this.receive(p));
 		states = /* @__PURE__ */ new Map();
 		limit = STEP;
 		unlisted = false;
@@ -20857,7 +19100,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		run = 0;
 		thinking = new AbortController();
 		arrivingAt;
-		promised;
 		languages = [];
 		#query = /* @__PURE__ */ user_derived(() => parseQuery(this.text));
 		get query() {
@@ -20909,13 +19151,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const out = [];
 			for (const video of this.videos) {
 				const result = this.results.get(video.id);
-				if (result && this.passes(video) && this.inPeriod(video)) out.push({
+				if (result) out.push({
 					video,
 					result
 				});
 			}
-			if (this.sort === "mentions") out.sort((a, b) => b.result.mentions - a.result.mentions);
-			if (this.sort === "score") {
+			if (this.meaning) {
 				out.sort((a, b) => b.result.score - a.result.score || b.result.mentions - a.result.mentions);
 				return out.map((g) => ({
 					...g,
@@ -20954,18 +19195,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set byId(value) {
 			set(this.#byId, value);
 		}
-		#timeline = /* @__PURE__ */ user_derived(() => {
-			if (this.blank || !this.source || this.source.scope === "video") return void 0;
-			const read = this.videos.filter((v) => this.states.get(v.id) === "read" && this.passes(v));
-			const mentions = new Map([...this.results].map(([id, r]) => [id, r.mentions]));
-			return this.read >= 0 && mentions.size ? buildTimeline(read, mentions) : void 0;
-		});
-		get timeline() {
-			return get(this.#timeline);
-		}
-		set timeline(value) {
-			set(this.#timeline, value);
-		}
 		#playing = /* @__PURE__ */ user_derived(() => {
 			const { page, time } = this.tab;
 			if (page.kind !== "watch") return void 0;
@@ -20984,7 +19213,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (page.kind === "watch") out.push("video");
 			if (page.kind === "playlist" || page.kind === "watch" && page.listId || current === "playlist") out.push("playlist");
 			if (page.kind === "channel" || page.kind === "watch" && page.video.channelId || current === "channel") out.push("channel");
-			out.push("library");
 			return out;
 		});
 		get scopes() {
@@ -20993,44 +19221,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set scopes(value) {
 			set(this.#scopes, value);
 		}
-		#elsewhere = /* @__PURE__ */ user_derived(() => {
-			const scope = this.source?.scope;
-			if (scope !== "playlist" && scope !== "channel") return void 0;
-			const here = this.sourceFor(scope, this.tab.page);
-			const same = here && [this.source.key, this.aliasKey].includes(here.key);
-			return here && !same && here.title !== this.source.title ? here : void 0;
-		});
-		get elsewhere() {
-			return get(this.#elsewhere);
-		}
-		set elsewhere(value) {
-			set(this.#elsewhere, value);
-		}
-		#aliasKey = /* @__PURE__ */ state("");
-		get aliasKey() {
-			return get(this.#aliasKey);
-		}
-		set aliasKey(value) {
-			set(this.#aliasKey, value, true);
-		}
-		#follow = /* @__PURE__ */ user_derived(() => this.settings.follows.find((f) => f.channelId === this.source?.key && f.query === this.text.trim()));
-		get follow() {
-			return get(this.#follow);
-		}
-		set follow(value) {
-			set(this.#follow, value);
-		}
 		constructor() {
-			const worker = new IndexLocal();
-			this.index = connect(worker, (p) => this.receive(p));
-			loadSettings().then((s) => {
-				this.settings = s;
-				this.tab.start();
-			});
-			onSettings((patch) => Object.assign(this.settings, patch));
+			onSettings((s) => Object.assign(this.settings, s));
+			queueMicrotask(() => this.tab.start());
 			user_effect(() => {
 				const request = {
-					query: snapshot(this.asked),
+					query: this.asked,
 					options: {
 						whole: this.settings.whole,
 						near: this.settings.near || 1e400,
@@ -21054,33 +19250,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				});
 			});
 			user_effect(() => {
-				const { page, status } = this.tab;
-				if (status !== "ready" || page.kind !== "watch") return;
+				const { page } = this.tab;
+				if (page.kind !== "watch") return;
 				this.tab.tell("marks", { times: this.results.get(page.video.id)?.hits.map((h) => h.time) ?? [] });
 			});
 		}
 		set(key, value) {
 			this.settings[key] = value;
-			saveSettings({ [key]: snapshot(value) });
-		}
-		passes(video) {
-			if (this.source?.scope === "video") return true;
-			const span = DATE_SPAN[this.dates];
-			if (span !== 1e400 && video.publishedAt !== void 0 && Date.now() - video.publishedAt > span) return false;
-			if (this.length === "all" || video.duration === void 0) return true;
-			if (this.length === "short") return video.duration < 600;
-			return this.length === "long" ? video.duration > 3600 : video.duration >= 600 && video.duration <= 3600;
-		}
-		inPeriod(video) {
-			const p = this.period;
-			return !p || video.publishedAt !== void 0 && video.publishedAt >= p.from && video.publishedAt < p.to;
+			saveSettings(this.settings);
 		}
 		sourceFor(scope, page) {
-			if (scope === "library") return {
-				scope,
-				key: "library",
-				title: t("scopeLibrary")
-			};
 			if (page.kind === "watch") {
 				const { video, listId } = page;
 				if (scope === "video") return {
@@ -21106,7 +19285,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			if (page.kind === "channel" && scope === "channel") return {
 				scope,
-				key: page.url,
+				key: page.id,
 				title: page.title
 			};
 		}
@@ -21114,12 +19293,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (page.kind === "watch" && this.arrivingAt === page.video.id) {
 				this.arrivingAt = void 0;
 				this.playReel();
-				if (this.reel?.who) return;
 			}
-			if (page.kind === "watch" && this.promised?.videoId === page.video.id) this.tab.tell("allow", { at: this.promised.at });
-			this.promised = void 0;
 			const scope = this.source?.scope;
-			if (scope === "library" || this.staysWith(page)) return;
+			if (this.staysWith(page)) return;
 			const next = page.kind === "watch" ? "video" : page.kind === "other" ? void 0 : page.kind;
 			const source = next && this.sourceFor(next, page);
 			if (!source) {
@@ -21136,8 +19312,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const { source } = this;
 			if (source?.scope !== "playlist" && source?.scope !== "channel") return false;
 			if (page.kind === "watch") return this.opened.has(page.video.id) || source.scope === "playlist" && page.listId === source.key;
-			const here = this.sourceFor(source.scope, page);
-			return here !== void 0 && [source.key, this.aliasKey].includes(here.key);
+			return this.sourceFor(source.scope, page)?.key === source.key;
 		}
 		/** Vidéo de départ, et celles ouvertes en cliquant sur un résultat. */
 		opened = /* @__PURE__ */ new Set();
@@ -21145,9 +19320,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		choose(scope) {
 			const source = this.sourceFor(scope, this.tab.page);
 			if (source && source.key !== this.source?.key) this.open(source, !this.blank);
-		}
-		switchHere() {
-			if (this.elsewhere) this.open(this.elsewhere, !this.blank);
 		}
 		close() {
 			this.work.abort();
@@ -21161,64 +19333,35 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.suggestions = [];
 			this.relatedWords = [];
 			this.languages = [];
-			this.heard = "";
-			this.period = void 0;
 			this.failure = void 0;
 			this.listing = this.unlisted = this.paused = this.armed = false;
 			this.selected = -1;
-			this.captions = "";
-			this.aliasKey = "";
 			this.opened.clear();
-			this.dates = "all";
-			this.length = "all";
 			this.count();
 			this.index.reset();
 		}
-		open(source, armed, captions = "") {
+		open(source, armed) {
 			this.close();
-			this.captions = captions;
 			this.source = source;
 			if (this.tab.page.kind === "watch") this.opened.add(this.tab.page.video.id);
 			this.armed = armed || source.scope === "video";
-			this.sort = this.meaning ? "score" : "order";
 			if (source.scope === "video") {
 				const { page } = this.tab;
 				if (page.kind === "watch") this.videos = [page.video];
 				this.schedule();
-			} else if (source.scope === "library") this.openLibrary();
-			else this.list(source);
-		}
-		async openLibrary() {
-			const { signal } = this.work;
-			this.listing = true;
-			const videos = await this.index.openLibrary();
-			if (signal.aborted) return;
-			for (const v of videos) this.states.set(v.id, "read");
-			this.videos = videos;
-			this.listing = false;
-			this.count();
-			this.learn();
+			} else this.list(source);
 		}
 		async list(source) {
 			const { signal } = this.work;
 			this.listing = this.unlisted = true;
-			if (source.scope === "channel" && !source.key.startsWith("UC")) this.aliasKey = source.key;
 			try {
-				for await (const step of listVideos({
-					...source,
-					scope: source.scope
-				}, this.tab.call.bind(this.tab), uiLang, signal)) {
+				for await (const step of listVideos(source.scope === "channel", source, (target, s) => this.tab.list(target, uiLang, s), signal)) {
 					if (signal.aborted) return;
 					this.source = {
-						scope: source.scope,
-						key: step.key,
+						...source,
 						title: step.title
 					};
 					this.videos = step.videos;
-					if (source.scope === "channel") this.remember({
-						key: step.key,
-						title: step.title
-					});
 					this.schedule();
 				}
 				this.unlisted = false;
@@ -21231,12 +19374,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				this.schedule();
 			}
 		}
-		/** Dernières chaînes fouillées, proposées pour le face-à-face. */
-		remember(channel) {
-			const { recent } = this.settings;
-			if (recent[0]?.key === channel.key && recent[0].title === channel.title) return;
-			this.set("recent", [channel, ...snapshot(recent).filter((c) => c.key !== channel.key)].slice(0, 8));
-		}
 		count() {
 			const n = {
 				queued: 0,
@@ -21246,24 +19383,21 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			for (const state of this.states.values()) n[state]++;
 			Object.assign(this, n);
-			this.remaining = this.videos.reduce((sum, v) => sum + (!this.states.has(v.id) && this.passes(v) ? 1 : 0), 0);
-		}
-		get lang() {
-			return this.captions || captionLanguage(this.settings);
+			this.remaining = this.videos.reduce((sum, v) => sum + (this.states.has(v.id) ? 0 : 1), 0);
 		}
 		async schedule() {
-			if (!this.armed || this.paused || this.source?.scope === "library") return this.count();
+			if (!this.armed || this.paused) return this.count();
 			const { signal } = this.work;
 			const next = [];
 			for (const video of this.videos) {
 				if (this.states.size >= this.limit) break;
-				if (this.states.has(video.id) || !this.passes(video)) continue;
+				if (this.states.has(video.id)) continue;
 				this.states.set(video.id, "queued");
 				next.push(video);
 			}
 			this.count();
 			if (!next.length) return;
-			const { lang } = this;
+			const lang = captionLanguage();
 			for (let i = 0; i < next.length; i += 100) {
 				const part = next.slice(i, i + 100);
 				const known = await this.index.open(part, lang);
@@ -21282,7 +19416,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		reader() {
 			if (this.pool) return this.pool;
 			const { signal } = this.work;
-			const { lang } = this;
+			const lang = captionLanguage();
 			let refresh = 0;
 			const soon = () => {
 				refresh ||= window.setTimeout(() => {
@@ -21292,10 +19426,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			this.pool = new Pool({
 				signal,
-				run: (video, s) => this.tab.call("transcript", {
-					videoId: video.id,
-					lang
-				}, s),
+				run: (video, s) => this.tab.transcript(video.id, lang, s),
 				onDone: (video, transcript) => {
 					this.states.set(video.id, transcript.texts.length ? "read" : "empty");
 					if (this.failure === "format") this.failure = void 0;
@@ -21327,11 +19458,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		/** Une fois les vidéos lues, on peut proposer des mots et traduire la demande. */
 		async learn() {
 			const { signal } = this.work;
-			const [suggestions, languages] = await Promise.all([this.index.suggest(), this.index.languages()]);
+			const suggestions = await this.index.suggest();
 			if (signal.aborted) return;
 			this.suggestions = suggestions;
-			this.languages = languages;
-			this.heard = languages[0] ?? "";
+			this.languages = this.index.languages();
 			if (this.settings.translate) this.translate(false);
 			if (this.meaning) this.think(false);
 		}
@@ -21362,24 +19492,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.paused = false;
 			this.schedule();
 		}
-		filter(dates, length) {
-			this.dates = dates;
-			this.length = length;
-			this.schedule();
-		}
-		setCaptions(lang) {
-			if (this.source) this.open(this.source, true, lang);
-		}
 		/** Redemande à YouTube les sous-titres de la vidéo affichée. */
 		async reread() {
-			const { source, captions } = this;
+			const { source } = this;
 			if (source?.scope !== "video") return;
-			await this.index.drop(source.key, this.lang);
-			this.open(source, true, captions);
-		}
-		setDefaultCaptions(lang) {
-			this.set("captions", lang);
-			if (this.source && this.source.scope !== "library") this.open(this.source, this.armed);
+			await this.index.drop(source.key, captionLanguage());
+			this.open(source, true);
 		}
 		type(text) {
 			this.text = text;
@@ -21388,7 +19506,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.expressions = [];
 			this.relatedWords = [];
 			this.translations = {};
-			this.period = void 0;
 			this.reel = void 0;
 			this.thinking.abort();
 			this.thinking = new AbortController();
@@ -21418,7 +19535,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		setMeaning(on) {
 			this.meaning = on;
-			this.sort = on ? "score" : "order";
 			this.expressions = [];
 			this.relatedWords = [];
 			this.meaningState = "idle";
@@ -21436,7 +19552,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const topic = this.text.trim();
 			if (!topic || this.meaningState === "busy") return;
 			const { signal } = this.thinking;
-			const heard = this.languages[0] ?? this.lang;
+			const heard = this.languages[0] ?? captionLanguage();
 			const own = ownLanguage();
 			const readiness = await meaningReadiness(own, heard);
 			if (signal.aborted) return;
@@ -21524,31 +19640,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		translatedText(lang) {
 			return (this.translations[lang] ?? []).map((g) => g.map((term) => term.text).join(" | ")).join(" ");
 		}
-		go(hit, newTab = false) {
+		go(hit) {
 			this.selected = this.hits.indexOf(hit);
-			return this.goTo(hit.videoId, hit.time, newTab);
-		}
-		async goTo(videoId, at, newTab = false) {
 			this.reel = void 0;
-			const time = Math.max(0, at - this.settings.lead);
+			const { videoId, time: at } = hit;
+			const time = Math.max(0, at - 3);
 			const { page } = this.tab;
 			const list = this.source?.scope === "playlist" ? this.source.key : void 0;
 			this.opened.add(videoId);
-			if (newTab) await chrome.tabs.create({
-				url: watchUrl(videoId, time, list),
-				active: false
-			});
-			else if (page.kind === "watch" && page.video.id === videoId) this.tab.tell("play", {
-				time,
-				at
-			});
-			else {
-				this.promised = {
-					videoId,
-					at
-				};
-				await this.tab.navigate(watchUrl(videoId, time, list));
-			}
+			if (page.kind === "watch" && page.video.id === videoId) this.tab.tell("play", { time });
+			else this.tab.navigate(videoId, time, list);
 		}
 		step(by) {
 			if (!this.hits.length) return;
@@ -21564,16 +19665,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.reel = {
 				hits: ordonner(this.hits, index),
 				index
-			};
-			this.playReel();
-		}
-		/** Un passage de chaque côté, à tour de rôle. */
-		listenInTurn(turns) {
-			if (!turns.length) return;
-			this.reel = {
-				hits: turns.map((turn) => turn.hit),
-				who: turns.map((turn) => turn.who),
-				index: 0
 			};
 			this.playReel();
 		}
@@ -21594,13 +19685,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const { page } = this.tab;
 			if (page.kind === "watch" && page.video.id === hit.videoId) this.tab.tell("segment", {
 				start,
-				end,
-				at: hit.time
+				end
 			});
 			else {
 				this.arrivingAt = hit.videoId;
 				this.opened.add(hit.videoId);
-				this.tab.navigate(watchUrl(hit.videoId, start));
+				this.tab.navigate(hit.videoId, start);
 			}
 		}
 		moveReel(by) {
@@ -21640,134 +19730,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.arrivingAt = void 0;
 			this.tab.tell("stop", void 0);
 		}
-		#idle = /* @__PURE__ */ user_derived(() => !this.queued && !this.listing);
-		get idle() {
-			return get(this.#idle);
-		}
-		set idle(value) {
-			set(this.#idle, value);
-		}
-		#stage = /* @__PURE__ */ user_derived(() => this.read ? `${this.source?.key} ${this.idle ? this.read : `… ${Math.floor(Math.log2(this.read))}`}` : "");
-		get stage() {
-			return get(this.#stage);
-		}
-		set stage(value) {
-			set(this.#stage, value);
-		}
-		book = () => this.index.book();
-		verify = (text) => this.index.verify(text);
-		trends = (days) => this.index.trends(this.videos.flatMap((v) => v.publishedAt ? [[v.id, v.publishedAt]] : []), days);
-		look(forms, text) {
-			this.meaning = false;
-			this.type(/[^\p{L}\p{N}]/u.test(text) ? `"${text}"` : forms.length > 1 && forms.some((f) => f.includes(" ")) ? `"${text}"` : text);
-		}
-		#duel = /* @__PURE__ */ state();
-		get duel() {
-			return get(this.#duel);
-		}
-		set duel(value) {
-			set(this.#duel, value);
-		}
-		openDuel() {
-			if (this.duel) return this.duel;
-			const { source } = this;
-			const here = source?.scope === "channel" ? source : this.sourceFor("channel", this.tab.page);
-			const duel = new Duel(this.tab, () => this.settings);
-			duel.start(here && {
-				key: here.key,
-				title: here.title
-			}, this.text.trim());
-			return this.duel = duel;
-		}
-		closeDuel() {
-			if (this.reel?.who) this.stopReel();
-			this.duel?.close();
-			this.duel = void 0;
-		}
-		around = (hit) => this.index.between(hit.videoId, hit.time - 25, hit.until + 25);
-		summaryReadiness = async (hit) => summaryReadiness((await this.around(hit)).lang, uiLang);
-		async summarize(hit, signal) {
-			const { lines, lang } = await this.index.between(hit.videoId, hit.time - 60, hit.until + 90);
-			try {
-				return await summarize(lines.map((l) => l.text).join(" "), this.byId.get(hit.videoId)?.title ?? "", lang, uiLang, {
-					signal,
-					onDownload: (p) => this.download = p
-				});
-			} finally {
-				this.download = void 0;
-			}
-		}
-		copy = (hit) => navigator.clipboard.writeText(momentText(hit, this.byId.get(hit.videoId), this.settings.lead));
-		copyMarkdown = () => navigator.clipboard.writeText(toMarkdown(this.text.trim(), this.hits, this.byId, this.settings.lead));
-		downloadCsv() {
-			const header = [
-				t("csvVideo"),
-				t("csvChannel"),
-				t("csvTime"),
-				t("csvText"),
-				t("csvLink")
-			];
-			const file = new Blob([toCsv(header, this.hits, this.byId, this.settings.lead)], { type: "text/csv" });
-			const link = document.createElement("a");
-			link.href = URL.createObjectURL(file);
-			link.download = `repere-${this.text.trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40)}.csv`;
-			link.click();
-			setTimeout(() => URL.revokeObjectURL(link.href), 1e4);
-		}
-		async toggleFollow() {
-			const { follow, source } = this;
-			const follows = snapshot(this.settings.follows);
-			if (follow) {
-				this.set("follows", follows.filter((f) => !(f.channelId === follow.channelId && f.query === follow.query)));
-				return;
-			}
-			if (source?.scope !== "channel" || !source.key.startsWith("UC")) return;
-			const query = this.text.trim();
-			const seen = await this.tab.call("feed", { channelId: source.key }).then((entries) => entries.map((e) => e.id)).catch(() => this.videos.slice(0, 15).map((v) => v.id));
-			this.set("follows", [...snapshot(this.settings.follows), {
-				channelId: source.key,
-				channel: source.title,
-				query,
-				seen
-			}]);
-		}
-		removeFollow(channelId, query) {
-			const follows = snapshot(this.settings.follows);
-			this.set("follows", follows.filter((f) => !(f.channelId === channelId && f.query === query)));
-		}
-		async checkNow() {
-			if (this.checkingFollows) return;
-			this.checkingFollows = true;
-			try {
-				const lang = captionLanguage(this.settings);
-				const { alerts, seen } = await checkFollows(snapshot(this.settings.follows), {
-					feed: (channelId) => this.tab.call("feed", { channelId }),
-					transcript: (videoId) => this.tab.call("transcript", {
-						videoId,
-						lang
-					})
-				});
-				const known = new Set(this.settings.alerts.map((a) => `${a.videoId} ${a.query}`));
-				this.set("follows", markSeen(snapshot(this.settings.follows), seen));
-				this.set("alerts", [...alerts.filter((a) => !known.has(`${a.videoId} ${a.query}`)), ...snapshot(this.settings.alerts)]);
-				this.set("checkedAt", Date.now());
-			} finally {
-				this.checkingFollows = false;
-			}
-		}
-		openAlert(videoId, time) {
-			this.tab.navigate(watchUrl(videoId, Math.max(0, time - this.settings.lead)));
-		}
-		stats = () => this.index.stats();
-		async clearData() {
-			await this.index.clearCache();
-			this.set("recent", []);
-			if (this.source) this.open(this.source, this.armed);
-		}
-		async forgetLibrary() {
-			await this.index.forgetLibrary();
-			if (this.source?.scope === "library") this.open(this.source, false);
-		}
+		/** Faux si le navigateur refuse l'accès au presse-papiers. */
+		copy = (hit) => copier(momentText(hit, this.byId.get(hit.videoId), 3));
 	};
 	// archives/src/ecrans/Repere.svelte
 	var root$1 = /* @__PURE__ */ from_tree([[
@@ -21786,7 +19750,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	]]);
 	var root_3$1 = /* @__PURE__ */ from_tree([[
 		"p",
-		{ class: "ta-rep-doux ta-rep-combien" },
+		{ class: "ta-rep-doux" },
 		" "
 	]]);
 	var root_4$1 = /* @__PURE__ */ from_tree([[
@@ -22330,7 +20294,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			" ",
 			[
 				"div",
-				{ class: "ta-champ ta-champ--rep" },
+				{ class: "ta-champ" },
 				,
 				" ",
 				["input", {
@@ -22395,7 +20359,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 		/** Une vidéo présente dans deux playlists fouillées ensemble n'a qu'une ligne. */
 		const groupes = /* @__PURE__ */ user_derived(() => [...new Map(panel.groups.map((g) => [g.video.id, g])).values()]);
-		const portees = /* @__PURE__ */ user_derived(() => panel.scopes.filter((s) => s !== "library"));
 		const portee = /* @__PURE__ */ user_derived(() => panel.source?.scope);
 		const seule = /* @__PURE__ */ user_derived(() => get(portee) === "video");
 		const avecIA = "LanguageModel" in globalThis;
@@ -22484,13 +20447,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					login: o?.login ?? colonne.login,
 					liste: o?.liste,
 					video: hit.videoId,
-					t: Math.max(0, Math.floor(hit.time - panel.settings.lead))
+					t: Math.max(0, Math.floor(hit.time - 3))
 				}), "_blank", "noopener");
 			} else panel.go(hit);
 		}
 		let copie = /* @__PURE__ */ state(void 0);
 		async function copier(hit) {
-			await panel.copy(hit);
+			if (!await panel.copy(hit)) return;
 			set(copie, hit);
 			setTimeout(() => get(copie) === hit && set(copie, void 0), 1500);
 		}
@@ -22518,7 +20481,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		var node_1 = sibling(p_1, 2);
 		var consequent = ($$anchor) => {
 			var div_1 = root_1$1();
-			each(div_1, 20, () => get(portees), (s) => s, ($$anchor, s) => {
+			each(div_1, 20, () => panel.scopes, (s) => s, ($$anchor, s) => {
 				var button_1 = root$1();
 				var text_1 = only_child(button_1, true);
 				template_effect(($0) => {
@@ -22546,7 +20509,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			append($$anchor, p_2);
 		};
 		if_block(node_1, ($$render) => {
-			if (get(portees).length > 1 && ($$props.lecture || !get(groupee))) $$render(consequent);
+			if (panel.scopes.length > 1 && ($$props.lecture || !get(groupee))) $$render(consequent);
 			else if (panel.source && !get(seule)) $$render(consequent_1, 1);
 		});
 		var node_2 = sibling(node_1, 2);
@@ -23435,7 +21398,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			acces.version;
 			untrack(() => {
 				set(chaine, l ? new Chaine$1(l) : void 0);
-				get(chaine)?.ouvrir();
+				get(chaine)?.ouvrir(get(route)?.vue === "lecture" ? 0 : void 0);
 			});
 		});
 		user_effect(() => {
@@ -23492,18 +21455,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		user_effect(() => {
 			if (!get(route) || get(route).vue === "lecture") return;
-			const voulu = `${get(titre)} - Twitch`;
-			const poser = () => {
-				if (document.title !== voulu) document.title = voulu;
-			};
-			poser();
-			const o = new MutationObserver(poser);
-			o.observe(document.head, {
-				childList: true,
-				subtree: true,
-				characterData: true
-			});
-			return () => o.disconnect();
+			return tenirTitre(`${get(titre)} - Twitch`);
 		});
 		var fragment = root_10();
 		var node = first_child(fragment);
@@ -23758,12 +21710,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	delegate(["click"]);
 	// archives/src/page/bulle.ts
-	var el$1 = (tag, classe, ...enfants) => {
-		const e = document.createElement(tag);
-		e.className = classe;
-		e.append(...enfants);
-		return e;
-	};
 	var bloc;
 	var seule;
 	/** La proposition a été montrée dans la bulle de bienvenue : si celle-ci se referme, c'est une réponse. */
@@ -23785,7 +21731,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	var eteindre = () => {
 		dit = true;
-		bloc?.replaceChildren(el$1("p", "tse-bulle-texte", t("desactivees")));
+		bloc?.replaceChildren(el("p", "tse-bulle-texte", t("desactivees")));
 		if (seule) setTimeout(ranger, 9e3);
 		refuser();
 	};
@@ -23794,18 +21740,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		attend = true;
 		const oui = await demanderAcces();
 		attend = false;
-		if (acces.coupee) return void bloc?.replaceChildren(el$1("p", "tse-bulle-texte", t("coupee")), el$1("div", "ta-bulle-choix", bouton$1(t("rechargerPage"), () => location.reload(), true)));
+		if (acces.coupee) return void bloc?.replaceChildren(el("p", "tse-bulle-texte", t("coupee")), el("div", "ta-bulle-choix", bouton$1(t("rechargerPage"), () => location.reload(), true)));
 		if (oui === false) eteindre();
 	};
 	var bouton$1 = (texte, clic, fort = false) => {
-		const b = el$1("button", `ta-bulle-bouton${fort ? " ta-bulle-bouton--fort" : ""}`, texte);
+		const b = el("button", `ta-bulle-bouton${fort ? " ta-bulle-bouton--fort" : ""}`, texte);
 		b.type = "button";
 		b.addEventListener("click", clic);
 		return b;
 	};
-	var proposer = (titre) => el$1("div", titre ? "ta-bulle ta-bulle--jointe" : "ta-bulle", ...titre ? [el$1("p", "tse-bulle-titre", t("bulleTitre"))] : [], el$1("p", "tse-bulle-texte", t("bulleTexte")), el$1("div", "ta-bulle-choix", bouton$1(t("autoriser"), () => void autoriser(), true), bouton$1(t("nonMerci"), eteindre)));
+	var proposer = (titre) => el("div", titre ? "ta-bulle ta-bulle--jointe" : "ta-bulle", ...titre ? [el("p", "tse-bulle-titre", t("bulleTitre"))] : [], el("p", "tse-bulle-texte", t("bulleTexte")), el("div", "ta-bulle-choix", bouton$1(t("autoriser"), () => void autoriser(), true), bouton$1(t("nonMerci"), eteindre)));
 	function aSoi() {
-		const croix = el$1("button", "tse-bulle-croix", "×");
+		const croix = el("button", "tse-bulle-croix", "×");
 		croix.type = "button";
 		croix.title = t("fermer");
 		croix.setAttribute("aria-label", t("fermer"));
@@ -23814,12 +21760,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ranger();
 			if (!repondu) refuser();
 		});
-		const fleche = el$1("span", "tse-bulle-fleche");
+		const fleche = el("span", "tse-bulle-fleche");
 		fleche.setAttribute("aria-hidden", "true");
-		const pastille = el$1("span", "tse-bulle-pastille", "▶");
+		const pastille = el("span", "tse-bulle-pastille", "▶");
 		pastille.setAttribute("aria-hidden", "true");
 		bloc = proposer(false);
-		const b = el$1("div", "tse-bulle", fleche, el$1("div", "tse-bulle-tete", pastille, el$1("p", "tse-bulle-titre", t("bulleNouveau")), croix), bloc);
+		const b = el("div", "tse-bulle", fleche, el("div", "tse-bulle-tete", pastille, el("p", "tse-bulle-titre", t("bulleNouveau")), croix), bloc);
 		b.id = "tse-bulle-archives";
 		b.setAttribute("role", "status");
 		return b;
@@ -23912,12 +21858,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}));
 		return s;
 	};
-	var el = (tag, classe, ...enfants) => {
-		const e = document.createElement(tag);
-		e.className = classe;
-		e.append(...enfants);
-		return e;
-	};
 	var lier = (a, r) => {
 		a.href = adresse(r);
 		a.addEventListener("click", chemin.clic(r));
@@ -23947,7 +21887,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var modele = null;
 	function tenirHaut() {
 		const parcourir = document.querySelector("a[data-a-target=\"browse-link\"]");
-		if (!parcourir || acces.etat !== "oui" && acces.etat !== "demander") return void haut?.remove();
+		if (!parcourir || acces.etat !== "oui" && acces.etat !== "demander") {
+			parcourir?.removeAttribute("data-tse-repos");
+			haut?.remove();
+			return;
+		}
 		let boite = parcourir;
 		while (boite.parentElement && boite.parentElement.children.length === 1 && !boite.parentElement.matches("nav")) boite = boite.parentElement;
 		if (haut?.isConnected && haut.previousElementSibling === boite && modele === boite) return actifHaut(parcourir);
@@ -24072,6 +22016,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	vues.quand(() => {
 		if (barre) peindreBarre();
 	});
+	/** Ne touche qu'à ce qui a changé : ce que l'on est en train de cliquer reste en place, et le clavier garde sa carte. */
+	function accorder(hote, neufs) {
+		const foyer = document.activeElement;
+		const dedans = foyer instanceof HTMLElement && hote.contains(foyer);
+		neufs.forEach((n, i) => {
+			const a = hote.children[i];
+			if (!a) hote.append(n);
+			else if (!a.isEqualNode(n)) a.replaceWith(n);
+		});
+		while (hote.children.length > neufs.length) hote.lastElementChild.remove();
+		if (dedans && !foyer.isConnected) neufs.find((n) => n.tagName === foyer.tagName && n.getAttribute("href") === foyer.getAttribute("href"))?.focus({ preventScroll: true });
+	}
 	function peindreBarre() {
 		if (!barre) {
 			barre = el("div", "ta-barre-laterale");
@@ -24079,9 +22035,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			barre.setAttribute("role", "group");
 		}
 		barre.setAttribute("aria-label", t("dernieresArchives"));
-		const h = el("h3", "ta-bl-titre", el("span", "", t("dernieresArchives")), YT());
 		const siennes = cartes.filter((c) => suit(c.streamer.login));
-		const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
+		const neufs = [el("h3", "ta-bl-titre", el("span", "", t("dernieresArchives")), YT())];
+		for (const c of siennes.slice(0, etendue ? PLUS : DIX)) {
 			const a = el("a", "ta-bl-carte");
 			const ouverte = !c.source.partielle || listeVod(c.playlist?.titre ?? "");
 			lier(a, {
@@ -24107,19 +22063,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				img.replaceWith(l);
 			});
 			a.append(img, el("b", "", c.streamer.nom), el("time", "ta-bl-quand", ...vue ? [COCHE()] : [], ilYACourt(c.video.le)), el("small", "", ou || c.video.titre));
-			return a;
-		});
-		barre.replaceChildren(h, ...liste);
+			neufs.push(a);
+		}
 		if (siennes.length > DIX) {
 			const b = el("button", "ta-lien ta-bl-plus", t(etendue ? "moins" : "plus"));
 			b.type = "button";
 			b.addEventListener("click", () => {
 				etendue = !etendue;
 				peindreBarre();
-				barre.querySelector(".ta-bl-plus")?.focus();
 			});
-			barre.append(b);
+			neufs.push(b);
 		}
+		accorder(barre, neufs);
 	}
 	var DEMI = 18e5;
 	/** Une barre se garde une demi-heure, si elle connaît toutes les chaînes suivies. Celles qui n'ont pas répondu ont droit à un nouvel essai cinq minutes plus tard. */
@@ -24276,6 +22231,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	});
 	setInterval(tenir, 1e3);
 	ecouter(() => entrees.changer());
-	quandChoix((login, ici) => entrees.relire(login, ici));
+	quandChoix((login, ici) => {
+		accueil.oublier();
+		entrees.relire(login, ici);
+	});
 	setTimeout(() => void menage(), 2e4);
 })();

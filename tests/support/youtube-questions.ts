@@ -76,11 +76,13 @@ export class FauxYoutube {
   }
 
   private readonly reponses: { [M in keyof Questions]?: (p: Questions[M][0]) => Questions[M][1] } = {
-    adresse: ({ url }) => { const cle = this.adresses[url]; return cle ? { genre: cle.startsWith('UC') ? 'chaine' : 'playlist', cle } : { genre: 'inconnu' }; },
+    adresse: ({ url }) => { const cle = this.adresses[url]; return cle ? { genre: cle.startsWith('UC') ? 'chaine' : 'playlist', cle } : { genre: 'autre' }; },
     playlists: (p): OngletPlaylists => {
-      if ('suite' in p) return { playlists: [] };
-      const c = this.chaine(p.chaine);
-      return { chaine: { id: c.id, titre: c.titre, pseudo: c.pseudo, description: c.description }, playlists: (c.playlists ?? []).map((x) => ({ id: x.id, titre: x.titre, nombre: x.videos.length })) };
+      // Trente par page, comme le site : « UC…#1 » demande la deuxième.
+      const [id, page = 0] = 'suite' in p ? p.suite.split('#') as [string, string] : [p.chaine];
+      const c = this.chaine(id), n = Number(page), l = c.playlists ?? [];
+      const playlists = l.slice(n * 30, n * 30 + 30).map((x) => ({ id: x.id, titre: x.titre, nombre: x.videos.length })), suite = l.length > n * 30 + 30 ? `${id}#${n + 1}` : undefined;
+      return n ? { playlists, suite } : { chaine: { id, titre: c.titre, pseudo: c.pseudo, description: c.description }, playlists, suite };
     },
     liste: ({ id }) => this.liste(id),
     list: ({ target }) => ('listId' in target ? this.liste(target.listId) : { title: '', videos: [] }),
@@ -98,7 +100,7 @@ export class FauxYoutube {
     auteur: ({ video }) => {
       const c = this.chaines.find((x) => x.videos?.some((v) => v.id === video));
       if (!c) throw new YoutubeError('missing', `${video} n'existe pas`);
-      return { titre: c.titre, url: `https://www.youtube.com/channel/${c.id}` };
+      return { url: `https://www.youtube.com/channel/${c.id}` };
     },
   };
 

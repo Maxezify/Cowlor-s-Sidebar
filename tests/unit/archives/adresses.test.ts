@@ -13,6 +13,9 @@ describe('une adresse YouTube collée', () => {
     [`youtube.com/channel/${C}/videos`, { genre: 'chaine', id: C }],
     ['@KorbekVOD', { genre: 'demander', url: 'https://www.youtube.com/@KorbekVOD' }],
     ['https://m.youtube.com/@KorbekVOD?si=abc', { genre: 'demander', url: 'https://www.youtube.com/@KorbekVOD' }],
+    // YouTube accepte les lettres de tous les alphabets dans un nom.
+    ['@élodie', { genre: 'demander', url: `https://www.youtube.com/${encodeURI('@élodie')}` }],
+    ['@шахматы_Корбек', { genre: 'demander', url: `https://www.youtube.com/${encodeURI('@шахматы_Корбек')}` }],
     ['https://www.youtube.com/c/Korbek', { genre: 'demander', url: 'https://www.youtube.com/c/Korbek' }],
     ['https://www.youtube.com/user/Korbek/playlists', { genre: 'demander', url: 'https://www.youtube.com/user/Korbek' }],
     [`https://www.youtube.com/playlist?list=${P}`, { genre: 'playlist', id: P }],
@@ -22,7 +25,7 @@ describe('une adresse YouTube collée', () => {
     ['  https://www.youtube.com/watch?v=abcdefghijk  ', { genre: 'video', id: 'abcdefghijk' }],
   ])('%s', (brut, attendu) => expect(lireAdresse(brut)).toEqual(attendu));
 
-  it.each(['', 'korbek', 'https://www.twitch.tv/korbek', 'https://exemple.fr/@korbek', 'https://youtube.com.exemple.fr/@korbek', 'https://www.youtube.com/', 'https://www.youtube.com/feed/history', 'https://youtu.be/court', 'javascript:alert(1)'])(
+  it.each(['', 'korbek', '@é l', '@a/b', 'https://www.twitch.tv/korbek', 'https://exemple.fr/@korbek', 'https://youtube.com.exemple.fr/@korbek', 'https://www.youtube.com/', 'https://www.youtube.com/feed/history', 'https://youtu.be/court', 'javascript:alert(1)'])(
     '« %s » n’en est pas une', (brut) => expect(lireAdresse(brut)).toBeUndefined());
 
   it('laisse de côté les listes qui n’existent que pour un compte, et garde la vidéo', () => {

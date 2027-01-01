@@ -3,7 +3,6 @@
   "compilerOptions": {
     "types": ["svelte", "chrome", "dom-chromium-ai", "node"],
     "paths": {
-      "@/lib/i18n": ["../../archives/src/langues/i18n.svelte.ts"],
       "@/*": ["../../archives/repere/*"]
     }
   },

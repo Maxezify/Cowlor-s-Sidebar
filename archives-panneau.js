@@ -72,7 +72,8 @@
   };
   const ajouter = async () => {
     const v = etat.verdict;
-    await page('ajouter', { login: v.login, source: v.source });
+    // L'onglet a pu être fermé ou rechargé entre les deux : rien n'est ajouté, et ce qui était tapé reste.
+    if (!(await page('ajouter', { login: v.login, source: v.source })).ok) { Object.assign(etat, { verdict: null, erreur: T('ytMuette') }); return peindre(); }
     Object.assign(etat, { verdict: null, login: '', url: '' });
     await charger();
   };
@@ -174,7 +175,7 @@
       out.push(p);
       if (etat.effacer) {
         const q = div('yt-ok');
-        const oui = bouton(T('ytOuiEffacer'), async () => { etat.effacer = false; await page('effacer', {}); etat.efface = true; await (etat.acces ? charger() : relire()); });
+        const oui = bouton(T('ytOuiEffacer'), async () => { etat.effacer = false; etat.efface = (await page('effacer', {})).ok; await (etat.acces ? charger() : relire()); });
         q.append(elt('span', '', T('ytEffacerAvis')), oui, bouton(T('ytNon'), () => { etat.effacer = false; peindre(); }));
         out.push(q);
       }
@@ -201,6 +202,7 @@
       groupe = elt('section', 'reg-groupe');
       groupe.dataset.grp = 'archives';
     }
+    Object.assign(etat, { effacer: false, efface: false });
     peindre();
     hote.prepend(groupe);
     void relire().then((oui) => { if (oui) void charger(); });

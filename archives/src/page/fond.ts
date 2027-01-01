@@ -1,7 +1,7 @@
-import { cacheStats, clearCache } from '@/lib/cache';
-import { langueDe, t, type Langue } from '@/lib/i18n';
+import { cacheCount, clearCache } from '@/lib/cache';
+import { langueDe, t, type Langue } from '../langues/i18n.svelte';
 import { fermerLecteurCache } from './pont';
-import { acces, accueil, barreGardee, type Etat } from './etat.svelte';
+import { acces, accueil, barreGardee, PLAFOND, type Etat } from './etat.svelte';
 import { quandVideo } from './donnees';
 import { lireJournal, oublierJournal, reposJusqua } from './journal';
 import { verifier } from './liens';
@@ -56,7 +56,7 @@ export const refuser = (): void => trancher(false);
 /** Les liens connus, pour les options : ceux qu'on a ajoutés, puis ceux trouvés sur les pages Twitch. */
 async function liens(l: Langue) {
   const choix = lireChoix();
-  const logins = [...new Set([...Object.keys(choix), ...suivies()])].slice(0, 300);
+  const logins = [...new Set([...Object.keys(choix), ...suivies()])].slice(0, PLAFOND);
   const gens = await streamers(logins);
   const barre = new Map((await barreGardee())?.v.cartes.map((c) => [c.source.id, c.video]) ?? []);
   const lignes = await Promise.all(logins.map(async (login) => {
@@ -76,7 +76,7 @@ async function liens(l: Langue) {
   return lignes.filter((x) => x !== undefined).sort((a, b) => tri(a.origine) - tri(b.origine) || compare(a.nom, b.nom));
 }
 
-const garde = async (): Promise<{ reponses: number; sousTitres: number }> => ({ reponses: await combien(), sousTitres: (await existe('tse-repere')) ? (await cacheStats().catch(() => ({ videos: 0 }))).videos : 0 });
+const garde = async (): Promise<{ reponses: number; sousTitres: number }> => ({ reponses: await combien(), sousTitres: (await existe('tse-repere')) ? await cacheCount().catch(() => 0) : 0 });
 
 async function repondre(action: string, arg: Record<string, string>): Promise<unknown> {
   // Le panneau parle la langue du navigateur, pas toujours celle de Twitch.
@@ -98,7 +98,7 @@ async function repondre(action: string, arg: Record<string, string>): Promise<un
     case 'ajouter': ajouterLien(arg.login!, (arg as unknown as { source: Source }).source); break;
     case 'retirer': retirer(arg.login!, arg.id!); break;
     // Les liens ajoutés et le choix de l'option restent : ce sont des réglages.
-    case 'effacer': await oublier(''); if (await existe('tse-repere')) await clearCache().catch(() => {}); oublierJournal(); break;
+    case 'effacer': await oublier(); if (await existe('tse-repere')) await clearCache().catch(() => {}); oublierJournal(); break;
     default: return { ok: false, erreur: 'inconnu' };
   }
   if (arg.login) await oublierSources(arg.login).catch(() => {});

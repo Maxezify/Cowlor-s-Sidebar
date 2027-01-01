@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { estimateDates, parseAge } from '../../../archives/repere/lib/youtube/dates';
 import { parsePage } from '../../../archives/repere/lib/youtube/collection';
 import { YoutubeError } from '../../../archives/repere/lib/youtube/errors';
-import { readableTracks, toYoutubeLanguage } from '../../../archives/repere/lib/youtube/languages';
+import { toYoutubeLanguage } from '../../../archives/repere/lib/youtube/languages';
+import { listVideos } from '../../../archives/repere/lib/youtube/listing';
 import { Pool, type PoolEnd } from '../../../archives/repere/lib/youtube/pool';
 import { clockToSeconds, panelParams, parseTranscript } from '../../../archives/repere/lib/youtube/transcript';
-import { placeOf, watchUrl } from '../../../archives/repere/lib/youtube/urls';
 import { listResponse, moreResponse, NO_CAPTIONS, panelResponse } from '../../support/repere/youtube';
 
 const kind = (f: () => unknown) => {
@@ -21,14 +21,13 @@ describe('sous-titres', () => {
   it('encode l’identifiant comme la page YouTube', () =>
     expect(panelParams('rfscVS0vtbw')).toBe('qgkPCgtyZnNjVlMwdnRidxgB'));
 
-  it('lit lignes, horaires et chapitres', () => {
+  it('lit lignes et horaires, chapitre après chapitre', () => {
     const t = parseTranscript('v', 'fr', panelResponse('v', [
       { chapter: 'Partie 2 : suite', lines: [{ start: 1.5, text: ' bonjour ' }, { start: 9, text: '' }] },
       { chapter: 'Fin', lines: [{ start: 3723.25, text: 'au revoir' }] },
     ]));
     expect(t.starts).toEqual([1.5, 3723.25]);
     expect(t.texts).toEqual(['bonjour', 'au revoir']);
-    expect(t.chapters).toEqual([{ start: 1.5, title: 'Partie 2 : suite' }, { start: 3723.25, title: 'Fin' }]);
   });
 
   it('distingue « sans sous-titres » et « format inconnu »', () => {
@@ -66,6 +65,24 @@ describe('listes', () => {
     expect(kind(() => parsePage({ alerts: [{}] }))).toBe('missing');
     expect(kind(() => parsePage({}))).toBe('format');
   });
+
+  it('parcourt toute une chaîne, page après page, et réessaie après un refus', async () => {
+    let refus = 1;
+    const demandes: string[] = [];
+    const lire = async (o: { listId: string } | { continuation: string }) => {
+      demandes.push('listId' in o ? o.listId : o.continuation);
+      if (refus-- > 0) throw new YoutubeError('retry', 'non');
+      return 'listId' in o
+        ? { title: 'Uploads', owner: 'Atelier', videos: [{ id: 'a', title: 'A' }], continuation: 'suite' }
+        : { videos: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] };
+    };
+    const pas = [];
+    for await (const p of listVideos(true, { key: 'UCatelieratelieratelier1', title: '?' }, lire, new AbortController().signal)) pas.push(p);
+    expect(demandes).toEqual(['UUatelieratelieratelier1', 'UUatelieratelieratelier1', 'suite']);
+    expect(pas.map((p) => p.videos.map((v) => v.id))).toEqual([['a'], ['a', 'b']]);
+    expect(pas[1]!.title).toBe('Atelier');
+    expect(pas[1]!.videos[1]!.channel).toBe('Atelier');
+  });
 });
 
 describe('dates', () => {
@@ -93,28 +110,6 @@ describe('langues', () => {
   it.each([
     ['fr-FR', 'fr'], ['pt-BR', 'pt'], ['zh-Hans', 'zh-CN'], ['zh-Hant-HK', 'zh-TW'], ['he', 'iw'], ['es-419', 'es-419'], ['nb', 'no'], ['eo', undefined],
   ])('%s → %s', (code, expected) => expect(toYoutubeLanguage(code)).toBe(expected));
-
-  it('ne propose que des langues que YouTube accepte, sans doublon', () => {
-    const track = (lang: string, name: string, auto = false) => ({ lang, name, auto });
-    expect(readableTracks([track('en', 'auto', true), track('en', 'relu'), track('pt-BR', 'brésilien'), track('pt', 'portugais'), track('eo', 'espéranto')]))
-      .toEqual([track('en', 'relu'), track('pt', 'brésilien')]);
-  });
-});
-
-describe('adresses', () => {
-  it.each([
-    ['https://www.youtube.com/watch?v=aaaaaaaaaaa&list=PL123', { kind: 'watch', videoId: 'aaaaaaaaaaa', listId: 'PL123' }],
-    ['https://www.youtube.com/watch?v=aaaaaaaaaaa&list=RDabc', { kind: 'watch', videoId: 'aaaaaaaaaaa', listId: undefined }],
-    ['https://www.youtube.com/shorts/aaaaaaaaaaa', { kind: 'watch', videoId: 'aaaaaaaaaaa', listId: undefined }],
-    ['https://www.youtube.com/playlist?list=PL123', { kind: 'playlist', listId: 'PL123' }],
-    ['https://www.youtube.com/playlist?list=WL', { kind: 'other' }],
-    ['https://www.youtube.com/@moi/videos', { kind: 'channel', url: 'https://www.youtube.com/@moi' }],
-    ['https://www.youtube.com/channel/UCabc', { kind: 'channel', url: 'https://www.youtube.com/channel/UCabc' }],
-    ['https://www.youtube.com/', { kind: 'other' }],
-  ])('%s', (url, place) => expect(placeOf(url)).toEqual(place));
-
-  it('construit une adresse à la bonne seconde', () =>
-    expect(watchUrl('aaaaaaaaaaa', 75.9, 'PL1')).toBe('https://www.youtube.com/watch?v=aaaaaaaaaaa&list=PL1&t=75s'));
 });
 
 describe('Pool', () => {

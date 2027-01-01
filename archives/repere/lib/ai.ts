@@ -45,38 +45,11 @@ export async function translateAll(texts: string[], from: string, to: string, o:
   }
 }
 
-/* Résumé et recherche par sens */
+/* Recherche par sens */
 
 /** Langues acceptées par les modèles de texte de Chrome. */
 const FLUENT = ['en', 'es', 'ja', 'de', 'fr'];
 const speak = (lang?: string): string => (lang && FLUENT.includes(lang) ? lang : 'en');
-
-const summaryOptions = (heard: string | undefined, wanted: string) => ({
-  type: 'tldr' as const,
-  format: 'plain-text' as const,
-  length: 'short' as const,
-  expectedInputLanguages: [speak(heard)],
-  outputLanguage: speak(wanted),
-});
-
-export const summaryReadiness = (heard: string | undefined, wanted: string): Promise<Readiness> =>
-  heard && !FLUENT.includes(heard)
-    ? Promise.resolve('none')
-    : readiness('Summarizer' in self ? () => Summarizer.availability(summaryOptions(heard, wanted)) : undefined);
-
-export async function summarize(text: string, title: string, heard: string | undefined, wanted: string, o: AiOptions = {}): Promise<string> {
-  const summarizer = await Summarizer.create({
-    ...summaryOptions(heard, wanted),
-    sharedContext: 'Automatic subtitles of an online video. They may contain transcription mistakes.',
-    monitor: monitor(o.onDownload),
-    signal: o.signal,
-  });
-  try {
-    return (await summarizer.summarize(text, { context: `Video title: ${title}`, signal: o.signal })).trim();
-  } finally {
-    summarizer.destroy();
-  }
-}
 
 const meaningOptions = (asked: string, heard: string) => ({
   expectedInputs: [{ type: 'text' as const, languages: [...new Set(['en', speak(asked)])] }],

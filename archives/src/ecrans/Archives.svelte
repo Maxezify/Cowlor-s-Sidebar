@@ -1,14 +1,15 @@
 <!-- Écran 1 : les playlists de vos chaînes suivies, la dernière complétée d'abord. -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { quandVideo } from '../page/donnees';
-  import { acces, accueil, PLAFOND } from '../page/etat.svelte';
-  import { enVue, horloge, menuCarte, menuListe, panne } from '../page/gestes';
+  import { accueil, PLAFOND } from '../page/etat.svelte';
+  import { enVue, menuCarte, menuListe, panne } from '../page/gestes';
   import { releve } from '../page/releve.svelte';
   import { chemin } from '../page/route.svelte';
-  import { avancee, compare, nomListe, plat } from '../page/textes';
+  import { normalize } from '@/lib/text/normalize';
+  import { avancee, compare, horloge, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Carte from './Carte.svelte';
   import Champ from './Champ.svelte';
@@ -21,15 +22,16 @@
   const PAGE = 24;
   let filtre = $state('');
   let tri = $state<'date' | 'nom' | 'nombre'>('date');
-  /** Les dates « il y a 3 minutes » vieillissent pendant qu'on regarde. */
+  /** Les dates « il y a 3 minutes » vieillissent pendant qu'on regarde. Elles seules se refont : la carte que l'on tient au clavier, ou son menu ouvert, reste là. */
   let minute = $state(0);
+  const aLHeure = (dire: () => string | undefined) => { void minute; return dire(); };
   $effect(() => {
     const m = setInterval(() => minute++, 60_000);
     return () => clearInterval(m);
   });
   $effect(() => {
     const videos = onglet === 'videos';
-    void acces.version;
+    void accueil.tour;
     // Sans lire l'état : sinon chaque fin de lecture en relancerait une.
     untrack(() => void (videos ? accueil.voirVideos(PAGE) : accueil.voir(PAGE)));
   });
@@ -50,8 +52,8 @@
   });
   /** La barre ne montre qu'une partie des chaînes suivies : la liste entière est en route. */
   const attendListe = $derived(releve.etat === 'cours' || releve.etat === 'attente');
-  const cherche = $derived(plat(filtre).trim());
-  const garde = (mot: string, ...textes: string[]) => !mot || textes.some((x) => plat(x).includes(mot));
+  const cherche = $derived(normalize(filtre).trim());
+  const garde = (mot: string, ...textes: string[]) => !mot || textes.some((x) => normalize(x).includes(mot));
   const cartesDe = (mot: string) => {
     const c = accueil.cartes.filter((x) => garde(mot, nomListe(x.playlist), x.streamer.nom, x.streamer.login, x.chaineYT.titre));
     if (tri === 'nom') return c.toSorted((a, b) => compare(a.streamer.nom, b.streamer.nom) || b.playlist.tri - a.playlist.tri);
@@ -70,7 +72,7 @@
     if (onglet === 'videos') void accueil.voirVideos(accueil.videos.length + PAGE);
     else void accueil.voir(accueil.cartes.length + PAGE);
   };
-  const reprendre = () => { accueil.oublier(); void (onglet === 'videos' ? accueil.voirVideos(PAGE) : accueil.voir(PAGE)); };
+  const reprendre = () => accueil.oublier();
   /** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche, et sur ce qu'il affichera en finissant de se remplir. */
   const prononce = () => {
     const mot = filtre.trim();
@@ -109,32 +111,30 @@
 {#if cherche}<p class="ta-aide"><button type="button" class="ta-lien" onclick={prononce}>{t('chercherDit', { mot: filtre.trim() })}</button> <kbd>{t('toucheEntree')}</kbd></p>{/if}
 {#if accueil.panne === 'blocked' && !vide}<p class="ta-note" role="status"><Icone nom="note" />{panne(accueil.panne)}</p>{/if}
 {#if !cherche && (compte || attendListe)}
-  <p class="ta-note ta-compte" role="status">
+  <p class="ta-note" role="status">
     {compte}{#if attendListe}{compte ? ' · ' : ''}{t('lectureListe')}
     {:else if releve.etat === 'partielle' && !accueil.cherche}<span>· {t(releve.bientot ? 'listeReprend' : 'listeIncomplete')} <button type="button" class="ta-lien" onclick={() => void releve.relever()}>{t(releve.bientot ? 'relireMaintenant' : 'relireSuivies')}</button></span>{/if}
   </p>
 {/if}
 
-{#key minute}
-  <div class="ta-grille">
-    {#if onglet === 'videos'}
-      {#each videos as c (c.video.id)}
-        <Carte vers={{ vue: 'lecture', login: c.streamer.login, video: c.video.id }} titre={c.video.titre} vignette={c.video.id} streamer={c.streamer} chaine={c.source.titre || c.streamer.nom}
-          haut={c.video.duree ? horloge(c.video.duree) : undefined} bas={quandVideo(c.video)} menu={menuCarte(c.video.id)} vue={vues.est(c.video.id)} niveau={2} />
-      {/each}
-    {:else}
-      {#each cartes as c (c.playlist.id)}
-        {const n = $derived(vues.combien(c.playlist.videos))}{const ou = $derived(avancee(c.playlist, n))}
-        <Carte vers={{ vue: 'chaine', login: c.streamer.login, liste: c.playlist.id }} titre={nomListe(c.playlist)} vignette={c.playlist.vignette} streamer={c.streamer} chaine={c.chaineYT.titre}
-          haut={ou || (c.playlist.nombre ? t('nVideos', { n: c.playlist.nombre }) : undefined)} pile vue={!!ou && n === c.playlist.videos.length} bas={c.playlist.quand && (c.playlist.exacte ? c.playlist.quand() : t('majLe', { quand: c.playlist.quand() }))} menu={menuListe(c.streamer.login, c.playlist.id, c.source)} niveau={2} />
-      {/each}
-    {/if}
-    {#if (!fini && (occupe || !cherche)) || (vide && attente)}<Fantomes n={vide ? 9 : 3} />{/if}
-  </div>
-{/key}
+<div class="ta-grille">
+  {#if onglet === 'videos'}
+    {#each videos as c (c.video.id)}
+      <Carte vers={{ vue: 'lecture', login: c.streamer.login, video: c.video.id }} titre={c.video.titre} vignette={c.video.id} streamer={c.streamer} chaine={c.source.titre || c.streamer.nom}
+        haut={c.video.duree ? horloge(c.video.duree) : undefined} bas={aLHeure(() => quandVideo(c.video))} menu={menuCarte(c.video.id)} vue={vues.est(c.video.id)} niveau={2} />
+    {/each}
+  {:else}
+    {#each cartes as c (c.playlist.id)}
+      {const n = $derived(vues.combien(c.playlist.videos))}{const ou = $derived(avancee(c.playlist, n))}
+      <Carte vers={{ vue: 'chaine', login: c.streamer.login, liste: c.playlist.id }} titre={nomListe(c.playlist)} vignette={c.playlist.vignette} streamer={c.streamer} chaine={c.chaineYT.titre}
+        haut={ou || (c.playlist.nombre ? t('nVideos', { n: c.playlist.nombre }) : undefined)} pile vue={!!ou && n === c.playlist.videos.length} bas={aLHeure(() => c.playlist.quand && (c.playlist.exacte ? c.playlist.quand() : t('majLe', { quand: c.playlist.quand() })))} menu={menuListe(c.streamer.login, c.playlist.id, c.source)} niveau={2} />
+    {/each}
+  {/if}
+  {#if (!fini && (occupe || !cherche)) || (vide && attente)}<Fantomes n={vide ? 9 : 3} />{/if}
+</div>
 {#if !fini && !cherche}{#key onglet}<div class="ta-sonde" {@attach enVue(plus)}></div>{/key}{/if}
 
-{#if fini && !vide && !cherche && accueil.muettes.length}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('muettes', { n: accueil.muettes.length, noms: accueil.muettes.slice(0, 5).join(', ') + (accueil.muettes.length > 5 ? '…' : '') })} <button type="button" class="ta-lien" onclick={reprendre}>{t('retry')}</button></span></p>{/if}
+{#if fini && !vide && !cherche && accueil.muettes.length}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('muettes', { n: accueil.muettes.length, noms: accueil.muettes.slice(0, 5).map((x) => x.nom).join(', ') + (accueil.muettes.length > 5 ? '…' : '') })} <button type="button" class="ta-lien" onclick={reprendre}>{t('retry')}</button></span></p>{/if}
 
 {#if vide && cherche && !occupe}
   <Vide titre={t(onglet === 'videos' ? 'videVideos' : 'videListes')} texte={t('videTexte')}>

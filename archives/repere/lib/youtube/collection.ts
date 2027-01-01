@@ -1,4 +1,4 @@
-import type { CollectionPage, VideoMeta } from '../types';
+import type { VideoMeta } from '../types';
 import { YoutubeError } from './errors';
 import { innertube } from './innertube';
 import { parseAge } from './dates';
@@ -7,7 +7,15 @@ import { clockToSeconds } from './transcript';
 /* eslint-disable @typescript-eslint/no-explicit-any -- format non documenté */
 
 export type RawVideo = VideoMeta & { age?: string };
-export type RawPage = Omit<CollectionPage, 'videos'> & { videos: RawVideo[] };
+export interface RawPage {
+  title?: string;
+  owner?: string;
+  total?: number;
+  videos: RawVideo[];
+  continuation?: string;
+}
+/** Une liste par son identifiant, ou la suite de la précédente. */
+export type Target = { listId: string } | { continuation: string };
 
 const runs = (t: any): string => t?.simpleText ?? t?.runs?.map((r: any) => r.text).join('') ?? '';
 
@@ -61,11 +69,7 @@ export function parsePage(data: any): RawPage {
   };
 }
 
-export async function fetchPage(
-  target: { listId: string } | { continuation: string },
-  lang: string,
-  signal?: AbortSignal,
-): Promise<RawPage> {
+export async function fetchPage(target: Target, lang: string, signal: AbortSignal): Promise<RawPage> {
   const body = 'listId' in target ? { browseId: `VL${target.listId}` } : target;
   return parsePage(await innertube('browse', body, lang, signal));
 }
@@ -73,29 +77,10 @@ export async function fetchPage(
 /** Toutes les vidéos d'une chaîne se trouvent dans une playlist cachée, du même identifiant. */
 export const uploadsOf = (channelId: string): string => `UU${channelId.slice(2)}`;
 
-export async function resolveChannel(url: string, lang: string, signal?: AbortSignal): Promise<string> {
-  const direct = url.match(/\/channel\/(UC[\w-]{22})/);
-  if (direct) return direct[1]!;
-  const data: any = await innertube('navigation/resolve_url', { url }, lang, signal);
-  const id = data?.endpoint?.browseEndpoint?.browseId;
-  if (typeof id !== 'string' || !id.startsWith('UC')) throw new YoutubeError('missing', 'Chaîne introuvable');
-  return id;
-}
-
 export interface FeedEntry {
   id: string;
   title: string;
   publishedAt: number;
-}
-
-/** Flux RSS public d'une chaîne : ses 15 dernières vidéos. */
-export async function fetchFeed(channelId: string, signal?: AbortSignal): Promise<FeedEntry[]> {
-  const response = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`, {
-    credentials: 'omit',
-    signal,
-  });
-  if (!response.ok) throw new YoutubeError(response.status === 404 ? 'missing' : 'retry', `Flux : ${response.status}`);
-  return parseFeed(await response.text());
 }
 
 export function parseFeed(xml: string): FeedEntry[] {

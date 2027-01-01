@@ -34,5 +34,6 @@ export const noterDemande = (quoi: keyof Jour): void => {
 };
 
 /** Dix minutes sans rien demander après un refus. */
-export const reposer = (): void => ecrire(REPOS, String(Date.now() + 600_000));
+export const PAUSE = 600_000;
+export const reposer = (): void => ecrire(REPOS, String(Date.now() + PAUSE));
 export const reposJusqua = (): number => Number(lire(REPOS)) || 0;
