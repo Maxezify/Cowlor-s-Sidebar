@@ -2205,7 +2205,16 @@ scenario('159. Sondes — un verdict de Twitch survit au rechargement', async ()
    croisière remonte ; un refus sur trois la ralentit ; un sur cinq — le fond
    que les rapports ont mesuré — ne la fait ni monter ni descendre. */
 scenario('160. Sondes — la cadence suit les refus de Twitch, par régime, et remonte', async () => {
-  const page = await fresh();
+  /* UN VOILE ASSEZ LONG, DES FENÊTRES ASSEZ LARGES (4.33.0.30). Aux durées du
+     banc, le voile se lève à 1,2 s : sur une machine lente, c'était avant les
+     dix réponses qui font baisser sa cadence, et il n'y avait plus rien à
+     mesurer. Et ses fenêtres de cinquante millisecondes se confondaient : deux
+     salves de deux, séparées comme l'extension le doit, passaient pour une de
+     quatre. Six secondes et deux cents millisecondes, ici. */
+  const { page, ratees } = await pageVariante([
+    [/LOADING_TIMEOUT_MS:\s*1_200/, 'LOADING_TIMEOUT_MS: 6_000'],
+    [/RECONNECT_PROBE_VEIL_WINDOW:\s*50\b/, 'RECONNECT_PROBE_VEIL_WINDOW: 200'],
+    [/RECONNECT_PROBE_HOLD_MAX:\s*300\b/, 'RECONNECT_PROBE_HOLD_MAX: 3_000']]);
   await page.evaluate(() => {
     const neuf  = new Date(Date.now() - 60_000).toISOString();
     const vieux = new Date(Date.now() - 5 * 3600_000).toISOString();
@@ -2255,7 +2264,11 @@ scenario('160. Sondes — la cadence suit les refus de Twitch, par régime, et r
     window.__poserDirects('rev', 30, true);
   });
   const reprise = () => page.evaluate(() => window.tse.panneau.rapport().reseau.chapitres.reprise);
-  // La plus grande rafale dans une fenêtre de `largeur` ms.
+  /* La plus grande rafale dans une fenêtre de `largeur` ms. Les fenêtres
+     mesurées plus bas sont plus courtes que celles de l'extension : elle compte
+     une sonde quand elle la décide, en millisecondes entières, et nous quand sa
+     requête part. Deux salves à deux cents millisecondes peuvent donc paraître
+     un peu plus proches — jamais d'un quart de fenêtre. */
   const pointe = (ts, largeur) => {
     let max = 0;
     for (let i = 0; i < ts.length; i++) {
@@ -2280,15 +2293,15 @@ scenario('160. Sondes — la cadence suit les refus de Twitch, par régime, et r
      passerait pour une croisière lente. Mutant — une seule comptabilité pour
      les deux régimes — : le voile n'a jamais rien reçu. */
   ok('les deux régimes comptent leurs refus, et la croisière a ralenti',
-     ra.voile.refus >= 1 && ra.croisiere.refus >= 1 && ra.croisiere.ralenties >= 1
+     !ratees.length && ra.voile.refus >= 1 && ra.croisiere.refus >= 1 && ra.croisiere.ralenties >= 1
      && ra0.croisiere.cadence < 12 && croisiere.length >= 2,
-     JSON.stringify({ voile: ra.voile, croisiere: ra.croisiere, parties: croisiere.length }));
+     JSON.stringify({ ratees, voile: ra.voile, croisiere: ra.croisiere, parties: croisiere.length }));
   /* Mutant — la croisière qui ignore sa cadence — : douze par fenêtre, comme
      avant, au plus fort des refus. La cadence ne peut que baisser pendant la
      mesure : celle du début borne tout ce qui suit. */
   ok('…et la croisière ne dépasse pas sa cadence réduite',
-     pointe(croisiere, 2_000) <= ra0.croisiere.cadence,
-     JSON.stringify({ pointe: pointe(croisiere, 2_000), cadence: ra0.croisiere.cadence }));
+     pointe(croisiere, 1_950) <= ra0.croisiere.cadence,
+     JSON.stringify({ pointe: pointe(croisiere, 1_950), cadence: ra0.croisiere.cadence }));
 
   // ── b) un NOUVEAU voile tient SA cadence, réduite par ses propres refus ──
   /* Un retour d'onglet après une absence ouvre un cycle de voile, et trente
@@ -2312,8 +2325,8 @@ scenario('160. Sondes — la cadence suit les refus de Twitch, par régime, et r
   await attendre(page, () => !document.body.classList.contains('tse-loading'), 12_000);
   const sousVoile = await page.evaluate(() => window.__envois.filter((e) => e.voile).map((e) => e.t));
   ok('un nouveau voile sonde à la cadence que ses refus lui ont laissée',
-     voileAvant < 8 && sousVoile.length >= 2 && pointe(sousVoile, 50) <= voileAvant,
-     JSON.stringify({ cadence: voileAvant, parties: sousVoile.length, pointe: pointe(sousVoile, 50) }));
+     voileAvant < 8 && sousVoile.length >= 2 && pointe(sousVoile, 150) <= voileAvant,
+     JSON.stringify({ cadence: voileAvant, parties: sousVoile.length, pointe: pointe(sousVoile, 150) }));
 
   // ── c) Twitch répond de nouveau : la croisière remonte ───────────────────
   /* Mutant — la remontée retirée — : la cadence reste au plancher pour la
