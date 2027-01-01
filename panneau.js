@@ -2881,8 +2881,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* « Fermer » et « Annuler » sont des commandes (cf. panneau.html) : le
      navigateur ferme. Fermés par lui — une commande, une demande de
-     fermeture —, ils remettent leur état comme s'ils l'avaient été par nous. */
-  $('voile').addEventListener('close', () => { aConfirmer = null; });
+     fermeture —, ils remettent leur état comme s'ils l'avaient été par nous.
+     Annoncé à l'image suivante, « close » peut trouver la confirmation déjà
+     rouverte : son ordre est alors le bon, on le lui laisse (4.33.0.30). */
+  $('voile').addEventListener('close', () => { if (!$('voile').open) aConfirmer = null; });
   $('rapport').addEventListener('close', () => { $('rapport-note').textContent = ''; });
   $('boite-ok').addEventListener('click', () => {
     const suite = aConfirmer;

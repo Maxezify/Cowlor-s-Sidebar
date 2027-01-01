@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scenario, ok, wait, attendre, RACINE } from '../support/banc.mjs';
-import { fresh, freshTwitch, hoverLogin } from '../support/pages.mjs';
+import { fresh, freshTwitch, hoverLogin, apercuDe } from '../support/pages.mjs';
 
 scenario('78. Aperçu — la frise des catégories traversées', async () => {
   /* CE QUE CE BLOC SAIT ET QUE TWITCH NE MONTRE PAS. Les chapitres d'un
@@ -87,7 +87,7 @@ scenario('78. Aperçu — la frise des catégories traversées', async () => {
      se verrait attribuer sept heures d'une catégorie qu'il vient de prendre. */
   await survoler();
   ok('un live commencé avant nous, dont on ne connaît qu\'une catégorie, se tait',
-     (await frise()) === null,
+     (await frise()) === null && (await apercuDe(page)) === 'alpha',
      'la frise a montré une barre presque entièrement hachurée');
   await relacher();
 
@@ -403,8 +403,10 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
   await relacher('alpha');
   await survoler('beta');
   await wait(page, 900);
+  /* L'APERÇU EST OUVERT, et il se vérifie : sans lui il n'y a pas de frise non
+     plus, et un silence ne se distingue pas d'une panne. De même plus bas. */
   ok('une requête REFUSÉE par le schéma ne produit aucun affichage faux',
-     (await lignes()).length === 0, JSON.stringify(await lignes()));
+     (await lignes()).length === 0 && (await apercuDe(page)) === 'beta', JSON.stringify(await lignes()));
   const journal = await page.evaluate(() => window.tse.panneau.rapport().erreurs
     .filter(e => e.source === 'gql' || e.source === 'chapitres').map(e => e.message));
   ok('…et elle est CONSIGNÉE — c\'est ainsi qu\'on saura si la requête est fausse',
@@ -414,7 +416,7 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
   await survoler('gamma');
   await wait(page, 900);
   ok('une chaîne qui n\'archive pas ses diffusions ne produit rien non plus',
-     (await lignes()).length === 0, JSON.stringify(await lignes()));
+     (await lignes()).length === 0 && (await apercuDe(page)) === 'gamma', JSON.stringify(await lignes()));
   /* ── LE COMPTEUR, QUI EST LA VRAIE LEÇON DE CE SCÉNARIO ───────────────────
      Le premier rapport reçu après la mise en service portait « ERREURS (0) »
      et « echecs 0 ». On ne pouvait donc PAS savoir si la requête avait été
@@ -433,7 +435,7 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
   await survoler('delta');
   await wait(page, 900);
   ok('aucune requête pour un live vu depuis son début : rien à combler',
-     (await appelsVod()) === avant, `${await appelsVod()} appels contre ${avant}`);
+     (await appelsVod()) === avant && (await apercuDe(page)) === 'delta', `${await appelsVod()} appels contre ${avant}`);
 
   /* ── LE VOD QUI ATTESTE LA CONTINUITÉ ────────────────────────────────────
      C'est la réponse au deuxième rapport : « j'aimerais quand même avoir cette
@@ -441,7 +443,7 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
      l'obtient PAS en prolongeant la catégorie courante par hypothèse — on
      l'obtient parce que l'enregistrement, qui couvre tout le live, ne porte
      aucun changement de jeu. C'est une preuve, pas une supposition. */
-  await relacher('epsilon');
+  await relacher('delta');
   await survoler('zeta');
   await attendre(page,
     () => document.querySelectorAll('.tse-preview__frise-ligne').length >= 1, 8000);
@@ -460,7 +462,7 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
   await survoler('eta');
   await wait(page, 900);
   ok('un VOD démarré APRÈS le live n\'atteste rien, et la frise se tait',
-     (await lignes()).length === 0, JSON.stringify(await lignes()));
+     (await lignes()).length === 0 && (await apercuDe(page)) === 'eta', JSON.stringify(await lignes()));
 
   /* ── LA SECONDE PORTE A ÉTÉ RETIRÉE, ET CE QUI LA COUVRAIT AVEC ────────
      QUATRE SOUS-TESTS VIVAIENT ICI — « theta » (le repli prend le relais),
@@ -545,7 +547,7 @@ scenario('79. Aperçu — le passé du live, comblé par les chapitres du VOD', 
   await survoler('alpha');
   await wait(page, 700);
   ok('les chapitres sont mémorisés : deux survols, aucune requête de plus',
-     (await appelsVod()) === avantB, `${await appelsVod()} appels contre ${avantB}`);
+     (await appelsVod()) === avantB && (await apercuDe(page)) === 'alpha', `${await appelsVod()} appels contre ${avantB}`);
 
   await page.close();
 });
@@ -893,7 +895,8 @@ scenario('87. La troisième porte — les clips, pour qui n\'archive pas', async
       () => !!document.querySelector('.tse-preview[data-tse-visible="true"]'), 6000);
     await wait(p2, 1500);
     ok('un refus se solde par le silence, jamais par une frise inventée',
-       (await p2.evaluate(() => !!document.querySelector('.tse-preview__frise'))) === false);
+       (await p2.evaluate(() => !!document.querySelector('.tse-preview__frise'))) === false
+       && (await apercuDe(p2)) === 'sansvod');
     const b2 = await p2.evaluate(() => window.tse.panneau.rapport().reseau.chapitres);
     /* UNE RÉPONSE ARRIVÉE ET PORTEUSE D'ERREURS N'EST PAS UN INCIDENT RÉSEAU,
        et les confondre a coûté cinq tentatives identiques : Twitch a répondu
@@ -1241,7 +1244,8 @@ scenario('95. La reprise après coupure — un badge, une barre, et une frise qu
       window.__addCard(l, 'Discussions', '900');
     }
   }, { vieux: h(360) });
-  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 9);
+  // Cinq : « neuve » a sa carte, et n'émet pas encore.
+  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 5);
 
   const etat = (login) => page.evaluate((l) => {
     const c = [...document.querySelectorAll('.side-nav-card')].find(x => x.dataset.tseLogin === l);
@@ -1454,7 +1458,7 @@ scenario('95. La reprise après coupure — un badge, une barre, et une frise qu
   const neuve = await etat('neuve');
   const badgesNeuve = await survoler('neuve');
   ok('une chaîne qui passe en direct garde sa barre « vient de démarrer »',
-     neuve !== null && neuve.frais === true
+     neuve !== null && neuve.frais === true && (await apercuDe(page)) === 'neuve'
      && !badgesNeuve.some(b => b.classe.includes('--reprise')),
      JSON.stringify({ neuve, badges: badgesNeuve.map(b => b.texte) }));
   await relacher('neuve');
@@ -1565,20 +1569,20 @@ scenario('95. La reprise après coupure — un badge, une barre, et une frise qu
   await reprendre('marathon', 0);
   await wait(page, 900);
   const badgesMarathon = await survoler('marathon');
+  await attendre(page, () => !!document.querySelector('.tse-preview__frise'), 5000);
   const friseMarathon = await frise();
   await relacher('marathon');
   ok('un subathon qui redémarre n\'est pas une reprise : ni badge, ni compte',
      !badgesMarathon.some(b => b.classe.includes('--reprise'))
      && badgesMarathon.some(b => b.classe.includes('--subathon'))
-     && (friseMarathon === null || friseMarathon.coupures === ''),
+     && friseMarathon?.coupures === '',
      JSON.stringify({ badges: badgesMarathon.map(b => b.texte),
                       coupures: friseMarathon && friseMarathon.coupures }));
   /* La frise d'avant portait DEUX catégories et six heures ; celle d'après
      n'en porte qu'une, celle du moment, et se compte en minutes. C'est bien un
      nouveau direct, pas la suite de l'ancien. */
   ok('…et sa frise repart avec lui, au lieu de s\'étendre sur des jours',
-     friseMarathon === null
-     || (friseMarathon.lignes.length === 1 && /^\d+m$/.test(friseMarathon.total)),
+     friseMarathon?.lignes.length === 1 && /^\d+m$/.test(friseMarathon.total),
      JSON.stringify(friseMarathon));
 
   /* c) Le direct qui revient AVEC DE L'ÂGE. Identifiant neuf, coupure courte,
@@ -1591,7 +1595,7 @@ scenario('95. La reprise après coupure — un badge, une barre, et une frise qu
   const agee = await etat('agee');
   const badgesAgee = await survoler('agee');
   ok('un direct qui revient avec trois heures au compteur n\'est pas une reprise',
-     agee !== null && agee.frais === false
+     agee !== null && agee.frais === false && (await apercuDe(page)) === 'agee'
      && !badgesAgee.some(b => b.classe.includes('--reprise')),
      JSON.stringify({ agee, badges: badgesAgee.map(b => b.texte) }));
   await relacher('agee');
@@ -1769,12 +1773,12 @@ scenario('97. Le passé d\'avant la coupure, et le basculement qu\'on n\'a pas v
                          viewers: 300, game: 'Minecraft', tags: [] };
     window.tse.rescan();
   });
-  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 3, 6000);
+  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 5, 6000);
   await survoler('neuf');
   await attendre(page, () => !!document.querySelector('.tse-preview__frise'), 6000);
   const neuf = await vue();
   ok('un direct qui vient de commencer n\'a pas « vient de passer sur »',
-     !neuf.badges.some(b => b.classe.includes('--switch')),
+     neuf.lignes !== null && !neuf.badges.some(b => b.classe.includes('--switch')),
      JSON.stringify({ lignes: neuf.lignes, badges: neuf.badges.map(b => b.texte) }));
 
   /* b) UNE FRISE DE CLIPS NE BORNE PAS, ELLE MINORE. Le dernier clip a trois
@@ -2124,7 +2128,9 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
     await attendre(page,
       () => !document.querySelector('.tse-preview[data-tse-visible="true"]'), 3000);
   };
-  const vue = () => page.evaluate(() => {
+  /* « sur » : la chaîne de l'aperçu ouvert. Une absence de badge ou de frise ne
+     se lit que sur un aperçu qui s'est bien ouvert. */
+  const vue = async () => ({ sur: await apercuDe(page), ...await page.evaluate(() => {
     const f = document.querySelector('.tse-preview__frise');
     return {
       badges: [...document.querySelectorAll('.tse-preview__badge')].map(b => b.className),
@@ -2136,7 +2142,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
           .map(li => li.textContent.trim()),
       } : null,
     };
-  });
+  }) });
 
   /* ── 1. LE RACCORD ───────────────────────────────────────────────────────
      L'archive d'avant s'est terminée une seconde avant le départ du direct.
@@ -2202,7 +2208,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
   const loin = await vue();
   await relacher('loin');
   ok('une archive terminée hors de la fenêtre ne fait pas une reprise',
-     !loin.badges.some(c => /tse-preview__badge--reprise/.test(c)),
+     loin.sur === 'loin' && !loin.badges.some(c => /tse-preview__badge--reprise/.test(c)),
      JSON.stringify(loin.badges));
 
   /* ── 3. L'EXCEPTION DU SUBATHON ──────────────────────────────────────────
@@ -2226,7 +2232,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
   const marathon = await vue();
   await relacher('marathon');
   ok('un subathon qui redémarre n\'est pas une reprise, même par la sonde',
-     !marathon.badges.some(c => /tse-preview__badge--reprise/.test(c)),
+     marathon.sur === 'marathon' && !marathon.badges.some(c => /tse-preview__badge--reprise/.test(c)),
      JSON.stringify(marathon.badges));
 
   /* ── 4. AUCUNE ARCHIVE DU TOUT ───────────────────────────────────────────
@@ -2238,7 +2244,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
   const sansvod = await vue();
   await relacher('sansvod');
   ok('une chaîne sans la moindre archive ne fait ni reprise ni dégât',
-     !sansvod.badges.some(c => /tse-preview__badge--reprise/.test(c)),
+     sansvod.sur === 'sansvod' && !sansvod.badges.some(c => /tse-preview__badge--reprise/.test(c)),
      JSON.stringify(sansvod.badges));
 
   /* ── 5. L'ORIGINE RECALÉE, ET CE QU'ELLE EMPÊCHE ─────────────────────────
@@ -2258,7 +2264,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
   const muette = await vue();
   await relacher('muette');
   ok('une archive sans chapitre ne fait pas dire « 0m » à un direct de cinq heures',
-     muette.frise === null || /\dh/.test(muette.frise.total),
+     muette.sur === 'muette' && (muette.frise === null || /\dh/.test(muette.frise.total)),
      JSON.stringify(muette.frise));
 
   /* ── 5 bis. LES DEUX SOURCES, DANS L'ORDRE NATUREL ───────────────────────
@@ -2321,7 +2327,7 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
      tronçon, pas celui de la découverte. Sans quoi une coupure vieille de deux
      heures s'annoncerait comme une nouvelle pendant dix minutes de plus. */
   ok('…sans rallumer un badge que la nouvelle a cessé d\'être',
-     !ancien.badges.some(c => /tse-preview__badge--reprise/.test(c)),
+     ancien.sur === 'ancien' && !ancien.badges.some(c => /tse-preview__badge--reprise/.test(c)),
      JSON.stringify(ancien.badges));
 
   /* ── 7. DEUX COUPURES, ET LA CHAÎNE SE REMONTE EN ENTIER ─────────────────
@@ -2412,8 +2418,8 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
   const neufDirect = await vue();
   await relacher('garde');
   ok('un vrai nouveau direct ne réhérite pas du passé de la veille',
-     neufDirect.frise === null
-     || !neufDirect.frise.lignes.some(l => /Minecraft/.test(l)),
+     neufDirect.sur === 'garde'
+     && (neufDirect.frise === null || !neufDirect.frise.lignes.some(l => /Minecraft/.test(l))),
      JSON.stringify(neufDirect.frise && neufDirect.frise.lignes));
 
   /* ── 9. CE QUE LA SONDE A COÛTÉ ET RAPPORTÉ ──────────────────────────────
@@ -2452,16 +2458,17 @@ scenario('102. La coupure qu\'on n\'a pas vue passer — la demander à Twitch',
      une chaîne adoptée, la garde « déjà chaînée » suffirait à elle seule et
      l'assertion passerait même sans registre des sondes. La première rédaction
      re-survolait l'adoptée ; le mutant qui retirait le registre survivait. */
-  await survoler('loin');
-  await wait(page, 600);
-  await relacher('loin');
-  await survoler('sansvod');
-  await wait(page, 600);
-  await relacher('sansvod');
+  const rouverts = [];
+  for (const l of ['loin', 'sansvod']) {
+    await survoler(l);
+    await wait(page, 600);
+    rouverts.push(await apercuDe(page));
+    await relacher(l);
+  }
   const apres = await page.evaluate(() =>
     window.tse.panneau.rapport().reseau.chapitres.reprise);
   ok('…et elle ne repart pas au survol suivant : une opération par session',
-     apres.sondes === bilan.sondes, JSON.stringify(apres));
+     apres.sondes === bilan.sondes && rouverts.join() === 'loin,sansvod', JSON.stringify({ rouverts, ...apres }));
 
   await page.close();
 });

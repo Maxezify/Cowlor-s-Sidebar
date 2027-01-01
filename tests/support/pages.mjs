@@ -32,6 +32,13 @@ export const hoverLogin = (page, login) => page.evaluate((l) => {
   card.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
 }, login);
 
+// La chaîne que montre l'aperçu OUVERT, lue à sa miniature ; null s'il est fermé.
+// « Pas de badge » ne vaut que dit d'un aperçu ouvert, et sur la bonne chaîne.
+export const apercuDe = (page) => page.evaluate(() => {
+  const p = document.querySelector('.tse-preview[data-tse-visible="true"]');
+  return p ? (p.querySelector('.tse-preview__thumb')?.getAttribute('src') || '').replace(/^.*live_user_([a-z0-9_]+)-.*$/, '$1') : null;
+});
+
 // Harnais « origines réelles ». La page parente est servie comme
 // https://www.twitch.tv et l'iframe lecteur comme https://player.twitch.tv,
 // par interception réseau. C'est indispensable dès qu'on teste un postMessage
@@ -211,6 +218,19 @@ export async function fresh() {
   await page.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
   return page;
 }
+/* LES FAUTES DU FOND DE TÂCHE. Une exception dans un service worker ne sort par
+   aucun événement de Playwright : ni `pageerror`, ni `weberror`, ni `console`.
+   « Sans une erreur » ne le regardait donc pas. On les écoute dedans, et on les
+   relit avant de conclure. */
+export const ecouterFond = async (ctx) => {
+  const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker', { timeout: 15_000 });
+  await sw.evaluate(() => {
+    self.__fautes = [];
+    self.addEventListener('error', (e) => self.__fautes.push(e.message));
+    self.addEventListener('unhandledrejection', (e) => self.__fautes.push(String(e.reason?.message ?? e.reason)));
+  });
+  return { sw, fautes: () => sw.evaluate(() => self.__fautes) };
+};
 export const state = (page) => page.evaluate(() => [...document.querySelectorAll('.side-nav-card')].map(c => ({
   login:   c.dataset.tseLogin,
   offline: c.dataset.tseOffline === 'true',

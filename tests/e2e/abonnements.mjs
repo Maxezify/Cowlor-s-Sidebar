@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scenario, ok, wait, attendre, erreurDePage, SUPPORT } from '../support/banc.mjs';
 import { browser } from '../support/navigateur.mjs';
-import { fileText, PIXEL, fresh, freshTwitch, unhoverCard, hoverLogin, pageVariante } from '../support/pages.mjs';
+import { fileText, PIXEL, fresh, freshTwitch, unhoverCard, hoverLogin, pageVariante, apercuDe } from '../support/pages.mjs';
 
 // ═════════ 42. Abonnements — lus sur la page, jamais demandés ═════════
 scenario('42. Abonnements — le tri « mes abos en tête », sans une requête', async () => {
@@ -607,7 +607,7 @@ scenario('48. Abonnements — l\'ancienneté, lue sans lire le français', async
   // sur une carte expirée, où elle est seule — donne 4.
   ok('l\'ancienneté totale est lue, pas le compte à rebours',
      mem.roivandre?.[2] === 4, JSON.stringify(mem.roivandre));
-  ok('ni la série en cours', mem.roivandre?.[2] !== 3, JSON.stringify(mem.roivandre));
+  ok('ni la série en cours', !!mem.roivandre && mem.roivandre[2] !== 3, JSON.stringify(mem.roivandre));
   ok('un abonnement d\'un mois est lu comme tel',
      mem.omvaldiane?.[2] === 1, JSON.stringify(mem.omvaldiane));
 
@@ -860,7 +860,7 @@ scenario('51. Abonnements — la carte d\'une chaîne abonnée', async () => {
        return marque.length === 1 && marque[0].textContent === 'G';
      }));
   ok('le nom d\'une chaîne non abonnée est laissé tel quel',
-     !non || (non.nomAnim === 'none' && non.nomPoids !== '700'),
+     non?.nomAnim === 'none' && non.nomPoids !== '700',
      JSON.stringify(non && { a: non.nomAnim, p: non.nomPoids }));
   // L'avatar garde son anneau : c'est le SEUL élément qui subsiste en mode
   // réduit, où il n'y a ni fond ni nom à colorer.
@@ -869,7 +869,7 @@ scenario('51. Abonnements — la carte d\'une chaîne abonnée', async () => {
   ok('et son halo respire, deux ombres en fondu', abo?.avSouffle === 'tse-sub-souffle-creux,tse-sub-souffle-plein',
      String(abo && abo.avSouffle));
   ok('la chaîne non abonnée n\'a pas d\'anneau d\'avatar',
-     !non || non.avatar === 'none', String(non && non.avatar));
+     non?.avatar === 'none', String(non && non.avatar));
   ok('et le décor ne capte pas les clics', !!abo && abo.pointeur === 'none',
      String(abo && abo.pointeur));
   ok('la chaîne non abonnée n\'anime rien', !!non && non.anim === 'none',
@@ -1216,7 +1216,7 @@ scenario('54. Abonnements — l\'origine est retenue, la teinte reste l\'or', as
      JSON.stringify(mem.omvaldiane));
   ok('un abonnement offert le sait', mem.clovo_mrt?.[4] === 'gifts', JSON.stringify(mem.clovo_mrt));
   ok('un abonnement mobile aussi', mem.zervane?.[4] === 'mobile', JSON.stringify(mem.zervane));
-  ok('les expirés ne posent pas d\'origine', !mem.ansevaldorine?.[4],
+  ok('les expirés ne posent pas d\'origine', !!mem.ansevaldorine && !mem.ansevaldorine[4],
      JSON.stringify(mem.ansevaldorine));
   ok('et tse.subs() la rend lisible',
      (await page.evaluate(() => window.tse.subs().find(e => e.login === 'clovo_mrt')?.origine))
@@ -2177,7 +2177,7 @@ scenario('158. Abonnements — l\'échéance au badge : l\'anniversaire d\'un pa
   const badge = async (page, login) => {
     await hoverLogin(page, login);
     await wait(page, 500);
-    const t = await page.evaluate(() =>
+    const t = (await apercuDe(page)) !== login ? 'aperçu fermé' : await page.evaluate(() =>
       document.querySelector('.tse-preview__badge--sub')?.textContent.trim() ?? null);
     await unhoverCard(page, 0);
     await wait(page, 200);
@@ -2227,7 +2227,7 @@ scenario('158. Abonnements — l\'échéance au badge : l\'anniversaire d\'un pa
        JSON.stringify(mem.roivandre));
     ok('un abonnement mobile retient son anniversaire, comme un payé',
        mem.zervane?.[5] === await dans(page, 3), JSON.stringify(mem.zervane));
-    ok('un expiré ne retient aucune échéance', mem.jelvaine?.[5] === undefined,
+    ok('un expiré ne retient aucune échéance', !!mem.jelvaine && mem.jelvaine[5] === undefined,
        JSON.stringify(mem.jelvaine));
     /* LE RAPPORT LE DIT SANS QU'ON SURVOLE UN BADGE (4.21.0) : par onglet, les
        échéances lues sur les chaînes lues — rien pour les expirés —, et au
@@ -2345,7 +2345,7 @@ scenario('199. Abonnements — la fin passée : plus abonné, ancien abonné', a
   const badges = async (page, login) => {
     await hoverLogin(page, login);
     await wait(page, 500);
-    const t = await page.evaluate(() => ({
+    const t = (await apercuDe(page)) !== login ? { sub: 'aperçu fermé', ex: 'aperçu fermé' } : await page.evaluate(() => ({
       sub: document.querySelector('.tse-preview__badge--sub')?.textContent.trim() ?? null,
       ex: document.querySelector('.tse-preview__badge--exsub')?.textContent.trim() ?? null,
     }));

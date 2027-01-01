@@ -226,8 +226,9 @@ scenario('39. Catégorie + langue — demander, pas filtrer', async () => {
 
   await choisir(page, '#tse-lang-dd', '');
   await wait(page, 800);
+  const sansLangue = await logins(page);
   ok('retirer la langue rend les 30 plus grosses',
-     (await logins(page)).every(l => l.startsWith('en')));
+     sansLangue.length === 30 && sansLangue.every(l => l.startsWith('en')), sansLangue.slice(0, 3).join(','));
 
   // ── Repli : un code de langue refusé par le schéma ─────────────────────
   // Ma table LANG_API est écrite d'après l'ISO 639-1 ; si Twitch nommait une
@@ -555,7 +556,7 @@ scenario('65. Catégories — l\'identité décide, la traduction s\'affiche', a
   await page.evaluate(() => { document.documentElement.lang = 'de'; });
   // Signal neutre là encore : l'en-tête du lot suivant, qui ne dit rien de ce
   // qui sera écrit sur les cartes.
-  await attendre(page, () => window.__lastAcceptLanguage === 'de-DE', 10_000);
+  await attendre(page, () => window.__lastAcceptLanguage === 'de', 10_000);
   await wait(page, 800);
   const de = await cartes(page);
   ok('la même catégorie repasse en allemand quand l\'interface change',
@@ -689,11 +690,17 @@ scenario('81. Top Chaînes — le classement par TAG de langue', async () => {
     await attendre(page, () => window.tse.global.report().worldLang === 'Français', 8000);
     await wait(page, 400);
 
-    const top = await classement(page);
+    /* AVANT OU APRÈS LA PASSE LÉGÈRE. Elle relit les catégories et ajoute, à bon
+       droit, les deux petites chaînes françaises de « frcat » sous les trois du
+       tag ; exiger trois lignes, c'était lire avant elle — ce qu'une machine
+       lente ne fait pas. Les trois du tag mènent dans les deux cas, et rien
+       d'autre que ces deux-là ne peut suivre. */
+    const top = await classement(page), duTag = top.filter((t) => t.startsWith('tag'));
     ok('le classement vient du TAG, et non de la descente par catégories',
-       top.length === 3 && top.every(t => /^tag[ABC]:/.test(t)), JSON.stringify(top));
+       duTag.length === 3 && top.every((t) => /^(tag[ABC]|vis[12]):/.test(t)), JSON.stringify(top));
     ok('…trié par spectateurs décroissants',
-       top.join(' ') === 'tagA:5000 tagB:3000 tagC:1000', JSON.stringify(top));
+       top.slice(0, 3).join(' ') === 'tagA:5000 tagB:3000 tagC:1000'
+       && ['', 'vis1:100 vis2:90'].includes(top.slice(3).join(' ')), JSON.stringify(top));
     /* CE QUI N'EST PAS ÉPROUVÉ ICI, ET POURQUOI JE LE DIS. La voie du tag
        pose le tag demandé sur les enregistrements qui ne le portent pas —
        même geste que `scopePass` et `fullWalk`, pour que le filtre
