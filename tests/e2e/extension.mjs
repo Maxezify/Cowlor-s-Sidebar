@@ -800,7 +800,10 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
       await new Promise((f) => setTimeout(f, 2_000));
       await r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body></body></html>' }).catch(() => {});
     });
+    await salle.setViewportSize({ width: 1600, height: 900 });
     await salle.goto('https://www.twitch.tv/');
+    // La barre à sa largeur de Twitch : étalée sur toute la page, elle ne laisserait que huit pixels à la salle.
+    await salle.addStyleTag({ content: 'body { margin: 0 } #side-nav { width: 240px }' });
     await salle.waitForFunction(() => document.documentElement.getAttribute('data-tse-boot') === 'pret', null, { timeout: 15_000 });
     const ouverte = await salle.evaluate(() => {
       const f = (id) => ({ id, createdAt: new Date(Date.now() - 3600e3).toISOString(), viewers: 900, game: 'G', tags: [] });
@@ -809,10 +812,14 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
       return window.tse.salle.ouvrir(['alpha', 'bravo']);
     });
     await wait(salle, 3_500);
+    const lecteurs = await salle.evaluate(() => [...document.querySelectorAll('.tse-salle__tuile')].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.width >= 300 && r.left >= 240 && r.right <= innerWidth;
+    }).length);
     await salle.close();
     const retenues = await liste();
     ok('…et la page « Erreurs » que Chrome tient pour l\'extension est vide, multistream compris',
-       ouverte?.ouverte === true && retenues.length === 0, JSON.stringify({ ouverte, retenues }));
+       ouverte?.ouverte === true && lecteurs === 2 && retenues.length === 0, JSON.stringify({ ouverte, lecteurs, retenues }));
 
     /* ── LE MÊME CADRE, RENVOYÉ AILLEURS ─────────────────────────────────
        Un script de la page change l'adresse du cadre : même fenêtre, autre
