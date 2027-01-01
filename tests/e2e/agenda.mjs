@@ -2334,8 +2334,9 @@ scenario('208. L\'agenda dans le panneau — la semaine de la locale, des liens 
   /* LA CHAÎNE INDISPONIBLE (4.25.0.2) : elle ne disparaît pas — son nom,
      « Indisponible sur Twitch », depuis quand dans l'infobulle, et rien sur
      quoi cliquer qui mènerait à une page fermée. */
+  // Le premier du mois s'écrit « 1er » en français (cf. q) : ce jour-là, sans cela, l'attendu disait « 1 janvier ».
   const depuisFr = await page.evaluate(() => new Intl.DateTimeFormat('fr', { dateStyle: 'full', timeStyle: 'short' })
-    .format(window.__indispo));
+    .formatToParts(window.__indispo).map((p) => (p.type === 'day' && p.value === '1' ? '1er' : p.value)).join(''));
   const om = l[4] || {};
   ok('l) …l\'indisponible dit ce que Twitch en dit, et depuis quand ; rien d\'autre, pas un bouton',
      om.quand === fr.valUnavailable.message && nz(om.quandTitre) === nz(Tfr('valUnavailableTip', [depuisFr]))
