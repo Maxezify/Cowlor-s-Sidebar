@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { scenario, ok, wait, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { SANS_RESEAU } from '../support/navigateur.mjs';
-import { PIXEL, ecouterFond } from '../support/pages.mjs';
-import { brancherYoutube, CHAINES, pageListe, suiteListe, uc } from '../support/youtube-factice.mjs';
+import { PIXEL, ecouterFond, listeErreurs } from '../support/pages.mjs';
+import { brancherYoutube, CHAINES, DERNIERES, pageListe, suiteListe, TWITCH, uc } from '../support/youtube-factice.mjs';
 
 const T = JSON.parse(readFileSync(join(RACINE, 'archives', 'src', 'langues', 'fr.json'), 'utf8'));
 // Le panneau suit la langue du navigateur ; sans locale imposée, Chromium parle anglais.
 const MSG = JSON.parse(readFileSync(join(RACINE, '_locales', 'en', 'messages.json'), 'utf8'));
-/** L'extension chargée, Twitch et YouTube factices. `avant` casse des réponses de YouTube (cf. brancherYoutube) ; `hate` raccourcit des délais d'archives.js. */
-const monter = async (accord, { avant, hate = [] } = {}) => {
+/** L'extension chargée, Twitch et YouTube factices. `avant` casse des réponses de YouTube (cf. brancherYoutube) ; `hate` raccourcit des délais d'archives.js ; `suivies`, les chaînes suivies, dont la liste vient d'être lue en entier. ; `gardes`, ce que le stockage de la page contient déjà. */
+const monter = async (accord, { avant, hate = [], suivies, gardes = {} } = {}) => {
   const LIVRE = new Function(`return ${readFileSync(join(OUTILS, 'addon.mjs'), 'utf8')
     .match(/const LIVRE = (\[[\s\S]*?\]);/)[1]};`)();
   const decor = readFileSync(join(SUPPORT, 'page.html'), 'utf8')
@@ -49,12 +49,13 @@ const monter = async (accord, { avant, hate = [] } = {}) => {
   await ctx.route('https://www.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: decor }));
   await ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
   const demandes = await brancherYoutube(ctx, avant);
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript(({ suivies, gardes }) => {
     if (location.hostname !== 'www.twitch.tv' || top !== window || localStorage.getItem('banc')) return;
     const t = Date.now();
     for (const [k, v] of Object.entries({ banc: '1', 'tse:indice': 'vu', 'tse:roue': 'vu',
-      'tse:roster': JSON.stringify({ korbek: t, nyxolia: t - 1, petitorage: t - 2, selmie: t - 3, lunafjord: t - 4 }) })) localStorage.setItem(k, v);
-  });
+      'tse:roster': JSON.stringify(Object.fromEntries((suivies ?? ['korbek', 'nyxolia', 'petitorage', 'selmie', 'lunafjord']).map((l, i) => [l, t - i]))),
+      ...(suivies && { 'tse:archives:releve': String(t - 900_000), 'tse:suiviests': `1:${t}:0` }), ...gardes })) localStorage.setItem(k, v);
+  }, { suivies, gardes });
   // Une carte dans la barre : sans elle, le voile du démarrage attend quinze secondes.
   await ctx.addInitScript(() => {
     if (location.hostname !== 'www.twitch.tv' || top !== window) return;
@@ -63,12 +64,14 @@ const monter = async (accord, { avant, hate = [] } = {}) => {
       window.__addCard('korbek', 'G', '900');
     });
   });
+  const liste = await listeErreurs(ctx);
   const page = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && /archives/.test(m.location().url)) erreurs.push(m.text()); });
+  // Les avertissements aussi : Chrome les range parmi les « Erreurs » de l'extension, où l'utilisateur les lit (4.33.0.31).
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && /^chrome-extension:/.test(m.location().url)) erreurs.push(`${m.type()} ${m.text()} (${m.location().url.split('/').pop()}:${m.location().lineNumber + 1})`); });
   const { sw, fautes } = await ecouterFond(ctx);
-  return { ctx, page, demandes, erreurs, toutes: async () => [...erreurs, ...await fautes()], id: new URL(sw.url()).host,
+  return { ctx, page, demandes, erreurs, toutes: async () => [...erreurs, ...await fautes(), ...await liste()], id: new URL(sw.url()).host,
     fin: async () => { await ctx.close(); rmSync(dossier, { recursive: true, force: true }); } };
 };
 const quand = (p, f, arg, ms = 15_000) => p.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
@@ -174,8 +177,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
       derniere: document.querySelector('#tse-archives-barre')?.nextElementSibling === null,
       proposees: [...document.querySelectorAll('.side-nav-section')].filter((s) => s.getAttribute('aria-label') === 'Chaînes live').map((s) => getComputedStyle(s).display) }));
     ok('b) la barre : les dernières archives des chaînes suivies, la plus récente d\'abord, sans Short ni vidéo montée',
-       barre.titre === T.dernieresArchives && JSON.stringify(barre.cartes) === JSON.stringify(['Soirée questions', 'Hollow Drift #3',
-         'Le live de jeudi', 'Le live de mardi', 'Soirée aurores', 'Hollow Drift #2', 'Soirée dessin', 'Hollow Drift #1', 'Granite Siege, la nuit']), JSON.stringify(barre));
+       barre.titre === T.dernieresArchives && JSON.stringify(barre.cartes) === JSON.stringify(DERNIERES), JSON.stringify(barre));
     /* LE NOM DE LA PLAYLIST, PAS CELUI DE LA VIDÉO (4.33.0.29). La première que
        YouTube donne et qui contient la vidéo, même si les archives ne la
        montrent pas — « Let’s play montés », d'une chaîne principale : on la
@@ -252,13 +254,16 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
 
     /* ══ c) LA PAGE : LES DERNIÈRES VIDÉOS D'ABORD, PUIS LES PLAYLISTS ══════ */
     await p.goto('https://www.twitch.tv/directory?tse=archives');
+    await quand(p, () => !!document.querySelector('#tse-archives .ta-onglets a[aria-current]'));
+    const page1 = { onglets: await textes(p, '#tse-archives .ta-onglets a'), ici: await textes(p, '#tse-archives .ta-onglets a[aria-current]') };
+    await p.locator('#tse-archives .ta-onglets').getByText(T.dernieresVideos, { exact: true }).click();
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 9, null, 30_000);
-    const page1 = { onglets: await textes(p, '#tse-archives .ta-onglets a'), ici: await textes(p, '#tse-archives .ta-onglets a[aria-current]'), cartes: await textes(p, '#tse-archives .ta-grille .ta-carte h4') };
+    const page2 = { onglet: await p.evaluate(() => new URL(location.href).searchParams.get('onglet')), cartes: await textes(p, '#tse-archives .ta-grille .ta-carte h4') };
     await p.locator('#tse-archives .ta-onglets').getByText(T.playlists, { exact: true }).click();
     const adresse2 = await p.evaluate(() => new URL(location.href).searchParams.get('onglet'));
-    ok('c) la page s\'ouvre sur « Dernières vidéos », le premier onglet ; « Playlists » vient après, à son adresse',
-       JSON.stringify(page1.onglets) === JSON.stringify([T.dernieresVideos, T.playlists]) && JSON.stringify(page1.ici) === JSON.stringify([T.dernieresVideos])
-       && page1.cartes[0] === 'Soirée questions' && adresse2 === 'playlists', JSON.stringify({ page1, adresse2 }));
+    ok('c) la page s\'ouvre sur « Chaînes favorites », le premier onglet ; « Dernières vidéos », puis « Playlists », viennent après, chacun à son adresse',
+       JSON.stringify(page1.onglets) === JSON.stringify([T.favoris, T.dernieresVideos, T.playlists]) && JSON.stringify(page1.ici) === JSON.stringify([T.favoris])
+       && page2.onglet === 'videos' && page2.cartes[0] === 'Soirée questions' && adresse2 === 'playlists', JSON.stringify({ page1, page2, adresse2 }));
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 5, null, 30_000);
     const cartes = await textes(p, '#tse-archives .ta-grille .ta-carte h4');
     ok('…« Playlists » : celles des chaînes de rediffusions, la seule playlist de rediffusions d\'une chaîne principale, toutes les vidéos de celle qui n\'en range aucune',
@@ -342,6 +347,8 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     let ou = -1;
     for (let i = 0; i < 40 && ou < 130; i++) { await wait(p, 250); ou = await cadre()?.evaluate(() => document.querySelector('video')?.currentTime ?? -1).catch(() => -1) ?? -1; }
     ok('…et un clic ouvre la bonne vidéo juste avant ce moment', ou >= 130 && ou < 175, String(ou));
+    const plein = await cadre()?.evaluate(() => document.fullscreenEnabled).catch((e) => e.message);
+    ok('…et le lecteur a le droit au plein écran', plein === true, String(plein));
     /* Twitch n'annonce pas toujours sa langue avant le premier geste : une recherche lancée dans les premières secondes
        gardait son titre en anglais, au milieu d'une colonne redevenue française. */
     await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=playlists');
@@ -376,7 +383,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     const fautes = await b.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { CHAINES[uc('petitoragevod')].listes = []; await b.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ LES ARCHIVES QUAND YOUTUBE RÉPOND MAL (4.33.0.30) ═══════════════
    Ce que l'audit des archives a trouvé, et que le 242 ne pouvait pas voir :
@@ -412,7 +419,7 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
   } });
   try {
     const p = c.page;
-    await p.goto(ACC);
+    await p.goto(`${ACC}&onglet=videos`);
     const venues = await quand(p, () => document.querySelectorAll('#tse-archives .ta-carte').length >= 8, null, 25_000);
     ok('a) le cadre caché qui n\'a pas pu se charger est remplacé : les archives arrivent quand même', venues && cadres >= 2, JSON.stringify({ venues, cadres }));
 
@@ -548,4 +555,203 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
     const fautes = await d.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { await d.fin(); }
-});
+}, { moteur: 'chromium' });
+
+/* ═════════ LA PAGE ARCHIVES SE REMPLIT À MESURE (4.33.0.31) ════════════════
+   Elle attendait que la dernière chaîne suivie ait répondu pour montrer la
+   première carte : sur 185 chaînes, douze secondes de page vide au retour, et
+   une ligne qui semblait finie. Ici, une chaîne ne répond pas tant que l'on
+   n'a pas ouvert la porte : tout ce qui est vu avant l'est sans elle. */
+scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, les cartes avant la dernière chaîne, rien sous une souris qui vise, le reste en défilant', async () => {
+  const JOUR = 86_400_000;
+  const soirs = ['soir0', 'soir1', 'soir2'];
+  for (const [i, l] of soirs.entries()) {
+    TWITCH[l] = [`Soir${i}`, 'VOD', `https://www.youtube.com/channel/${uc(`${l}vod`)}`];
+    CHAINES[uc(`${l}vod`)] = { titre: `Soir${i} VOD`, listes: [], videos: Array.from({ length: 12 }, (_, k) => ({
+      id: `soir${i}Vod0${String(k).padStart(2, '0')}`, titre: `Soirée ${i}.${k}`, duree: '3:00:00', le: Date.now() - (4 + k * 2 + i / 3) * JOUR })) };
+  }
+  const videosDe = (c) => CHAINES[uc(c)].videos ?? [...new Set(CHAINES[uc(c)].listes.flatMap((l) => l.videos))];
+  const classees = (...chaines) => chaines.flatMap(videosDe).sort((a, b) => b.le - a.le).map((v) => v.titre);
+  const SANS = classees('korbekvod', 'orvikreplay', ...soirs.map((l) => `${l}vod`));
+  const nyxolia = CHAINES[uc('nyxolia')].listes.find((l) => l.titre === 'VOD Twitch').videos;
+  let ouvrir;
+  const porte = new Promise((r) => { ouvrir = r; });
+  const m = await monter(true, { suivies: ['korbek', 'nyxolia', 'orvik', 'tessaly', ...soirs],
+    avant: async (chemin, corps) => { if (/@nyxolia$/.test(corps.url ?? '')) await porte; } });
+  try {
+    const p = m.page;
+    await p.setViewportSize({ width: 1100, height: 640 });
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=videos');
+    const lire = () => p.evaluate(() => ({
+      titres: [...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')].map((x) => x.textContent.trim()),
+      ligne: document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
+      anneau: !!document.querySelector('#tse-archives .ta-note--compte .ta-anneau')?.getAnimations().length,
+      trait: document.querySelector('#tse-archives .ta-note--compte progress')?.value,
+      fantomes: document.querySelectorAll('#tse-archives .ta-fantome').length }));
+    const dit = (cle, o) => T[cle].replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, n, un, des) => (o[n] > 1 ? des : un)).replace(/\{(\w+)\}/g, (_, n) => o[n]).replace(/\s+/g, ' ');
+    const cherche = dit('chercheChaines', { fait: 6, n: 7 }), fini = dit('compteChaines', { n: 7, m: 6 });
+    const pret = (n, ligne) => quand(p, ([n, ligne]) => document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4').length === n
+      && document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').includes(ligne), [n, ligne], 25_000);
+
+    // La ligne compte une chaîne dès qu'elle est trouvée ; ses vidéos suivent.
+    await quand(p, (t) => JSON.stringify([...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')].map((x) => x.textContent.trim())) === t, JSON.stringify(SANS.slice(0, 24)), 25_000);
+    await pret(24, cherche);
+    const avant = await lire();
+    ok('une chaîne ne répond pas encore : les vidéos des autres sont déjà là, la plus récente d\'abord',
+       JSON.stringify(avant.titres) === JSON.stringify(SANS.slice(0, 24)), JSON.stringify(avant));
+    ok('…et la page dit qu\'elle charge : un anneau qui tourne, où elle en est, un trait qui avance, des places en attente',
+       avant.anneau && avant.ligne.includes(cherche) && avant.trait > 0.5 && avant.trait < 1 && avant.fantomes > 0, JSON.stringify({ ...avant, titres: undefined }));
+    ok('…une chaîne de rediffusions qui ne cite que la principale est retrouvée ; celle qui cite la principale d\'un autre ne l\'est pas',
+       avant.titres.includes('Nuit blanche') && !avant.titres.includes('Un live de Tessaly') && !avant.titres.includes('Le best of monté'), JSON.stringify(avant.titres));
+
+    await p.locator('#tse-archives').getByText(T.playlists, { exact: true }).first().click();
+    const listes = await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4').length === 6, null, 15_000);
+    const l = await lire();
+    ok('…l\'autre onglet se remplit de même, sans l\'attendre non plus', listes && l.anneau && l.ligne.includes(cherche), JSON.stringify(l));
+    await p.locator('#tse-archives').getByText(T.dernieresVideos, { exact: true }).first().click();
+    await pret(24, cherche);
+
+    /* LA DERNIÈRE ARRIVE PENDANT QUE LA SOURIS BOUGE SUR LES CARTES. Mutants :
+       la page la glisse aussitôt sous la souris ; ou ne la pose plus jamais. */
+    const premiere = p.locator('#tse-archives .ta-grille .ta-carte').first();
+    await premiere.evaluate((x) => { window.__carte = x; });
+    const b = await premiere.boundingBox();
+    const t0 = Date.now();
+    let su, posee;
+    for (let i = 0; Date.now() - t0 < 20_000 && !posee; i++) {
+      await p.mouse.move(b.x + 40 + (i % 20) * 4, b.y + 60);
+      if (i === 3) ouvrir();
+      const e = await p.evaluate(([t, fini]) => ({ su: document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').trim() === fini, la: [...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')].some((x) => x.textContent.trim() === t) }), [nyxolia[0].titre, fini]);
+      if (e.su) su ??= Date.now();
+      if (e.la) posee = Date.now();
+      await wait(p, 60);
+    }
+    const attente = posee - su;
+    ok('la dernière répond pendant que la souris vise une carte : rien ne bouge sous elle, et au bout de quatre secondes la page reprend quand même',
+       attente > 2_000 && attente < 9_000, JSON.stringify({ attente }));
+    const TOUT = [...SANS, ...nyxolia.map((v) => v.titre)].length;
+    const ordre = (await lire()).titres;
+    const attendu = [...['korbekvod', 'orvikreplay', ...soirs.map((x) => `${x}vod`)].flatMap(videosDe), ...nyxolia].sort((x, y) => y.le - x.le).map((v) => v.titre);
+    ok('…elle a pris sa place parmi les autres, qui n\'ont pas été refaites', JSON.stringify(ordre) === JSON.stringify(attendu.slice(0, 24)) && await p.evaluate(() => window.__carte.isConnected), JSON.stringify(ordre));
+    await pret(24, fini);
+    const apres = await lire();
+    ok('…et plus rien ne dit que ça charge', apres.ligne === fini && !apres.anneau && apres.trait === undefined, JSON.stringify({ ...apres, titres: undefined }));
+
+    /* LE RESTE EST SU, ET PAS POSÉ : des centaines de cartes d'un coup figeraient la page. */
+    await p.locator('#tse-archives input').first().fill(attendu.at(-1));
+    const filtree = await quand(p, (t) => { const c = [...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')]; return c.length === 1 && c[0].textContent.trim() === t; }, attendu.at(-1), 6_000);
+    await p.locator('#tse-archives input').first().fill('');
+    await pret(24, fini);
+    await p.mouse.move(5, 5);
+    for (let i = 0; i < 12 && (await lire()).titres.length < TOUT; i++) { await p.locator('#tse-archives .ta-grille > :last-child').scrollIntoViewIfNeeded(); await wait(p, 250); }
+    const bout = await lire();
+    ok('vingt-quatre cartes d\'abord : le filtre trouve aussi les suivantes, et elles se posent en défilant, jusqu\'à la dernière',
+       filtree && JSON.stringify(bout.titres) === JSON.stringify(attendu) && bout.fantomes === 0, JSON.stringify({ filtree, n: bout.titres.length, sur: TOUT, fantomes: bout.fantomes }));
+    const fautes = await m.toutes();
+    ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
+  } finally { for (const l of soirs) { delete TWITCH[l]; delete CHAINES[uc(`${l}vod`)]; } await m.fin(); }
+}, { moteur: 'chromium' });
+
+/* ══ L'ONGLET « CHAÎNES FAVORITES » (4.33.0.31) ══════════════════════════════
+   Ses deux sources sont celles de la barre : les visites et les abonnements
+   que l'extension a notés. Tovarno est la plus regardée, et n'est pas suivie ;
+   Selmie vient ensuite, et n'a pas d'archives ; l'abonnement offert à
+   LunaFjord a pris fin : aucune des trois n'a d'étagère. */
+scenario('246. Les chaînes favorites — les plus regardées puis les abonnements, l\'or de la barre, chacune à sa place dès le départ, la page vide qui dit pourquoi', async () => {
+  const JOUR = 86_400_000, t = Date.now();
+  const il_y_a = (...jours) => jours.map((j) => t - j * JOUR);
+  const TITRES = {
+    PetitOrage: ['Soirée questions', 'Soirée dessin'], Korbek: ['Hollow Drift #3', 'Hollow Drift #2', 'Hollow Drift #1', 'Granite Siege, la nuit'],
+    Orvik: ['Nuit blanche'], Nyxolia: ['Le live de jeudi', 'Le live de mardi'] };
+  let ouvrir;
+  const porte = new Promise((r) => { ouvrir = r; });
+  let muette = true;
+  const m = await monter(true, { suivies: ['nyxolia', 'korbek', 'lunafjord', 'selmie', 'orvik', 'petitorage'],
+    gardes: {
+      'tse:visits': JSON.stringify({ korbek: il_y_a(1, 20), petitorage: il_y_a(0, 1), selmie: il_y_a(0, 0, 0), tovarno: il_y_a(0, 0, 0, 0, 0, 0) }),
+      'tse:subs': JSON.stringify({ korbek: [1, t, 2], nyxolia: [1, t, 12], orvik: [1, t, 30], lunafjord: [1, t, 40, 0, 'gifts', t - 2 * JOUR], petitorage: [0, t, 7, 1] }) },
+    avant: async (chemin, corps) => {
+      if (/@nyxolia$/.test(corps.url ?? '')) await porte;
+      return muette && corps.browseId === uc('petitoragevod') ? 500 : undefined;
+    } });
+  try {
+    const p = m.page;
+    await p.goto('https://www.twitch.tv/directory?tse=archives');
+    const lire = () => p.evaluate(() => [...document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon')].map((x) => [
+      x.querySelector('.ta-nom')?.textContent ?? '…', [...x.querySelectorAll('.ta-carte:not(.ta-fantome) h4')].map((h) => h.textContent.trim()), !!x.querySelector('.ta-fantome')]));
+    const pret = (noms, ms = 25_000) => quand(p, (n) => JSON.stringify([...document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon')].map((x) => (x.querySelector('.ta-fantome') ? '…' : '') + (x.querySelector('.ta-nom')?.textContent ?? ''))) === n, JSON.stringify(noms), ms);
+    const note = () => p.evaluate(() => ({ texte: document.querySelector('#tse-archives .ta-note--compte')?.innerText.trim(), anneau: !!document.querySelector('#tse-archives .ta-note--compte .ta-anneau') }));
+
+    // Nyxolia ne répond pas encore, et PetitOrage a échoué.
+    await pret(['Korbek', 'Orvik', '…Nyxolia']);
+    const avant = await lire(), dit = await note();
+    ok('une étagère par chaîne, la plus regardée en haut, puis l\'abonnement le plus ancien ; celle qui n\'a pas répondu garde sa place, et la page dit qu\'elle charge',
+       JSON.stringify(avant) === JSON.stringify([['Korbek', TITRES.Korbek, false], ['Orvik', TITRES.Orvik, false], ['Nyxolia', [], true]]) && dit.anneau && dit.texte === T.favorisOrdre, JSON.stringify({ avant, dit }));
+    await p.evaluate(() => { window.__carte = document.querySelector('#tse-archives .ta-favoris .ta-carte'); });
+    ouvrir();
+    const venue = await pret(['Korbek', 'Orvik', 'Nyxolia']);
+    const ratee = await p.locator('#tse-archives .ta-note', { hasText: 'PetitOrage' }).waitFor({ timeout: 8_000 }).then(() => true, () => false);
+    muette = false;
+    await p.locator('#tse-archives .ta-note', { hasText: 'PetitOrage' }).getByText(T.retry).click({ timeout: 5_000 }).catch(() => {});
+    const revenue = await pret(['PetitOrage', 'Korbek', 'Orvik', 'Nyxolia']);
+    ok('…elle se remplit à sa place ; une chaîne muette est nommée, et « Réessayer » la met à la sienne, tout en haut, sans refaire les autres',
+       venue && ratee && revenue && await p.evaluate(() => window.__carte.isConnected) && !(await note()).anneau, JSON.stringify({ venue, ratee, revenue, note: await note(), etageres: await lire() }));
+    const toutes = await lire();
+    ok('…chacune montre ses dernières vidéos, la plus récente d\'abord ; ni celle que l\'on ne suit pas, ni celle sans archives, ni l\'abonnement fini n\'y sont',
+       JSON.stringify(toutes.map(([n, v]) => [n, v])) === JSON.stringify(Object.entries(TITRES)) && !m.demandes.twitch.includes('tovarno'), JSON.stringify({ toutes, twitch: m.demandes.twitch }));
+
+    /* L'OR EST CELUI DE LA BARRE, pas un autre : les mêmes règles de content.js,
+       comparées à la carte de Korbek, abonné, dans la barre. */
+    const or = () => p.evaluate(() => {
+      const peint = (x) => { const c = getComputedStyle(x); return [c.backgroundImage, c.webkitTextFillColor, c.color, c.fontWeight].join(' '); };
+      const anneau = (x) => x && getComputedStyle(x).animationName;
+      const lueur = (x) => x && getComputedStyle(x).display;
+      const carte = document.querySelector('.side-nav-card.tse-sub'), tete = document.querySelector('#tse-archives .ta-abonnee');
+      return { barre: [peint(carte.querySelector('p.tse-nom')), lueur(carte.querySelector('.tse-lueur-deco'))], tete: [peint(tete.querySelector('.ta-nom')), lueur(tete.querySelector('.tse-lueur-deco'))],
+        anneau: anneau(tete.querySelector('.tse-sub-deco__anneau > span')), dores: [...document.querySelectorAll('#tse-archives .ta-abonnee .ta-nom')].map((x) => x.textContent) };
+    });
+    const plein = await or();
+    await p.evaluate(() => document.documentElement.setAttribute('data-tse-or', 'aucun'));
+    const aucun = await or();
+    await p.evaluate(() => document.documentElement.removeAttribute('data-tse-or'));
+    ok('les chaînes abonnées, et elles seules, portent l\'or de la barre : même nom doré, même lueur, même anneau — et l\'option qui l\'éteint l\'éteint aussi ici',
+       JSON.stringify(plein.dores) === JSON.stringify(['Korbek', 'Orvik', 'Nyxolia']) && plein.tete[0] === plein.barre[0] && /gradient/.test(plein.tete[0]) && plein.tete[1] === 'block' && plein.barre[1] === 'block'
+       && plein.anneau === 'tse-sub-turn' && !/gradient/.test(aucun.tete[0]) && aucun.tete[1] === 'none', JSON.stringify({ plein, aucun }));
+
+    await p.locator('#tse-archives .ta-tri select').selectOption('abonnements');
+    const triees = await pret(['Korbek', 'Orvik', 'Nyxolia', 'PetitOrage'], 8_000);
+    ok('« Abonnements d\'abord » les fait passer devant, et la page le dit', triees && (await note()).texte === T.favorisAbonnements, JSON.stringify({ etageres: await lire(), note: await note() }));
+    await p.locator('#tse-archives .ta-tri select').selectOption('visites');
+    await pret(['PetitOrage', 'Korbek', 'Orvik', 'Nyxolia'], 8_000);
+
+    const champ = p.locator('#tse-archives .ta-barre input').first();
+    await champ.fill('live de');
+    await quand(p, () => document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon').length === 1, null, 5_000);
+    const mot = await lire();
+    await champ.fill('petitorage');
+    await quand(p, () => document.querySelector('#tse-archives .ta-favoris .ta-nom')?.textContent === 'PetitOrage', null, 5_000);
+    const nom = await lire();
+    await champ.fill('marteau de granite');
+    await p.locator('#tse-archives .ta-vide').getByText(T.chercherMot).click({ timeout: 5_000 }).catch(() => {});
+    const dits = await quand(p, () => document.querySelectorAll('.ta-rep .ta-passage').length > 0, null, 25_000);
+    ok('le champ garde la chaîne que l\'on nomme, ou les seules vidéos dont le titre porte le mot ; un mot prononcé se cherche dans toutes celles de l\'onglet',
+       JSON.stringify(mot.map(([n, v]) => [n, v])) === JSON.stringify([['Nyxolia', TITRES.Nyxolia]]) && JSON.stringify(nom.map(([n, v]) => [n, v])) === JSON.stringify([['PetitOrage', TITRES.PetitOrage]]) && dits, JSON.stringify({ mot, nom, dits }));
+    await champ.fill('');
+
+    /* LA PAGE VIDE DIT POURQUOI, et les deux raisons ne sont pas la même. Posé
+       avant que l'extension démarre : page ouverte, elle récrirait ses abonnements. */
+    const vide = async (visites) => {
+      await p.addInitScript((v) => { if (location.hostname === 'www.twitch.tv' && top === window) { localStorage.setItem('tse:visits', v); localStorage.setItem('tse:subs', '{}'); } }, JSON.stringify(visites));
+      await p.goto('https://www.twitch.tv/directory?tse=archives');
+      await p.locator('#tse-archives .ta-vide').waitFor({ timeout: 15_000 }).catch(() => {});
+      return p.evaluate(() => [document.querySelector('#tse-archives .ta-vide h2')?.textContent, document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon').length]);
+    };
+    const sans = await vide({ selmie: il_y_a(0) }), rien = await vide({});
+    await p.locator('#tse-archives .ta-vide').getByText(T.dernieresVideos).click({ timeout: 5_000 }).catch(() => {});
+    const ailleurs = await quand(p, () => new URL(location.href).searchParams.get('onglet') === 'videos' && document.querySelectorAll('#tse-archives .ta-grille .ta-carte').length > 0, null, 15_000);
+    ok('ni visite ni abonnement : la page dit comment la remplir, et mène aux dernières vidéos ; des favorites sans archives, c\'est un autre message',
+       JSON.stringify(sans) === JSON.stringify([T.favorisSans, 0]) && JSON.stringify(rien) === JSON.stringify([T.favorisVide, 0]) && ailleurs, JSON.stringify({ sans, rien, ailleurs }));
+    const fautes = await m.toutes();
+    ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
+  } finally { await m.fin(); }
+}, { moteur: 'chromium' });

@@ -3415,6 +3415,13 @@ scenario('228. Le relief au survol — celui des cartes de Twitch : l\'image mon
              clip: getComputedStyle(a).clipPath, deborde: { haut: Math.round(rr.top - ra.top), droite: Math.round(ra.right - rr.right) },
              boite: { x: Math.round(rr.left), y: Math.round(rr.top), l: Math.round(rr.width), h: Math.round(rr.height) } };
   }, l);
+  /* LE RELIEF POSÉ, et non « 400 ms plus tard » (4.33.0.31) : sous une machine
+     chargée, Firefox en était encore à 1,3 pixel sur six. On attend que la
+     vignette soit partie, et que plus rien ne bouge. */
+  const pose = (l) => attendre(page, (x) => {
+    const r = document.querySelector(`#tse-accueil .tse-acc-rayon--une [data-tse-cle="${x}"] .tse-acc-relief`);
+    return getComputedStyle(r.querySelector('.tse-acc-vignette')).transform !== 'none' && r.getAnimations({ subtree: true }).length === 0;
+  }, 5_000, l);
   /* a) AU REPOS : rien. La vignette à sa place, le relief replié sans
      surface et dans la carte — sans quoi la dernière colonne dépasse de la
      grille —, les angles droits de Twitch. Mutants — le relief déplié au
@@ -3428,7 +3435,7 @@ scenario('228. Le relief au survol — celui des cartes de Twitch : l\'image mon
      chaîne ; l'image ne zoome plus. Mutants — le sens du décalage ; la
      couleur de la chaîne ignorée ; le zoom gardé. */
   await page.hover('#tse-accueil .tse-acc-rayon--une [data-tse-cle="tessaly"] .tse-acc-vignette');
-  await wait(page, 400);
+  await pose('tessaly');
   const r1 = await etat('tessaly');
   ok('b) au survol : l\'image monte de six pixels vers la droite, le relief se déplie, dans la couleur de la chaîne, sans zoom',
      r1.transform === 'matrix(1, 0, 0, 1, 6, -6)' && r1.deborde.haut === 6 && r1.deborde.droite === 6 && r1.zoom === 'none'
@@ -3456,7 +3463,7 @@ scenario('228. Le relief au survol — celui des cartes de Twitch : l\'image mon
      souris. Mutant — sans couleur, rien. */
   await page.mouse.move(5, 5);
   await page.focus('#tse-accueil .tse-acc-rayon--une [data-tse-cle="marbek"] .tse-acc-vignette');
-  await wait(page, 400);
+  await pose('marbek');
   const d1 = await etat('marbek');
   ok('d) sans couleur de chaîne, le violet de Twitch ; et le relief au clavier aussi',
      d1.couleur === 'defaut' && d1.fond === 'rgb(145, 71, 255)' && d1.transform === 'matrix(1, 0, 0, 1, 6, -6)', JSON.stringify(d1));

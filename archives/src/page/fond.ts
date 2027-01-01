@@ -2,6 +2,7 @@ import { cacheCount, clearCache } from '@/lib/cache';
 import { langueDe, t, type Langue } from '../langues/i18n.svelte';
 import { fermerLecteurCache } from './pont';
 import { acces, accueil, barreGardee, PLAFOND, type Etat } from './etat.svelte';
+import { favoris } from './favoris.svelte';
 import { quandVideo } from './donnees';
 import { lireJournal, oublierJournal, reposJusqua } from './journal';
 import { verifier } from './liens';
@@ -103,6 +104,7 @@ async function repondre(action: string, arg: Record<string, string>): Promise<un
   }
   if (arg.login) await oublierSources(arg.login).catch(() => {});
   accueil.oublier();
+  favoris.oublier();
   acces.version++;
   // Un lien changé a déjà prévenu, pour cette chaîne-là seulement ; tout effacer refait tout.
   if (!arg.login) prevenir();

@@ -62,7 +62,7 @@ function tenirHaut(): void {
   if (!boite.textContent!.trim()) { a.replaceChildren(YT()); a.title = t('archives'); }
   else mot(haut, t('archives'));
   a.setAttribute('aria-label', t('archives'));
-  lier(a, { vue: 'archives', onglet: 'videos' });
+  lier(a, { vue: 'archives', onglet: 'favoris' });
   boite.after(haut);
   actifHaut(parcourir);
 }

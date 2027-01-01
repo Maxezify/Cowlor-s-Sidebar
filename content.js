@@ -6684,7 +6684,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        après, pour 13 et 35 sur la même page sans décor. La trace du
        navigateur déclare chaque animation du décor prise par le compositeur
        (cf. scénario 213). */
-    .side-nav-card.tse-sub {
+    /* LES TÊTES DE « CHAÎNES FAVORITES » PORTENT LE MÊME OR (4.33.0.31). L'onglet des
+       archives pose « .ta-abonnee » sur la tête d'une chaîne dont on est abonné, et
+       construit le même décor : les règles de la barre s'y appliquent telles quelles,
+       dans les deux thèmes et aux trois crans de l'option. */
+    .side-nav-card.tse-sub, .ta-abonnee {
       position: relative;
       isolation: isolate;
       border-radius: 5px;
@@ -6710,7 +6714,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        tuile. Au rendu, l'écart tient sous 8/255 dans les deux thèmes : le
        calque est peint une fois et déplacé au sous-pixel, le fond était
        repeint à chaque position. */
-    .side-nav-card.tse-sub > .tse-lueur-deco {
+    .side-nav-card.tse-sub > .tse-lueur-deco, .ta-abonnee > .tse-lueur-deco {
       display: block;
       position: absolute;
       inset: 0;
@@ -6721,7 +6725,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       overflow: hidden;
       pointer-events: none;
     }
-    .side-nav-card > .tse-lueur-deco > span {
+    .side-nav-card > .tse-lueur-deco > span, .ta-abonnee > .tse-lueur-deco > span {
       display: block;
       position: absolute;
       margin: 0;
@@ -6733,7 +6737,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       animation: 15s linear infinite;
       animation-delay: calc(var(--tse-sub-phase, 0) * -1.25s);
     }
-    .side-nav-card > .tse-lueur-deco > span:nth-child(1) {
+    .side-nav-card > .tse-lueur-deco > span:nth-child(1), .ta-abonnee > .tse-lueur-deco > span:nth-child(1) {
       width: 300%;
       background-image: linear-gradient(102deg,
           rgba(var(--tse-encre), 0)     40%,
@@ -6742,17 +6746,17 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           rgba(var(--tse-encre), 0)     61%);
       animation-name: tse-lueur-voile;
     }
-    .side-nav-card > .tse-lueur-deco > span:nth-child(2) {
+    .side-nav-card > .tse-lueur-deco > span:nth-child(2), .ta-abonnee > .tse-lueur-deco > span:nth-child(2) {
       width: 170%;
       background-image: radial-gradient(68% 190% at 14% 45%, rgba(255, 200, 104, 0.115), transparent 68%);
       animation-name: tse-lueur-nappe-1;
     }
-    .side-nav-card > .tse-lueur-deco > span:nth-child(3) {
+    .side-nav-card > .tse-lueur-deco > span:nth-child(3), .ta-abonnee > .tse-lueur-deco > span:nth-child(3) {
       width: 200%;
       background-image: radial-gradient(58% 170% at 58% 72%, rgba(255, 146, 200, 0.095), transparent 70%);
       animation-name: tse-lueur-nappe-2;
     }
-    .side-nav-card > .tse-lueur-deco > span:nth-child(4) {
+    .side-nav-card > .tse-lueur-deco > span:nth-child(4), .ta-abonnee > .tse-lueur-deco > span:nth-child(4) {
       width: 230%;
       background-image: radial-gradient(78% 210% at 88% 22%, rgba(190, 148, 255, 0.085), transparent 72%);
       animation-name: tse-lueur-nappe-3;
@@ -6837,7 +6841,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        de départ : le reflet à l'origine du dégradé, le halo au milieu exact
        de son ancien battement (la valeur que Chromium calculait à cet
        instant, interpolation prémultipliée comprise). */
-    .side-nav-card.tse-sub p.tse-nom {
+    .side-nav-card.tse-sub p.tse-nom, .ta-abonnee .ta-nom {
       color: #ffd68a;
       font-weight: 700;
     }
@@ -6849,7 +6853,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .side-nav-card.tse-sub .tse-sub-cat {
       color: #e6c68d;
     }
-    .side-nav-card.tse-sub p.tse-nom {
+    .side-nav-card.tse-sub p.tse-nom, .ta-abonnee .ta-nom {
       background: linear-gradient(100deg,
         #ffc86e   0%,
         #fff6dc  32%,
@@ -6891,7 +6895,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
        Les deux variables restent : elles tiennent la teinte en UN point, d'où
        les dégradés et le halo la lisent tous. */
-    .side-nav-card.tse-sub {
+    .side-nav-card.tse-sub, .ta-abonnee {
       --tse-sub-or:    rgba(255, 196,  92, 1);
       --tse-sub-clair: rgba(255, 246, 214, 1);
     }
@@ -6926,11 +6930,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
          #7c5a1e → 6,29 et 5,88:1   (la catégorie)
        Le plancher d'un petit texte est à 4,5:1 ; le pire de ces arrêts est à
        5,24. */
-    html[data-tse-theme="light"] .side-nav-card.tse-sub {
+    html[data-tse-theme="light"] .side-nav-card.tse-sub, html[data-tse-theme="light"] .ta-abonnee {
       --tse-sub-or:    rgba(170, 110,   0, 1);
       --tse-sub-clair: rgba(214, 160,  60, 1);
     }
-    html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom { color: #8a5900; }
+    html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom, html[data-tse-theme="light"] .ta-abonnee .ta-nom { color: #8a5900; }
     html[data-tse-theme="light"] .side-nav-card.tse-sub .tse-sub-cat { color: #7c5a1e; }
     /* ── L'IMAGE SEULE, JAMAIS LE RACCOURCI (4.21.1) ─────────────────────
        SIGNALÉ PAR UNE CAPTURE, sur Firefox : en clair, le pseudo et la
@@ -6949,7 +6953,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        Seule l'IMAGE change entre les thèmes. On ne pose donc qu'elle ; la
        découpe, la taille (300 %) et la position restent celles des règles du
        sombre. Le scénario 115 lit désormais la découpe calculée. */
-    html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom {
+    html[data-tse-theme="light"] .side-nav-card.tse-sub p.tse-nom, html[data-tse-theme="light"] .ta-abonnee .ta-nom {
       background-image: linear-gradient(100deg,
         #8a5900   0%,
         #7a4e00  32%,
@@ -7032,7 +7036,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        ses bords, fins de deux pixels, et les émousse (72/255 mesurés sur ce
        premier essai). Immobile, le masque reste net ; le disque, lui, n'a que
        des dégradés doux à rééchantillonner. */
-    .side-nav-card.tse-sub .tse-sub-avatar {
+    .side-nav-card.tse-sub .tse-sub-avatar, .ta-abonnee .tse-sub-avatar {
       position: relative;
       border-radius: 50%;
       /* Le souffle se peint SOUS l'image, comme l'ombre portée qu'il
@@ -7053,7 +7057,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .side-nav-card .tse-subathon-teintes, .side-nav-card .tse-subathon-teintes * {
       transition: none;
     }
-    .side-nav-card.tse-sub .tse-sub-avatar > .tse-sub-deco {
+    .side-nav-card.tse-sub .tse-sub-avatar > .tse-sub-deco, .ta-abonnee .tse-sub-avatar > .tse-sub-deco {
       display: block;
       position: absolute;
       inset: 0;
@@ -9179,21 +9183,21 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        fond donnerait un pseudo invisible — d'où le rétablissement explicite
        de « -webkit-text-fill-color ». C'est le genre de détail qu'un
        interrupteur mal écrit transforme en carte illisible. */
-    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-lueur-deco,
-    html[data-tse-or="aucun"]   .side-nav-card.tse-sub .tse-lueur-deco {
+    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-lueur-deco, html[data-tse-or="discret"] .ta-abonnee .tse-lueur-deco,
+    html[data-tse-or="aucun"]   .side-nav-card.tse-sub .tse-lueur-deco, html[data-tse-or="aucun"] .ta-abonnee .tse-lueur-deco {
       display: none !important;
     }
-    html[data-tse-or="discret"] .side-nav-card.tse-sub p.tse-nom,
+    html[data-tse-or="discret"] .side-nav-card.tse-sub p.tse-nom, html[data-tse-or="discret"] .ta-abonnee .ta-nom,
     html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-sub-cat,
-    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-sub-deco__anneau > span {
+    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-sub-deco__anneau > span, html[data-tse-or="discret"] .ta-abonnee .tse-sub-deco__anneau > span {
       animation: none !important;
     }
     /* Le souffle n'avait pas d'ombre au repos : sans son battement, il n'en
        a plus du tout. L'anneau, lui, reste, immobile à son départ. */
-    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-sub-deco__souffle {
+    html[data-tse-or="discret"] .side-nav-card.tse-sub .tse-sub-deco__souffle, html[data-tse-or="discret"] .ta-abonnee .tse-sub-deco__souffle {
       display: none !important;
     }
-    html[data-tse-or="aucun"] .side-nav-card.tse-sub p.tse-nom,
+    html[data-tse-or="aucun"] .side-nav-card.tse-sub p.tse-nom, html[data-tse-or="aucun"] .ta-abonnee .ta-nom,
     html[data-tse-or="aucun"] .side-nav-card.tse-sub .tse-sub-cat {
       background: none !important;
       -webkit-text-fill-color: currentColor !important;
@@ -9205,7 +9209,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     html[data-tse-or="aucun"] .side-nav-card.tse-sub .tse-sub-cat {
       color: var(--tse-texte-doux) !important;
     }
-    html[data-tse-or="aucun"] .side-nav-card.tse-sub .tse-sub-deco {
+    html[data-tse-or="aucun"] .side-nav-card.tse-sub .tse-sub-deco, html[data-tse-or="aucun"] .ta-abonnee .tse-sub-deco {
       display: none !important;
     }
 
@@ -21767,7 +21771,12 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (o.ordre === 'pause') return a.lecture ? 'sans-effet' : 'ok';
       return a.lecture ? 'ok' : 'sans-effet';
     };
+    /* RIEN AVANT SON LECTEUR (4.33.0.31). Le temps que son adresse réponde, un
+       cadre porte une page vide, de NOTRE origine — la seule dont on puisse lire
+       le document. L'ordre y serait jeté, et Chrome rangerait ce refus parmi les
+       « Erreurs » de l'extension. */
     const envoyer = (t, ordre, plus = null) => {
+      if (t.cadre.contentDocument) return;
       try {
         t.cadre.contentWindow.postMessage({ tse: TSE_SALLE_ORDRE_MSG, ordre, ...(plus || {}) }, 'https://player.twitch.tv');
       } catch { /* lecteur retiré */ }
@@ -25302,7 +25311,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       z.scene.appendChild(f);
       return l;
     };
+    // Rien avant son lecteur, comme dans la salle (4.33.0.31).
     const envoyer = (l, ordre, plus = null) => {
+      if (l.f.contentDocument) return;
       try { l.f.contentWindow.postMessage({ tse: TSE_SALLE_ORDRE_MSG, ordre, ...(plus || {}) }, 'https://player.twitch.tv'); }
       catch { /* lecteur retiré */ }
     };

@@ -58,20 +58,28 @@ export const nz = (s) => (s ?? '').replace(/[\u00a0\u202f\u2009]/g, ' ');
 /* ── Les scénarios ───────────────────────────────────────────────────────── */
 const declares = new Map();                     // numéro -> { titre, corps }
 /* Le numéro est l'identité d'un scénario : il se rejoue par lui, les README et
-   les commentaires le citent. Il ne change pas, et ne se réutilise pas. */
-export const scenario = (titre, corps) => {
+   les commentaires le citent. Il ne change pas, et ne se réutilise pas.
+
+   COMMUN, OU PROPRE À UN NAVIGATEUR (4.33.0.31). Un scénario se joue sous les
+   deux moteurs, sauf s'il dit le sien : `scenario(titre, corps, { moteur: 'chromium' })`.
+   Ceux qui montent l'extension elle-même, ou lisent une trace que seul Chromium
+   sait prendre, ouvraient un Chromium au milieu du banc Firefox : ils y étaient
+   verts, et ne disaient rien de Firefox. */
+export const scenario = (titre, corps, { moteur = null } = {}) => {
   const num = /^(\d+(?:bis)?)\. /.exec(titre)?.[1];
   if (!num || declares.has(num)) throw new Error(`titre sans numéro, ou répété : « ${titre.slice(0, 60)} »`);
-  declares.set(num, { titre, corps });
+  if (![null, 'chromium', 'firefox'].includes(moteur)) throw new Error(`moteur inconnu : « ${moteur} », scénario ${num}`);
+  declares.set(num, { titre, corps, moteur });
 };
 /* Celui-là compte les autres : il ne se joue qu'après eux tous. */
 export const TAILLE = '68';
-/* Tous les scénarios de tests/e2e/, fichier par fichier : numéro -> { titre, corps }. */
-export async function scenarios() {
+/* Les scénarios de tests/e2e/, fichier par fichier : numéro -> { titre, corps, moteur }.
+   Avec un moteur, ceux qui se jouent sous lui : les communs et les siens. */
+export async function scenarios(moteur = null) {
   for (const f of readdirSync(join(TESTS, 'e2e')).filter((x) => x.endsWith('.mjs')).sort()) {
     await import(pathToFileURL(join(TESTS, 'e2e', f)).href);
   }
-  return declares;
+  return moteur ? new Map([...declares].filter(([, s]) => !s.moteur || s.moteur === moteur)) : declares;
 }
 export async function jouer(num) {
   const { titre, corps } = declares.get(num);
@@ -80,9 +88,12 @@ export async function jouer(num) {
   console.log('\n' + titre);
   await corps();
 }
-/* Les README annoncent la taille du banc ; ce qui ne colle pas, dit en clair. */
-export const taillesFausses = (scens, assertions) => ['README.md', 'README.en.md'].map((doc) => {
-  const m = /(\d+)\s+(?:scénarios|scenarios),\s*(\d+)\s+assertions/.exec(readFileSync(join(RACINE, doc), 'utf8'));
-  return { doc, s: Number(m?.[1]), a: Number(m?.[2]) };
+/* Les README annoncent la taille du banc sous chaque navigateur — « 243 scénarios,
+   2523 assertions sous Chrome ; 239 scénarios, … sous Firefox » — ; ce qui ne colle
+   pas, dit en clair. */
+export const taillesFausses = (scens, assertions, moteur) => ['README.md', 'README.en.md'].map((doc) => {
+  const nom = moteur === 'firefox' ? 'Firefox' : 'Chrome';
+  const m = new RegExp(`(\\d+)\\s+(?:scénarios|scenarios),\\s+(\\d+)\\s+assertions\\s+(?:sous|under)\\s+${nom}`).exec(readFileSync(join(RACINE, doc), 'utf8'));
+  return { doc, nom, s: Number(m?.[1]), a: Number(m?.[2]) };
 }).filter((d) => d.s !== scens || d.a !== assertions)
-  .map((d) => `${d.doc} dit ${d.s} scénarios / ${d.a} assertions, le banc en a ${scens} / ${assertions}`);
+  .map((d) => `${d.doc} dit ${d.s} scénarios / ${d.a} assertions sous ${d.nom}, le banc en a ${scens} / ${assertions}`);

@@ -23,7 +23,7 @@ beforeEach(async () => { stockage.clear(); await oublier(); });
 
 it('les options montrent toutes les chaînes trouvées, et pas seulement les 300 premières suivies', async () => {
   suivies.v = Array.from({ length: 420 }, (_, i) => `essai${String(i).padStart(3, '0')}`);
-  await Promise.all(suivies.v.map((login, i) => garder(`sources7:${login}`, [{ genre: 'chaine', id: `UC${String(i).padStart(22, '0')}`, titre: `${login} VOD`, origine: 'twitch', vod: true }])));
+  await Promise.all(suivies.v.map((login, i) => garder(`sources8:${login}`, [{ genre: 'chaine', id: `UC${String(i).padStart(22, '0')}`, titre: `${login} VOD`, origine: 'twitch', vod: true }])));
   const { ok, liens } = await demander('liens');
   expect(ok).toBe(true);
   expect(liens).toHaveLength(420);

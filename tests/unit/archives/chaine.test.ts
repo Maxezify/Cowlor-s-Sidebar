@@ -73,6 +73,41 @@ describe('une chaîne trouvée par la recherche', () => {
     ['est vide', { videos: [] }],
   ])('n’est pas retenue si elle %s', async (_, o) => expect(await chercher(rediffs(o))).toEqual([]));
 
+  describe('ne renvoie qu’à sa chaîne principale, et c’est celle-ci qui renvoie à sa page Twitch', () => {
+    const ICI = `https://www.youtube.com/channel/${PRINCIPALE}`, LA = `https://www.youtube.com/channel/${AUTRE}`;
+    /** Sa page Twitch ne donne aucun lien : la recherche est tout ce que l'on a. */
+    const sansLien = (...chaines: FausseChaine[]) => { yt.v.poser(...chaines); yt.v.trouvees = chaines.map((c) => c.id); return sourcesDe(korbek()); };
+    const cite = (url: string, o: Partial<FausseChaine> = {}) => rediffs({ titre: 'Korbek - Replay et VOD', twitch: [], citees: [{ titre: '', url }], ...o });
+
+    it('elle est la sienne, même si sa page Twitch ne donne aucun lien', async () =>
+      expect(await sansLien(cite(ICI))).toMatchObject([{ id: REDIFFS, origine: 'recherche', vod: true }]));
+
+    it('elle l’est aussi, sans plus de question, quand cette chaîne principale est celle de sa page Twitch', async () => {
+      expect(await chercher(cite(ICI))).toMatchObject([{ id: REDIFFS, origine: 'recherche', vod: true }]);
+      expect(yt.v.demandes).not.toContain(`renvois ${PRINCIPALE}`);
+    });
+
+    it.each<[string, Partial<FausseChaine>, FausseChaine[]]>([
+      ['cite la chaîne d’un autre', { citees: [{ titre: '', url: LA }] }, [montages({ id: AUTRE, titre: 'Tovarno', twitch: ['tovarno'] })]],
+      ['cite une chaîne qui ne renvoie à aucune page Twitch', { citees: [{ titre: '', url: LA }] }, [montages({ id: AUTRE, titre: 'Korbek Musique', twitch: [] })]],
+      ['ne porte pas son nom', { titre: 'Le Duo du Soir VOD' }, []],
+      ['se dit tenue par des fans', { description: 'Chaîne non officielle, tenue par la communauté' }, []],
+      ['renvoie à la page Twitch d’un autre', { twitch: ['tovarno'] }, []],
+      ['cite une émission à plusieurs, qui le cite', { citees: [{ titre: 'Le Duo du Soir', url: LA }] }, [montages({ id: AUTRE, titre: 'Le Duo du Soir', twitch: ['korbek', 'tovarno'] })]],
+      ['cite une chaîne qui n’existe plus', { citees: [{ titre: '', url: LA }] }, []],
+    ])('elle ne l’est pas si elle %s', async (_, o, autres) => { yt.v.poser(...autres); expect(await sansLien(cite(ICI, o))).toEqual([]); });
+
+    it('si YouTube refuse de le dire, on ne conclut pas', async () => {
+      yt.v.pannes[`citees ${REDIFFS}`] = new YoutubeError('retry', 'perdue');
+      await expect(sansLien(cite(ICI))).rejects.toThrow();
+      yt.v.pannes = {};
+      expect(await sansLien()).toEqual([]);
+      yt.v.trouvees = [REDIFFS];
+      await oublier('');
+      expect(await sourcesDe(korbek())).toMatchObject([{ id: REDIFFS }]);
+    });
+  });
+
   it('à son nom, passe devant une autre qui le cite aussi, même plus récente', async () => {
     yt.v.poser(rediffs({ id: AUTRE, titre: 'Les Aurores VOD', videos: serie('aurore', 12, { depuis: 0.2 }) }), rediffs({ videos: serie('live', 12, { depuis: 20 }) }));
     yt.v.trouvees = [AUTRE, REDIFFS];

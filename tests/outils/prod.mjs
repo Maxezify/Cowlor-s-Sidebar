@@ -27,6 +27,11 @@
  *
  *  Usage :  node tests/outils/prod.mjs <branche-cible>
  *  Le script ne pousse RIEN. Il dit quoi pousser.
+ *
+ *  UN RECOURS, depuis la 4.33.0.31 : les branches « -prod » sont
+ *  mises à jour par la release elle-même, une fois les tests de
+ *  GitHub verts sur ce même code (.github/workflows/release.yml).
+ *  Ce script reste pour le faire à la main, sans elle.
  * ============================================================ */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, statSync, rmSync, existsSync } from 'node:fs';

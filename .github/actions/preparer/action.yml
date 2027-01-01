@@ -1,0 +1,71 @@
+# La machine d'un travail : Node, les dépendances, et un seul navigateur.
+#
+# TÉLÉCHARGÉ UNE FOIS. Le navigateur, les polices et la sortie son vont dans une
+# réserve, le cache de GitHub. Le travail « Préparation » la remplit si elle
+# manque ; tous les autres s'y servent, sans rien demander au réseau. Avant,
+# chaque travail installait les deux navigateurs et leurs paquets système : sur
+# deux machines d'un même envoi, le miroir d'Ubuntu a mis sept et huit minutes.
+#
+# La clé porte tout ce qui change le contenu : le navigateur, l'image de la
+# machine — ses paquets —, la version de Playwright et cette recette. Une machine
+# d'une autre image que « Préparation » ne trouve rien, et télécharge elle-même.
+name: Préparer la machine
+description: Node, les dépendances, et le navigateur pris dans la réserve
+
+inputs:
+  navigateur:
+    description: chromium, firefox, ou rien pour Node seul
+    default: ''
+  reserve:
+    description: « remplir » pour la vérifier et la remplir s'il le faut, sans rien installer
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - id: cle
+      if: inputs.navigateur != ''
+      shell: bash
+      env:
+        NAVIGATEUR: ${{ inputs.navigateur }}
+        RECETTE: ${{ hashFiles('package-lock.json', '.github/actions/preparer/*') }}
+      run: echo "cle=reserve-$NAVIGATEUR-$ImageOS-$ImageVersion-$RECETTE" >> "$GITHUB_OUTPUT"
+
+    # Une absence, et la fin du travail y dépose ce qui a été téléchargé.
+    - id: voir
+      if: inputs.reserve == 'remplir'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/tse-paquets
+        key: ${{ steps.cle.outputs.cle }}
+        lookup-only: true
+    - id: prendre
+      if: inputs.navigateur != '' && inputs.reserve != 'remplir'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/tse-paquets
+        key: ${{ steps.cle.outputs.cle }}
+
+    - if: inputs.reserve != 'remplir' || steps.voir.outputs.cache-hit != 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+        cache: npm
+    - if: inputs.reserve != 'remplir' || steps.voir.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-fund --no-audit
+
+    - if: (inputs.reserve == 'remplir' && steps.voir.outputs.cache-hit != 'true') || (inputs.reserve != 'remplir' && inputs.navigateur != '' && steps.prendre.outputs.cache-hit != 'true')
+      shell: bash
+      env:
+        NAVIGATEUR: ${{ inputs.navigateur }}
+      run: .github/actions/preparer/reserve.sh telecharger "$NAVIGATEUR"
+    - if: inputs.navigateur != '' && inputs.reserve != 'remplir'
+      shell: bash
+      env:
+        NAVIGATEUR: ${{ inputs.navigateur }}
+      run: .github/actions/preparer/reserve.sh installer "$NAVIGATEUR"
