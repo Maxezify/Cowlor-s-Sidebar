@@ -2683,6 +2683,30 @@ maximal du banc, raccourci à 1,2 s, pouvait tomber entre le clic et les cartes.
 
 Le banc compte désormais 241 scénarios, 2505 assertions.
 
+### Onze autres scénarios qui tombaient de loin en loin
+
+Relevés dans les bancs de GitHub depuis la 4.33.0.17 et dans les nôtres, puis repris un par
+un. Dix ne tenaient pas à l'extension : ils pariaient sur la vitesse de la machine, sur le
+hasard d'un bruit, ou jouaient au bord d'une limite. La cause du onzième, le 240, n'est pas
+prouvée. Aucune assertion n'a été ajoutée ni retirée.
+
+| Scénario | Ce qui le faisait tomber | Ce qui a changé |
+|---|---|---|
+| 160 | Deux rafales d'écritures au bord de la fenêtre comptées pour une ; un voile trop court sur une machine lente | Un voile et des fenêtres plus longs |
+| 161 | Une seconde lecture de l'annuaire, la session déjà connue, marquait les deux chaînes | La session ne se déclare qu'après |
+| 180 | Un même pic de bruit, revu par trois calculs de suite, faisait dire « incertain » | « Jamais oui », comme au 196 ; le « non » se prouve sur la paire suivante |
+| 183 | L'en-tête lu à un instant fixe, parfois entre deux voix | L'en-tête guetté |
+| 188 | Une attente trop courte, et une montée permise d'un seul côté | Déjà corrigé avant la 4.33.0.27 ; aucun échec depuis |
+| 192 | Une tuile à 0,03 s de la limite de l'écho | Le décor au milieu, entre les deux limites |
+| 196 | Un silence de 60 ms perdu quand l'horloge du son glisse | Des silences de 160 ms |
+| 220 | Une attente fixe : huit images seulement sur un Firefox lent | Les images comptées, et l'état lu dans l'instant même |
+| 221, 222 | Le planning lu entre les cartes et leur décor | Les réponses retenues tant que le décor n'est pas entier |
+| 240 | Cause **non prouvée** : une fois, sous Firefox, le focus n'était pas dans la liste ouverte | Chaque page passe devant avant d'être cliquée ; le détail dit le trajet du focus |
+
+Les 224, 225, 226 et 237 avaient la même faiblesse que le 221, sans être encore tombés.
+Les causes des 160, 161, 192, 196 et 221 ont été reproduites à volonté, et les tests corrigés
+y résistent. Chacun des neuf corrigés ici tombe encore sur une copie du code abîmée exprès.
+
 ## Les archives YouTube et Repère (v4.33.0.27)
 
 Beaucoup de streamers rangent leurs rediffusions sur YouTube. L'extension les

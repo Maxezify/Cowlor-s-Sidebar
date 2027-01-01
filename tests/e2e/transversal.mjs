@@ -624,8 +624,27 @@ scenario('240. 4.33.0.14 — les filtres sont des <select>, le carrousel se dit,
       window.__auClic = null;
       document.addEventListener('click', () => { window.__auClic = { focus: document.activeElement === s, systeme: s.matches(':open') }; },
         { capture: true, once: true });
+      /* LE TRAJET DU FOCUS (4.33.0.30). Une fois, sous le Firefox de GitHub,
+         à la toute première ouverture, la liste était bonne et le focus
+         n'était pas chez elle ; le détail ne disait pas qui l'avait eu. Il
+         dit maintenant chaque passage, et chaque reconstruction de la liste,
+         à la milliseconde. */
+      window.__finTrajet?.abort();
+      const fin = window.__finTrajet = new AbortController(), t0 = performance.now(), L = window.__trajet = [];
+      const dire = (quoi) => L.push(`+${Math.round(performance.now() - t0)} ${quoi}`);
+      const nom = (e) => e?.getAttribute?.('aria-label') ?? e?.localName ?? 'fenêtre';
+      for (const type of ['focusin', 'focusout']) document.addEventListener(type, (e) => dire(`${type} ${nom(e.target)}`), { capture: true, signal: fin.signal });
+      for (const type of ['focus', 'blur']) window.addEventListener(type, (e) => { if (e.target === window) dire(`${type} fenêtre`); }, { signal: fin.signal });
+      const o = new MutationObserver(() => dire('liste remplie'));
+      o.observe(document.querySelector('#' + id + ' .tse-dd-liste'), { childList: true });
+      fin.signal.addEventListener('abort', () => o.disconnect());
     }, id);
-    for (const p of [pr, pn]) { await p.click('#' + id + ' select', { timeout: 5_000 }); await wait(p, 400); }
+    // Chaque page passe devant, et tient le focus de la fenêtre, avant d'être cliquée : deux pages sont ouvertes.
+    for (const p of [pr, pn]) {
+      await p.bringToFront();
+      await attendre(p, () => document.hasFocus(), 5_000);
+      await p.click('#' + id + ' select', { timeout: 5_000 }); await wait(p, 400);
+    }
     const clip = await zone(pn, id);
     const ecart = await memes(pr, pn, clip);
     const lue = await pn.evaluate((id) => {
@@ -633,7 +652,7 @@ scenario('240. 4.33.0.14 — les filtres sont des <select>, le carrousel se dit,
       return { ouverte: l.matches(':popover-open'), systeme: s.matches(':open'), role: l.getAttribute('role'), nom: l.getAttribute('aria-label'),
                lignes: [...l.children].map((o) => [o.getAttribute('role'), o.getAttribute('aria-label'), o.getAttribute('aria-selected')].join('|')),
                drapeaux: [l.querySelectorAll('.tse-dd-opt .tse-flag svg').length, s.querySelectorAll('option .tse-flag svg').length],
-               focus: document.activeElement.getAttribute('aria-label'), auClic: window.__auClic };
+               focus: document.activeElement.getAttribute('aria-label'), auClic: window.__auClic, trajet: window.__trajet };
     }, id);
     // Refermée à la souris : aucune touche ne doit précéder la capture
     // suivante (cf. l'anneau, plus bas).

@@ -132,5 +132,17 @@ export const plateauAccueil = (page, { suivies = SUIVIES_ACCUEIL, top = TOP_ACCU
     }
     window.__accueilArchives = a;
   }, [suivies, top, archives, une]);
+/* UN DÉCOR EN DEUX TEMPS, LU EN UN SEUL (4.33.0.30). plateauAccueil pose les
+   cartes ; les plannings, les archives ou le co-stream d'un scénario viennent
+   ensuite, puisqu'ils se règlent sur lui. Sur une machine lente, l'extension
+   demandait l'agenda entre les deux : elle apprenait que nyxaria n'avait pas
+   de planning, le retenait, et sa carte ne venait jamais. Les réponses
+   attendent donc la fin du décor — sans pari sur le temps qu'il prend. */
+export const decorEntier = async (page, poser) => {
+  await page.evaluate(() => { window.__retenues = /^TseAgenda|^TseGuestStar$/; });
+  const r = await poser();
+  await page.evaluate(() => { window.__retenues = null; });
+  return r;
+};
 export const rapportAccueil = (page) => page.evaluate(() => window.tse.accueil.rapport());
 export const opsAccueil = (page, motif) => page.evaluate((m) => window.__calls.filter((c) => c.names.some((n) => new RegExp(m).test(n))).length, motif);

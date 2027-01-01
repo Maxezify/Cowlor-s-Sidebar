@@ -333,6 +333,10 @@ window.__catDelay = 0;
    moitié du temps. Sans ce réglage, le harnais rend toujours le même ordre — et
    le mutant qui casse l'autre survit sans qu'on sache pourquoi. */
 window.__retardOp = {};
+/* Les opérations RETENUES tant que le décor se pose (une expression, ou rien) :
+   la réponse attend qu'on la lâche, et se compose alors (cf. decorEntier,
+   tests/support/accueil.mjs). */
+window.__retenues = null;
 // Logins que les réponses `TseCategoryTop` doivent OMETTRE, pour reproduire
 // l'échantillonnage mesuré de l'API (une chaîne présente 4 appels sur 6).
 window.__hidden = [];
@@ -842,6 +846,7 @@ window.fetch = async (url, opt) => {
     const retards = body.map(o => (window.__retardOp || {})[o.operationName] || 0);
     const max = Math.max(0, ...retards);
     if (max > 0) await new Promise(r => setTimeout(r, max));
+    while (window.__retenues && body.some(o => window.__retenues.test(o.operationName || ''))) await new Promise(r => setTimeout(r, 20));
   }
   /* ── L'AGENDA (4.25.0) ──────────────────────────────────────────────────
      Trois opérations, servies d'après __agenda et __fx. Les refus se jouent
