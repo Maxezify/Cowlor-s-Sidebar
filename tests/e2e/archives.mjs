@@ -504,7 +504,10 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
   /* ══ c) UNE CHAÎNE QUI NE RÉPOND PAS, UN LIEN AJOUTÉ, L'OPTION ÉTEINTE ═══ */
   let muette = true;
   const petit = uc('petitoragevod').slice(2);
-  const d = await monter(true, { avant: (chemin, corps) => (muette && (corps.browseId === `VLUU${petit}` || corps.browseId === `VLUULF${petit}`) ? 500 : undefined) });
+  /* Ce que le fond de tâche dit à la page de son accès attend, sur demande : `retenue`, puis `rendue`. */
+  const TARD = [['la réponse du fond', /type: "tse-archives-fond",\s*action: "etat"\s*\}\)/,
+    '$&.then(async (r) => { while (sessionStorage.getItem("fond") === "retenue") await new Promise((k) => setTimeout(k, 50)); sessionStorage.setItem("fond", "rendue"); return r; })']];
+  const d = await monter(true, { hate: TARD, avant: (chemin, corps) => (muette && (corps.browseId === `VLUU${petit}` || corps.browseId === `VLUULF${petit}`) ? 500 : undefined) });
   try {
     const p = d.page;
     await p.addInitScript(() => addEventListener('DOMContentLoaded', () => {
@@ -547,11 +550,20 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
        averti && await o.inputValue('[data-yt="login"]') === 'nyxolia' && /korbekvod/.test(await o.inputValue('[data-yt="url"]')), JSON.stringify({ averti }));
     await o.close();
     await p.goto(ici);
+    await p.evaluate(() => sessionStorage.setItem('fond', 'retenue'));
+    await p.reload();
     await quand(p, () => document.querySelector('#tse-archives-haut'));
     const q = await reglages(d);
+    // Tant que le panneau ne sait pas où en est l'option, son interrupteur est gris et éteint : « éteins-le » n'aurait rien cliqué.
+    await quand(q, () => { const i = document.querySelector('[data-grp="archives"] input[type=checkbox]'); return i && i.checked && !i.disabled; });
     await q.locator('[data-grp="archives"] input[type=checkbox]').first().setChecked(false, { force: true });
     const sansBouton = await quand(p, () => !document.querySelector('#tse-archives-haut'), null, 8_000);
     ok('…éteindre l\'option rend « Parcourir » à lui-même : sans le bouton « Archives », il ne reste pas en retrait', avantOption && sansBouton && !(await retrait()), JSON.stringify({ avantOption, sansBouton, apres: await retrait() }));
+    /* LA RÉPONSE PARTIE AVANT LE CLIC ARRIVE APRÈS LUI : elle dit « accès donné », et l'option éteinte se rallumait seule (4.33.0.32). */
+    const retenue = await p.evaluate(() => sessionStorage.getItem('fond') === 'retenue' && sessionStorage.removeItem('fond') === undefined);
+    await quand(p, () => sessionStorage.getItem('fond') === 'rendue');
+    const revenu = await quand(p, () => document.querySelector('#tse-archives-haut'), null, 2_500);
+    ok('…et une réponse du fond de tâche partie avant ce choix ne la rallume pas', retenue && !revenu && await p.evaluate(() => localStorage.getItem('tse:archives:acces')) === 'non', JSON.stringify({ retenue, revenu }));
     const fautes = await d.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { await d.fin(); }

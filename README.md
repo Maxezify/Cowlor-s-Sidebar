@@ -2214,7 +2214,13 @@ les côtés. Deux choses allaient avec :
   carte graphique, leur glissement continu faisait tomber la page de 61 à 35 images par
   seconde ; elle en rend 58, et la teinte bouge d'environ un cran sur 255 par palier.
 
-Le banc compte désormais 245 scénarios, 2542 assertions sous Chrome, et
+**Éteindre les archives les éteint pour de bon.** À son ouverture, une page demande au fond
+de tâche si l'accès à YouTube est donné. L'option éteinte pendant cette attente se rallumait
+toute seule : la réponse, partie avant le clic, arrivait après lui. Un choix fait entre-temps
+l'emporte désormais. C'est un test qui vacillait, le 243, qui a mené là ; lui-même cliquait
+parfois trop tôt, sur un interrupteur encore gris, et attend maintenant qu'il soit prêt.
+
+Le banc compte désormais 245 scénarios, 2543 assertions sous Chrome, et
 239 scénarios, 2470 assertions sous Firefox.
 
 ## Les chaînes favorites, une page qui se remplit, et chaque navigateur chez lui sur GitHub (v4.33.0.31)
@@ -27855,7 +27861,7 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 245 scénarios, 2542 assertions sous Chrome |
+| `npm test` | le harnais Playwright : 245 scénarios, 2543 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2470 assertions |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
@@ -27940,7 +27946,7 @@ assemblé :
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 875 Ko | 740 Ko | 1 880 → **3** |
+| `archives.js` | 875 Ko | 740 Ko | 1 881 → **3** |
 | `archives-cadre.js` | 25 Ko | 23 Ko | 31 → **0** |
 | `archives-panneau.js` | 11 Ko | 10 Ko | 11 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |

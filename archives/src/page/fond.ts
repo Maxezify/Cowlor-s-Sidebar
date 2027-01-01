@@ -47,8 +47,11 @@ const poser = (nouveau: Etat): void => {
   prevenir();
 };
 
+/** Un choix a été fait depuis l'ouverture de la page. */
+let choisi = false;
 /** L'accord donné allume l'option ; tout le reste l'éteint. */
 const trancher = (oui: boolean): void => {
+  choisi = true;
   noterRefus(!oui);
   poser(oui ? 'oui' : 'non');
 };
@@ -135,6 +138,8 @@ export function ecouter(change: () => void): void {
   });
   void parler({ type: 'tse-archives-fond', action: 'etat' }).then((r) => {
     const a = (r as { acces?: boolean } | undefined)?.acces;
+    // Partie avant ce choix, la réponse le déferait : l'option tout juste éteinte se rallumait seule (4.33.0.32).
+    if (choisi) return;
     // Sans réponse du fond de tâche, on garde ce que l'on savait.
     if (a) trancher(true);
     else if (a === false) poser(refus() ? 'non' : 'demander');

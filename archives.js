@@ -14261,8 +14261,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		} catch {}
 		prevenir();
 	};
+	/** Un choix a été fait depuis l'ouverture de la page. */
+	var choisi = false;
 	/** L'accord donné allume l'option ; tout le reste l'éteint. */
 	var trancher = (oui) => {
+		choisi = true;
 		noterRefus(!oui);
 		poser(oui ? "oui" : "non");
 	};
@@ -14406,6 +14409,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			action: "etat"
 		}).then((r) => {
 			const a = r?.acces;
+			if (choisi) return;
 			if (a) trancher(true);
 			else if (a === false) poser(refus() ? "non" : "demander");
 			else if (acces.etat === "attente") acces.etat = "non";
