@@ -153,10 +153,14 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-avancee .ta-icone { color: var(--color-text-link); }
 #tse-archives .ta-tout-lire { display: inline-flex; align-items: center; gap: 2px; }
 .ta-etagere-tete p { flex-basis: 100%; color: var(--color-text-alt-2); }
-/* « Chaînes favorites » (4.33.0.31) : l'avatar et le nom en tête de chaque étagère, et l'or de la barre pour les abonnements (ses règles sont dans content.js). */
-.ta-favoris { margin-top: 10px; }
-.ta-favoris > .ta-rayon + .ta-rayon { margin-top: 24px; }
-.ta-etagere-tete--qui { align-items: center; margin-inline: -8px; padding: 6px 8px; }
+/* « Chaînes favorites » (4.33.0.31) : l'avatar et le nom en tête de chaque étagère, et l'or de la barre pour les abonnements (ses règles sont dans content.js),
+   sous l'étagère entière depuis la 4.33.0.32. Elle déborde de huit pixels de chaque côté : les cartes restent alignées sur celles des autres onglets. */
+.ta-favoris { margin-top: 4px; }
+.ta-favoris > .ta-rayon { margin-inline: -8px; padding: 12px 8px 6px; }
+/* L'or isole son étagère : le menu d'une carte passerait sous la suivante, flèches comprises. */
+.ta-abonnee:has(.ta-menu-liste) { z-index: 3; }
+.ta-favoris > .ta-rayon + .ta-rayon { margin-top: 18px; }
+.ta-etagere-tete--qui { align-items: center; padding-bottom: 6px; }
 .ta-qui-avatar { display: block; flex: none; width: 30px; height: 30px; }
 /* L'anneau d'or déborde de l'avatar : c'est le nom qui se coupe, pas le titre. */
 #tse-archives .ta-etagere-tete--qui h2 { min-width: 0; overflow: visible; }

@@ -15294,9 +15294,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	]]);
 	var root_6$6 = /* @__PURE__ */ from_tree([[
 		"div",
-		null,
-		,
-		" ",
+		{ class: "ta-etagere-tete ta-etagere-tete--qui" },
 		[
 			"h2",
 			null,
@@ -15341,7 +15339,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	]]);
 	var root_9$5 = /* @__PURE__ */ from_tree([[
 		"section",
-		{ class: "ta-rayon" },
+		null,
+		,
+		" ",
 		,
 		" ",
 		,
@@ -15465,7 +15465,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				videos
 			}] : [];
 		});
-		/** L'or d'un abonnement est celui de la barre, décor compris (cf. « .ta-abonnee », content.js) ; chaque chaîne a sa position dans le mouvement, pour qu'elles ne battent pas ensemble. */
+		/** L'or d'un abonnement est celui de la barre, décor compris, sur toute l'étagère (cf. « .ta-abonnee », content.js) ; chaque chaîne a sa position dans le mouvement, pour qu'elles ne battent pas ensemble. */
 		const phase = (login) => [...login].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 0) % 12;
 		const rayons = /* @__PURE__ */ user_derived(() => gardees(get(cherche), pose.vu));
 		const vide = /* @__PURE__ */ user_derived(() => !get(rayons).length);
@@ -15520,19 +15520,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var div = sibling(node, 2);
 		var node_2 = child(div);
 		each(node_2, 17, () => get(rayons), (x) => x.login, ($$anchor, x) => {
+			const or = /* @__PURE__ */ user_derived(() => get(x).abonne && !!get(x).streamer);
 			var section = root_9$5();
+			let styles;
 			var node_3 = child(section);
+			var consequent_3 = ($$anchor) => {
+				append($$anchor, root_3$7());
+			};
+			if_block(node_3, ($$render) => {
+				if (get(or)) $$render(consequent_3);
+			});
+			var node_4 = sibling(node_3, 2);
 			var consequent_6 = ($$anchor) => {
 				var div_1 = root_6$6();
-				let styles;
-				var node_4 = child(div_1);
-				var consequent_3 = ($$anchor) => {
-					append($$anchor, root_3$7());
-				};
-				if_block(node_4, ($$render) => {
-					if (get(x).abonne) $$render(consequent_3);
-				});
-				var h2 = sibling(node_4, 2);
+				var h2 = child(div_1);
 				var a = child(h2);
 				attribute_effect(a, ($0, $1) => ({
 					...$0,
@@ -15583,23 +15584,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				})]);
 				var text_4 = only_child(a_1, true);
 				reset(div_1);
-				template_effect(($0, $1) => {
-					set_class(div_1, 1, clsx(["ta-etagere-tete ta-etagere-tete--qui", get(x).abonne && "ta-abonnee"]));
-					styles = set_style(div_1, "", styles, { "--tse-sub-phase": $0 });
+				template_effect(($0) => {
 					set_class(span_4, 1, clsx(["ta-qui-avatar", get(x).abonne && "tse-sub-avatar"]));
 					set_text(text_2, get(x).streamer.nom);
-					set_text(text_4, $1);
-				}, [() => get(x).abonne ? phase(get(x).login) : void 0, () => t("archivesDe", { nom: get(x).streamer.nom })]);
+					set_text(text_4, $0);
+				}, [() => t("archivesDe", { nom: get(x).streamer.nom })]);
 				append($$anchor, div_1);
 			};
 			var alternate = ($$anchor) => {
 				append($$anchor, root_7$6());
 			};
-			if_block(node_3, ($$render) => {
+			if_block(node_4, ($$render) => {
 				if (get(x).streamer) $$render(consequent_6);
 				else $$render(alternate, -1);
 			});
-			var node_8 = sibling(node_3, 2);
+			var node_8 = sibling(node_4, 2);
 			var consequent_7 = ($$anchor) => {
 				Etagere($$anchor, {
 					get nom() {
@@ -15666,7 +15665,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				else $$render(alternate_1, -1);
 			});
 			reset(section);
-			template_effect(() => set_attribute(section, "aria-busy", !get(x).videos));
+			template_effect(($0) => {
+				set_class(section, 1, clsx(["ta-rayon", get(or) && "ta-abonnee"]));
+				set_attribute(section, "aria-busy", !get(x).videos);
+				styles = set_style(section, "", styles, { "--tse-sub-phase": $0 });
+			}, [() => get(or) ? phase(get(x).login) : void 0]);
 			append($$anchor, section);
 		});
 		var node_11 = sibling(node_2, 2);

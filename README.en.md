@@ -2082,6 +2082,21 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## Favorite channels: gold under the whole row (v4.33.0.32)
+
+A subscription's golden background stopped at the title line. It now runs from the title to
+the last card, with some room all around; the cards have not moved a pixel sideways. Two
+things came with it:
+
+- **A card's menu passes in front of the next row.** The gold isolates what it surrounds,
+  and the menu would have stayed underneath.
+- **The glows move in steps**, every 42 ms. Over such an area, and without a graphics card,
+  their continuous slide took the page from 61 down to 35 frames per second; it now renders
+  58, and the tint shifts by about one level out of 255 per step.
+
+The bench now has 245 scenarios, 2542 assertions under Chrome, and
+239 scenarios, 2470 assertions under Firefox.
+
 ## Favorite channels, a page that fills up, and each browser at home on GitHub (v4.33.0.31)
 
 ### The "Favorite channels" tab
@@ -27057,7 +27072,7 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 245 scenarios, 2541 assertions under Chrome |
+| `npm test` | the Playwright harness: 245 scenarios, 2542 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2470 assertions |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -27140,7 +27155,7 @@ the assembled code:
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 875 KB | 740 KB | 1,879 → **3** |
+| `archives.js` | 875 KB | 740 KB | 1,880 → **3** |
 | `archives-cadre.js` | 25 KB | 23 KB | 31 → **0** |
 | `archives-panneau.js` | 11 KB | 10 KB | 11 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |

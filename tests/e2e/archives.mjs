@@ -707,16 +707,33 @@ scenario('246. Les chaînes favorites — les plus regardées puis les abonnemen
       const anneau = (x) => x && getComputedStyle(x).animationName;
       const lueur = (x) => x && getComputedStyle(x).display;
       const carte = document.querySelector('.side-nav-card.tse-sub'), tete = document.querySelector('#tse-archives .ta-abonnee');
+      // Le fond va du titre à la dernière carte, avec de l'air tout autour : il tient l'étagère entière (4.33.0.32), et non sa seule tête.
+      const boite = (x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const fond = boite(tete.querySelector('.tse-lueur-deco')), dedans = [tete.querySelector('.ta-qui-avatar'), tete.querySelector('.ta-tout-lire'), tete.querySelector('.ta-piste')].map(boite);
       return { barre: [peint(carte.querySelector('p.tse-nom')), lueur(carte.querySelector('.tse-lueur-deco'))], tete: [peint(tete.querySelector('.ta-nom')), lueur(tete.querySelector('.tse-lueur-deco'))],
+        tient: dedans.every((d) => d[0] >= fond[0] + 8 && d[1] >= fond[1] + 12 && d[2] <= fond[2] - 8 && d[3] <= fond[3] - 6), fond, dedans, etageres: document.querySelectorAll('#tse-archives .ta-favoris > .ta-abonnee').length,
         anneau: anneau(tete.querySelector('.tse-sub-deco__anneau > span')), dores: [...document.querySelectorAll('#tse-archives .ta-abonnee .ta-nom')].map((x) => x.textContent) };
     });
     const plein = await or();
     await p.evaluate(() => document.documentElement.setAttribute('data-tse-or', 'aucun'));
     const aucun = await or();
     await p.evaluate(() => document.documentElement.removeAttribute('data-tse-or'));
-    ok('les chaînes abonnées, et elles seules, portent l\'or de la barre : même nom doré, même lueur, même anneau — et l\'option qui l\'éteint l\'éteint aussi ici',
-       JSON.stringify(plein.dores) === JSON.stringify(['Korbek', 'Orvik', 'Nyxolia']) && plein.tete[0] === plein.barre[0] && /gradient/.test(plein.tete[0]) && plein.tete[1] === 'block' && plein.barre[1] === 'block'
+    ok('les chaînes abonnées, et elles seules, portent l\'or de la barre : même nom doré, même lueur sous toute l\'étagère, même anneau — et l\'option qui l\'éteint l\'éteint aussi ici',
+       plein.tient && plein.etageres === 3 && JSON.stringify(plein.dores) === JSON.stringify(['Korbek', 'Orvik', 'Nyxolia']) && plein.tete[0] === plein.barre[0] && /gradient/.test(plein.tete[0]) && plein.tete[1] === 'block' && plein.barre[1] === 'block'
        && plein.anneau === 'tse-sub-turn' && !/gradient/.test(aucun.tete[0]) && aucun.tete[1] === 'none', JSON.stringify({ plein, aucun }));
+
+    /* L'or isole son étagère : sans rien de plus, le menu d'une carte passerait
+       sous la suivante. Korbek d'abord, puis Orvik : deux étagères dorées. */
+    const points = p.locator('#tse-archives .ta-abonnee').first().locator('.ta-carte .ta-menu > button').first();
+    await points.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    await points.click({ timeout: 5_000 }).catch(() => {});
+    const menu = await p.evaluate(() => {
+      const l = document.querySelector('#tse-archives .ta-menu-liste'), r = l?.getBoundingClientRect(), suivante = document.querySelectorAll('#tse-archives .ta-abonnee')[1].getBoundingClientRect();
+      if (!r) return null;
+      return { dessus: r.bottom > suivante.top + 20, devant: [0.1, 0.5, 0.9].every((k) => l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * k))) };
+    });
+    ok('…et le menu d\'une de leurs cartes passe devant l\'étagère suivante', !!menu?.dessus && menu.devant, JSON.stringify(menu));
+    await p.keyboard.press('Escape');
 
     await p.locator('#tse-archives .ta-tri select').selectOption('abonnements');
     const triees = await pret(['Korbek', 'Orvik', 'Nyxolia', 'PetitOrage'], 8_000);
