@@ -66,7 +66,8 @@ const monter = async (accord, { avant, hate = [] } = {}) => {
   const page = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && /archives/.test(m.location().url)) erreurs.push(m.text()); });
+  // Les avertissements aussi : Chrome les range parmi les « Erreurs » de l'extension, où l'utilisateur les lit (4.33.0.31).
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && /^chrome-extension:/.test(m.location().url)) erreurs.push(`${m.type()} ${m.text()} (${m.location().url.split('/').pop()}:${m.location().lineNumber + 1})`); });
   const { sw, fautes } = await ecouterFond(ctx);
   return { ctx, page, demandes, erreurs, toutes: async () => [...erreurs, ...await fautes()], id: new URL(sw.url()).host,
     fin: async () => { await ctx.close(); rmSync(dossier, { recursive: true, force: true }); } };
@@ -342,6 +343,8 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     let ou = -1;
     for (let i = 0; i < 40 && ou < 130; i++) { await wait(p, 250); ou = await cadre()?.evaluate(() => document.querySelector('video')?.currentTime ?? -1).catch(() => -1) ?? -1; }
     ok('…et un clic ouvre la bonne vidéo juste avant ce moment', ou >= 130 && ou < 175, String(ou));
+    const plein = await cadre()?.evaluate(() => document.fullscreenEnabled).catch((e) => e.message);
+    ok('…et le lecteur a le droit au plein écran', plein === true, String(plein));
     /* Twitch n'annonce pas toujours sa langue avant le premier geste : une recherche lancée dans les premières secondes
        gardait son titre en anglais, au milieu d'une colonne redevenue française. */
     await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=playlists');
@@ -376,7 +379,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     const fautes = await b.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { CHAINES[uc('petitoragevod')].listes = []; await b.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ LES ARCHIVES QUAND YOUTUBE RÉPOND MAL (4.33.0.30) ═══════════════
    Ce que l'audit des archives a trouvé, et que le 242 ne pouvait pas voir :
@@ -548,4 +551,4 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
     const fautes = await d.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { await d.fin(); }
-});
+}, { moteur: 'chromium' });

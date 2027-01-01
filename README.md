@@ -2202,6 +2202,11 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## Un lecteur sans avertissement, et chaque navigateur chez lui sur GitHub (v4.33.0.31)
+
+Le banc compte désormais 243 scénarios, 2523 assertions sous Chrome, et
+239 scénarios, 2470 assertions sous Firefox.
+
 ## Top Chaînes : le voile reste sur un choix de dernière minute (v4.33.0.30)
 
 Le scénario 203 tombait de loin en loin : le suédois choisi, des cartes italiennes à
@@ -27754,9 +27759,9 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 242 scénarios, 2522 assertions |
+| `npm test` | le harnais Playwright : 243 scénarios, 2523 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
-| `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2470 assertions |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
 | `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
 | `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |

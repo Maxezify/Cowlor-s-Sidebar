@@ -4,6 +4,20 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.31
+
+### Français
+
+- **Archives YouTube, sous Chrome** : regarder une archive ne laisse plus d'avertissement
+  dans la page « Erreurs » de l'extension (« Allow attribute will take precedence over
+  'allowfullscreen' »). Il était sans effet : le plein écran marchait, et marche toujours.
+
+### English
+
+- **YouTube archives, in Chrome**: watching an archive no longer leaves a warning on the
+  extension's "Errors" page ("Allow attribute will take precedence over 'allowfullscreen'").
+  It had no effect: full screen worked, and still does.
+
 ## 4.33.0.30
 
 ### Français

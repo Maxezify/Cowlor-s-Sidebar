@@ -17032,8 +17032,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	// archives/src/ecrans/Lecture.svelte
 	var root$2 = /* @__PURE__ */ from_tree([["iframe", {
 		referrerpolicy: "strict-origin-when-cross-origin",
-		allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share",
-		allowfullscreen: ""
+		allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
 	}]]);
 	var root_1$2 = /* @__PURE__ */ from_tree([[
 		"p",

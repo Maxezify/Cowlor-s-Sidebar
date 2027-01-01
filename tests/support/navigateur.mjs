@@ -20,7 +20,9 @@ import { chromium, firefox } from 'playwright';
    protocole que seul Chromium parle ; et deux défauts du produit sont apparus
    en chemin (241 d et e). Là où le navigateur suit
    vraiment une autre voie — les filtres, 240 a) —, l'assertion juge la voie du
-   moteur, et le banc garde le même nombre d'assertions sous les deux. */
+   moteur. Ce qui n'a de sens que sous Chromium — l'extension montée par lui,
+   la trace de son compositeur — est déclaré tel, et ne se joue que là
+   (cf. scenario(), banc.mjs) : le banc Firefox n'ouvre que Firefox. */
 export const MOTEUR = (process.env.TSE_MOTEUR || 'chromium').toLowerCase();
 if (!['chromium', 'firefox'].includes(MOTEUR)) {
   console.error(`TSE_MOTEUR inconnu : « ${MOTEUR} » (attendu : chromium ou firefox)`);

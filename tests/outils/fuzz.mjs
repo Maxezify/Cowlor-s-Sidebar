@@ -25,12 +25,18 @@
 // LA GRAINE FAIT L'ESSAI. Les mêmes graines rendent les mêmes déformations,
 // dans l'ordre des réponses : un défaut trouvé se retrouve. Une réponse sur
 // trois reste intacte — sans quoi l'extension ne dépasserait jamais l'amorce.
+//
+// UN ESSAI QUI N'ABÎME RIEN NE COMPTE PAS (4.33.0.31). Le 211 était de la
+// sélection : il monte l'extension dans un navigateur à lui, où rien n'est
+// déformé, et passait pour un essai vert. Chaque essai doit désormais avoir
+// rendu au moins une réponse abîmée.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RACINE, TESTS, scenarios } from '../support/banc.mjs';
+import { MOTEUR } from '../support/navigateur.mjs';
 
 /* Joué dans la page, avant tout le reste : `fetch` rend la réponse du banc,
    dont le JSON a perdu un à quatre morceaux. */
@@ -56,7 +62,7 @@ const DEFORMER = (graine) => {
     // Un fichier du paquet n'est pas une réponse de Twitch : il arrive entier.
     if (!r || typeof r.json !== 'function' || !/gql\.twitch\.tv/.test(String(a[0]?.url || a[0])) || alea() < 0.35) return r;
     const json = r.json.bind(r);
-    return new Proxy(r, { get: (c, k) => (k === 'json' ? async () => deformer(structuredClone(await json()))
+    return new Proxy(r, { get: (c, k) => (k === 'json' ? async () => { const d = deformer(structuredClone(await json())); window.__tseAbimee?.(); return d; }
                                                       : typeof c[k] === 'function' ? c[k].bind(c) : c[k]) });
   };
   // Le banc pose son propre fetch plus tard : il passe derrière celui-ci.
@@ -66,9 +72,10 @@ const DEFORMER = (graine) => {
 /* Branché par run.mjs quand TSE_FUZZ est posé. */
 export async function poserFuzz(browser, noter, scenario, graine) {
   const C = Object.getPrototypeOf(browser), nouvelle = C.newPage;
-  let k = 0;
+  let k = 0, abimee = false;
   C.newPage = async function (...a) {
     const p = await nouvelle.apply(this, a);
+    await p.exposeFunction('__tseAbimee', () => { if (!abimee) { abimee = true; noter({ type: 'fuzz-abimee' }); } });
     await p.addInitScript(DEFORMER, graine * 1000 + (++k));
     p.on('pageerror', (e) => noter({ type: 'fuzz', scenario: scenario(), message: e.message,
                                      pile: String(e.stack || '').split('\n').slice(1, 5).map((l) => l.trim()).join(' < ') }));
@@ -78,20 +85,21 @@ export async function poserFuzz(browser, noter, scenario, graine) {
 
 /* ── En ligne de commande ────────────────────────────────────────────────── */
 // Les scénarios où l'extension lit le plus de réponses : suivies, Top, co-streams, agenda, accueil, absence.
-const SELECTION = '1,13,27,35,62,96,120,160,207,211,217,224,227,232,233,239';
+const SELECTION = '1,13,27,35,62,96,120,160,207,217,224,227,232,233,239';
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = (nom, defaut) => { const i = args.indexOf(nom); return i >= 0 ? args.splice(i, 2)[1] : defaut; };
   const graines = opt('--graines', '1,2').split(',').map(Number), seuls = opt('--seuls', SELECTION).split(',');
   const ouvriers = Number(opt('--ouvriers', String(availableParallelism()))), max = Number(opt('--max', '60')) * 1000;
-  const connus = await scenarios();
+  const connus = await scenarios(MOTEUR);
   const journaux = mkdtempSync(join(tmpdir(), 'tse-abime-'));
   const inconnus = seuls.filter((n) => !connus.has(n));
   if (args.length || inconnus.length || graines.some((g) => !Number.isInteger(g))) { console.error(`arguments : ${[...args, ...inconnus].join(' ')}`); process.exit(2); }
   const file = graines.flatMap((g) => seuls.map((n) => [n, g]));
   const total = file.length, defauts = new Map();
-  const duBanc = (l) => !!l.pile && l.pile.split(' < ').every((ligne) => /\(eval at (evaluate|predicate)\b/.test(ligne));
-  let ouvertes = 0, banc = 0;
+  const duBanc = (l) => !!l.pile && l.pile.split(' < ').every((ligne) => /\(eval at (evaluate|predicate)\b|\(debugger eval code/.test(ligne));
+  let abimees = 0, banc = 0;
+  const muets = [];
   await Promise.all(Array.from({ length: ouvriers }, async () => {
     for (let essai; (essai = file.shift());) {
       const [n, g] = essai, journal = join(journaux, `${n}-${g}.jsonl`);
@@ -101,7 +109,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         p.on('close', () => { clearTimeout(minuteur); fini(); });
       });
       const lignes = existsSync(journal) ? readFileSync(journal, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-      if (lignes.some((l) => l.type === 'moteur')) ouvertes++;
+      if (lignes.some((l) => l.type === 'fuzz-abimee')) abimees++; else muets.push(`${n} (graine ${g})`);
       for (const l of lignes.filter((x) => x.type === 'fuzz')) {
         if (duBanc(l)) { banc++; continue; }
         const cle = `${l.message}\n    ${l.pile.replaceAll(/file:\S*\//g, '')}`;
@@ -115,7 +123,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`✗ ${quoi}\n    ${d.n} fois — scénarios ${[...d.ou].slice(0, 6).join(', ')}`);
     if (process.env.GITHUB_ACTIONS) console.log(`::error title=Réponse abîmée::${quoi.replaceAll('%', '%25').replaceAll('\n', '%0A')}`);
   }
-  // Un essai qui n'a pas ouvert de navigateur n'a rien éprouvé : il ne passe pas pour vert.
-  console.log(`${ouvertes}/${total} essais sur des réponses abîmées, ${defauts.size} exception(s) distincte(s)${banc ? ` ; ${banc} du banc lui-même, à part` : ''}`);
-  process.exit(defauts.size || ouvertes < total ? 1 : 0);
+  // Un essai qui n'a reçu aucune réponse abîmée n'a rien éprouvé : il ne passe pas pour vert.
+  if (muets.length) console.log(`✗ sans une seule réponse abîmée : ${muets.join(', ')}`);
+  console.log(`${MOTEUR} — ${abimees}/${total} essais sur des réponses abîmées, ${defauts.size} exception(s) distincte(s)${banc ? ` ; ${banc} du banc lui-même, à part` : ''}`);
+  process.exit(defauts.size || abimees < total ? 1 : 0);
 }

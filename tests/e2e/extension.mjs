@@ -810,7 +810,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     await ctx.close();
     rmSync(dossier, { recursive: true, force: true });
   }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ LA DÉFENSE EN PROFONDEUR (4.25.0.9) ═════════════════════════════
    Ce que l'audit de la 4.25.0.8 a classé « faible » ou « informatif » : rien
@@ -1015,6 +1015,35 @@ scenario('212. La défense en profondeur — origines, mémoires relues, noms h�
   ok('aucun de nos fichiers n\'envoie plus un message vers « * »', versEtoile.length === 0, versEtoile.join(', '));
 });
 
+/** Dix abonnés, deux streams frais, un subathon : la page où tout décore à la fois. Les deux premiers
+    abonnés sont aussi frais — leur carte porte les deux décors. */
+const monterDecoree = async (page) => {
+  await page.evaluate(() => {
+    const t = Date.now(), abonnes = {};
+    for (let i = 0; i < 10; i++) abonnes['abo' + i] = [1, t];
+    abonnes.subath = [1, t];
+    localStorage.setItem('tse:subs', JSON.stringify(abonnes));
+    localStorage.setItem('tse:indice', 'vu');
+    localStorage.removeItem('tse:roue');
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    const iso = (min) => new Date(Date.now() - min * 60_000).toISOString();
+    window.__fx = {};
+    for (let i = 0; i < 10; i++) {
+      window.__fx['abo' + i] = { id: String(100 + i), createdAt: iso(i < 2 ? 3 : 120), viewers: 1000 + i, game: 'G', tags: [] };
+    }
+    for (let i = 0; i < 2; i++) window.__fx['frais' + i] = { id: String(200 + i), createdAt: iso(4), viewers: 500 + i, game: 'G', tags: [] };
+    window.__fx.subath = { id: '300', createdAt: iso(300), viewers: 400, game: 'G', tags: [], title: 'subathon day9' };
+    window.__fx.ordinaire = { id: '400', createdAt: iso(90), viewers: 300, game: 'G', tags: [] };
+    for (const l of Object.keys(window.__fx)) window.__addCard(l, 'G', '1 k');
+  });
+  await attendre(page, () => document.querySelectorAll('.tse-sub-avatar > .tse-sub-deco').length === 11
+    && document.querySelectorAll('.side-nav-card.tse-fresh > .tse-frais-deco').length === 4
+    && !!document.querySelector('.tse-subathon-teintes')
+    && document.getElementById('tse-roue')?.hasAttribute('data-tse-neuf'), 12_000);
+};
+
 /* ═════════ LES DÉCORATIONS, AU COMPOSITEUR (4.25.0.9) ════════════════════
    L'audit de la 4.25.0.8 l'a chiffré (P1) : quinze animations sur dix-neuf
    animaient une ombre, un filtre, une position de fond, une couleur ou une
@@ -1076,34 +1105,7 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
   ok('…et chaque exception est encore ce qu\'elle dit : une exception sans objet se retire',
      exceptions.every(([, v]) => v), JSON.stringify(exceptions));
 
-  /* b) La page où tout décore. Les deux premiers abonnés sont aussi frais :
-     leur carte porte les deux décors à la fois. */
-  const monterDecoree = async (page) => {
-    await page.evaluate(() => {
-      const t = Date.now(), abonnes = {};
-      for (let i = 0; i < 10; i++) abonnes['abo' + i] = [1, t];
-      abonnes.subath = [1, t];
-      localStorage.setItem('tse:subs', JSON.stringify(abonnes));
-      localStorage.setItem('tse:indice', 'vu');
-      localStorage.removeItem('tse:roue');
-    });
-    await page.reload();
-    await page.evaluate(() => {
-      const iso = (min) => new Date(Date.now() - min * 60_000).toISOString();
-      window.__fx = {};
-      for (let i = 0; i < 10; i++) {
-        window.__fx['abo' + i] = { id: String(100 + i), createdAt: iso(i < 2 ? 3 : 120), viewers: 1000 + i, game: 'G', tags: [] };
-      }
-      for (let i = 0; i < 2; i++) window.__fx['frais' + i] = { id: String(200 + i), createdAt: iso(4), viewers: 500 + i, game: 'G', tags: [] };
-      window.__fx.subath = { id: '300', createdAt: iso(300), viewers: 400, game: 'G', tags: [], title: 'subathon day9' };
-      window.__fx.ordinaire = { id: '400', createdAt: iso(90), viewers: 300, game: 'G', tags: [] };
-      for (const l of Object.keys(window.__fx)) window.__addCard(l, 'G', '1 k');
-    });
-    await attendre(page, () => document.querySelectorAll('.tse-sub-avatar > .tse-sub-deco').length === 11
-      && document.querySelectorAll('.side-nav-card.tse-fresh > .tse-frais-deco').length === 4
-      && !!document.querySelector('.tse-subathon-teintes')
-      && document.getElementById('tse-roue')?.hasAttribute('data-tse-neuf'), 12_000);
-  };
+  /* b) La page où tout décore (monterDecoree, plus haut). */
   const page = await fresh();
   await monterDecoree(page);
   const vu = await page.evaluate(() => {
@@ -1328,13 +1330,15 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
      && pastilles.ordinaire?.abonne === false && pleines(pastilles.ordinaire) && pastilles.ordinaire.position === 'static',
      JSON.stringify(pastilles));
   await page.close();
+});
 
-  /* c) La trace du navigateur. Sous Gecko, c'est un Chromium à part qui la
-     prend : la question est celle du compositeur de Chromium, et le banc
-     garde le même nombre d'assertions sous les deux moteurs. */
-  const chrome = MOTEUR === 'chromium' ? browser
-    : await chromium.launch({ ...SANS_RESEAU, ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {}) });
-  const pt = await chrome.newPage();
+/* ═════════ LA TRACE DU COMPOSITEUR (4.25.0.9 ; à part depuis la 4.33.0.31) ═══
+   Le c) du 213 : ce que la feuille promet — rien que transformation et opacité —,
+   la trace du navigateur le constate, animation par animation. Elle se prend par
+   le protocole de débogage de Chromium et ne dit quelque chose que de son
+   compositeur : sous Firefox, le 213 ouvrait pour cela un Chromium à côté. */
+scenario('244. La trace du compositeur — Chromium prend toutes nos décorations, et refuse une ombre animée à l\'ancienne', async () => {
+  const pt = await browser.newPage();
   await pt.goto(URL_PAGE);
   await pt.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
   const cdp = await pt.context().newCDPSession(pt);
@@ -1355,7 +1359,6 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
   await cdp.send('Tracing.end');
   await fini;
   await pt.close();
-  if (chrome !== browser) await chrome.close();
   /* LE VERDICT, ANIMATION PAR ANIMATION (revu en 4.32.0.4, sous Chromium
      153). Deux choses ont changé dans la trace. Elle RECYCLE ses
      identifiants : une transition finie — « border-top-color » sur le bouton
@@ -1394,14 +1397,14 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
     else if (!i.verdict) bilan.prises++;
     else bilan.refusees.push(i.nom);
   }
-  ok('c) la trace de Chromium refuse le témoin animé à l\'ancienne — elle sait donc le dire',
+  ok('la trace de Chromium refuse le témoin animé à l\'ancienne — elle sait donc le dire',
      typeof bilan.temoin === 'number' && bilan.temoin !== 0, JSON.stringify(bilan));
   ok('…et déclare toutes nos animations prises par le compositeur',
      bilan.prises >= 100 && bilan.refusees.length === 0, JSON.stringify(bilan));
-});
+}, { moteur: 'chromium' });
 
 scenario('68. Le banc — sa taille est celle que les README annoncent', () => {
   const total = compte.pass + compte.fail + 1;          // +1 : cette assertion-ci
-  const faux = taillesFausses(compte.scenarios, total);
+  const faux = taillesFausses(compte.scenarios, total, MOTEUR);
   ok(`les README annoncent la taille réelle du banc (${compte.scenarios} scénarios, ${total} assertions)`, faux.length === 0, faux.join(' | '));
 });

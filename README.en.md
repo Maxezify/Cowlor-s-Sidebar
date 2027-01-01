@@ -2082,6 +2082,11 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## A player without a warning, and each browser at home on GitHub (v4.33.0.31)
+
+The bench now has 243 scenarios, 2523 assertions under Chrome, and
+239 scenarios, 2470 assertions under Firefox.
+
 ## Top Channels: the veil stays on a last-minute choice (v4.33.0.30)
 
 Scenario 203 failed once in a while: Swedish picked, Italian cards on screen, no veil. It
@@ -26975,9 +26980,9 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 242 scenarios, 2522 assertions |
+| `npm test` | the Playwright harness: 243 scenarios, 2523 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
-| `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2470 assertions |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
 | `npm run abime` | the bench on distorted Twitch answers: no exception |
 | `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |
