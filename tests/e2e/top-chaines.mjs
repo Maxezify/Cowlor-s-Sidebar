@@ -3084,10 +3084,16 @@ scenario('202. Top Chaînes — une catégorie se désigne par son identifiant :
      d) une mesure évincée se refait : revenu au français, le premier visité,
         ses chiffres du menu catégorie reviennent sans attendre cinq minutes ;
      e) le second chemin : la langue tient, et le menu la montre choisie
-        avant même que les mesures n'arrivent ; ses cartes viennent ensuite.
+        avant même que les mesures n'arrivent ; ses cartes viennent ensuite ;
+     f) une langue choisie juste avant que le voile de la précédente ne se
+        lève (4.33.0.30) : il reste jusqu'à ses cartes. C'est b) qui l'a
+        trouvé, une fois de loin en loin : le suédois cliqué dans les
+        dernières millisecondes du voile de l'italien, qui se levait quand
+        même sur ce que le clic venait de rendre caduc.
    Mutants — la sélection validée contre ce que le menu connaît ; la langue
    choisie hors du menu ; le monde dans le registre commun ; l'horloge d'une
-   mesure évincée gardée. */
+   mesure évincée gardée ; la demande de voile ignorée pendant un cycle, sans
+   annuler la levée qu'il comptait. */
 scenario('203. Top Chaînes — la langue choisie tient : ni le plafond des mesures, ni un menu en retard ne la défont', async () => {
   // Clique la langue si le menu la propose ; rend false sinon, sans lever : l'assertion le dira.
   const choisirLangue = (page, v) => page.evaluate((x) => {
@@ -3141,6 +3147,10 @@ scenario('203. Top Chaînes — la langue choisie tient : ni le plafond des mesu
     const avant = await page.evaluate(() => window.tse.global.report().mesures);
     await attendre(page, proposee, 3000, 'Svenska');
     const menuAvant = await menu(page);
+    /* LE VOILE DE L'ITALIEN D'ABORD LEVÉ : le délai maximal du banc, 1,2 s
+       comptées depuis son début, pouvait tomber entre le clic et les cartes.
+       Le clic donné sous le voile, c'est f) qui le joue. */
+    await attendre(page, () => !document.body.classList.contains('tse-loading'), 5000);
     const suedois = await choisirLangue(page, 'Svenska');
     const releves = [];
     for (let i = 0; i < 30; i++) {
@@ -3226,6 +3236,81 @@ scenario('203. Top Chaînes — la langue choisie tient : ni le plafond des mesu
        suivie === true && tot.monde === 0 && tot.langue === 'Suomi' && menuTot.choisie === 'Suomi'
        && fin.langue === 'Suomi' && fin.cartes.length === 6 && fin.cartes.every((l) => /^fi/.test(l)),
        JSON.stringify({ suivie, tot, menuTot, fin }));
+    await page.close();
+  }
+
+  // ── f) la seconde langue, cliquée juste avant que le voile de la première ne se lève ──
+  {
+    const LANGUES = ['Italiano', 'Svenska', 'Polski', 'Dansk'];
+    const page = await fresh();
+    await page.evaluate((langues) => {
+      const h = new Date(Date.now() - 30 * 60_000).toISOString();
+      window.__fx = { suivi1: { id: 'id-suivi1', createdAt: h, viewers: 400, game: 'Just Chatting', tags: [] } };
+      window.__addCard('suivi1', 'Just Chatting', '400');
+      window.__codesEnPlus = { IT: 'Italiano', SV: 'Svenska', PL: 'Polski', DA: 'Dansk' };
+      const cats = [];
+      for (let i = 0; i < 30; i++) {
+        const streams = [];
+        if (i < 10) for (let k = 0; k < 30; k++) streams.push({ login: `en${i}_${k}`, viewers: 50_000 - i * 1000 - k, tags: ['English'] });
+        cats.push({ name: 'c' + String(i).padStart(2, '0'), viewers: i < 10 ? 2_000_000 - i * 10_000 : 20_000 - i, streams });
+      }
+      langues.forEach((tag, j) => {
+        for (let k = 0; k < 4; k++) cats[10 + j * 4 + k].streams.push({ login: `f${j}_${k}`, viewers: 900 - k * 10, tags: [tag] });
+      });
+      window.__cats = cats;
+    }, LANGUES);
+    await page.evaluate(() => document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
+    const proposees = (l) => l.every((x) => [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].some((o) => o.dataset.value === x));
+    await attendre(page, proposees, 15_000, LANGUES);
+    const tours = [];
+    for (const [j, L] of LANGUES.slice(1).entries()) {
+      await attendre(page, () => !document.body.classList.contains('tse-loading'), 15_000);
+      /* LE CLIC SE CALE SUR LA LEVÉE ELLE-MÊME, reconnue à ce qu'elle note au
+         journal : on clique MARGE ms avant qu'elle ne parte — un clic met
+         45 ms à faire son balayage. Chaque tour repart de l'italien : une
+         langue déjà choisie ne relance rien. Le délai maximal retrouve ici
+         ses quinze secondes : à 1,2 s, celui du banc levait le voile avant la
+         stabilité, et parfois avant les cartes. Chaque image est relevée
+         ensuite, jusqu'aux cartes de la langue cliquée. */
+      tours.push(await page.evaluate(([premiere, seconde, attendu]) => new Promise((fini) => {
+        const MARGE = 2;
+        const poser = window.setTimeout, oter = window.clearTimeout;
+        const voile = () => document.body.classList.contains('tse-loading');
+        const choisir = (x) => {
+          const o = [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].find((y) => y.dataset.value === x);
+          o.selected = true; o.parentElement.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const a = { sousVoile: null, images: 0, decouvertes: 0, arrivees: false };
+        let levee = 0, clic = 0;
+        const rendre = () => { window.setTimeout = poser; window.clearTimeout = oter; window.__catDelay = 0; fini(a); };
+        const secours = poser(rendre, 6000);
+        const image = () => {
+          const l = [...document.querySelectorAll('.side-nav-card[data-tse-global="true"]')].map((c) => c.dataset.tseLogin);
+          const bonnes = l.length === 4 && l.every((x) => x.startsWith(attendu));
+          a.images += 1;
+          if (!voile() && !bonnes) a.decouvertes += 1;
+          if (bonnes && !voile()) { a.arrivees = true; oter(secours); rendre(); return; }
+          requestAnimationFrame(image);
+        };
+        window.setTimeout = (fn, ms, ...reste) => {
+          if (/'levée', 'délai maximal'/.test(String(fn))) return poser(fn, 15_000, ...reste);
+          const id = poser(fn, ms, ...reste);
+          if (a.sousVoile === null && /'levée', 'stabilité'/.test(String(fn))) {
+            levee = id; oter(clic);
+            clic = poser(() => { a.sousVoile = voile(); window.__catDelay = 40; choisir(seconde); image(); }, ms - MARGE);
+          }
+          return id;
+        };
+        window.clearTimeout = (id) => { if (id && id === levee) { oter(clic); levee = 0; } return oter(id); };
+        choisir(premiere);
+      }), [LANGUES[0], L, `f${j + 1}_`]));
+    }
+    /* `sousVoile` est la prémisse : cliqué sous le voile, et avant sa levée.
+       Mutant — la demande ignorée sans annuler la levée : les chaînes suivies
+       restent à vue, sans voile, le temps de la descente. */
+    ok('f) une langue choisie juste avant que le voile de la précédente ne se lève : il reste, et rien d\'autre ne se montre avant ses chaînes',
+       tours.length === 3 && tours.every((r) => r.sousVoile === true && r.arrivees && r.decouvertes === 0 && r.images > 5),
+       JSON.stringify(tours));
     await page.close();
   }
 });

@@ -15471,11 +15471,22 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       clearStability();
     };
 
-    // Démarre un cycle de voile : crée l'overlay, pose le flag body,
-    // installe les observers de repositionnement et le timeout dur.
-    // Idempotent : si un cycle est déjà en cours, ne fait rien.
+    /* Démarre un cycle de voile : crée l'overlay, pose le flag body,
+       installe les observers de repositionnement et le timeout dur.
+
+       UN CYCLE DÉJÀ EN COURS CONTINUE, MAIS SA LEVÉE NE VAUT PLUS (4.33.0.30).
+       Il pouvait avoir vu la barre stable et compter ses LOADING_STABILITY_MS ;
+       cette stabilité était celle de ce que l'appelant vient de rendre caduc.
+       La demande était ignorée, et rien ne retenait la levée avant le balayage
+       suivant, SCAN_DEBOUNCE plus tard. Deux langues choisies de suite dans
+       Top Chaînes, la seconde juste avant que le voile de la première ne se
+       lève : il se levait quand même, et les chaînes suivies restaient à vue
+       sous « Top Chaînes » le temps de la descente — 0,8 à 1,9 s mesurées au
+       banc, avec les vrais délais. La confirmation repart donc de zéro ; le
+       balayage que chaque appelant programme la reposera, et le délai maximal,
+       compté depuis le début du cycle, reste souverain. */
     const startCycle = (raison = 'inconnue') => {
-      if (cycleActive) { noter('cycle ignoré', raison); return; }
+      if (cycleActive) { clearStability(); noter('cycle ignoré', raison); return; }
       noter('cycle', raison);
       cycleActive = true;
       numCycle += 1;

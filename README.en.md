@@ -2082,6 +2082,33 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## Top Channels: the veil stays on a last-minute choice (v4.33.0.30)
+
+Scenario 203 failed once in a while: Swedish picked, Italian cards on screen, no veil. It
+was not the bench.
+
+Changing the language or the category in Top Channels asks for a veil while the ranking
+arrives. If a veil already covered the sidebar, the request was **ignored**. That veil could
+have seen the sidebar stable and be counting the second and a half before it lifts: stable it
+was, on the previous choice. Nothing held it back before the next scan, 250 ms later. It
+lifted, and the sidebar showed the followed channels under "Top Channels" until the ranking
+came.
+
+The request now cancels the lift in progress; the scan that follows holds the veil until the
+cards are there, then the second and a half starts again. The maximum delay, fifteen seconds
+from the start of the veil, has not changed.
+
+Measured with the real delays and a network simulated at 150 then 400 ms, the second click
+given less than 250 ms before the lift: four clicks out of seven left the sidebar uncovered, for
+0.8 to 1.9 s; none out of eight since.
+
+203 has one more assertion, f): three times, a language clicked 2 ms before the lift, every
+frame recorded. The old rule, put back into a copy of the code, makes it fail every time. As
+for b), it waits for the previous veil to lift: the bench's maximum delay, shortened to
+1.2 s, could fall between the click and the cards.
+
+The bench now has 241 scenarios, 2505 assertions.
+
 ## The YouTube archives and Repère (v4.33.0.27)
 
 Many streamers keep their replays on YouTube. The extension brings them into
@@ -26849,7 +26876,7 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 241 scenarios, 2504 assertions |
+| `npm test` | the Playwright harness: 241 scenarios, 2505 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
@@ -26926,7 +26953,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2368 KB | 1114 KB | 4,906 → **2** |
+| `content.js` | 2368 KB | 1114 KB | 4,904 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
