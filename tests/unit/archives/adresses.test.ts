@@ -48,15 +48,16 @@ describe('les adresses des pages', () => {
     for (const r of routes) expect(lireRoute(`https://www.twitch.tv${adresse(r)}`)).toEqual(r);
   });
 
-  it('s’ouvrent sur « Dernières vidéos »', () => {
-    expect(adresse({ vue: 'archives', onglet: 'videos' })).toBe('/directory?tse=archives');
-    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&onglet=autre')).toEqual({ vue: 'archives', onglet: 'videos' });
+  it('s’ouvrent sur « Chaînes favorites » ; les deux autres onglets ont la leur', () => {
+    expect(adresse({ vue: 'archives', onglet: 'favoris' })).toBe('/directory?tse=archives');
+    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&onglet=autre')).toEqual({ vue: 'archives', onglet: 'favoris' });
+    for (const onglet of ['videos', 'playlists'] as const) expect(lireRoute(`https://www.twitch.tv${adresse({ vue: 'archives', onglet })}`)).toEqual({ vue: 'archives', onglet });
   });
 
   it('ne prennent rien d’autre : ni une page de Twitch, ni un paramètre mal formé', () => {
     expect(lireRoute('https://www.twitch.tv/directory')).toBeUndefined();
     expect(lireRoute('https://www.twitch.tv/korbek?tse=archives')).toBeUndefined();
-    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&chaine=<b>&video=court')).toEqual({ vue: 'archives', onglet: 'videos' });
+    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&chaine=<b>&video=court')).toEqual({ vue: 'archives', onglet: 'favoris' });
     expect(lireRoute('https://www.twitch.tv/directory?tse=archives&video=abcdefghijk&t=-5')).toEqual({ vue: 'lecture', login: undefined, liste: undefined, video: 'abcdefghijk', t: undefined });
   });
 });

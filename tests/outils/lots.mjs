@@ -140,6 +140,8 @@ const juger = (res, attendus, { complet }) => {
   // Tout ce qui n'est ni vert ni instable est rouge : un lot arrêté avant ses rejeux laisse « à rejouer » derrière lui.
   const instables = vus.filter((n) => res[n].statut === 'instable'), confirmes = vus.filter((n) => !['vert', 'instable'].includes(res[n].statut));
   const assertions = vus.reduce((s, n) => s + res[n].assertions, 0);
+  // Le banc entier se compte comme les README : avec le 68, qui compte les autres et ne se joue donc pas dans un lot.
+  const compte = `${vus.length + (complet ? 1 : 0)} scénarios, ${assertions + (complet ? 1 : 0)} assertions`;
   const fautes = [];
   for (const n of confirmes) {
     const r = res[n];
@@ -159,8 +161,8 @@ const juger = (res, attendus, { complet }) => {
   console.log(`\n${'═'.repeat(50)}`);
   for (const f of fautes) console.log(`✗ ${f}\n`);
   if (instables.length) console.log(`⚠ instables — tombés, puis verts deux fois rejoués seuls : ${instables.map((n) => n + (res[n].rejeux > 2 ? ' (sur trois)' : '')).join(', ')}`);
-  console.log(`${vus.length} scénarios, ${assertions} assertions — ${confirmes.length} confirmé(s), ${instables.length} instable(s), ${manquants.length} sans verdict — ${moteurs}`);
-  resumer(`### ${fautes.length ? '❌' : '✅'} ${moteurs || 'banc'} — ${vus.length} scénarios, ${assertions} assertions\n`);
+  console.log(`${compte} — ${confirmes.length} confirmé(s), ${instables.length} instable(s), ${manquants.length} sans verdict — ${moteurs}`);
+  resumer(`### ${fautes.length ? '❌' : '✅'} ${moteurs || 'banc'} — ${compte}\n`);
   if (fautes.length) resumer(fautes.map((f) => { const [t, ...d] = f.split('\n'); return `- **${t}**\n${d.map((x) => `  \`${x.replace(/`/g, "'").slice(0, 400)}\``).join('  \n')}`; }).join('\n') + '\n');
   if (instables.length) resumer(`⚠️ Instables (tombés, puis verts deux fois rejoués seuls) : ${instables.map((n) => `**${n}** ${titre(n).replace(/^\S+ /, '').slice(0, 80)}`).join(' · ')}\n`);
   return fautes.length === 0;

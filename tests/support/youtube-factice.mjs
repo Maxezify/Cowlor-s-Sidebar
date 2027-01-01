@@ -53,11 +53,19 @@ export const CHAINES = {
   [uc('selmie')]: { titre: 'Selmie', listes: [{ id: 'PLselmie00000001', titre: 'Mes recettes', videos: [video('selmieRec01', 'La tarte aux prunes', '12:00', 0.3)] }] },
   [uc('ostrovik')]: { titre: 'Ostrovik', listes: [{ id: 'PLostrovik000001', titre: 'VOD Twitch', videos: [video('ostrovik001', 'Le live d’Ostrovik', '3:00:00', 0.4)] }] },
   [uc('duodusoir')]: { titre: 'Le Duo du Soir VOD', description: 'Avec twitch.tv/ostrovik et twitch.tv/selmie', listes: [], videos: [video('duodusoir01', 'Émission 12', '2:30:00', 0.5)] },
+  /* DEUX QUE SEULE LA RECHERCHE TROUVE (4.33.0.31), sans un lien vers Twitch. Celle d'Orvik renvoie à sa chaîne principale, qui renvoie
+     à sa page : c'est la sienne. Celle de Tessaly renvoie à la principale d'Orvik : rien ne dit qu'elle est à elle. */
+  [uc('orvikreplay')]: { titre: 'Orvik - Replay et VOD', description: 'Les replays des lives. Chaîne principale : https://www.youtube.com/c/orviktv', listes: [], videos: [video('orvikRep001', 'Nuit blanche', '5:00:00', 1.5)] },
+  [uc('orviktv')]: { titre: 'Orvik', description: 'En live sur https://www.twitch.tv/orvik', listes: [], videos: [video('orvikTv0001', 'Le best of monté', '14:00', 0.6)] },
+  [uc('tessalyvod')]: { titre: 'Tessaly VOD', description: 'Des lives en entier. https://www.youtube.com/c/orviktv', listes: [], videos: [video('tessalyVod1', 'Un live de Tessaly', '3:00:00', 0.7)] },
   [uc('aurores')]: { titre: 'Les Aurores VOD', description: 'Les rediffusions de twitch.tv/lunafjord', listes: [], videos: [video('aurores0001', 'Soirée aurores', '2:20:00', 4)] },
 };
-const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod'), '@selmie': uc('selmie'), '@ostrovik': uc('ostrovik') };
+/** Ce que la barre et la page doivent en montrer, la plus récente d'abord : sous Chromium (242) comme dans le vrai Firefox (outils/firefox-reel.mjs). */
+export const DERNIERES = ['Soirée questions', 'Hollow Drift #3', 'Le live de jeudi', 'Le live de mardi', 'Soirée aurores',
+  'Hollow Drift #2', 'Soirée dessin', 'Hollow Drift #1', 'Granite Siege, la nuit'];
+const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod'), '@selmie': uc('selmie'), '@ostrovik': uc('ostrovik'), 'c/orviktv': uc('orviktv') };
 /** Ce que rend la recherche de YouTube, par son texte exact. */
-const RECHERCHES = { 'Selmie VOD': [uc('duodusoir')], 'LunaFjord VOD': [uc('aurores')] };
+const RECHERCHES = { 'Selmie VOD': [uc('duodusoir')], 'LunaFjord VOD': [uc('aurores')], 'Orvik VOD': [uc('orvikreplay')], 'Tessaly VOD': [uc('tessalyvod')] };
 export const TWITCH = {
   korbek: ['Korbek', 'Mes rediffusions', 'https://www.youtube.com/@korbekvod'],
   nyxolia: ['Nyxolia', 'YouTube', 'https://www.youtube.com/@nyxolia'],
@@ -65,6 +73,8 @@ export const TWITCH = {
   tovarno: ['Tovarno', 'VOD', 'https://www.youtube.com/@tovarnovod'],
   selmie: ['Selmie', 'YouTube', 'https://www.youtube.com/@selmie', 'Avec Ostrovik', 'https://www.youtube.com/@ostrovik'],
   lunafjord: ['LunaFjord'],
+  orvik: ['Orvik'],
+  tessaly: ['Tessaly'],
 };
 const SOUS_TITRES = {
   korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
@@ -128,7 +138,7 @@ const lecteur = (depart) => `<!doctype html><html><body style="margin:0;backgrou
 <script>"INNERTUBE_CLIENT_VERSION":"2.0"</script><script>const v=document.querySelector('video');v.src='/son.wav';v.addEventListener('loadedmetadata',()=>{v.playbackRate=6;v.currentTime=${depart};v.play()},{once:true})</script></body></html>`
   .replace('<script>"INNERTUBE', '<script type="application/json">{"INNERTUBE').replace('"2.0"<', '"2.0"}<');
 
-/** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. `avant(chemin, corps)` passe d'abord : « coupe », un code d'erreur, une réponse à sa place, ou rien. */
+/** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. `avant(chemin, corps)` passe d'abord : « coupe », un code d'erreur, une réponse à sa place, ou rien ; une promesse fait attendre. */
 export async function brancherYoutube(ctx, avant = () => undefined) {
   const demandes = { twitch: [], youtube: [] };
   const piste = son();
@@ -144,7 +154,7 @@ export async function brancherYoutube(ctx, avant = () => undefined) {
       body: JSON.stringify({ data: { users, user: { stream: null } } }) });
   });
   await ctx.route(/^https:\/\/(?:i\.ytimg\.com|yt3\.ggpht\.com)\//, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="18"/>' }));
-  await ctx.route('https://www.youtube.com/**', (r) => {
+  await ctx.route('https://www.youtube.com/**', async (r) => {
     const u = new URL(r.request().url());
     const json = (d) => r.fulfill(d ? { contentType: 'application/json', body: JSON.stringify(d) } : { status: 404, body: '' });
     if (u.pathname === '/son.wav') {
@@ -154,7 +164,7 @@ export async function brancherYoutube(ctx, avant = () => undefined) {
         headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${de}-${fin}/${piste.length}` } });
     }
     demandes.youtube.push(decodeURIComponent(u.pathname + u.search) + (r.request().postData() ?? ''));
-    const autre = avant(u.pathname, r.request().postData() ? r.request().postDataJSON() : {});
+    const autre = await avant(u.pathname, r.request().postData() ? r.request().postDataJSON() : {});
     if (autre === 'coupe') return r.abort('internetdisconnected');
     if (typeof autre === 'number') return r.fulfill({ status: autre, body: '' });
     if (autre) return json(autre);

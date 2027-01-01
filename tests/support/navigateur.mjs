@@ -51,6 +51,24 @@ const POLICE = MOTEUR === 'firefox' ? { firefoxUserPrefs: Object.fromEntries(
    donc aucun navigateur ; `browser` prend sa valeur à ce moment-là, dans tous les
    fichiers qui l'importent. */
 export let browser = null;
+/* CE QUE LE NAVIGATEUR REPROCHE AU CODE DE L'EXTENSION (4.33.0.31). Un
+   avertissement ne lève rien : aucun scénario ne le voyait, et Chrome le range
+   pourtant parmi les « Erreurs » de l'extension, où l'utilisateur les lit. Ceux
+   que Chromium adresse lui-même — sans argument, à la différence d'un
+   console.warn — à l'un de nos fichiers sont rendus à `dire`. */
+export const surveiller = (dire) => {
+  const C = Object.getPrototypeOf(browser), nouveau = C.newContext;
+  C.newContext = async function (...a) {
+    const ctx = await nouveau.apply(this, a);
+    ctx.on('console', (m) => {
+      const ou = m.location();
+      if (['warning', 'error'].includes(m.type()) && !m.args().length && /\/(content|cadres|adblock)\.test\.js$/.test(ou.url)) {
+        dire(`${m.text()} (${ou.url.split('/').pop()}:${ou.lineNumber + 1})`);
+      }
+    });
+    return ctx;
+  };
+};
 export async function ouvrirNavigateur() {
   browser = await LANCEUR.launch({ ...SANS_RESEAU, ...POLICE, ...(BINAIRE ? { executablePath: BINAIRE } : {}) })
     .catch((e) => {

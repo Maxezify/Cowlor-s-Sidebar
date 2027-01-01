@@ -32,9 +32,9 @@ export async function archives(o, ok, noms) {
     await o.photo(page, `archives-${nom}`);
   }
 
-  await page.goto(ICI, { waitUntil: 'domcontentloaded', timeout: 40_000 });
+  await page.goto(`${ICI}&onglet=videos`, { waitUntil: 'domcontentloaded', timeout: 40_000 });
   const accueil = await quand(page, lue, null, 40_000);
-  ok('la page Archives s’ouvre sur les dernières vidéos', !!accueil, accueil ? `${accueil.cartes} cartes ${accueil.vide}` : 'rien en 40 s');
+  ok('la page Archives montre les dernières vidéos', !!accueil, accueil ? `${accueil.cartes} cartes ${accueil.vide}` : 'rien en 40 s');
   await o.photo(page, 'archives');
   if (accueil?.cartes) {
     // YouTube refuse parfois de jouer à un navigateur piloté : on demande la vidéo, pas qu'elle avance.

@@ -231,6 +231,21 @@ export const ecouterFond = async (ctx) => {
   });
   return { sw, fautes: () => sw.evaluate(() => self.__fautes) };
 };
+/** La liste « Erreurs » que Chrome tient pour l'extension — celle de chrome://extensions, où l'utilisateur la lit (4.33.0.31).
+ *  À poser avant d'ouvrir Twitch : Chrome n'y range rien tant que le mode développeur est éteint, ni pour une extension
+ *  chargée par la ligne de commande tant qu'on ne le lui demande pas. */
+export const listeErreurs = async (ctx) => {
+  const dans = async (f) => { const p = await ctx.newPage(); try { await p.goto('chrome://extensions'); return await p.evaluate(f); } finally { await p.close(); } };
+  const suivie = await dans(async () => {
+    const d = chrome.developerPrivate;
+    await d.updateProfileConfiguration({ inDeveloperMode: true });
+    for (const x of await d.getExtensionsInfo()) await d.updateExtensionConfiguration({ extensionId: x.id, errorCollection: true });
+    return (await d.getExtensionsInfo()).map((x) => x.errorCollection.isActive);
+  });
+  if (suivie.length !== 1 || !suivie[0]) throw new Error(`Chrome ne tient pas la liste d'erreurs de l'extension : ${JSON.stringify(suivie)}`);
+  return () => dans(async () => (await chrome.developerPrivate.getExtensionsInfo())
+    .flatMap((x) => [...x.manifestErrors, ...x.runtimeErrors].map((e) => `${e.message} (${String(e.source).split('/').pop()}:${e.stackTrace?.[0]?.lineNumber ?? '?'})`)));
+};
 export const state = (page) => page.evaluate(() => [...document.querySelectorAll('.side-nav-card')].map(c => ({
   login:   c.dataset.tseLogin,
   offline: c.dataset.tseOffline === 'true',

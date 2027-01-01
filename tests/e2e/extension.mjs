@@ -8,7 +8,7 @@ import { tokenizer, Parser } from 'acorn';
 import { chromium } from 'playwright';
 import { scenario, ok, wait, attendre, compte, erreurDePage, taillesFausses, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { browser, MOTEUR, SANS_RESEAU } from '../support/navigateur.mjs';
-import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard, ecouterFond } from '../support/pages.mjs';
+import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard, ecouterFond, listeErreurs } from '../support/pages.mjs';
 import { degraisser, degraisserJs, memeCode, compterCommentaires, sansCommentairesCss } from '../outils/degraisser.mjs';
 
 // ═════════ 66. Le dégraissage du code livré ═════════
@@ -641,6 +641,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     await ctx.route('https://player.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html><body style="margin:0;background:#000"></body></html>' }));
     await ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+    const liste = await listeErreurs(ctx);
     const page = await ctx.newPage();
     const fond = await ecouterFond(ctx);
     const erreursPage = [];
@@ -788,6 +789,30 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     ok('la popup, par le service worker et le pont : la page reçoit la demande et sa réponse revient',
        viaPont.ponts?.length === 1 && viaPont.ok === true && viaPont.donnees === true && fautesFond.length === 0,
        JSON.stringify({ viaPont, fautesFond }));
+
+    /* ── CE QUE CHROME EN RETIENT (4.33.0.31) ────────────────────────────
+       Sa page chrome://extensions garde les erreurs et les avertissements
+       d'une extension, et l'utilisateur les y lit. Après tout ce qui précède,
+       et un multistream dont les lecteurs tardent à venir, elle doit être
+       vide. Mutant — un ordre envoyé au cadre encore vide d'un lecteur. */
+    const salle = await ctx.newPage();
+    await salle.route('https://player.twitch.tv/**', async (r) => {
+      await new Promise((f) => setTimeout(f, 2_000));
+      await r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body></body></html>' }).catch(() => {});
+    });
+    await salle.goto('https://www.twitch.tv/');
+    await salle.waitForFunction(() => document.documentElement.getAttribute('data-tse-boot') === 'pret', null, { timeout: 15_000 });
+    const ouverte = await salle.evaluate(() => {
+      const f = (id) => ({ id, createdAt: new Date(Date.now() - 3600e3).toISOString(), viewers: 900, game: 'G', tags: [] });
+      window.__fx = { alpha: f('a'), bravo: f('b') };
+      window.__addCard('alpha', 'G', '900');
+      return window.tse.salle.ouvrir(['alpha', 'bravo']);
+    });
+    await wait(salle, 3_500);
+    await salle.close();
+    const retenues = await liste();
+    ok('…et la page « Erreurs » que Chrome tient pour l\'extension est vide, multistream compris',
+       ouverte?.ouverte === true && retenues.length === 0, JSON.stringify({ ouverte, retenues }));
 
     /* ── LE MÊME CADRE, RENVOYÉ AILLEURS ─────────────────────────────────
        Un script de la page change l'adresse du cadre : même fenêtre, autre

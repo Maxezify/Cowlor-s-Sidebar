@@ -145,7 +145,8 @@ jobs:
           FIREFOX: ${{ steps.prod.outputs.firefox }}
         run: |
           (cd sortie && sha256sum -- *.zip > SHA256SUMS)
-          printf '\nFichiers pris sur / Files taken from `claude/chrome-prod` (%.10s), `claude/firefox-prod` (%.10s).\n' "$CHROME" "$FIREFOX" >> paquets/NOTES.md
+          echo "
+          Fichiers pris sur / Files taken from \`claude/chrome-prod\` (${CHROME:0:10}), \`claude/firefox-prod\` (${FIREFOX:0:10})." >> paquets/NOTES.md
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: sortie/*.zip
