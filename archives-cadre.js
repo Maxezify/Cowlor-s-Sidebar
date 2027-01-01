@@ -10,42 +10,6 @@
 		}
 	};
 
-	function serve(port, handlers) {
-		const running =   new Map();
-		const send = (message) => {
-			try {
-				port.postMessage(message);
-			} catch {}
-		};
-		port.onMessage.addListener(async (request) => {
-			if ("cancel" in request) {
-				running.get(request.id)?.abort();
-				return;
-			}
-			const controller = new AbortController();
-			running.set(request.id, controller);
-			try {
-				const result = await (0, handlers[request.method])(request.params, controller.signal);
-				if (!controller.signal.aborted) send({
-					id: request.id,
-					result
-				});
-			} catch (e) {
-				const kind = e instanceof YoutubeError ? e.kind : "format";
-				if (!controller.signal.aborted) send({
-					id: request.id,
-					error: e instanceof Error ? e.message : String(e),
-					kind
-				});
-			} finally {
-				running.delete(request.id);
-			}
-		});
-		port.onDisconnect.addListener(() => {
-			for (const controller of running.values()) controller.abort();
-		});
-	}
-
 	var version;
 	function clientVersion() {
 		if (version) return version;
@@ -131,7 +95,6 @@
 			lang,
 			starts: [],
 			texts: [],
-			chapters: [],
 			fetchedAt: now
 		};
 		if (!data?.content) {
@@ -140,32 +103,17 @@
 		}
 		const sections = data.content.engagementPanelSectionListRenderer?.content?.sectionListRenderer?.contents;
 		if (!Array.isArray(sections)) throw new YoutubeError("format", "Liste de sous-titres introuvable");
-		for (const { itemSectionRenderer: section } of sections) {
-			const title = section?.header?.macroMarkersPanelItemViewModel?.item?.timelineChapterViewModel?.title;
-			let chapter;
-			if (typeof title === "string") chapter = {
-				start: 0,
-				title: title.replace(/^\p{L}+\s+\d+\s*[:：]\s*/u, "")
-			};
-			for (const entry of section?.contents ?? []) {
-				const item = entry.macroMarkersPanelItemViewModel;
-				const line = item?.item?.timelineItemViewModel;
-				if (!line) continue;
-				const exact = item.onTap?.innertubeCommand?.watchEndpoint?.startTimeSeconds;
-				const start = typeof exact === "number" ? exact : clockToSeconds(String(line.timestamp));
-				const text = (line.contentItems ?? []).map((c) => c.transcriptSegmentViewModel?.simpleText ?? "").join(" ").trim();
-				if (!Number.isFinite(start)) throw new YoutubeError("format", "Ligne de sous-titres sans horaire");
-				if (chapter) {
-					transcript.chapters.push({
-						...chapter,
-						start
-					});
-					chapter = void 0;
-				}
-				if (!text) continue;
-				transcript.starts.push(start);
-				transcript.texts.push(text);
-			}
+		for (const { itemSectionRenderer: section } of sections) for (const entry of section?.contents ?? []) {
+			const item = entry.macroMarkersPanelItemViewModel;
+			const line = item?.item?.timelineItemViewModel;
+			if (!line) continue;
+			const exact = item.onTap?.innertubeCommand?.watchEndpoint?.startTimeSeconds;
+			const start = typeof exact === "number" ? exact : clockToSeconds(String(line.timestamp));
+			const text = (line.contentItems ?? []).map((c) => c.transcriptSegmentViewModel?.simpleText ?? "").join(" ").trim();
+			if (!Number.isFinite(start)) throw new YoutubeError("format", "Ligne de sous-titres sans horaire");
+			if (!text) continue;
+			transcript.starts.push(start);
+			transcript.texts.push(text);
 		}
 		if (!transcript.starts.length && sections.length) throw new YoutubeError("format", "Aucune ligne lisible dans les sous-titres");
 		return transcript;
@@ -238,7 +186,7 @@
 		return out;
 	}
 
-	var video = () => document.querySelector(location.pathname.startsWith("/shorts/") ? "#shorts-player video" : "#movie_player video");
+	var video = () => document.querySelector("#movie_player video");
 	var adShowing = () => document.querySelector("#movie_player.ad-showing") !== null;
 
 	async function ready(signal) {
@@ -297,18 +245,9 @@
 		document.addEventListener("timeupdate", handler, true);
 		return () => document.removeEventListener("timeupdate", handler, true);
 	}
-
-	var shown = {
-		times: [],
-		zones: []
-	};
 	var painted;
 
 	var painting = new AbortController();
-	var showMarks = (times) => paint({
-		...shown,
-		times
-	});
 
 	function positions(bar, times, duration) {
 		const pieces = [...bar.querySelectorAll(".ytp-chapter-hover-container, .ytChapteredProgressBarChapteredPlayerBarChapter")].map((p) => ({
@@ -326,15 +265,13 @@
 			return bar.offsetWidth;
 		});
 	}
-	async function paint(next) {
-		shown = next;
+	async function showMarks(times) {
 		painting.abort();
 		painted?.watcher.disconnect();
 		painted?.resizer.disconnect();
 		painted?.layer.remove();
 		painted = void 0;
-		const { times, zones } = shown;
-		if (!times.length && !zones.length) return;
+		if (!times.length) return;
 		painting = new AbortController();
 		const { signal } = painting;
 		const v = await ready(signal);
@@ -347,13 +284,7 @@
 		const draw = () => {
 			redrawing = 0;
 			if (!Number.isFinite(v.duration) || v.duration <= 0) return;
-			layer.replaceChildren(...zones.map(({ start, end }) => {
-				const [from, to] = positions(bar, [start, Math.min(end, v.duration)], v.duration);
-				const zone = document.createElement("b");
-				zone.style.left = `${Math.round(from)}px`;
-				zone.style.width = `${Math.max(3, Math.round(to - from))}px`;
-				return zone;
-			}), ...spans(positions(bar, times, v.duration), 7).map(([from, to]) => {
+			layer.replaceChildren(...spans(positions(bar, times, v.duration), 7).map(([from, to]) => {
 				const mark = document.createElement("i");
 				mark.style.left = `${Math.round(from)}px`;
 				mark.style.width = `${Math.round(to - from) + 4}px`;
@@ -416,7 +347,6 @@
 			id: m.externalId,
 			titre: String(m.title ?? ""),
 			pseudo: String(m.vanityChannelUrl ?? "").split("/").pop() || void 0,
-			avatar: image(m.avatar?.thumbnails),
 			description: String(m.description ?? "").slice(0, 600)
 		};
 	};
@@ -556,11 +486,7 @@
 				genre: "playlist",
 				cle: w.playlistId
 			};
-			if (RE_VIDEO.test(w?.videoId)) return {
-				genre: "video",
-				cle: w.videoId
-			};
-			return { genre: "inconnu" };
+			return { genre: "autre" };
 		},
 		async playlists(p, s) {
 			if ("suite" in p) return lirePlaylists(await innertube("browse", { continuation: p.suite }, p.lang, s));
@@ -609,11 +535,7 @@
 				signal: s
 			});
 			exiger(r.ok, "Vidéo introuvable");
-			const d = await r.json();
-			return {
-				titre: String(d.author_name ?? ""),
-				url: String(d.author_url ?? "")
-			};
+			return { url: String((await r.json()).author_url ?? "") };
 		},
 		transcript: ({ videoId, lang }, s) => (exiger(RE_VIDEO.test(videoId), "Vidéo invalide"), fetchTranscript(videoId, lang, s)),
 		async list({ target, lang }, s) {
@@ -628,6 +550,32 @@
 		stop: () => stop(),
 		marks: ({ times }) => showMarks(times)
 	});
+
+	function servir(port, faire) {
+		const enCours =   new Map();
+		port.onmessage = async ({ data: d }) => {
+			if ("cancel" in d) return enCours.get(d.id)?.abort();
+			const arret = new AbortController();
+			enCours.set(d.id, arret);
+			const rendre = (r) => {
+				if (!arret.signal.aborted) port.postMessage(r);
+			};
+			try {
+				rendre({
+					id: d.id,
+					result: await faire[d.method](d.params, arret.signal)
+				});
+			} catch (e) {
+				rendre({
+					id: d.id,
+					error: e instanceof Error ? e.message : String(e),
+					kind: e instanceof YoutubeError ? e.kind : "format"
+				});
+			} finally {
+				enCours.delete(d.id);
+			}
+		};
+	}
 	var DESSUS = location.ancestorOrigins?.[0];
 	if (window.parent !== window && (!DESSUS || DESSUS === "null" || DESSUS === "https://www.twitch.tv")) {
 		const muette = !!document.querySelector("#captcha-form") || location.pathname === "/embed/" && ![...document.scripts].some((s) => s.textContent.includes("\"INNERTUBE_CLIENT_VERSION\":\""));
@@ -643,13 +591,7 @@
 			const port = e.ports[0];
 			arreter?.();
 			const dire = (n) => port.postMessage(n);
-			serve({
-				postMessage: (m) => port.postMessage(m),
-				onMessage: { addListener: (f) => {
-					port.onmessage = (m) => f(m.data);
-				} },
-				onDisconnect: { addListener: () => {} }
-			}, reponses(dire));
+			servir(port, reponses(dire));
 			const temps = onTime((time) => dire({
 				event: "time",
 				time

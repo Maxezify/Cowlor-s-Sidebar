@@ -1976,7 +1976,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btn-reset').addEventListener('click', () =>
     confirmer('resetTitle', 'resetText', () => lancer('reset', $('btn-reset'))));
 
-  $('voile').addEventListener('close', () => { aConfirmer = null; });
+  $('voile').addEventListener('close', () => { if (!$('voile').open) aConfirmer = null; });
   $('rapport').addEventListener('close', () => { $('rapport-note').textContent = ''; });
   $('boite-ok').addEventListener('click', () => {
     const suite = aConfirmer;
