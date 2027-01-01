@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   let { taille = 16 }: { taille?: number } = $props();
 </script>
 

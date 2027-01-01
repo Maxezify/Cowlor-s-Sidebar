@@ -50,6 +50,21 @@ describe('les playlists que l’on montre', () => {
     expect(ids((await ouvrirSource(source())).playlists)).toEqual([`UULF${S}`, pl('hollow')]);
   });
 
+  it('au-delà de trente, page après page ; une page perdue ne manque pas six heures', async () => {
+    const videos = serie('live', 6);
+    yt.v.poser(chaine({ videos, playlists: Array.from({ length: 70 }, (_, i) => liste(`jeu${i}a`, `Jeu ${i}`, videos)) }));
+    yt.v.pannes[`playlists ${ID}#2`] = new YoutubeError('retry', 'perdue');
+    expect((await ouvrirSource(source())).playlists).toHaveLength(60);
+    yt.v.pannes = {};
+    // Dans les minutes qui suivent, ce début suffit ; ensuite, il se complète, sans relire ce que l'on a déjà.
+    expect((await ouvrirSource(source())).playlists).toHaveLength(60);
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    yt.v.demandes = [];
+    expect((await ouvrirSource(source())).playlists).toHaveLength(70);
+    expect(yt.v.demandes.filter((d) => d.startsWith('playlists'))).toEqual([`playlists ${ID}#2`]);
+    vi.useRealTimers();
+  });
+
   it('avant un vieux direct oublié', async () => {
     const videos = serie('live', 6);
     yt.v.poser(chaine({ videos: [...videos, ...serie('direct', 1, { direct: true, depuis: 400 })], playlists: [liste('hollow', 'Hollow Drift', videos)] }));
@@ -94,6 +109,24 @@ describe('les dernières archives', () => {
     const vods = serie('vod', 4);
     yt.v.poser(chaine({ videos: [...serie('montage', 3, { duree: 1200, depuis: 0.5 }), ...vods], playlists: [liste('vods', 'VOD', vods)] }));
     expect(ids(await dernieres(PARTIELLE, 3))).toEqual(ids(vods.slice(0, 3)));
+  });
+
+  it('restent là quand YouTube ne rend pas les durées des nouvelles, et le manque se dit', async () => {
+    const anciennes = serie('live', 4, { depuis: 3 });
+    yt.v.poser(chaine({ videos: anciennes }));
+    expect(await dernieres(source(), 3)).toHaveLength(3);
+    // Une nouvelle arrive ; le flux la connaît, sa durée ne vient pas.
+    await oublier(`flux:UULF${S}`);
+    await oublier(`flux:UULV${S}`);
+    yt.v = new FauxYoutube().poser(chaine({ videos: [...serie('neuve', 1, { depuis: 1 }), ...anciennes] }));
+    yt.v.pannes.list = new YoutubeError('offline', 'coupé');
+    const rates: unknown[] = [];
+    expect(ids(await dernieres(source(), 3, (e) => rates.push(e)))).toEqual(ids(anciennes.slice(0, 3)));
+    expect(rates).toHaveLength(1);
+    // Elles reviennent : la nouvelle prend sa place.
+    yt.v.pannes = {};
+    expect((await dernieres(source(), 3, (e) => rates.push(e))).map((v) => v.id)[0]).toBe(vid('neuve0x'));
+    expect(rates).toHaveLength(1);
   });
 
   it('disent quand la chaîne a publié pour la dernière fois', async () => {

@@ -111,5 +111,5 @@ export function fouillerListe(login: string, id: string, titre: string, texte: s
 export function fouillerChaine(login: string, id: string, titre: string, texte: string): void {
   colonne.login = login;
   colonne.ouvrir(texte);
-  pilote.montrer({ kind: 'channel', url: id, title: titre });
+  pilote.montrer({ kind: 'channel', id, title: titre });
 }

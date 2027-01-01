@@ -1,6 +1,6 @@
 <!-- L'étagère des Collections : un titre, une ligne, et des cartes que l'on fait défiler. -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import type { Snippet } from 'svelte';
   import Icone from './Icone.svelte';
   let { children, nom }: { children: Snippet; nom: string } = $props();

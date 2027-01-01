@@ -1,9 +1,9 @@
 /* Les gestes communs aux écrans. */
-import { t, type Langue } from '@/lib/i18n';
+import { t, type Langue } from '../langues/i18n.svelte';
 import type { FailureKind } from '@/lib/youtube/errors';
 import { adresse, chemin, type Route } from './route.svelte';
 import { choisir, oublierSources, retirer, type Source } from './sources';
-import { accueil, type Chaine } from './etat.svelte';
+import type { Chaine } from './etat.svelte';
 import { vues } from './vues.svelte';
 import type { Choix } from '../ecrans/Menu.svelte';
 
@@ -30,7 +30,7 @@ export const menuCarte = (video: string, liste?: string): Choix[] => [
 export const menuListe = (login: string, liste: string, source: Source): Choix[] => [
   { nom: t('ouvrirYT'), href: surYoutube({ liste }), faire: () => {} },
   { nom: t('copierLien'), faire: () => void copier(surYoutube({ liste })) },
-  { nom: t('pasSaChaine'), faire: () => { retirer(login, source.id); accueil.oublier(); void accueil.voir(24); } },
+  { nom: t('pasSaChaine'), faire: () => retirer(login, source.id) },
 ];
 export async function changerSource(c: Chaine, id: string): Promise<void> {
   choisir(c.login, id);
@@ -46,10 +46,6 @@ export const enVue = (f: () => void) => (el: HTMLElement): (() => void) => {
   const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && f(), { rootMargin: '600px 0px' });
   o.observe(el);
   return () => o.disconnect();
-};
-export const horloge = (s: number): string => {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = Math.floor(s % 60);
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
 };
 const PANNES = { blocked: 'panneBlocked', offline: 'panneOffline', missing: 'panneMissing', format: 'panneFormat', retry: 'panneRetry' } as const satisfies Record<FailureKind, string>;
 export const panne = (sorte: FailureKind, l?: Langue): string => t(PANNES[sorte], {}, l);

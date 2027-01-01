@@ -74,7 +74,7 @@ const make = (source: string, needle?: string): Matcher => ({
   needle: needle && !/oe|ae|œ|æ/.test(needle) ? needle : undefined,
 });
 
-export interface MatchOptions {
+interface MatchOptions {
   /** Refuse « articles » pour « art », mais accepte le pluriel « arts ». */
   whole: boolean;
 }

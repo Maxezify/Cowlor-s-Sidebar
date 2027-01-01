@@ -1,6 +1,8 @@
 import { YoutubeError, type FailureKind } from '@/lib/youtube/errors';
 import { YOUTUBE, type Nouvelle, type Questions } from '../contrat';
-import { noterDemande, reposJusqua, reposer } from './journal';
+import { noterDemande, PAUSE, reposJusqua, reposer } from './journal';
+
+const muet = () => new YoutubeError('offline', 'YouTube ne répond pas');
 
 type Attente = { ok: (v: never) => void; ko: (e: unknown) => void };
 
@@ -12,8 +14,10 @@ export class Pont {
   private readonly reveils: { ok: () => void; ko: (e: unknown) => void }[] = [];
   private controles = 0;
   private enControle = false;
-  /** YouTube n'a rendu que des pages de contrôle : ce cadre ne servira plus. */
-  refusee = false;
+  /** Ce cadre ne servira plus : YouTube n'a rendu que des pages de contrôle, ou rien du tout (réseau coupé, page du cadre perdue). */
+  perdu = false;
+  /** La dernière fois que le cadre a donné signe de vie. */
+  private vu = 0;
   private readonly fin = new AbortController();
 
   constructor(
@@ -48,7 +52,7 @@ export class Pont {
       setTimeout(() => { this.enControle = false; if (!this.fin.signal.aborted) this.cadre.src = `${YOUTUBE}/embed/`; }, 2000 * this.controles);
       return;
     }
-    this.refusee = true;
+    this.perdu = true;
     reposer();
     for (const r of this.reveils.splice(0)) r.ko(enRepos());
   }
@@ -57,6 +61,7 @@ export class Pont {
     this.perdre();
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = ({ data }) => {
+      this.vu = Date.now();
       if ('event' in data) return this.surNouvelle(data);
       const a = this.attentes.get(data.id);
       this.attentes.delete(data.id);
@@ -82,7 +87,7 @@ export class Pont {
   private attendre(signal?: AbortSignal): Promise<void> {
     if (this.port) return Promise.resolve();
     return new Promise((ok, ko) => {
-      const minuteur = setTimeout(() => ko(new YoutubeError('offline', 'YouTube ne répond pas')), 20_000);
+      const minuteur = setTimeout(() => { this.perdu = true; ko(muet()); }, 20_000);
       this.reveils.push({ ok: () => (clearTimeout(minuteur), ok()), ko: (e) => (clearTimeout(minuteur), ko(e)) });
       signal?.addEventListener('abort', () => (clearTimeout(minuteur), ko(signal.reason)), { once: true });
     });
@@ -92,8 +97,9 @@ export class Pont {
     signal?.throwIfAborted();
     await this.attendre(signal);
     return new Promise((resolve, reject) => {
-      const id = this.suivant++;
-      const minuteur = setTimeout(() => annuler(new YoutubeError('offline', 'YouTube ne répond pas')), 30_000);
+      const id = this.suivant++, debut = Date.now();
+      // Une réponse lente n'est pas un cadre mort : il faut qu'il n'ait plus rien dit du tout.
+      const minuteur = setTimeout(() => { this.perdu ||= this.vu < debut; annuler(muet()); }, 30_000);
       const annuler = (raison: unknown) => {
         this.attentes.delete(id);
         this.port?.postMessage({ id, cancel: true });
@@ -114,6 +120,7 @@ export class Pont {
   fermer(): void {
     this.fin.abort();
     this.perdre();
+    for (const r of this.reveils.splice(0)) r.ko(muet());
   }
 }
 
@@ -121,9 +128,8 @@ export class Pont {
 
 let cache: Pont | undefined;
 const lecteurCache = (): Pont => {
-  if (cache?.cadre.isConnected && !cache.refusee) return cache;
-  cache?.cadre.remove();
-  cache?.fermer();
+  if (cache?.cadre.isConnected && !cache.perdu) return cache;
+  fermerLecteurCache();
   const cadre = document.createElement('iframe');
   cadre.id = 'tse-archives-lecteur';
   cadre.tabIndex = -1;
@@ -156,21 +162,31 @@ const rendre = (): void => {
   else occupees--;
 };
 
+/** Sans question depuis deux minutes, le lecteur caché s'en va : il tient à lui seul un processus du navigateur. La question suivante le rouvre. */
+const SIESTE = 120_000;
+let enVol = 0;
+let sieste: ReturnType<typeof setTimeout> | undefined;
+
 /** Trois refus de suite, et la page se tait dix minutes. */
 let refus = 0;
-const enRepos = (): YoutubeError | undefined => (reposJusqua() > Date.now() ? new YoutubeError('blocked', 'YouTube demande de ralentir') : undefined);
+/** La recherche est ce que YouTube refuse le plus vite : au premier refus elle se tait dix minutes, elle seule. */
+let sansRecherche = 0;
+const enRepos = (method?: keyof Questions): YoutubeError | undefined =>
+  (Math.max(reposJusqua(), method === 'cherche' ? sansRecherche : 0) > Date.now() ? new YoutubeError('blocked', 'YouTube demande de ralentir') : undefined);
 
 /** Une question à YouTube. */
 export async function youtube<M extends keyof Questions>(method: M, params: Questions[M][0], signal?: AbortSignal): Promise<Questions[M][1]> {
   const sousTitres = method === 'transcript';
-  const repos = !sousTitres && enRepos();
+  const repos = !sousTitres && enRepos(method);
   if (repos) throw repos;
   // Les sous-titres ont déjà leur propre rythme, celui de Repère.
   if (!sousTitres) await prendre();
+  enVol++;
+  clearTimeout(sieste);
   try {
     signal?.throwIfAborted();
     for (let essai = 0; ; essai++) {
-      const encore = !sousTitres && enRepos();
+      const encore = !sousTitres && enRepos(method);
       if (encore) throw encore;
       try {
         const r = await lecteurCache().demander(method, params, signal);
@@ -181,10 +197,11 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
         if (signal?.aborted) throw e;
         const genre = e instanceof YoutubeError ? e.kind : 'offline';
         // Le silence vient d'être décidé : cette demande n'est pas partie, elle ne compte pas.
-        const tue = genre === 'blocked' ? enRepos() : undefined;
+        const tue = genre === 'blocked' ? enRepos(method) : undefined;
         if (tue) throw tue;
         noterDemande(genre === 'blocked' ? 'refus' : 'echec');
-        if (genre === 'blocked' && !sousTitres && ++refus >= 3) {
+        if (genre === 'blocked' && method === 'cherche') sansRecherche = Date.now() + PAUSE;
+        else if (genre === 'blocked' && !sousTitres && ++refus >= 3) {
           refus = 0;
           reposer();
         }
@@ -193,6 +210,7 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
       }
     }
   } finally {
+    if (!--enVol) sieste = setTimeout(fermerLecteurCache, SIESTE);
     if (!sousTitres) rendre();
   }
 }

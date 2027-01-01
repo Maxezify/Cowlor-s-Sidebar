@@ -23,71 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SORTIE = process.argv[2] ? resolve(process.argv[2]) : join(ICI, '..');
-const REPERE = join(ICI, 'repere');
 
-/* Les pièces de Repère restent telles quelles ; seules ses attaches au navigateur changent. */
-const attaches = {
-  name: 'attaches', enforce: 'pre',
-  async resolveId(id, de = '') {
-    if (/index\.worker\?worker/.test(id)) return join(ICI, 'src/cales/index.worker.ts');
-    if (!/settings$/.test(id) || de.endsWith('cales/settings.ts')) return undefined;
-    const vrai = await this.resolve(id, de, { skipSelf: true });
-    return vrai?.id === join(REPERE, 'lib/settings.ts') ? join(ICI, 'src/cales/settings.ts') : vrai;
-  },
-  transform(code, id) {
-    // La page de Twitch partage son fil avec la recherche : des parts plus petites la laissent respirer.
-    if (id.endsWith('lib/search/session.ts')) {
-      if (!code.includes('SLICE = 40')) throw new Error('session.ts : SLICE introuvable');
-      return code.replace('SLICE = 40', 'SLICE = 12');
-    }
-    // Le lecteur intégré de YouTube a deux générations en service : la barre et ses chapitres y portent d'autres noms.
-    if (id.endsWith('entrypoints/youtube.content/player.ts')) {
-      for (const [a, b] of [["'#movie_player .ytp-progress-bar'", "'#movie_player .ytp-progress-bar, .ytPlayerProgressBarProgressBar'"], ["'.ytp-chapter-hover-container'", "'.ytp-chapter-hover-container, .ytChapteredProgressBarChapteredPlayerBarChapter'"]]) {
-        if (!code.includes(a)) throw new Error(`player.ts : ${a} introuvable`);
-        code = code.replace(a, b);
-      }
-      return code;
-    }
-    // Deux moments qui se recouvrent s'écoutent d'une traite : Repère rejouait la fin de l'un avec le début de l'autre.
-    if (id.endsWith('entrypoints/sidepanel/panel.svelte.ts')) {
-      for (const [a, b] of SUITE) {
-        if (code.split(a).length !== 2) throw new Error(`panel.svelte.ts : ${a} introuvable`);
-        code = code.replace(a, () => b);
-      }
-      return code;
-    }
-    if (id.includes('/repere/') && /['"]repere['"]/.test(code) && /indexedDB|openDB/.test(code)) return code.replace(/(['"])repere\1/g, "'tse-repere'");
-    return undefined;
-  },
-};
-const SUITE = [
-  ["const REEL_BEFORE = 5;\nconst REEL_AFTER = 8;\n", "import { AVANT as REEL_BEFORE, entendu, ordonner, traite } from '@/../src/cales/suite';\n"],
-  ["    (event) => this.advanceReel(event),\n", "    (event) => this.advanceReel(event),\n    (time) => this.followReel(time),\n"],
-  ["reel = $state.raw<{ hits: Hit[]; index: number; who?: string[] } | undefined>();", "reel = $state.raw<{ hits: Hit[]; index: number; who?: string[]; from?: number; last?: number; end?: number } | undefined>();"],
-  ["    this.reel = { hits: this.hits, index: Math.max(0, this.selected) };\n", "    const index = Math.max(0, this.selected);\n    this.reel = { hits: ordonner(this.hits, index), index };\n"],
-  ["  private playReel(): void {\n", "  private playReel(skip = false): void {\n"],
-  ["    const start = Math.max(0, hit.time - REEL_BEFORE);\n", "    // « Suivant », au milieu d'une traite : son avance est déjà entendue, on va droit au mot.\n    const lead = Math.max(0, hit.time - REEL_BEFORE);\n    const start = skip && this.tab.time > lead ? hit.time : lead;\n    const { dernier: last, fin: end } = traite(reel.hits, reel.index);\n    this.reel = { ...reel, from: reel.index, last, end };\n"],
-  ["{ start, end: hit.until + REEL_AFTER, at: hit.time }", "{ start, end, at: hit.time }"],
-  ["    this.reel = { ...reel, index };\n    this.playReel();\n  }\n", `    this.reel = { ...reel, index };
-    this.playReel(by > 0 && index <= (reel.last ?? -1));
-  }
-
-  /** Dans une traite, le numéro et la liste suivent ce que l'on entend. */
-  private followReel(time: number): void {
-    const { reel, tab: { page } } = this;
-    if (reel?.last === undefined || page.kind !== 'watch' || page.video.id !== reel.hits[reel.index]!.videoId || time > reel.end! + 1) return;
-    const index = entendu(reel.hits, reel.from!, reel.last, time);
-    if (index === reel.index) return;
-    this.reel = { ...reel, index };
-    this.selected = this.hits.indexOf(reel.hits[index]!);
-  }
-`],
-  ["    if (event === 'segment-end') this.moveReel(1);\n    else this.reel = undefined;\n", `    const { reel } = this;
-    if (event !== 'segment-end' || !reel) return void (this.reel = undefined);
-    this.reel = { ...reel, index: reel.last ?? reel.index };
-    this.moveReel(1);
-`],
-];
 /* Les bibliothèques d'autrui qui entrent dans un lot (Svelte, idb…) y entrent avec leur licence : MIT et ISC l'exigent de toute copie.
    La liste est celle des modules réellement compilés, pas une liste écrite d'avance. */
 const licences = {};
@@ -110,10 +46,10 @@ const notices = {
 
 const lot = (entree, nom) => build({
   root: ICI, configFile: false, logLevel: 'warn', publicDir: false,
-  // Repère ne parle que français et anglais : ses textes sont dans nos douze langues, avec les nôtres.
-  resolve: { alias: [{ find: /^@\/lib\/i18n$/, replacement: join(ICI, 'src/langues/i18n.svelte.ts') }, { find: '@', replacement: REPERE }], conditions: ['browser'] },
-  define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.FIREFOX': 'false' },
-  plugins: [attaches, notices, svelte({ configFile: false, compilerOptions: { fragments: 'tree', css: 'external', runes: true } })],
+  // « @ » : Repère, une extension à part entière, dont n'est gardé ici que ce que la colonne montre.
+  resolve: { alias: { '@': join(ICI, 'repere') }, conditions: ['browser'] },
+  define: { 'process.env.NODE_ENV': '"production"' },
+  plugins: [notices, svelte({ configFile: false, compilerOptions: { fragments: 'tree', css: 'external', runes: true } })],
   build: {
     write: false, target: 'chrome140', minify: false, modulePreload: false, reportCompressedSize: false,
     rollupOptions: { input: join(ICI, entree), output: { format: 'iife', entryFileNames: nom } },

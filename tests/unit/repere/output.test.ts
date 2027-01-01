@@ -3,20 +3,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import * as cache from '../../../archives/repere/lib/cache';
 import type { Hit } from '../../../archives/repere/lib/search/engine';
 import { spans } from '../../../archives/repere/lib/spans';
-import { clock, momentUrl, quote, toCsv, toMarkdown } from '../../../archives/repere/lib/share';
-import { buildTimeline } from '../../../archives/repere/lib/timeline';
-import type { Transcript, VideoMeta } from '../../../archives/repere/lib/types';
+import { momentText, momentUrl, quote } from '../../../archives/repere/lib/share';
+import type { Transcript } from '../../../archives/repere/lib/types';
+import { horloge } from '../../../archives/src/page/textes';
 
 const hit = (o: Partial<Hit> = {}): Hit => ({
-  videoId: 'aaaaaaaaaaa', time: 75.9, until: 76, line: 0, lastLine: 0, text: 'on parle de budget ici', marks: [[12, 18]], count: 1, score: 1, ...o,
+  videoId: 'aaaaaaaaaaa', time: 75.9, until: 76, line: 0, text: 'on parle de budget ici', marks: [[12, 18]], count: 1, score: 1, ...o,
 });
-const videos = new Map<string, VideoMeta>([['aaaaaaaaaaa', { id: 'aaaaaaaaaaa', title: 'Un [titre]', channel: '=SOMME(A1)' }]]);
 
 describe('partage', () => {
   it('formate une horloge', () => {
-    expect(clock(3723.9)).toBe('1:02:03');
-    expect(clock(7)).toBe('0:07');
-    expect(clock(-3)).toBe('0:00');
+    expect(horloge(3723.9)).toBe('1:02:03');
+    expect(horloge(7)).toBe('0:07');
   });
 
   it('recule un peu avant le mot, sans passer sous zéro', () => {
@@ -34,39 +32,13 @@ describe('partage', () => {
     }
   });
 
-  it('exporte en Markdown et en CSV sans risque', () => {
-    expect(toMarkdown('budget', [hit(), hit({ time: 90 })], videos, 0)).toBe(
-      '# budget\n\n## Un \\[titre\\]\n\n- [1:15](https://youtu.be/aaaaaaaaaaa?t=75) on parle de budget ici\n- [1:30](https://youtu.be/aaaaaaaaaaa?t=90) on parle de budget ici\n',
-    );
-    const csv = toCsv(['Vidéo'], [hit({ text: 'il dit "oui"' })], videos, 0);
-    expect(csv).toContain('"il dit ""oui"""');
-    expect(csv).toContain(`"'=SOMME(A1)"`);
-  });
-});
-
-describe('chronologie', () => {
-  const at = (d: string, id = d): VideoMeta => ({ id, title: '', publishedAt: new Date(`${d}T12:00:00`).getTime() });
-
-  it('compte les mentions par mois, y compris les mois vides', () => {
-    const t = buildTimeline([at('2026-01-05'), at('2026-01-20'), at('2026-04-02')], new Map([['2026-01-05', 3], ['2026-04-02', 1]]))!;
-    expect(t.unit).toBe('month');
-    expect(t.bins.map((b) => [b.mentions, b.matching, b.videos])).toEqual([[3, 1, 2], [0, 0, 0], [0, 0, 0], [1, 1, 1]]);
-  });
-
-  it('élargit la période quand l’historique est long', () => {
-    expect(buildTimeline([at('2023-02-01'), at('2024-02-01'), at('2026-02-01')], new Map())!.unit).toBe('quarter');
-    expect(buildTimeline([at('2012-02-01'), at('2020-02-01'), at('2026-02-01')], new Map())!.unit).toBe('year');
-  });
-
-  it('se tait sans dates suffisantes', () => {
-    expect(buildTimeline([at('2026-01-01')], new Map())).toBeUndefined();
-    expect(buildTimeline([at('2026-01-01', 'a'), at('2026-01-02', 'b'), at('2026-01-03', 'c')], new Map())).toBeUndefined();
-  });
+  it('copie le passage, sa vidéo et un lien qui s’ouvre juste avant', () =>
+    expect(momentText(hit(), { id: 'aaaaaaaaaaa', title: 'Un titre' }, 3)).toBe('« on parle de budget ici »\nUn titre — 1:15\nhttps://youtu.be/aaaaaaaaaaa?t=72'));
 });
 
 describe('cache', () => {
   const t = (videoId: string, o: Partial<Transcript> = {}): Transcript => ({
-    videoId, lang: 'fr', starts: [0], texts: ['bonjour'], chapters: [], fetchedAt: 1000, ...o,
+    videoId, lang: 'fr', starts: [0], texts: ['bonjour'], fetchedAt: 1000, ...o,
   });
   beforeEach(cache.resetForTests);
 
@@ -82,23 +54,30 @@ describe('cache', () => {
     expect((await cache.readTranscripts(['a'], 'fr', 1000 + 86_400_001)).size).toBe(0);
   });
 
-  it('ne met en bibliothèque que les vidéos ouvertes, la plus récente d’abord', async () => {
-    await cache.saveTranscript(t('a'), { id: 'a', title: 'A' }, 10);
-    await cache.saveTranscript(t('b'), { id: 'b', title: 'B' }, 20);
-    await cache.saveTranscript(t('c'), { id: 'c', title: 'C' });
-    await cache.saveTranscript(t('a'), { id: 'a', title: 'A' });
-    expect((await cache.readLibrary()).map((r) => r.video.id)).toEqual(['b', 'a']);
-    expect(await cache.cacheStats()).toEqual({ videos: 3, library: 2 });
-    await cache.forgetLibrary();
-    expect(await cache.cacheStats()).toEqual({ videos: 3, library: 0 });
+  it('se compte, et s’efface en entier, avec ce qu’une version passée y avait mis', async () => {
+    // Jusqu'à la 4.33.0.29, une seconde table gardait le titre de chaque vidéo lue.
+    const { openDB } = await import('idb');
+    const d = await openDB('tse-repere', 1, {
+      upgrade(b) {
+        b.createObjectStore('transcripts', { keyPath: ['videoId', 'lang'] });
+        b.createObjectStore('videos', { keyPath: 'id' });
+      },
+    });
+    await d.put('videos', { id: 'a', title: 'A' });
+    await cache.saveTranscript(t('a'));
+    await cache.saveTranscript(t('b'));
+    expect(await cache.cacheCount()).toBe(2);
     await cache.clearCache();
-    expect(await cache.cacheStats()).toEqual({ videos: 0, library: 0 });
+    expect(await cache.cacheCount()).toBe(0);
+    expect(await d.count('videos')).toBe(0);
+    d.close();
   });
 
-  it('n’écrase pas une date exacte par une estimation', async () => {
-    await cache.saveTranscript(t('a'), { id: 'a', title: 'A', publishedAt: 5 }, 1);
-    await cache.saveTranscript(t('a'), { id: 'a', title: 'A', publishedAt: 9, dateApprox: true });
-    expect((await cache.readLibrary())[0]!.video).toMatchObject({ publishedAt: 5 });
+  it('oublie une seule vidéo, pour la redemander', async () => {
+    await cache.saveTranscript(t('a'));
+    await cache.saveTranscript(t('b'));
+    await cache.dropTranscript('a', 'fr');
+    expect([...(await cache.readTranscripts(['a', 'b'], 'fr')).keys()]).toEqual(['b']);
   });
 });
 

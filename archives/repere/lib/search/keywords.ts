@@ -10,14 +10,14 @@ export interface Keyword {
 }
 
 /** Bruits notés par les sous-titres automatiques : [Musique], [Applause]… */
-export const NOISE = new Set(
+const NOISE = new Set(
   'musique music musica musik applaudissements applause applaus aplausos applausi rires laughter gelachter risas risate risos'.split(' '),
 );
 /** Assez de vidéos pour connaître la graphie habituelle d'un mot. */
 const SAMPLE = 300;
 
 /** Graphie la plus fréquente de chaque mot, avec accents et majuscules. */
-export function originals(docs: Doc[], wanted: Set<string>): Map<string, string> {
+function originals(docs: Doc[], wanted: Set<string>): Map<string, string> {
   const forms = new Map<string, Map<string, number>>();
   const every = Math.max(1, Math.floor(docs.length / SAMPLE));
   for (let i = 0; i < docs.length; i += every) {

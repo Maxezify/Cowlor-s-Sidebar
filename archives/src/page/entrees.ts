@@ -1,8 +1,8 @@
-import { t } from '@/lib/i18n';
-import { acces, barreGardee, PLAFOND, pourLaBarre, type Barre } from './etat.svelte';
+import { t } from '../langues/i18n.svelte';
+import { el } from './dom';
+import { acces, barreGardee, CLE_BARRE, PLAFOND, pourLaBarre, type Barre } from './etat.svelte';
 import type { CarteVideo } from './donnees';
 import { garder, oublier } from './memoire';
-import { CLE_BARRE } from './etat.svelte';
 import { adresse, chemin, type Route } from './route.svelte';
 import { sourcesConnues, sourcesDe } from './sources';
 import { ilYA, ilYACourt, nomListe } from './textes';
@@ -19,12 +19,6 @@ const YT = (): SVGElement => {
   const s = n('svg', { class: 'ta-yt', width: '16', height: '11', viewBox: '0 0 16 11', 'aria-hidden': 'true' });
   s.append(n('rect', { width: '16', height: '11', rx: '3', fill: '#f03' }), n('path', { d: 'M6.4 3.1v4.8l4.1-2.4z', fill: '#fff' }));
   return s;
-};
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe: string, ...enfants: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  e.className = classe;
-  e.append(...enfants);
-  return e;
 };
 const lier = (a: HTMLAnchorElement, r: Route): void => {
   a.href = adresse(r);
@@ -49,7 +43,11 @@ let haut: HTMLElement | undefined;
 let modele: Element | null = null;
 function tenirHaut(): void {
   const parcourir = document.querySelector<HTMLAnchorElement>('a[data-a-target="browse-link"]');
-  if (!parcourir || (acces.etat !== 'oui' && acces.etat !== 'demander')) return void haut?.remove();
+  if (!parcourir || (acces.etat !== 'oui' && acces.etat !== 'demander')) {
+    // Sans notre bouton, plus rien ne justifie que « Parcourir » reste en retrait.
+    parcourir?.removeAttribute('data-tse-repos');
+    return void haut?.remove();
+  }
   // La boîte de « Parcourir » : ses marges font partie du modèle.
   let boite: HTMLElement = parcourir;
   while (boite.parentElement && boite.parentElement.children.length === 1 && !boite.parentElement.matches('nav')) boite = boite.parentElement;
@@ -155,6 +153,14 @@ let tour = 0;
 // Une coche posée pendant la lecture, ou dans un autre onglet, se voit aussitôt ici.
 vues.quand(() => { if (barre) peindreBarre(); });
 
+/** Ne touche qu'à ce qui a changé : ce que l'on est en train de cliquer reste en place, et le clavier garde sa carte. */
+function accorder(hote: HTMLElement, neufs: HTMLElement[]): void {
+  const foyer = document.activeElement;
+  const dedans = foyer instanceof HTMLElement && hote.contains(foyer);
+  neufs.forEach((n, i) => { const a = hote.children[i]; if (!a) hote.append(n); else if (!a.isEqualNode(n)) a.replaceWith(n); });
+  while (hote.children.length > neufs.length) hote.lastElementChild!.remove();
+  if (dedans && !foyer.isConnected) neufs.find((n) => n.tagName === foyer.tagName && n.getAttribute('href') === foyer.getAttribute('href'))?.focus({ preventScroll: true });
+}
 function peindreBarre(): void {
   if (!barre) {
     barre = el('div', 'ta-barre-laterale');
@@ -162,9 +168,9 @@ function peindreBarre(): void {
     barre.setAttribute('role', 'group');
   }
   barre.setAttribute('aria-label', t('dernieresArchives'));
-  const h = el('h3', 'ta-bl-titre', el('span', '', t('dernieresArchives')), YT());
   const siennes = cartes.filter((c) => suit(c.streamer.login));
-  const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
+  const neufs: HTMLElement[] = [el('h3', 'ta-bl-titre', el('span', '', t('dernieresArchives')), YT())];
+  for (const c of siennes.slice(0, etendue ? PLUS : DIX)) {
     const a = el('a', 'ta-bl-carte');
     // D'une chaîne principale, on dit où la vidéo est rangée, mais on n'ouvre que les playlists de rediffusions.
     const ouverte = !c.source.partielle || listeVod(c.playlist?.titre ?? '');
@@ -177,16 +183,16 @@ function peindreBarre(): void {
     Object.assign(img, { src: c.streamer.avatar, alt: '', width: 30, height: 30, loading: 'lazy', decoding: 'async' });
     img.addEventListener('error', () => { const l = el('span', 'ta-avatar ta-avatar--lettre', c.streamer.nom.slice(0, 1).toUpperCase()); img.replaceWith(l); });
     a.append(img, el('b', '', c.streamer.nom), el('time', 'ta-bl-quand', ...(vue ? [COCHE()] : []), ilYACourt(c.video.le!)), el('small', '', ou || c.video.titre));
-    return a;
-  });
-  barre.replaceChildren(h, ...liste);
+    neufs.push(a);
+  }
   if (siennes.length > DIX) {
     // Pas « Afficher plus » : l'extension presse elle-même les boutons de ce nom pour déplier les chaînes suivies.
     const b = el('button', 'ta-lien ta-bl-plus', t(etendue ? 'moins' : 'plus'));
     b.type = 'button';
-    b.addEventListener('click', () => { etendue = !etendue; peindreBarre(); barre!.querySelector<HTMLElement>('.ta-bl-plus')?.focus(); });
-    barre.append(b);
+    b.addEventListener('click', () => { etendue = !etendue; peindreBarre(); });
+    neufs.push(b);
   }
+  accorder(barre, neufs);
 }
 const DEMI = 30 * 60_000;
 /** Une barre se garde une demi-heure, si elle connaît toutes les chaînes suivies. Celles qui n'ont pas répondu ont droit à un nouvel essai cinq minutes plus tard. */

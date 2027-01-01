@@ -1,5 +1,5 @@
 import { stockage } from '../../support/navigateur-nu';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { YoutubeError } from '../../../archives/repere/lib/youtube/errors';
 import { oublier } from '../../../archives/src/page/memoire';
 import { ajouterLien, choisir, ordonnees, retirer, sourcesConnues, sourcesDe, type Source } from '../../../archives/src/page/sources';
@@ -47,6 +47,12 @@ describe('sa chaîne de rediffusions', () => {
     yt.v.poser(montages({ citees: [{ titre: 'Tovarno VOD', url: `https://www.youtube.com/channel/${AUTRE}` }, { titre: 'Korbek VOD', url: `https://www.youtube.com/channel/${REDIFFS}` }] }), rediffs(), rediffs({ id: AUTRE, titre: 'Tovarno VOD' }));
     expect(await sourcesDe(korbek(lien(PRINCIPALE)))).toMatchObject([{ id: REDIFFS, origine: 'citee', vod: true }]);
   });
+
+  it('… même quand YouTube écrit son nom avec un accent', async () => {
+    const id = uc('archives');
+    yt.v.poser(montages({ citees: [{ titre: 'Kôrbek VOD', url: `https://www.youtube.com/channel/${id}` }] }), rediffs({ id, titre: 'Kôrbek VOD' }));
+    expect(await sourcesDe(korbek(lien(PRINCIPALE)))).toMatchObject([{ id, origine: 'citee', vod: true }]);
+  });
 });
 
 describe('une chaîne trouvée par la recherche', () => {
@@ -81,6 +87,53 @@ describe('une chaîne trouvée par la recherche', () => {
     await oublier('');
     yt.v.trouvees = [];
     expect(await sourcesDe(korbek(lien(PRINCIPALE)))).toMatchObject([{ id: PRINCIPALE, vod: true, dite: true }]);
+  });
+});
+
+describe('quand YouTube refuse la recherche', () => {
+  const refus = new YoutubeError('blocked', '403');
+  const MIN = 60_000;
+  let maintenant: number;
+  beforeEach(() => {
+    maintenant = Date.now();
+    yt.v.poser(montages({ playlists: [VODS] }), rediffs({ titre: 'Korbek Replay' }));
+    yt.v.trouvees = [REDIFFS];
+  });
+  afterEach(() => { vi.useRealTimers(); });
+  const apres = (ms: number) => { vi.setSystemTime(maintenant += ms); return sourcesDe(korbek(lien(PRINCIPALE))); };
+
+  it('sa chaîne principale se montre en attendant, et la question se repose dix minutes plus tard, non douze heures', async () => {
+    yt.v.pannes.cherche = refus;
+    expect((await apres(0)).map((x) => x.id)).toEqual([PRINCIPALE]);
+    yt.v.pannes = {};
+    expect((await apres(5 * MIN)).map((x) => x.id)).toEqual([PRINCIPALE]);
+    expect((await apres(6 * MIN)).map((x) => x.id)).toEqual([REDIFFS, PRINCIPALE]);
+    // La réponse est complète : elle vaut de nouveau pour la demi-journée.
+    yt.v.demandes = [];
+    await apres(11 * 60 * MIN);
+    expect(yt.v.demandes).toEqual([]);
+  });
+
+  it('la chaîne de rediffusions que l’on connaissait déjà ne se perd pas', async () => {
+    expect((await apres(0))[0]!.id).toBe(REDIFFS);
+    yt.v.pannes.cherche = refus;
+    // La recherche se garde sept jours : au-delà, elle se refait, et elle est refusée.
+    expect((await apres(8 * 24 * 60 * MIN))[0]!.id).toBe(REDIFFS);
+    expect(yt.v.nombre('cherche')).toBe(2);
+  });
+
+  it('un streamer dont on ne sait rien n’est pas dit sans archives', async () => {
+    yt.v.pannes.cherche = refus;
+    await expect(sourcesDe(korbek())).rejects.toBe(refus);
+  });
+
+  it('des liens qui ne viennent pas comptent aussi comme un manque', async () => {
+    yt.v.chaines[0]!.citees = [{ titre: 'Korbek Replay', url: `https://www.youtube.com/channel/${REDIFFS}` }];
+    yt.v.trouvees = [];
+    yt.v.pannes.citees = refus;
+    expect((await apres(0)).map((x) => x.id)).toEqual([PRINCIPALE]);
+    yt.v.pannes = {};
+    expect((await apres(11 * MIN))[0]).toMatchObject({ id: REDIFFS, origine: 'citee' });
   });
 });
 

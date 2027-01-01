@@ -1,6 +1,7 @@
 /* Cette chaîne YouTube est-elle celle du streamer ? On cite aussi, sur sa page Twitch, celle d'un ami ou d'une équipe. */
 
-const plat = (t: string): string => t.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
+/** Ni majuscule, ni accent, ni signe : « Élodie_VOD » → « elodievod ». */
+export const plat = (t: string): string => t.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
 /** Tout le monde met ces mots dans un nom : les avoir en commun ne dit rien. */
 const COMMUNS = /(?:live|direct)?stream(?:er|ing|s)?|lives?|vods?|replays?|rediff?(?:usion)?s?|twitch|youtube|gaming|games?|offici[ae]l(?:le)?|channel|cha[iî]ne|archives?/g;
 const utile = (t: string): string => {
@@ -17,7 +18,7 @@ function proche(a: string, b: string): boolean {
   return false;
 }
 
-export interface Qui { login: string; nom: string }
+interface Qui { login: string; nom: string }
 /** Le nom de la chaîne, ou son adresse, rappelle le sien. */
 export const ressemble = (s: Qui, ...noms: (string | undefined)[]): boolean =>
   noms.some((x) => x && [s.login, s.nom].some((n) => proche(utile(n), utile(x))));

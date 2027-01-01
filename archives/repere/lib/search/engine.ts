@@ -1,4 +1,4 @@
-import { chapterAt, floorIndex, lineText, timeAt, type Doc } from './corpus';
+import { floorIndex, lineText, timeAt, type Doc } from './corpus';
 import { toMatcher, type Matcher, type Query } from './query';
 
 export interface SearchOptions {
@@ -16,11 +16,9 @@ export interface Hit {
   /** Instant estimé du dernier. */
   until: number;
   line: number;
-  lastLine: number;
   text: string;
   /** Portions de `text` à surligner. */
   marks: [number, number][];
-  chapter?: string;
   /** Nombre de mots trouvés dans ce passage. */
   count: number;
   score: number;
@@ -116,7 +114,6 @@ function union(marks: [number, number][]): [number, number][] {
 
 function toHit(doc: Doc, found: Found[]): Hit {
   const line = floorIndex(doc.offsets, found[0]!.from);
-  const lastLine = floorIndex(doc.offsets, found.at(-1)!.to - 1);
   const marks: [number, number][] = [];
   let text = '';
   let shown = -1;
@@ -143,10 +140,8 @@ function toHit(doc: Doc, found: Found[]): Hit {
     time,
     until: found.at(-1)!.time,
     line,
-    lastLine,
     text,
     marks: union(marks),
-    chapter: chapterAt(doc, time),
     count,
     score: new Set(found.map((f) => `${f.group}:${f.matcher}`)).size + Math.min(count, 9) / 10,
   };

@@ -367,11 +367,11 @@ assemblé :
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 890 Ko | 755 Ko | 1 916 → **3** |
-| `archives-cadre.js` | 27 Ko | 24 Ko | 33 → **0** |
-| `archives-panneau.js` | 11 Ko | 10 Ko | 10 → **0** |
+| `archives.js` | 833 Ko | 701 Ko | 1 788 → **3** |
+| `archives-cadre.js` | 25 Ko | 23 Ko | 31 → **0** |
+| `archives-panneau.js` | 11 Ko | 10 Ko | 11 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
-| **les dix** | **3679 Ko** | **2126 Ko** | **−42 %** |
+| **les dix** | **3623 Ko** | **2072 Ko** | **−43 %** |
 
 Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
 dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se
@@ -2681,7 +2681,8 @@ levée, chaque image relevée. L'ancienne règle, remise dans une copie du code,
 tomber à chaque tour. Le b), lui, attend que le voile précédent soit levé : le délai
 maximal du banc, raccourci à 1,2 s, pouvait tomber entre le clic et les cartes.
 
-Le banc compte désormais 241 scénarios, 2505 assertions.
+Le banc compte désormais 242 scénarios, 2520 assertions, avec le 243, qui garde l'audit des
+archives (plus bas).
 
 ### Onze autres scénarios qui tombaient de loin en loin
 
@@ -2876,6 +2877,57 @@ Un audit des archives, sur les vrais sites, dans Chromium et dans Firefox 162.
 - Hors de Twitch, le script posé dans les vidéos YouTube intégrées s'arrête à sa
   première ligne.
 
+### Ce que la 4.33.0.30 a corrigé
+
+Un second audit, sur ce que le premier n'avait pas éprouvé : une page qui reste ouverte, et
+un YouTube qui répond mal. Chaque défaut a d'abord été provoqué sur le code d'avant.
+
+Quand une réponse se perd :
+
+- **Le cadre caché qui lit YouTube n'était jamais remplacé** si son premier chargement
+  échouait : la page restait vide jusqu'à son rechargement. Il l'est au bout de vingt secondes.
+- **La suite d'une longue playlist** se perdait en silence, et l'on comptait « 1/100 vidéos
+  vues » sur trois cents. Cela se dit, et un bouton la redemande.
+- **Une playlist illisible** était dite disparue ; une chaîne dont les playlists ne venaient
+  pas manquait sans un mot. L'une et l'autre se nomment et se redemandent.
+- **Une recherche refusée donnait la mauvaise chaîne pour douze heures.** YouTube refuse vite
+  la recherche, par moments : un streamer dont la chaîne de rediffusions ne se trouve que par
+  elle se retrouvait avec sa chaîne principale. Vu sur le vrai site, où le même streamer
+  donnait tantôt l'une, tantôt l'autre. La réponse incomplète se montre encore, mais la
+  question se repose dix minutes plus tard ; et la recherche se tait alors seule, sans arrêter
+  le reste.
+- Des durées refusées effaçaient celles que l'on connaissait déjà, et des chaînes quittaient
+  la barre : deux cartes au lieu de neuf. Un onglet « Playlists » lu à moitié se gardait six
+  heures ; il se complète au bout de cinq minutes.
+- Dans les options, « Ajouter » et « Effacer » disaient oui même sans réponse de la page.
+
+Quand la page dure :
+
+- **Toute la grille se refaisait chaque minute**, pour ses « il y a… » : un menu ouvert se
+  fermait, le clavier perdait sa place. Les dates seules se refont. Dans la barre, le clavier
+  garde sa carte.
+- Un lien donné sur la page d'un streamer n'entrait dans la page principale qu'après un
+  rechargement ; « Parcourir » restait grisé une fois les archives éteintes.
+
+Et aussi : les noms YouTube de tous les alphabets (`@élodie`) ; une chaîne de rediffusions
+citée dont le nom porte un accent ; jusqu'à 600 chaînes dans les options, au lieu de 300 ; un
+lien changé n'efface plus les réponses d'un streamer dont le nom commence pareil.
+
+**La performance**, mesurée avant et après :
+
+| | Avant | Après |
+|---|---|---|
+| Ouvrir une vidéo rangée nulle part, chez qui a dix playlists de mille vidéos | 77 demandes | **5** |
+| Chaque minute, 128 cartes affichées | 60 à 80 ms de calcul d'un bloc | rien de mesurable |
+| Le cadre caché, environ 36 Mo | gardé tant que la page vit | rendu après deux minutes sans demande |
+| Le script des archives, lu à chaque page de Twitch | 890 Ko | **833 Ko** |
+
+**Le code mort.** Repère est une extension à part entière, reprise ici pour sa seule
+recherche. Tout ce que la colonne ne montre pas est parti des sources : nuage de mots,
+citations, comparaisons, suivi de chaînes, résumé, exports, chapitres. Vingt-deux fichiers de
+moins dans `archives/`, et ce que `batir.mjs` corrigeait à la volée est désormais écrit dans
+les sources. Plus un fichier, un export ou une classe CSS ne reste sans usage.
+
 ### Le banc
 
 Le 242, neuf, monte l'extension réelle contre un faux YouTube
@@ -2883,9 +2935,10 @@ Le 242, neuf, monte l'extension réelle contre un faux YouTube
 avant l'accord, aucune demande ; après, la barre, les playlists, la coche, la
 recherche et le lien donné à la main ; depuis la 4.33.0.28, la chaîne d'un autre,
 l'effacement et ce que deux onglets se disent ; depuis la 4.33.0.29, la playlist de chaque
-carte, même rangée après coup. Le 96 suit le mode d'emploi, qui passe à
-vingt-six chapitres dans les douze langues. Le banc compte désormais 241
-scénarios, 2504 assertions.
+carte, même rangée après coup. Le 243, lui, perd des réponses et laisse passer le temps :
+quinze assertions, et chacune de celles qui gardent une correction de la 4.33.0.30 tombe sur
+une copie du code où elle manque. Le 96 suit le mode d'emploi, qui passe à vingt-six chapitres
+dans les douze langues.
 
 ## Une seule lecture à la fois, des boutons lisibles sous la souris (v4.33.0.19)
 
@@ -28133,7 +28186,7 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 241 scénarios, 2505 assertions |
+| `npm test` | le harnais Playwright : 242 scénarios, 2520 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |

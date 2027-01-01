@@ -3,7 +3,7 @@ import { kindOf, type FailureKind } from './errors';
 /** `blocked` : trop d'échecs d'affilée, quelle qu'en soit la cause. */
 export type PoolEnd = 'done' | 'aborted' | 'blocked';
 
-export interface PoolOptions<T, R> {
+interface PoolOptions<T, R> {
   run: (item: T, signal: AbortSignal) => Promise<R>;
   onDone: (item: T, result: R) => void;
   onFailed: (item: T, error: unknown) => void;
@@ -16,7 +16,7 @@ export interface PoolOptions<T, R> {
   wait?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
-export const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
+const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     if (signal.aborted) return resolve();
     const stop = () => {

@@ -1,6 +1,6 @@
 <!-- Aucun lien connu : chercher sur YouTube, ou le coller soi-même. -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import { kindOf } from '@/lib/youtube/errors';
   import type { ChaineTrouvee } from '../contrat';
   import type { Chaine } from '../page/etat.svelte';

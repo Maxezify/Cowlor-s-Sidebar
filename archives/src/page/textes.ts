@@ -1,9 +1,9 @@
 /* Les nombres, les dates et les comptes, dans la langue de la page. */
-import { etiquette, langue, t, type Langue } from '@/lib/i18n';
+import { etiquette, langue, t, type Langue } from '../langues/i18n.svelte';
 import { normalize } from '@/lib/text/normalize';
 
 /** Langue demandée à YouTube pour les titres et les dates : le français, ou l'anglais. Nous savons relire ces deux-là. */
-export { uiLang as LANGUE } from '@/lib/i18n';
+export { uiLang as LANGUE } from '../langues/i18n.svelte';
 
 const MIN = 60_000, H = 3_600_000, J = 86_400_000;
 const faits = new Map<string, Intl.RelativeTimeFormat>();
@@ -69,7 +69,7 @@ export const parJour = (jour: number, l: Langue = langue()): string => {
   return relatif(l).format(-k, u);
 };
 
-export const nombre = (n: number, l: Langue = langue()): string => new Intl.NumberFormat(etiquette(l)).format(n);
+const nombre = (n: number, l: Langue = langue()): string => new Intl.NumberFormat(etiquette(l)).format(n);
 export const abrege = (n: number): string => new Intl.NumberFormat(etiquette(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 export const compare = (a: string, b: string): number => a.localeCompare(b, etiquette());
 /** « 1 964 vidéos », ou « plus de 100 vidéos » tant que YouTube n'a pas donné le total. */
@@ -80,4 +80,8 @@ export const avancee = (p: { videos: unknown[]; suite?: string; encore?: string 
   vues && !p.suite && !p.encore ? t('videosVues', { fait: vues, n: p.videos.length }) : '';
 /** Les listes que YouTube tient lui-même n'ont pas de titre à elles : ses directs passés, et tout ce qu'une chaîne publie. */
 export const nomListe = (p: { id: string; titre: string }): string => (p.id.startsWith('UULV') ? t('directs') : p.id.startsWith('UU') ? t('toutesVideos') : p.titre);
-export const plat = (texte: string): string => normalize(texte);
+/** 3723 → « 1:02:03 ». */
+export const horloge = (s: number): string => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = Math.floor(s % 60);
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+};

@@ -19,7 +19,7 @@ class Acces {
 export const acces = new Acces();
 
 /** Ce qui se sait de chaque streamer pendant la visite. */
-export async function fiche(login: string): Promise<{ streamer?: Streamer; sources: Source[] }> {
+async function fiche(login: string): Promise<{ streamer?: Streamer; sources: Source[] }> {
   const streamer = (await streamers([login])).get(login);
   return { streamer, sources: streamer ? await sourcesDe(streamer) : [] };
 }
@@ -94,7 +94,7 @@ class Accueil {
   finiVideos = $state(false);
   panne = $state<Panne | undefined>();
   /** Chaînes qui n'ont pas répondu : on le dit, plutôt que de laisser croire qu'elles n'ont rien. */
-  muettes = $state.raw<string[]>([]);
+  muettes = $state.raw<{ login: string; nom: string }[]>([]);
   private vus = new Set<string>();
   private ids = new Set<string>();
   private neuves: File[] = [];
@@ -108,7 +108,8 @@ class Accueil {
   private prete = false;
   private voulu = 0;
   private vouluVideos = 0;
-  private tour = 0;
+  /** Monte d'un cran quand tout est à refaire : ce qui était en route ne compte plus, et la page affichée redemande. */
+  tour = $state(0);
 
   oublier(): void {
     this.tour++;
@@ -142,11 +143,11 @@ class Accueil {
   private palier(): Promise<void> {
     return new Promise((r) => this.reveils.push(r));
   }
-  private rater(login: string, e: unknown): void {
+  private rater(login: string, e: unknown, nom = login): void {
     const k = kindOf(e);
     if (k === 'missing') return;
     this.panne = k;
-    if (!this.muettes.includes(login)) this.muettes = [...this.muettes, login];
+    if (!this.muettes.some((x) => x.login === login)) this.muettes = [...this.muettes, { login, nom }];
   }
 
   private async examiner(login: string, streamer: Streamer | undefined, tour: number): Promise<void> {
@@ -165,7 +166,7 @@ class Accueil {
       this.trouvees++;
       this.neuves.push(f);
     } catch (e) {
-      if (tour === this.tour) this.rater(login, e);
+      if (tour === this.tour) this.rater(login, e, streamer?.nom);
     }
   }
 
@@ -207,12 +208,15 @@ class Accueil {
   }
   /** Une chaîne muette a droit à un second essai, au calme. Si YouTube demande de ralentir, on n'insiste pas. */
   private async rappeler(actif: () => boolean, tour: number): Promise<void> {
-    const { muettes } = this;
+    const muettes = this.muettes.map((x) => x.login);
     if (!muettes.length || this.panne === 'blocked') return;
     await new Promise((r) => setTimeout(r, 3000));
     if (!actif()) return;
     this.muettes = [];
     this.panne = undefined;
+    // Celle dont seules les playlists ont manqué était déjà dans le classement : elle y rentre à neuf.
+    for (const f of this.files.filter((x) => muettes.includes(x.streamer.login))) { this.ids.delete(f.source.id); this.attendVideos.delete(f); this.trouvees--; }
+    this.files = this.files.filter((x) => !muettes.includes(x.streamer.login));
     const perdues = new Set<string>();
     const gens = await streamers(muettes, perdues);
     await parcourir(muettes, (l) => (perdues.has(l) ? Promise.resolve(this.rater(l, new Error('Twitch'))) : this.examiner(l, gens.get(l), tour)), actif);
@@ -225,6 +229,7 @@ class Accueil {
 
   /** Ouvre la prochaine playlist d'une file, et abaisse sa borne. Les trois premières ensemble : il les faut toutes pour conclure. */
   private async avancer(f: File, tour: number): Promise<void> {
+    const poser = (p: Playlist | undefined) => { if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({ streamer: f.streamer, source: f.source, chaineYT: f.chaineYT!, playlist: p }); };
     try {
       if (!f.reste) {
         f.chaineYT = await ouvrirSource(f.source);
@@ -232,18 +237,17 @@ class Accueil {
       }
       for (const p of await Promise.all(f.reste.splice(0, Math.max(1, 3 - f.dates.length)).map((l) => lirePlaylist(l, f.chaineYT!)))) {
         if (p) f.garnie = true;
-        if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({ streamer: f.streamer, source: f.source, chaineYT: f.chaineYT!, playlist: p });
+        poser(p);
         f.borne = borner(f, p);
       }
       if (f.reste.length) return;
       f.borne = -Infinity;
       // Une chaîne de rediffusions sans playlist, ou qui n'y range que des Shorts : toutes ses vidéos en font une.
       if (f.garnie || f.source.genre !== 'chaine' || f.source.partielle) return;
-      const p = await toutesLesVideos(f.source.id);
-      if (p && tour === this.tour) this.toutes.push({ streamer: f.streamer, source: f.source, chaineYT: f.chaineYT!, playlist: p });
+      poser(await toutesLesVideos(f.source.id));
     } catch (e) {
       f.borne = -Infinity;
-      if (tour === this.tour) this.rater(f.streamer.login, e);
+      if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
     }
   }
 
@@ -312,9 +316,9 @@ class Accueil {
       await Promise.all(tetes.slice(0, 5).map(async ({ f }) => {
         this.attendVideos.delete(f);
         try {
-          const vs = await dernieres(f.source, 15);
+          const vs = await dernieres(f.source, 15, (e) => { if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom); });
           if (tour === this.tour) for (const video of vs) if (!this.toutesVideos.some((c) => c.video.id === video.id)) this.toutesVideos.push({ streamer: f.streamer, source: f.source, video });
-        } catch (e) { if (tour === this.tour) this.rater(f.streamer.login, e); }
+        } catch (e) { if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom); }
       }));
     }
     if (tour === this.tour) this.occupeVideos = false;
@@ -426,7 +430,7 @@ export class Chaine {
   private async toutesDe(entiere: boolean): Promise<Playlist | undefined> {
     const yt = this.yt!;
     if (!yt.id || yt.partielle) return undefined;
-    const p = this.toutes ?? (await toutesLesVideos(yt.id).catch(() => undefined));
+    const p = this.toutes ?? (await toutesLesVideos(yt.id));
     return p && (entiere ? completer(p, yt) : jusquAuBout(p, yt)).catch(() => p);
   }
   /** Redemander ce que YouTube n'a pas rendu. */
@@ -439,20 +443,30 @@ export class Chaine {
     await this.suite();
   }
 
+  /** La playlist où une vidéo est rangée, parmi celles de la page. */
+  private async rangee(video: string): Promise<PlaylistLue | undefined> {
+    const yt = this.yt!;
+    const le = yt.id ? (await fluxDe(yt.id).catch(() => [])).find((e) => e.id === video)?.publishedAt : undefined;
+    // Récente, sa date suffit : les playlists qui n'ont pas bougé depuis ne se lisent pas en entier.
+    if (le) return (await rangees(this.source!, [{ id: video, titre: '', le }], this.annoncees)).get(video);
+    const lues = await Promise.all(this.annoncees.slice(0, 8).map((p) => lirePlaylist(p, yt).catch(() => undefined)));
+    const dedans = (p: Playlist | undefined) => !!p?.videos.some((v) => v.id === video);
+    const vue = lues.find(dedans);
+    if (vue) return vue;
+    for (const p of lues) if (p?.suite && dedans(await completer(p, yt).catch(() => undefined))) return p;
+    return undefined;
+  }
   /** Une playlist précise, même si la page ne l'a pas encore atteinte. Entière quand on y cherche la place d'une vidéo ; sinon la page la déroule. */
   async trouver(liste: string | undefined, video?: string): Promise<Playlist | undefined> {
     const yt = this.yt!;
     const lire = async (p: PlaylistLue) => {
-      const l = this.playlists.find((x) => x.id === p.id) ?? (await lirePlaylist(p, yt).catch(() => undefined));
+      const l = this.playlists.find((x) => x.id === p.id) ?? (await lirePlaylist(p, yt));
       return l && (video ? completer(l, yt) : jusquAuBout(l, yt)).catch(() => l);
     };
     if (liste && estToutes(liste)) return this.toutesDe(!!video);
     if (liste) return lire(this.annoncees.find((p) => p.id === liste) ?? { id: liste, titre: '' });
-    for (const p of this.annoncees.slice(0, 8)) {
-      const l = await lire(p);
-      if (l?.videos.some((v) => v.id === video)) return l;
-    }
-    return this.toutesDe(true);
+    const ou = await this.rangee(video!).catch(() => undefined);
+    return ou ? lire(ou) : this.toutesDe(true);
   }
 }
 
@@ -478,7 +492,7 @@ export async function pourLaBarre(combien: number, avant: CarteVideo[], montrer:
     // On s'arrête quand plus rien ne peut passer devant.
     for (const t of tetes.toSorted((a, b) => b.t - a.t)) {
       if (out.length >= combien && out.sort((a, b) => b.video.le! - a.video.le!)[combien - 1]!.video.le! >= t.t) break;
-      for (const video of await dernieres(t.source, 5).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({ streamer: t.streamer, source: t.source, video });
+      for (const video of await dernieres(t.source, 5, () => manquees++).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({ streamer: t.streamer, source: t.source, video });
     }
     return ranger(out.sort((a, b) => b.video.le! - a.video.le!).slice(0, combien));
   };

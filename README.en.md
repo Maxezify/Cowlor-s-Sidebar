@@ -355,11 +355,11 @@ the assembled code:
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 890 KB | 755 KB | 1,916 → **3** |
-| `archives-cadre.js` | 27 KB | 24 KB | 33 → **0** |
-| `archives-panneau.js` | 11 KB | 10 KB | 10 → **0** |
+| `archives.js` | 833 KB | 701 KB | 1,788 → **3** |
+| `archives-cadre.js` | 25 KB | 23 KB | 31 → **0** |
+| `archives-panneau.js` | 11 KB | 10 KB | 11 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
-| **all ten** | **3679 KB** | **2126 KB** | **−42 %** |
+| **all ten** | **3623 KB** | **2072 KB** | **−43 %** |
 
 These figures are **checked against the measurement** on every assembly, here
 as in `README.md` and `store/README.md`. They are not computed, they are
@@ -2546,7 +2546,8 @@ frame recorded. The old rule, put back into a copy of the code, makes it fail ev
 for b), it waits for the previous veil to lift: the bench's maximum delay, shortened to
 1.2 s, could fall between the click and the cards.
 
-The bench now has 241 scenarios, 2505 assertions.
+The bench now has 242 scenarios, 2520 assertions, with 243, which guards the audit of the
+archives (further down).
 
 ### Eleven other scenarios that failed once in a while
 
@@ -2739,6 +2740,56 @@ An audit of the archives, on the real sites, in Chromium and in Firefox 162.
   stated its language yet; it now follows.
 - Outside Twitch, the script placed in embedded YouTube videos stops at its first line.
 
+### What 4.33.0.30 fixed
+
+A second audit, on what the first had not put to the test: a page that stays open, and a
+YouTube that answers badly. Each defect was first provoked on the earlier code.
+
+When an answer is lost:
+
+- **The hidden frame that reads YouTube was never replaced** if its first load failed: the
+  page stayed empty until reloaded. It now is, after twenty seconds.
+- **The rest of a long playlist** was lost in silence, and "1/100 videos watched" was counted
+  out of three hundred. It is said, and a button asks for it again.
+- **An unreadable playlist** was said to be gone; a channel whose playlists did not come was
+  missing without a word. Both are named, and can be asked for again.
+- **A refused search gave the wrong channel for twelve hours.** YouTube is quick to refuse
+  searches, at times: a streamer whose replay channel is only found that way ended up with
+  their main one. Seen on the real site, where the same streamer gave now one, now the other.
+  The incomplete answer still shows, but the question is asked again ten minutes later; and
+  the search then goes quiet on its own, without stopping the rest.
+- Refused durations erased the ones already known, and channels left the sidebar: two cards
+  instead of nine. A half-read "Playlists" tab was kept for six hours; it is completed after
+  five minutes.
+- In the options, "Add" and "Clear" said yes even without an answer from the page.
+
+When the page lasts:
+
+- **The whole grid was rebuilt every minute**, for its "… ago": an open menu closed, the
+  keyboard lost its place. Only the dates are redone. In the sidebar, the keyboard keeps its
+  card.
+- A link given on a streamer's page only entered the main page after a reload; "Browse"
+  stayed greyed once the archives were turned off.
+
+And also: YouTube names in every alphabet (`@élodie`); a quoted replay channel whose name
+carries an accent; up to 600 channels in the options instead of 300; a changed link no longer
+erases the answers of a streamer whose name starts the same way.
+
+**Performance**, measured before and after:
+
+| | Before | After |
+|---|---|---|
+| Opening a video filed nowhere, from someone with ten playlists of a thousand videos | 77 requests | **5** |
+| Every minute, 128 cards shown | 60 to 80 ms of computing in one go | nothing measurable |
+| The hidden frame, about 36 MB | kept as long as the page lives | given back after two minutes without a request |
+| The archives script, read on every Twitch page | 890 KB | **833 KB** |
+
+**Dead code.** Repère is an extension in its own right, taken up here for its search alone.
+Everything the column does not show has left the sources: word cloud, quotes, comparisons,
+followed channels, summary, exports, chapters. Twenty-two fewer files in `archives/`, and what
+`batir.mjs` patched on the fly is now written in the sources. Not one file, export or CSS
+class is left unused.
+
 ### The bench
 
 242, new, mounts the real extension against a fake YouTube
@@ -2746,9 +2797,9 @@ An audit of the archives, on the real sites, in Chromium and in Firefox 162.
 player: before the agreement, no request; after it, the sidebar, the playlists,
 the check mark, the search and the link given by hand; since 4.33.0.28, somebody
 else's channel, the clearing, and what two tabs tell each other; since 4.33.0.29, the
-playlist of each card, even when filed afterwards. 96 follows the guide, now
-twenty-six chapters in all twelve languages. The bench now has 241 scenarios,
-2504 assertions.
+playlist of each card, even when filed afterwards. 243 loses answers and lets time go by:
+fifteen assertions, and each of those that guard a 4.33.0.30 fix falls on a copy of the code
+without it. 96 follows the guide, now twenty-six chapters in all twelve languages.
 
 ## One reading at a time, buttons that stay legible under the mouse (v4.33.0.19)
 
@@ -27340,7 +27391,7 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 241 scenarios, 2505 assertions |
+| `npm test` | the Playwright harness: 242 scenarios, 2520 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

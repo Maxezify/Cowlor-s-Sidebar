@@ -24,6 +24,15 @@
     ouvert = false;
     if (rendre) bouton.focus();
   }
+  // Seul un menu ouvert écoute la page : elle porte des centaines de cartes.
+  $effect(() => {
+    if (!ouvert) return;
+    const a = new AbortController(), o = { signal: a.signal, capture: true };
+    addEventListener('pointerdown', (e) => { if (!hote.contains(e.target as Node)) fermer(); }, o);
+    addEventListener('resize', () => fermer(), o);
+    document.addEventListener('scroll', () => fermer(), o);
+    return () => a.abort();
+  });
   function touche(e: KeyboardEvent) {
     if (!ouvert) return;
     if (e.key === 'Escape') { e.stopPropagation(); return fermer(true); }
@@ -37,9 +46,6 @@
     tous[(i + (e.key === 'ArrowDown' ? 1 : -1) + tous.length) % tous.length]?.focus();
   }
 </script>
-
-<svelte:window onpointerdown={(e) => ouvert && !hote.contains(e.target as Node) && fermer()} onresize={() => fermer()} />
-<svelte:document onscrollcapture={() => fermer()} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="ta-menu" bind:this={hote} onkeydown={touche}>

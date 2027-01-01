@@ -1,15 +1,16 @@
 <!-- Écran 3 : la vidéo dans le lecteur de YouTube, et ce qui l'entoure. -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
   import { YOUTUBE } from '../contrat';
+  import { tenirTitre } from '../page/dom';
   import { colonne } from '../page/colonne.svelte';
   import { quandVideo, type Playlist } from '../page/donnees';
   import type { Chaine } from '../page/etat.svelte';
-  import { copier, horloge, lien, menuCarte, menuVideo, surYoutube } from '../page/gestes';
+  import { copier, lien, menuCarte, menuVideo, surYoutube } from '../page/gestes';
   import { pilote } from '../page/pilote.svelte';
   import { chemin, type Route } from '../page/route.svelte';
-  import { abrege, avancee, nomListe } from '../page/textes';
+  import { abrege, avancee, horloge, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Avatar from './Avatar.svelte';
   import Carte from './Carte.svelte';
@@ -49,7 +50,7 @@
     if (p && (!liste || p.id === liste) && p.videos.some((v) => v.id === video)) { charge = false; return; }
     let vivant = true;
     charge = true;
-    const lue = c && c.etat === 'pret' ? untrack(() => c.trouver(liste, video)) : Promise.resolve(undefined);
+    const lue = c && c.etat === 'pret' ? untrack(() => c.trouver(liste, video)).catch(() => undefined) : Promise.resolve(undefined);
     void (async () => {
       const trouvee = await lue;
       if (!vivant) return;
@@ -71,7 +72,7 @@
     if (charge) return;
     colonne.login = route.login;
     const page = {
-      kind: 'watch' as const, tracks: [], listId: playlist?.id,
+      kind: 'watch' as const, listId: playlist?.id,
       video: { id: route.video, title: video?.titre ?? t('video'), channelId: (!chaine?.yt?.partielle && chaine?.yt?.id) || undefined, channel: chaine?.yt?.titre, duration: video?.duree, publishedAt: video?.le },
     };
     untrack(() => pilote.montrer(page));
@@ -81,14 +82,7 @@
     pilote.surFin = () => { vues.finir(route.video, video?.duree); const v = playlist?.videos[place + 1]; if (v && place >= 0) chemin.aller(vers(v.id)); };
     return () => { pilote.surFin = pilote.surTemps = () => {}; };
   });
-  $effect(() => {
-    const voulu = `${video?.titre ?? t('archives')} - Twitch`;
-    const poser = () => { if (document.title !== voulu) document.title = voulu; };
-    poser();
-    const o = new MutationObserver(poser);
-    o.observe(document.head, { childList: true, subtree: true, characterData: true });
-    return () => o.disconnect();
-  });
+  $effect(() => tenirTitre(`${video?.titre ?? t('archives')} - Twitch`));
   const vue = $derived(vues.est(route.video));
   async function partager() {
     copie = await copier(surYoutube({ video: route.video }));
@@ -131,7 +125,7 @@
 {#if charge || voisines.length}
   <section class="ta-voisines">
     <div class="ta-etagere-tete"><h2>{t(playlist?.id.startsWith('UU') ? 'autresVideos' : 'memePlaylist')}</h2>{#if playlist}<a class="ta-lien ta-tout-lire" {...lien({ vue: 'chaine', login: route.login!, liste: playlist.id })}>{t('toutAfficher')}<Icone nom="droite" taille={16} /></a>{/if}</div>
-    <div class="ta-grille ta-grille--lecture">
+    <div class="ta-grille">
       {#if charge && !voisines.length}<Fantomes n={3} />
       {:else if s}{#each voisines as v (v.id)}<Carte vers={vers(v.id)} titre={v.titre} vignette={v.id} streamer={s} chaine={chaine!.yt?.titre ?? ''} haut={v.duree ? horloge(v.duree) : undefined} bas={quandVideo(v)} menu={menuCarte(v.id, vraieListe)} vue={vues.est(v.id)} />{/each}{/if}
     </div>

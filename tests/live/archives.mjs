@@ -56,7 +56,8 @@ export async function archives(o, ok, noms) {
   // La règle qui protège tout le reste : une chaîne que l'on ne suit pas ne coûte rien à YouTube.
   const onglet = 'a[href*="tse=archives&chaine="]';
   const autre = await o.ctx.newPage();
-  await autre.goto(`https://www.twitch.tv/${avec}`, { waitUntil: 'domcontentloaded', timeout: 40_000 });
+  // En direct, Twitch retire toute sa rangée d'onglets de la page de la chaîne ; celle des vidéos la garde toujours.
+  await autre.goto(`https://www.twitch.tv/${avec}/videos`, { waitUntil: 'domcontentloaded', timeout: 40_000 });
   ok(`${avec}, sur sa page Twitch : l’onglet « Archives » est là`, !!await quand(autre, (s) => document.querySelectorAll(s).length, onglet));
   await autre.addInitScript(() => { if (location.hostname === 'www.twitch.tv' && top === window) localStorage.setItem('tse:roster', '{}'); });
   const avant = o.youtube.length;

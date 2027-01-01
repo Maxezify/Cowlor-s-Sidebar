@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
+  import { tenirTitre } from '../page/dom';
   import { colonne } from '../page/colonne.svelte';
   import { acces, Chaine as Donnees } from '../page/etat.svelte';
   import { demanderAcces } from '../page/fond';
@@ -27,7 +28,8 @@
     void acces.version;
     untrack(() => {
       chaine = l ? new Donnees(l) : undefined;
-      void chaine?.ouvrir();
+      // Devant une vidéo, ses étagères ne se voient pas : sa page les demandera si l'on y revient.
+      void chaine?.ouvrir(route?.vue === 'lecture' ? 0 : undefined);
     });
   });
 
@@ -72,12 +74,7 @@
   });
   $effect(() => {
     if (!route || route.vue === 'lecture') return;
-    const voulu = `${titre} - Twitch`;
-    const poser = () => { if (document.title !== voulu) document.title = voulu; };
-    poser();
-    const o = new MutationObserver(poser);
-    o.observe(document.head, { childList: true, subtree: true, characterData: true });
-    return () => o.disconnect();
+    return tenirTitre(`${titre} - Twitch`);
   });
 </script>
 

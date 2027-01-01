@@ -1,13 +1,14 @@
 <!-- Écran 2 : les archives d'un streamer, sur le modèle des Collections. -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
+  import { kindOf } from '@/lib/youtube/errors';
   import { untrack } from 'svelte';
   import { fouillerChaine, fouillerListe, fouillerPlusieurs } from '../page/colonne.svelte';
   import { estToutes, quandVideo, recentes, type Playlist } from '../page/donnees';
-  import type { Chaine } from '../page/etat.svelte';
-  import { changerSource, enVue, horloge, lien, menuCarte, panne, reprendre, surYoutube } from '../page/gestes';
+  import type { Chaine, Panne } from '../page/etat.svelte';
+  import { changerSource, enVue, lien, menuCarte, panne, reprendre, surYoutube } from '../page/gestes';
   import { chemin } from '../page/route.svelte';
-  import { abrege, avancee, combien, nomListe } from '../page/textes';
+  import { abrege, avancee, combien, horloge, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Avancee from './Avancee.svelte';
   import Avatar from './Avatar.svelte';
@@ -31,17 +32,24 @@
   /** La même, déroulée jusqu'au bout par la grille : son compte de vidéos vues devient exact. */
   let deroulee = $state.raw<Playlist | undefined>();
   let cherchePrecise = $state(false);
+  /** YouTube ne l'a pas rendue : ce n'est pas la même chose qu'une playlist disparue. */
+  let muette = $state<Panne | undefined>();
+  let essai = $state(0);
   /** Sa page Twitch ne cite que sa chaîne principale : une autre garde peut-être toutes ses rediffusions. */
   let autre = $state(false);
   const sansVod = $derived(!liste && chaine.etat === 'pret' && !!chaine.source?.partielle && !chaine.sources.some((x) => x.vod));
+  /** Une playlist ouverte par son adresse, que l'onglet n'annonce pas, a quand même son nom dans le filtre. */
+  const proposees = $derived([...chaine.annoncees, ...(precise && !chaine.annoncees.some((x) => x.id === precise!.id) ? [precise] : [])].filter((x) => !estToutes(x.id)));
   const entiere = $derived(precise ?? (liste ? undefined : chaine.toutes));
   $effect(() => {
     precise = undefined;
     cherchePrecise = false;
+    muette = undefined;
+    void essai;
     if (!liste || chaine.etat !== 'pret') return;
     let vivant = true;
     cherchePrecise = true;
-    void untrack(() => chaine.trouver(liste!)).then((p) => { if (vivant) { precise = p; cherchePrecise = false; } });
+    void untrack(() => chaine.trouver(liste!)).then((p) => { if (vivant) precise = p; }, (e) => { if (vivant) muette = kindOf(e); }).finally(() => { if (vivant) cherchePrecise = false; });
     return () => { vivant = false; };
   });
   /** Entrée avant que la page ne soit prête : la demande attend, au lieu de se perdre. */
@@ -101,7 +109,7 @@
 {:else}
   <header class="ta-entete">
     {#if s}
-      <a class="ta-entete-avatar" href={twitch('')} aria-label={t('pageTwitch', { nom: s.nom })}><Avatar src={s.avatar} nom={s.nom} taille={64} /></a>
+      <a href={twitch('')} aria-label={t('pageTwitch', { nom: s.nom })}><Avatar src={s.avatar} nom={s.nom} taille={64} /></a>
       <div class="ta-entete-texte">
         <h1><a href={twitch('')}>{s.nom}</a>{#if s.partenaire}<Verifie taille={20} />{/if}</h1>
         {#if s.followers !== undefined}<p>{t('followers', { n: abrege(s.followers) })}</p>{/if}
@@ -110,7 +118,7 @@
         {#if yt?.id}<a class="ta-bouton" href={surYoutube({ chaine: yt.id })} target="_blank" rel="noopener"><Youtube />{yt.titre || 'YouTube'}</a>{/if}
         <a class="ta-bouton" href={twitch('')}>{t(chaine.enLive ? 'regarderLive' : 'voirChaine')}</a>
       </div>
-    {:else}<span class="ta-entete-avatar ta-fantome-rond"></span>{/if}
+    {:else}<span class="ta-fantome-rond"></span>{/if}
   </header>
   <div class="ta-onglets-place ta-onglets-place--chaine">
     <Onglets nom={t('navChaine')} onglets={[
@@ -127,7 +135,7 @@
   {:else}
     <div class="ta-barre ta-barre--chaine">
       {#if chaine.annoncees.length || chaine.etat === 'charge'}<label class="ta-tri">{t('filtrerPar')}
-        <span class="ta-liste"><select value={liste && estToutes(liste) ? TOUTES : (liste ?? '')} onchange={(e) => choisirListe(e.currentTarget.value)}><option value="">{t('playlists')}</option>{#each chaine.annoncees.filter((x) => !estToutes(x.id)) as p (p.id)}<option value={p.id}>{nomListe(p)}</option>{/each}{#if yt?.id && !yt.partielle}<option value={TOUTES}>{t('toutesVideos')}</option>{/if}</select><Icone nom="chevron" /></span>
+        <span class="ta-liste"><select value={liste && estToutes(liste) ? TOUTES : (liste ?? '')} onchange={(e) => choisirListe(e.currentTarget.value)}><option value="">{t('playlists')}</option>{#each proposees as p (p.id)}<option value={p.id}>{nomListe(p)}</option>{/each}{#if yt?.id && !yt.partielle}<option value={TOUTES}>{t('toutesVideos')}</option>{/if}</select><Icone nom="chevron" /></span>
       </label>{/if}
       <Champ bind:valeur={mot} texte={t(precise && !estToutes(precise.id) ? 'champListe' : 'champChaine')} large={320} entree={prononce} />
       {#if chaine.sources.length > 1}
@@ -148,6 +156,8 @@
       {#if precise}{@render tout(precise)}
       {:else if cherchePrecise || chaine.etat === 'charge'}
         <div class="ta-grille"><Fantomes n={6} /></div>
+      {:else if muette && muette !== 'missing'}
+        <Vide titre={t('illisibles')} texte={panne(muette)}><button type="button" class="ta-bouton" onclick={() => essai++}>{t('retry')}</button></Vide>
       {:else}
         <Vide titre={t('listePartie')} texte={panne('missing')}><a class="ta-bouton" {...lien({ vue: 'chaine', login: chaine.login })}>{t('autresPlaylists')}</a></Vide>
       {/if}

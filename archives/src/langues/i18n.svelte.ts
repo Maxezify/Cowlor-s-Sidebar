@@ -1,5 +1,4 @@
 /* Les textes des archives et de Repère, dans les douze langues de l'extension. */
-import type { Settings } from '@/lib/settings';
 import { toYoutubeLanguage } from '@/lib/youtube/languages';
 import de from './de.json';
 import en from './en.json';
@@ -16,8 +15,8 @@ import zh_CN from './zh_CN.json';
 
 const TABLES = { de, en, es, es_419, fr, it, ja, pl, pt_BR, pt_PT, ru, zh_CN };
 export type Langue = keyof typeof TABLES;
-export type Cle = keyof typeof fr;
-export type Valeurs = Record<string, string | number>;
+type Cle = keyof typeof fr;
+type Valeurs = Record<string, string | number>;
 
 /** « pt-BR » → pt_BR. Rien pour une langue que l'extension ne parle pas : à Taïwan et à Hong Kong, le chinois n'est pas simplifié. */
 export function langueDe(code: string | null | undefined): Langue | undefined {
@@ -79,13 +78,12 @@ export function fill(modele: string, valeurs: Valeurs, l: Langue = courante): st
     return r === 'one' ? f[0]! : f.length > 2 && r === 'few' ? f[1]! : f.at(-1)!;
   });
 }
-/** Repère a des écrans que l'on n'ouvre pas ici, sa bibliothèque et ses exports : leurs textes ne sont pas livrés. */
-type Ailleurs = 'scopeLibrary' | `csv${string}`;
-export const t = (cle: Cle | Ailleurs, valeurs: Valeurs = {}, l: Langue = courante): string => fill(TABLES[l][cle as Cle] ?? '', valeurs, l);
+export const t = (cle: Cle, valeurs: Valeurs = {}, l: Langue = courante): string => fill(TABLES[l][cle], valeurs, l);
 
 /** Langue de l'utilisateur, sans la région : celle de ses mots et des modèles d'IA. */
 export const ownLanguage = (): string => courante.split('_')[0]!;
-export const captionLanguage = (settings: Pick<Settings, 'captions'>): string => settings.captions || (toYoutubeLanguage(etiquette()) ?? 'en');
+/** Celle des sous-titres demandés à YouTube. */
+export const captionLanguage = (): string => toYoutubeLanguage(etiquette()) ?? 'en';
 export function languageName(code: string): string {
   try { return nomsDe(courante).of(code) ?? code; } catch { return code; }
 }
