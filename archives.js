@@ -115,46 +115,46 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		comment: 8
 	});
 
-	var bold$1 = "font-weight: bold";
-	var normal$1 = "font-weight: normal";
+	var bold = "font-weight: bold";
+	var normal = "font-weight: normal";
 
 	function await_reactivity_loss(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] await_reactivity_loss\n%c${`Detected reactivity loss when reading \`${values.name}\`. This happens when state is read in an async function after an earlier \`await\``}\nhttps://svelte.dev/e/await_reactivity_loss`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] await_reactivity_loss\n%c${`Detected reactivity loss when reading \`${values.name}\`. This happens when state is read in an async function after an earlier \`await\``}\nhttps://svelte.dev/e/await_reactivity_loss`, bold, normal);
 		else console.warn(`https://svelte.dev/e/await_reactivity_loss`);
 	}
 
 	function derived_inert(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] derived_inert\n%cReading a derived belonging to a now-destroyed effect may result in stale values\nhttps://svelte.dev/e/derived_inert`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] derived_inert\n%cReading a derived belonging to a now-destroyed effect may result in stale values\nhttps://svelte.dev/e/derived_inert`, bold, normal);
 		else console.warn(`https://svelte.dev/e/derived_inert`);
 	}
 
 	function flush_sync_ignored(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] flush_sync_ignored\n%cIn Svelte 6, \`flushSync\` will be a no-op while updates are being processed. Its callback will still run, but pending updates will not be flushed by this call. Using the \`experimental.async\` flag opts into this behaviour today\nhttps://svelte.dev/e/flush_sync_ignored`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] flush_sync_ignored\n%cIn Svelte 6, \`flushSync\` will be a no-op while updates are being processed. Its callback will still run, but pending updates will not be flushed by this call. Using the \`experimental.async\` flag opts into this behaviour today\nhttps://svelte.dev/e/flush_sync_ignored`, bold, normal);
 		else console.warn(`https://svelte.dev/e/flush_sync_ignored`);
 	}
 
 	function hydration_attribute_changed(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] hydration_attribute_changed\n%c${`The \`${values.attribute}\` attribute on \`${values.html}\` changed its value between server and client renders. The client value, \`${values.value}\`, will be ignored in favour of the server value`}\nhttps://svelte.dev/e/hydration_attribute_changed`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] hydration_attribute_changed\n%c${`The \`${values.attribute}\` attribute on \`${values.html}\` changed its value between server and client renders. The client value, \`${values.value}\`, will be ignored in favour of the server value`}\nhttps://svelte.dev/e/hydration_attribute_changed`, bold, normal);
 		else console.warn(`https://svelte.dev/e/hydration_attribute_changed`);
 	}
 
 	function hydration_mismatch(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] hydration_mismatch\n%c${values?.location !== void 0 ? `Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near ${values.location}` : `Hydration failed because the initial UI does not match what was rendered on the server`}\nhttps://svelte.dev/e/hydration_mismatch`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] hydration_mismatch\n%c${values?.location !== void 0 ? `Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near ${values.location}` : `Hydration failed because the initial UI does not match what was rendered on the server`}\nhttps://svelte.dev/e/hydration_mismatch`, bold, normal);
 		else console.warn(`https://svelte.dev/e/hydration_mismatch`);
 	}
 
 	function select_multiple_invalid_value(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] select_multiple_invalid_value\n%cThe \`value\` property of a \`<select multiple>\` element should be an array, but it received a non-array value. The selection will be kept as is.\nhttps://svelte.dev/e/select_multiple_invalid_value`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] select_multiple_invalid_value\n%cThe \`value\` property of a \`<select multiple>\` element should be an array, but it received a non-array value. The selection will be kept as is.\nhttps://svelte.dev/e/select_multiple_invalid_value`, bold, normal);
 		else console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
 	}
 
 	function state_proxy_equality_mismatch(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] state_proxy_equality_mismatch\n%c${`Reactive \`$state(...)\` proxies and the values they proxy have different identities. Because of this, comparisons with \`${values.operator}\` will produce unexpected results`}\nhttps://svelte.dev/e/state_proxy_equality_mismatch`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] state_proxy_equality_mismatch\n%c${`Reactive \`$state(...)\` proxies and the values they proxy have different identities. Because of this, comparisons with \`${values.operator}\` will produce unexpected results`}\nhttps://svelte.dev/e/state_proxy_equality_mismatch`, bold, normal);
 		else console.warn(`https://svelte.dev/e/state_proxy_equality_mismatch`);
 	}
 
 	function svelte_boundary_reset_noop(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] svelte_boundary_reset_noop\n%cA \`<svelte:boundary>\` \`reset\` function only resets the boundary the first time it is called\nhttps://svelte.dev/e/svelte_boundary_reset_noop`, bold$1, normal$1);
+		if (dev_fallback_default) console.warn(`%c[svelte] svelte_boundary_reset_noop\n%cA \`<svelte:boundary>\` \`reset\` function only resets the boundary the first time it is called\nhttps://svelte.dev/e/svelte_boundary_reset_noop`, bold, normal);
 		else console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
 	}
 
@@ -386,87 +386,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			error.name = "Svelte error";
 			throw error;
 		} else throw new Error(`https://svelte.dev/e/svelte_boundary_reset_onerror`);
-	}
-
-	var bold = "font-weight: bold";
-	var normal = "font-weight: normal";
-
-	function state_snapshot_uncloneable(values) {
-		if (dev_fallback_default) console.warn(`%c[svelte] state_snapshot_uncloneable\n%c${values?.properties !== void 0 ? `The following properties cannot be cloned with \`$state.snapshot\` — the return value contains the originals:
-
-${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the original value was returned`}\nhttps://svelte.dev/e/state_snapshot_uncloneable`, bold, normal);
-		else console.warn(`https://svelte.dev/e/state_snapshot_uncloneable`);
-	}
-
-	var empty = [];
-
-	function snapshot(value, skip_warning = false, no_tojson = false) {
-		if (dev_fallback_default && !skip_warning) {
-
-			const paths = [];
-			const copy = clone(value,   new Map(), "", paths, null, no_tojson);
-			if (paths.length === 1 && paths[0] === "") state_snapshot_uncloneable();
-			else if (paths.length > 0) {
-				const slice = paths.length > 10 ? paths.slice(0, 7) : paths.slice(0, 10);
-				const excess = paths.length - slice.length;
-				let uncloned = slice.map((path) => `- <value>${path}`).join("\n");
-				if (excess > 0) uncloned += `\n- ...and ${excess} more`;
-				state_snapshot_uncloneable({ properties: uncloned });
-			}
-			return copy;
-		}
-		return clone(value,   new Map(), "", empty, null, no_tojson);
-	}
-
-	function clone(value, cloned, path, paths, original = null, no_tojson = false) {
-		if (typeof value === "object" && value !== null) {
-			var unwrapped = cloned.get(value);
-			if (unwrapped !== void 0) return unwrapped;
-			if (value instanceof Map) return new Map(value)  ;
-			if (value instanceof Set) return new Set(value)  ;
-			if (is_array(value)) {
-				var copy =   (Array(value.length));
-				cloned.set(value, copy);
-				if (original !== null) cloned.set(original, copy);
-				for (var i = 0; i < value.length; i += 1) {
-					var element = value[i];
-					if (i in value) copy[i] = clone(element, cloned, dev_fallback_default ? `${path}[${i}]` : path, paths, null, no_tojson);
-				}
-				return copy;
-			}
-			if (get_prototype_of(value) === object_prototype) {
-
-				copy = {};
-				cloned.set(value, copy);
-				if (original !== null) cloned.set(original, copy);
-				for (var key of Object.keys(value)) define_property(copy, key, {
-					value: clone(value[key], cloned, dev_fallback_default ? `${path}.${key}` : path, paths, null, no_tojson),
-					writable: true,
-					enumerable: true,
-					configurable: true
-				});
-				return copy;
-			}
-			if (value instanceof Date) {
-				value.getTime();
-				return structuredClone(value)  ;
-			}
-			if (typeof   value.toJSON === "function" && !no_tojson) return clone(
-
-				value.toJSON(),
-				cloned,
-				dev_fallback_default ? `${path}.toJSON()` : path,
-				paths,
-				value
-			);
-		}
-		if (value instanceof EventTarget) return value  ;
-		try {
-			return structuredClone(value)  ;
-		} catch (e) {
-			if (dev_fallback_default) paths.push(path);
-			return value  ;
-		}
 	}
 
 	var micro_tasks = [];
@@ -2004,8 +1923,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	var $window;
 
-	var $document;
-
 	var is_firefox;
 
 	var first_child_getter = invalid_bundler_config;
@@ -2015,7 +1932,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	function init_operations() {
 		if ($window !== void 0) return;
 		$window = window;
-		$document = document;
 		var element_prototype = Element.prototype;
 		var node_prototype = Node.prototype;
 		var text_prototype = Text.prototype;
@@ -8766,14 +8682,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		["Canais seguidos", "pt_BR"],
 		["Canais que segues", "pt_PT"]
 	];
-	function lire$4() {
+	function lire$3() {
 		const page = globalThis.document;
 		const declaree = langueDe(page?.documentElement.lang);
 		const vue = page && LIBELLES.find(([t]) => page.querySelector(`[aria-label="${t}"]`))?.[1];
 		if (vue === "es" && declaree?.startsWith("es")) return declaree;
 		return vue ?? declaree ?? "en";
 	}
-	var depart = lire$4();
+	var depart = lire$3();
 	var courante =   state(proxy(depart));
 	var langue = () => get(courante);
 
@@ -8782,7 +8698,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var uiLang = depart === "fr" ? "fr" : "en";
 
 	function actualiser() {
-		const l = lire$4();
+		const l = lire$3();
 		if (l === get(courante)) return false;
 		set(courante, l, true);
 		uiLang = l === "fr" ? "fr" : "en";
@@ -8809,10 +8725,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return r === "one" ? f[0] : f.length > 2 && r === "few" ? f[1] : f.at(-1);
 		});
 	}
-	var t = (cle, valeurs = {}, l = get(courante)) => fill(TABLES[l][cle] ?? "", valeurs, l);
+	var t = (cle, valeurs = {}, l = get(courante)) => fill(TABLES[l][cle], valeurs, l);
 
 	var ownLanguage = () => get(courante).split("_")[0];
-	var captionLanguage = (settings) => settings.captions || (toYoutubeLanguage(etiquette()) ?? "en");
+
+	var captionLanguage = () => toYoutubeLanguage(etiquette()) ?? "en";
 	function languageName(code) {
 		try {
 			return nomsDe(get(courante)).of(code) ?? code;
@@ -8825,15 +8742,36 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	if (typeof window !== "undefined") ((globalThis.__svelte ??= {}).v ??=   new Set()).add("5");
 
-	var DAY$2 = 864e5;
+	var el = (tag, classe, ...enfants) => {
+		const e = document.createElement(tag);
+		e.className = classe;
+		e.append(...enfants);
+		return e;
+	};
+
+	function tenirTitre(voulu) {
+		const poser = () => {
+			if (document.title !== voulu) document.title = voulu;
+		};
+		poser();
+		const o = new MutationObserver(poser);
+		o.observe(document.head, {
+			childList: true,
+			subtree: true,
+			characterData: true
+		});
+		return () => o.disconnect();
+	}
+
+	var DAY = 864e5;
 	var UNITS = [
-		[/^second/, DAY$2 / 86400],
-		[/^minute/, DAY$2 / 1440],
-		[/^(heure|hour)/, DAY$2 / 24],
-		[/^(jour|day)/, DAY$2],
-		[/^(semaine|week)/, 7 * DAY$2],
-		[/^(mois|month)/, 30.44 * DAY$2],
-		[/^(an|year)/, 365.25 * DAY$2]
+		[/^second/, DAY / 86400],
+		[/^minute/, DAY / 1440],
+		[/^(heure|hour)/, DAY / 24],
+		[/^(jour|day)/, DAY],
+		[/^(semaine|week)/, 7 * DAY],
+		[/^(mois|month)/, 30.44 * DAY],
+		[/^(an|year)/, 365.25 * DAY]
 	];
 
 	function parseAge(text) {
@@ -8858,7 +8796,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				if (age) {
 					const share = (k - i + .5) / (j - i);
 					meta.publishedAt = Math.round(now - age.from - share * (age.to - age.from));
-					meta.dateApprox = true;
 				}
 				out.push(meta);
 			}
@@ -9126,11 +9063,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			await (await base()).put("reponses", g);
 		} catch {}
 	}
-	async function oublier(debut) {
-		for (const k of vive.keys()) if (k.startsWith(debut)) vive.delete(k);
+
+	async function oublier(cle) {
+		if (cle) vive.delete(cle);
+		else vive.clear();
 		if (!await existe("tse-archives")) return;
 		try {
-			await (await base()).delete("reponses", IDBKeyRange.bound(debut, `${debut}\uffff`));
+			const b = await base();
+			await (cle ? b.delete("reponses", cle) : b.clear("reponses"));
 		} catch {}
 	}
 	var combien$1 = async () => {
@@ -9178,7 +9118,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	var CLE$3 = "tse:archives:journal";
 	var REPOS = "tse:archives:repos";
-	var lire$3 = (cle) => {
+	var lire$2 = (cle) => {
 		try {
 			return localStorage.getItem(cle);
 		} catch {
@@ -9196,7 +9136,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	var lireJournal = () => {
 		try {
-			return JSON.parse(lire$3(CLE$3) ?? "{}") ?? {};
+			return JSON.parse(lire$2(CLE$3) ?? "{}") ?? {};
 		} catch {
 			return {};
 		}
@@ -9243,8 +9183,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		minuteur ||= window.setTimeout(verser, 1e3);
 	};
 
-	var reposer = () => ecrire$1(REPOS, String(Date.now() + 6e5));
-	var reposJusqua = () => Number(lire$3(REPOS)) || 0;
+	var PAUSE = 6e5;
+	var reposer = () => ecrire$1(REPOS, String(Date.now() + PAUSE));
+	var reposJusqua = () => Number(lire$2(REPOS)) || 0;
+
+	var muet = () => new YoutubeError("offline", "YouTube ne répond pas");
 
 	var Pont = class {
 		cadre;
@@ -9258,7 +9201,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		controles = 0;
 		enControle = false;
 
-		refusee = false;
+		perdu = false;
+
+		vu = 0;
 		fin = new AbortController();
 		constructor(cadre, surNouvelle = () => {}, surPret = () => {},
 
@@ -9292,7 +9237,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}, 2e3 * this.controles);
 				return;
 			}
-			this.refusee = true;
+			this.perdu = true;
 			reposer();
 			for (const r of this.reveils.splice(0)) r.ko(enRepos());
 		}
@@ -9300,6 +9245,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.perdre();
 			const { port1, port2 } = new MessageChannel();
 			port1.onmessage = ({ data }) => {
+				this.vu = Date.now();
 				if ("event" in data) return this.surNouvelle(data);
 				const a = this.attentes.get(data.id);
 				this.attentes.delete(data.id);
@@ -9323,7 +9269,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		attendre(signal) {
 			if (this.port) return Promise.resolve();
 			return new Promise((ok, ko) => {
-				const minuteur = setTimeout(() => ko(new YoutubeError("offline", "YouTube ne répond pas")), 2e4);
+				const minuteur = setTimeout(() => {
+					this.perdu = true;
+					ko(muet());
+				}, 2e4);
 				this.reveils.push({
 					ok: () => (clearTimeout(minuteur), ok()),
 					ko: (e) => (clearTimeout(minuteur), ko(e))
@@ -9335,8 +9284,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			signal?.throwIfAborted();
 			await this.attendre(signal);
 			return new Promise((resolve, reject) => {
-				const id = this.suivant++;
-				const minuteur = setTimeout(() => annuler(new YoutubeError("offline", "YouTube ne répond pas")), 3e4);
+				const id = this.suivant++, debut = Date.now();
+				const minuteur = setTimeout(() => {
+					this.perdu ||= this.vu < debut;
+					annuler(muet());
+				}, 3e4);
 				const annuler = (raison) => {
 					this.attentes.delete(id);
 					this.port?.postMessage({
@@ -9366,13 +9318,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		fermer() {
 			this.fin.abort();
 			this.perdre();
+			for (const r of this.reveils.splice(0)) r.ko(muet());
 		}
 	};
 	var cache;
 	var lecteurCache = () => {
-		if (cache?.cadre.isConnected && !cache.refusee) return cache;
-		cache?.cadre.remove();
-		cache?.fermer();
+		if (cache?.cadre.isConnected && !cache.perdu) return cache;
+		fermerLecteurCache();
 		const cadre = document.createElement("iframe");
 		cadre.id = "tse-archives-lecteur";
 		cadre.tabIndex = -1;
@@ -9402,18 +9354,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		else occupees--;
 	};
 
+	var SIESTE = 12e4;
+	var enVol = 0;
+	var sieste;
+
 	var refus$1 = 0;
-	var enRepos = () => reposJusqua() > Date.now() ? new YoutubeError("blocked", "YouTube demande de ralentir") : void 0;
+
+	var sansRecherche = 0;
+	var enRepos = (method) => Math.max(reposJusqua(), method === "cherche" ? sansRecherche : 0) > Date.now() ? new YoutubeError("blocked", "YouTube demande de ralentir") : void 0;
 
 	async function youtube(method, params, signal) {
 		const sousTitres = method === "transcript";
-		const repos = !sousTitres && enRepos();
+		const repos = !sousTitres && enRepos(method);
 		if (repos) throw repos;
 		if (!sousTitres) await prendre();
+		enVol++;
+		clearTimeout(sieste);
 		try {
 			signal?.throwIfAborted();
 			for (let essai = 0;; essai++) {
-				const encore = !sousTitres && enRepos();
+				const encore = !sousTitres && enRepos(method);
 				if (encore) throw encore;
 				try {
 					const r = await lecteurCache().demander(method, params, signal);
@@ -9423,10 +9383,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				} catch (e) {
 					if (signal?.aborted) throw e;
 					const genre = e instanceof YoutubeError ? e.kind : "offline";
-					const tue = genre === "blocked" ? enRepos() : void 0;
+					const tue = genre === "blocked" ? enRepos(method) : void 0;
 					if (tue) throw tue;
 					noterDemande(genre === "blocked" ? "refus" : "echec");
-					if (genre === "blocked" && !sousTitres && ++refus$1 >= 3) {
+					if (genre === "blocked" && method === "cherche") sansRecherche = Date.now() + PAUSE;
+					else if (genre === "blocked" && !sousTitres && ++refus$1 >= 3) {
 						refus$1 = 0;
 						reposer();
 					}
@@ -9435,6 +9396,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 			}
 		} finally {
+			if (!--enVol) sieste = setTimeout(fermerLecteurCache, SIESTE);
 			if (!sousTitres) rendre();
 		}
 	}
@@ -9586,7 +9548,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}) : "";
 
 	var nomListe = (p) => p.id.startsWith("UULV") ? t("directs") : p.id.startsWith("UU") ? t("toutesVideos") : p.titre;
-	var plat$2 = (texte) => normalize(texte);
+
+	var horloge = (s) => {
+		const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = Math.floor(s % 60);
+		return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+	};
 
 	var CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 	var RE_LOGIN = /^[a-z0-9_]{1,25}$/;
@@ -9805,23 +9771,30 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			lang: uiLang
 		}), surAncienne);
 	};
-	var ongletDe$1 = (id) => lireAvec(`onglet:${id}`, SIX, async () => {
-		const lu = await debutOnglet(id);
-		const o = {
-			...lu,
-			playlists: [...lu.playlists]
-		};
-		for (let n = 0; o.suite && n < 3; n++) {
-			const p = await youtube("playlists", {
-				suite: o.suite,
-				lang: uiLang
-			}).catch(() => void 0);
-			if (!p) break;
-			o.playlists.push(...p.playlists.filter((x) => !o.playlists.some((y) => y.id === x.id)));
-			o.suite = p.suite;
-		}
-		return o;
-	}, surAncienne);
+	var ongletDe$1 = async (id) => {
+		const cle = `onglet:${id}`;
+		return lireAvec(cle, (await relire(cle))?.v.coupe ? DEMI$1 / 6 : SIX, async () => {
+			const lu = await debutOnglet(id);
+			const o = {
+				...lu,
+				playlists: [...lu.playlists],
+				coupe: false
+			};
+			for (let n = 0; o.suite && n < 3; n++) {
+				const p = await youtube("playlists", {
+					suite: o.suite,
+					lang: uiLang
+				}).catch(() => void 0);
+				if (!p) {
+					o.coupe = true;
+					break;
+				}
+				o.playlists.push(...p.playlists.filter((x) => !o.playlists.some((y) => y.id === x.id)));
+				o.suite = p.suite;
+			}
+			return o;
+		}, surAncienne);
+	};
 	var listeDe = (id, vieux = SIX) => lireAvec(`liste:${id}`, vieux, () => youtube("liste", {
 		id,
 		lang: uiLang
@@ -9882,7 +9855,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const { sure, ...date } = dater(videos, liste.maj);
 		const out = {
 			id: p.id,
-			titre: p.titre,
+			titre: p.titre || (liste.title ?? ""),
 			nombre: melee ? void 0 : liste.total ?? p.nombre,
 			videos,
 			suite: liste.continuation,
@@ -10023,8 +9996,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return await lire(id) ?? (id.startsWith("UULF") ? lire(`UU${chaine.slice(2)}`) : void 0);
 	}
 
-	async function dernieres(s, combien) {
-		if (s.genre === "chaine" && !s.partielle) return dernieresDeChaine(s.id, combien);
+	async function dernieres(s, combien, manque = () => {}) {
+		if (s.genre === "chaine" && !s.partielle) return dernieresDeChaine(s.id, combien, manque);
 		const yt = await ouvrirSource(s);
 		const out =   new Map();
 		for (const p of await Promise.all(yt.playlists.slice(0, 3).map((l) => detail(l, yt)))) for (const v of p?.videos ?? []) if (v.le && v.le <= Date.now() && (v.duree ?? 0) > SHORT) out.set(v.id, v);
@@ -10033,20 +10006,22 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	var derniereHeure = async (s) => (s.genre === "chaine" && !s.partielle ? (await fluxDe(s.id))[0]?.publishedAt : (await dernieres(s, 1))[0]?.le) ?? 0;
 
-	async function dernieresDeChaine(chaine, combien) {
+	async function dernieresDeChaine(chaine, combien, manque) {
 		const tete = (await fluxDe(chaine)).filter((e) => e.publishedAt <= Date.now()).slice(0, combien + 3);
 		if (!tete.length) return [];
 		const cle = `durees:${chaine}`;
 		let durees = (await relire(cle))?.v ?? {};
-		if (tete.some((e) => durees[e.id] === void 0)) {
+		if (tete.some((e) => durees[e.id] === void 0)) try {
 			durees = await lireAvec(`${cle}:${tete[0].id}`, DEMI$1, async () => {
 				const l = await youtube("list", {
-					target: { listId: `UU${chaine.slice(2)}` },
+					target: { listId: await listeEntiere(chaine) },
 					lang: uiLang
 				});
 				return Object.fromEntries(l.videos.flatMap((v) => v.duration ? [[v.id, v.duration]] : []));
-			}).catch(() => ({}));
+			});
 			if (Object.keys(durees).length) await garder(cle, durees);
+		} catch (e) {
+			manque(e);
 		}
 		return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({
 			id: e.id,
@@ -10056,7 +10031,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}));
 	}
 
-	async function rangees(s, videos) {
+	async function rangees(s, videos, parmi) {
 		if (s.genre === "playlist") {
 			const { playlists: [p] } = await ouvrirSource(s);
 			return new Map(videos.map((v) => [v.id, p]));
@@ -10064,7 +10039,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const ou =   new Map();
 		const le = Math.max(...videos.map((v) => v.le)), age = Date.now() - le;
 		let vieux = Math.min(SIX, age / 2);
-		const { playlists } = await debutOnglet(s.id, vieux);
+		const playlists = parmi ?? (await debutOnglet(s.id, vieux)).playlists;
 		for (const p of playlists.slice(0, 8)) {
 			const l = await listeDe(p.id, vieux).catch(() => void 0);
 			if (!l) continue;
@@ -10334,16 +10309,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		colonne.ouvrir(texte);
 		pilote.montrer({
 			kind: "channel",
-			url: id,
+			id,
 			title: titre
 		});
 	}
 
-	var plat$1 = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 	var COMMUNS = /(?:live|direct)?stream(?:er|ing|s)?|lives?|vods?|replays?|rediff?(?:usion)?s?|twitch|youtube|gaming|games?|offici[ae]l(?:le)?|channel|cha[iî]ne|archives?/g;
 	var utile = (t) => {
-		const entier = plat$1(t);
+		const entier = plat(t);
 		const reste = entier.replace(COMMUNS, "");
 		return reste.length > 2 ? reste : entier;
 	};
@@ -10422,10 +10397,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			genre: "chaine",
 			id: t
 		};
-		if (/^@[\w.·-]{2,60}$/u.test(t)) return {
-			genre: "demander",
-			url: `${YOUTUBE}/${t}`
-		};
+		if (/^@[\p{L}\p{M}\p{N}_.·-]{2,60}$/u.test(t)) return lireAdresse(`${YOUTUBE}/${t}`);
 		let u;
 		try {
 			u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
@@ -10477,7 +10449,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				url: tape.url,
 				lang: uiLang
 			}));
-			return r.cle && (r.genre === "chaine" || r.genre === "playlist") ? {
+			return r.genre === "chaine" || r.genre === "playlist" ? {
 				genre: r.genre,
 				id: r.cle
 			} : void 0;
@@ -10487,6 +10459,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 	}
 	var DEMI_JOUR = 432e5;
+
+	var DOUTE = 6e5;
 	var perdue = (e) => {
 		if (e instanceof YoutubeError && e.kind === "missing") return void 0;
 		throw e;
@@ -10536,7 +10510,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		chaine: x.id,
 		lang: uiLang
 	}))).twitch.includes(s.login);
-	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 	async function chercherVod(s, connues) {
 		const parle = (c) => RE_VOD.test(`${c.titre} ${c.pseudo ?? ""}`) || ditVod(c.description ?? "");
@@ -10590,8 +10563,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		return recente(await directsDe(chaine), VIVANTE) ? "directs" : void 0;
 	}
+
 	async function trouver(s) {
 		const out =   new Map();
+		let manque;
+		const rater = (e) => {
+			if (kindOf(e) !== "missing") manque ??= e;
+		};
 		const lus = await Promise.all(s.liens.map(async (l) => {
 			const t = lireAdresse(l.url);
 			if (!t || t.genre === "video") return void 0;
@@ -10622,14 +10600,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const citees = await lireAvec(`citees:${p.id}`, 6048e5, () => youtube("citees", {
 				chaine: p.id,
 				lang: uiLang
-			})).catch(() => []);
-			const mots = [s.login, s.nom].map((x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")).filter((x) => x.length >= 3);
+			})).catch((e) => (rater(e), []));
+			const mots = [s.login, s.nom].map(plat).filter((x) => x.length >= 3);
 			for (const c of citees) {
 				const nom = `${c.titre} ${decoder(c.url.replace(`${YOUTUBE}/`, ""))}`;
-				const plat = nom.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-				if (!RE_VOD.test(nom) || !mots.some((m) => plat.includes(m))) continue;
+				if (!RE_VOD.test(nom) || !mots.some((m) => plat(nom).includes(m))) continue;
 				const t = lireAdresse(c.url);
-				const r = t && t.genre !== "video" ? await resoudre(t).catch(() => void 0) : void 0;
+				const r = t && t.genre !== "video" ? await resoudre(t).catch(rater) : void 0;
 				if (r && !out.has(r.id)) out.set(r.id, {
 					...r,
 					titre: c.titre,
@@ -10639,13 +10616,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 		}
 		if (!sure()) {
-			const trouvees = await lireAvec(`cherchee2:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => {
-				if ([...out.values()].some((x) => x.partielle || x.vod)) return [];
-				throw e;
-			});
+			const trouvees = await lireAvec(`cherchee2:${s.login}`, 6048e5, () => chercherVod(s, new Set(out.keys()))).catch((e) => (rater(e), []));
 			const deja = [...out.values()].some((x) => x.vod);
 			for (const x of trouvees) if (!out.has(x.id) && (!deja || x.nommee && !x.dite)) out.set(x.id, x);
 		}
+		if (sure()) manque = void 0;
 		if (sure()) for (const x of [...out.values()].filter((y) => y.dite && y.origine === "twitch")) {
 			const j = await juger({
 				...x,
@@ -10664,7 +10639,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				partielle: l !== "entiers"
 			});
 		}));
-		return [...out.values()].filter((x) => x.vod || x.partielle);
+		return {
+			sources: [...out.values()].filter((x) => x.vod || x.partielle),
+			manque
+		};
 	}
 
 	var CLE_TROUVEES = "sources7:";
@@ -10673,7 +10651,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const c = lireChoix()[s.login] ?? {};
 		let auto = [];
 		try {
-			auto = await lireAvec(CLE_TROUVEES + s.login, DEMI_JOUR, () => trouver(s));
+			const avant = await dejaTrouvees(s.login);
+			auto = await lireAvec(CLE_TROUVEES + s.login, avant?.some((x) => x.doute) ? DOUTE : DEMI_JOUR, async () => {
+				const { sources, manque } = await trouver(s);
+				if (!manque) return sources;
+				if (!sources.length) throw manque;
+				return sources.map((x) => ({
+					...x,
+					doute: true
+				}));
+			});
 		} catch (e) {
 			if (!c.vous) throw e;
 		}
@@ -10858,7 +10845,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		prete = false;
 		voulu = 0;
 		vouluVideos = 0;
-		tour = 0;
+		#tour =   state(0);
+		get tour() {
+			return get(this.#tour);
+		}
+		set tour(value) {
+			set(this.#tour, value, true);
+		}
 		oublier() {
 			this.tour++;
 			this.vus.clear();
@@ -10893,11 +10886,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		palier() {
 			return new Promise((r) => this.reveils.push(r));
 		}
-		rater(login, e) {
+		rater(login, e, nom = login) {
 			const k = kindOf(e);
 			if (k === "missing") return;
 			this.panne = k;
-			if (!this.muettes.includes(login)) this.muettes = [...this.muettes, login];
+			if (!this.muettes.some((x) => x.login === login)) this.muettes = [...this.muettes, {
+				login,
+				nom
+			}];
 		}
 		async examiner(login, streamer, tour) {
 			try {
@@ -10923,7 +10919,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				this.trouvees++;
 				this.neuves.push(f);
 			} catch (e) {
-				if (tour === this.tour) this.rater(login, e);
+				if (tour === this.tour) this.rater(login, e, streamer?.nom);
 			}
 		}
 
@@ -10965,12 +10961,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 
 		async rappeler(actif, tour) {
-			const { muettes } = this;
+			const muettes = this.muettes.map((x) => x.login);
 			if (!muettes.length || this.panne === "blocked") return;
 			await new Promise((r) => setTimeout(r, 3e3));
 			if (!actif()) return;
 			this.muettes = [];
 			this.panne = void 0;
+			for (const f of this.files.filter((x) => muettes.includes(x.streamer.login))) {
+				this.ids.delete(f.source.id);
+				this.attendVideos.delete(f);
+				this.trouvees--;
+			}
+			this.files = this.files.filter((x) => !muettes.includes(x.streamer.login));
 			const perdues =   new Set();
 			const gens = await streamers(muettes, perdues);
 			await parcourir(muettes, (l) => perdues.has(l) ? Promise.resolve(this.rater(l,   new Error("Twitch"))) : this.examiner(l, gens.get(l), tour), actif);
@@ -10982,6 +10984,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 
 		async avancer(f, tour) {
+			const poser = (p) => {
+				if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({
+					streamer: f.streamer,
+					source: f.source,
+					chaineYT: f.chaineYT,
+					playlist: p
+				});
+			};
 			try {
 				if (!f.reste) {
 					f.chaineYT = await ouvrirSource(f.source);
@@ -10989,27 +10999,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 				for (const p of await Promise.all(f.reste.splice(0, Math.max(1, 3 - f.dates.length)).map((l) => lirePlaylist(l, f.chaineYT)))) {
 					if (p) f.garnie = true;
-					if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({
-						streamer: f.streamer,
-						source: f.source,
-						chaineYT: f.chaineYT,
-						playlist: p
-					});
+					poser(p);
 					f.borne = borner(f, p);
 				}
 				if (f.reste.length) return;
 				f.borne = -1e400;
 				if (f.garnie || f.source.genre !== "chaine" || f.source.partielle) return;
-				const p = await toutesLesVideos(f.source.id);
-				if (p && tour === this.tour) this.toutes.push({
-					streamer: f.streamer,
-					source: f.source,
-					chaineYT: f.chaineYT,
-					playlist: p
-				});
+				poser(await toutesLesVideos(f.source.id));
 			} catch (e) {
 				f.borne = -1e400;
-				if (tour === this.tour) this.rater(f.streamer.login, e);
+				if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
 			}
 		}
 
@@ -11084,7 +11083,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				await Promise.all(tetes.slice(0, 5).map(async ({ f }) => {
 					this.attendVideos.delete(f);
 					try {
-						const vs = await dernieres(f.source, 15);
+						const vs = await dernieres(f.source, 15, (e) => {
+							if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
+						});
 						if (tour === this.tour) {
 							for (const video of vs) if (!this.toutesVideos.some((c) => c.video.id === video.id)) this.toutesVideos.push({
 								streamer: f.streamer,
@@ -11093,7 +11094,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							});
 						}
 					} catch (e) {
-						if (tour === this.tour) this.rater(f.streamer.login, e);
+						if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
 					}
 				}));
 			}
@@ -11281,7 +11282,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		async toutesDe(entiere) {
 			const yt = this.yt;
 			if (!yt.id || yt.partielle) return void 0;
-			const p = this.toutes ?? await toutesLesVideos(yt.id).catch(() => void 0);
+			const p = this.toutes ?? await toutesLesVideos(yt.id);
 			return p && (entiere ? completer(p, yt) : jusquAuBout(p, yt)).catch(() => p);
 		}
 
@@ -11294,10 +11295,25 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			await this.suite();
 		}
 
+		async rangee(video) {
+			const yt = this.yt;
+			const le = yt.id ? (await fluxDe(yt.id).catch(() => [])).find((e) => e.id === video)?.publishedAt : void 0;
+			if (le) return (await rangees(this.source, [{
+				id: video,
+				titre: "",
+				le
+			}], this.annoncees)).get(video);
+			const lues = await Promise.all(this.annoncees.slice(0, 8).map((p) => lirePlaylist(p, yt).catch(() => void 0)));
+			const dedans = (p) => !!p?.videos.some((v) => v.id === video);
+			const vue = lues.find(dedans);
+			if (vue) return vue;
+			for (const p of lues) if (p?.suite && dedans(await completer(p, yt).catch(() => void 0))) return p;
+		}
+
 		async trouver(liste, video) {
 			const yt = this.yt;
 			const lire = async (p) => {
-				const l = this.playlists.find((x) => x.id === p.id) ?? await lirePlaylist(p, yt).catch(() => void 0);
+				const l = this.playlists.find((x) => x.id === p.id) ?? await lirePlaylist(p, yt);
 				return l && (video ? completer(l, yt) : jusquAuBout(l, yt)).catch(() => l);
 			};
 			if (liste && estToutes(liste)) return this.toutesDe(!!video);
@@ -11305,11 +11321,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				id: liste,
 				titre: ""
 			});
-			for (const p of this.annoncees.slice(0, 8)) {
-				const l = await lire(p);
-				if (l?.videos.some((v) => v.id === video)) return l;
-			}
-			return this.toutesDe(true);
+			const ou = await this.rangee(video).catch(() => void 0);
+			return ou ? lire(ou) : this.toutesDe(true);
 		}
 	};
 
@@ -11335,7 +11348,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const out = [];
 			for (const t of tetes.toSorted((a, b) => b.t - a.t)) {
 				if (out.length >= combien && out.sort((a, b) => b.video.le - a.video.le)[combien - 1].video.le >= t.t) break;
-				for (const video of await dernieres(t.source, 5).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({
+				for (const video of await dernieres(t.source, 5, () => manquees++).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({
 					streamer: t.streamer,
 					source: t.source,
 					video
@@ -11376,7 +11389,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var db = () => opening ??= openDB("tse-repere", 1, {
 		upgrade(d) {
 			d.createObjectStore("transcripts", { keyPath: ["videoId", "lang"] });
-			d.createObjectStore("videos", { keyPath: "id" }).createIndex("openedAt", "openedAt");
 		},
 		terminated() {
 			opening = void 0;
@@ -11387,64 +11399,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const found = await Promise.all(ids.map((id) => store.get([id, lang])));
 		return new Map(found.flatMap((t) => t && (t.texts.length || now - t.fetchedAt < EMPTY_LIFETIME) ? [[t.videoId, t]] : []));
 	}
-	async function saveTranscript(transcript, video, openedAt) {
-		const tx = (await db()).transaction(["transcripts", "videos"], "readwrite");
-		tx.objectStore("transcripts").put(transcript);
-		if (video) {
-			const videos = tx.objectStore("videos");
-			const known = await videos.get(video.id);
-			const date = known?.publishedAt !== void 0 && !known.dateApprox && video.dateApprox ? {
-				publishedAt: known.publishedAt,
-				dateApprox: void 0
-			} : {};
-			const defined = Object.fromEntries(Object.entries(video).filter(([, v]) => v !== void 0));
-			videos.put({
-				...known,
-				...defined,
-				...date,
-				openedAt: openedAt ?? known?.openedAt
-			});
-		}
-		await tx.done;
+	async function saveTranscript(transcript) {
+		await (await db()).put("transcripts", transcript);
 	}
 
 	async function dropTranscript(videoId, lang) {
 		await (await db()).delete("transcripts", [videoId, lang]);
 	}
 
-	async function readLibrary() {
-		const tx = (await db()).transaction(["videos", "transcripts"]);
-		const videos = await tx.objectStore("videos").index("openedAt").getAll();
-		const transcripts = tx.objectStore("transcripts");
-		return (await Promise.all(videos.reverse().map(async ({ openedAt: _, ...video }) => {
-			const transcript = (await transcripts.getAll(IDBKeyRange.bound([video.id, ""], [video.id, "\uffff"]))).find((found) => found.texts.length);
-			return transcript ? {
-				video,
-				transcript
-			} : void 0;
-		}))).filter((r) => r !== void 0);
-	}
+	var cacheCount = async () => (await db()).count("transcripts");
 
-	async function forgetLibrary() {
-		const tx = (await db()).transaction("videos", "readwrite");
-		for (const video of await tx.store.index("openedAt").getAll()) {
-			delete video.openedAt;
-			tx.store.put(video);
-		}
-		await tx.done;
-	}
-	async function cacheStats() {
-		const d = await db();
-		const [videos, library] = await Promise.all([d.count("transcripts"), d.countFromIndex("videos", "openedAt")]);
-		return {
-			videos,
-			library
-		};
-	}
 	async function clearCache() {
-		const tx = (await db()).transaction(["transcripts", "videos"], "readwrite");
-		tx.objectStore("transcripts").clear();
-		tx.objectStore("videos").clear();
+		const tx = (await db()).transaction([...(await db()).objectStoreNames], "readwrite");
+		for (const name of tx.objectStoreNames) tx.objectStore(name).clear();
 		await tx.done;
 	}
 
@@ -11532,7 +11499,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var PLACE = 5e3, COMMENCEES = 200;
 	var SAUT = 4;
 	var FIN = .95, MOITIE = .5;
-	var lire$2 = (cle) => {
+	var lire$1 = (cle) => {
 		try {
 			const d = JSON.parse(localStorage.getItem(cle) ?? "{}");
 			return d && typeof d === "object" && !Array.isArray(d) ? d : {};
@@ -11563,7 +11530,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return out;
 	};
 	var Vues = class {
-		#table =   state(lire$2(VUES));
+		#table =   state(lire$1(VUES));
 		get table() {
 			return get(this.#table);
 		}
@@ -11576,7 +11543,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		avant = -1;
 		constructor() {
 			window.addEventListener("storage", (e) => {
-				if (e.key === VUES || e.key === null) this.poser(lire$2(VUES));
+				if (e.key === VUES || e.key === null) this.poser(lire$1(VUES));
 			});
 		}
 		poser(t) {
@@ -11595,10 +11562,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 
 		marquer(id, oui) {
-			const { [id]: _, ...t } = lire$2(VUES);
+			const { [id]: _, ...t } = lire$1(VUES);
 			if (oui) t[id] = Math.floor(Date.now() / 864e5);
 			ecrire(VUES, t, PLACE);
-			const { [id]: __, ...r } = lire$2(REGARDS);
+			const { [id]: __, ...r } = lire$1(REGARDS);
 			ecrire(REGARDS, r, COMMENCEES);
 			if (id === this.id) this.minutes =   new Set();
 			this.poser(t);
@@ -11608,7 +11575,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (this.est(id)) return;
 			if (id !== this.id) {
 				this.id = id;
-				this.minutes = enMinutes(lire$2(REGARDS)[id]);
+				this.minutes = enMinutes(lire$1(REGARDS)[id]);
 				this.avant = -1;
 			}
 			const avance = t - this.avant;
@@ -11617,7 +11584,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const m = Math.floor(t / 60);
 			if (suivi && !this.minutes.has(m)) {
 				this.minutes.add(m);
-				const { [id]: _, ...r } = lire$2(REGARDS);
+				const { [id]: _, ...r } = lire$1(REGARDS);
 				ecrire(REGARDS, {
 					...r,
 					[id]: enPlages(this.minutes)
@@ -11672,11 +11639,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		{
 			nom: t("pasSaChaine"),
-			faire: () => {
-				retirer(login, source.id);
-				accueil.oublier();
-				accueil.voir(24);
-			}
+			faire: () => retirer(login, source.id)
 		}
 	];
 	async function changerSource(c, id) {
@@ -11696,10 +11659,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && f(), { rootMargin: "600px 0px" });
 		o.observe(el);
 		return () => o.disconnect();
-	};
-	var horloge = (s) => {
-		const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = Math.floor(s % 60);
-		return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 	};
 	var PANNES = {
 		blocked: "panneBlocked",
@@ -11750,7 +11709,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 
 	var TIMBRE = "tse:suiviests", BAIL = "tse:suiviesrun", ABONNEMENTS = "tse:subsrun";
-	var lire$1 = (cle) => {
+	var lire = (cle) => {
 		try {
 			return localStorage.getItem(cle) ?? "";
 		} catch {
@@ -11760,7 +11719,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	var VU = "tse:archives:releve";
 	var depuis = () => {
-		const d = Number(lire$1(VU));
+		const d = Number(lire(VU));
 		if (d) return d - 5e3;
 		try {
 			localStorage.setItem(VU, String(Date.now()));
@@ -11771,7 +11730,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 
 	var timbre = () => {
-		const [v, t, n] = lire$1(TIMBRE).split(":").map(Number);
+		const [v, t, n] = lire(TIMBRE).split(":").map(Number);
 		return {
 			le: v === 1 && t ? t : 0,
 			entier: v === 1 && !!t && n === 0
@@ -11779,7 +11738,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 
 	var tenu = (cle) => {
-		const t = Number(lire$1(cle).split(":")[1]);
+		const t = Number(lire(cle).split(":")[1]);
 		return t > 0 && Date.now() - t < 15e4;
 	};
 	var OUVERTE = Date.now();
@@ -11968,7 +11927,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 	async function liens(l) {
 		const choix = lireChoix();
-		const logins = [...  new Set([...Object.keys(choix), ...suivies()])].slice(0, 300);
+		const logins = [...  new Set([...Object.keys(choix), ...suivies()])].slice(0, 600);
 		const gens = await streamers(logins);
 		const barre = new Map((await barreGardee())?.v.cartes.map((c) => [c.source.id, c.video]) ?? []);
 		const lignes = await Promise.all(logins.map(async (login) => {
@@ -11996,7 +11955,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	var garde = async () => ({
 		reponses: await combien$1(),
-		sousTitres: await existe("tse-repere") ? (await cacheStats().catch(() => ({ videos: 0 }))).videos : 0
+		sousTitres: await existe("tse-repere") ? await cacheCount().catch(() => 0) : 0
 	});
 	async function repondre(action, arg) {
 		const l = langueDe(arg.langue) ?? "en";
@@ -12058,7 +12017,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				retirer(arg.login, arg.id);
 				break;
 			case "effacer":
-				await oublier("");
+				await oublier();
 				if (await existe("tse-repere")) await clearCache().catch(() => {});
 				oublierJournal();
 				break;
@@ -12110,13 +12069,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 
 	var thumbnailUrl = (videoId) => `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
-	var watchUrl = (videoId, time = 0, listId) => {
-		const url = new URL("https://www.youtube.com/watch");
-		url.searchParams.set("v", videoId);
-		if (listId) url.searchParams.set("list", listId);
-		if (time >= 1) url.searchParams.set("t", `${Math.floor(time)}s`);
-		return url.href;
-	};
 
 	var root$18 =   from_tree([["img", {
 		class: "ta-avatar",
@@ -12124,7 +12076,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$13 =   from_tree([[
+	var root_1$12 =   from_tree([[
 		"span",
 		{
 			class: "ta-avatar ta-avatar--lettre",
@@ -12164,7 +12116,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			append($$anchor, img);
 		};
 		var alternate = ($$anchor) => {
-			var span = root_1$13();
+			var span = root_1$12();
 			let styles_1;
 			var text = only_child(span, true);
 			template_effect(($0) => {
@@ -12242,7 +12194,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_1$12 =   from_tree([[
+	var root_1$11 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -12250,7 +12202,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_2$8 =   from_tree([["div", {
+	var root_2$9 =   from_tree([["div", {
 		class: "ta-menu-liste",
 		role: "menu"
 	}]]);
@@ -12289,6 +12241,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			set(ouvert, false);
 			if (rendre) bouton.focus();
 		}
+		user_effect(() => {
+			if (!get(ouvert)) return;
+			const a = new AbortController(), o = {
+				signal: a.signal,
+				capture: true
+			};
+			addEventListener("pointerdown", (e) => {
+				if (!hote.contains(e.target)) fermer();
+			}, o);
+			addEventListener("resize", () => fermer(), o);
+			document.addEventListener("scroll", () => fermer(), o);
+			return () => a.abort();
+		});
 		function touche(e) {
 			if (!get(ouvert)) return;
 			if (e.key === "Escape") {
@@ -12306,34 +12271,31 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			tous[(tous.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + tous.length) % tous.length]?.focus();
 		}
 		var div = root_3$7();
-		event("pointerdown", $window, (e) => get(ouvert) && !hote.contains(e.target) && fermer());
-		event("resize", $window, () => fermer());
-		event("scroll", $document, () => fermer(), true);
 		var button = child(div);
 		Icone(child(button), { nom: "points" });
 		reset(button);
 		bind_this(button, ($$value) => bouton = $$value, () => bouton);
 		var node_1 = sibling(button, 2);
 		var consequent_1 = ($$anchor) => {
-			var div_1 = root_2$8();
+			var div_1 = root_2$9();
 			each(div_1, 21, () => $$props.choix, (c) => c.nom, ($$anchor, c) => {
 				var fragment = comment();
 				var node_2 = first_child(fragment);
 				var consequent = ($$anchor) => {
-					var a = root$16();
-					var text = only_child(a, true);
+					var a_1 = root$16();
+					var text = only_child(a_1, true);
 					template_effect(() => {
-						set_attribute(a, "href", get(c).href);
+						set_attribute(a_1, "href", get(c).href);
 						set_text(text, get(c).nom);
 					});
-					delegated("click", a, () => {
+					delegated("click", a_1, () => {
 						get(c).faire();
 						fermer();
 					});
-					append($$anchor, a);
+					append($$anchor, a_1);
 				};
 				var alternate = ($$anchor) => {
-					var button_1 = root_1$12();
+					var button_1 = root_1$11();
 					var text_1 = only_child(button_1, true);
 					template_effect(() => set_text(text_1, get(c).nom));
 					delegated("click", button_1, () => {
@@ -12400,13 +12362,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$11 =   from_tree([[
+	var root_1$10 =   from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--haut" },
 		,
 		" "
 	]]);
-	var root_2$7 =   from_tree([[
+	var root_2$8 =   from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--vue" },
 		,
@@ -12520,7 +12482,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_1 = sibling(node, 2);
 		var consequent_2 = ($$anchor) => {
-			var span = root_1$11();
+			var span = root_1$10();
 			var node_2 = child(span);
 			var consequent_1 = ($$anchor) => {
 				Icone($$anchor, {
@@ -12541,7 +12503,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_3 = sibling(node_1, 2);
 		var consequent_3 = ($$anchor) => {
-			var span_1 = root_2$7();
+			var span_1 = root_2$8();
 			var node_4 = child(span_1);
 			Icone(node_4, {
 				nom: "coche",
@@ -12657,7 +12619,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		{ type: "button" },
 		,
 	]]);
-	var root_1$10 =   from_tree([[
+	var root_1$9 =   from_tree([[
 		"div",
 		{ class: "ta-champ" },
 		,
@@ -12675,7 +12637,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		push($$props, true);
 		let valeur = prop($$props, "valeur", 15, ""), large = prop($$props, "large", 3, 265);
 		let champ;
-		var div = root_1$10();
+		var div = root_1$9();
 		let styles;
 		var node = child(div);
 		Icone(node, { nom: "loupe" });
@@ -12690,7 +12652,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			template_effect(($0) => set_attribute(button, "aria-label", $0), [() => t("clear")]);
 			delegated("click", button, () => {
 				valeur("");
-				$$props.change?.();
 				champ.focus();
 			});
 			append($$anchor, button);
@@ -12704,14 +12665,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			set_attribute(input, "placeholder", $$props.texte);
 			set_attribute(input, "aria-label", $$props.texte);
 		});
-		delegated("input", input, function(...$$args) {
-			$$props.change?.apply(this, $$args);
-		});
 		delegated("keydown", input, (e) => {
 			if (e.key === "Enter" && !e.isComposing) $$props.entree?.();
 			else if (e.key === "Escape" && valeur()) {
 				valeur("");
-				$$props.change?.();
 				e.stopPropagation();
 			}
 		});
@@ -12719,42 +12676,23 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		append($$anchor, div);
 		pop();
 	}
-	delegate([
-		"input",
-		"keydown",
-		"click"
-	]);
+	delegate(["keydown", "click"]);
 
-	var root$12 =   from_tree([
-		["i"],
-		["b"],
-		["b"]
-	], 1);
-	var root_1$9 =   from_tree([[
+	var root$12 =   from_tree([[
 		"div",
 		{
 			class: "ta-fantome",
 			"aria-hidden": "true"
 		},
 		["span"],
-		,
+		["i"],
+		["b"],
+		["b"]
 	]]);
 	function Fantomes($$anchor, $$props) {
-		let texte = prop($$props, "texte", 3, true);
 		var fragment = comment();
 		each(first_child(fragment), 16, () => Array.from({ length: $$props.n }, (_, i) => i), (i) => i, ($$anchor, i) => {
-			var div = root_1$9();
-			var node_1 = sibling(child(div));
-			var consequent = ($$anchor) => {
-				var fragment_1 = root$12();
-				next$12(2);
-				append($$anchor, fragment_1);
-			};
-			if_block(node_1, ($$render) => {
-				if (texte()) $$render(consequent);
-			});
-			reset(div);
-			append($$anchor, div);
+			append($$anchor, root$12());
 		});
 		append($$anchor, fragment);
 	}
@@ -12806,7 +12744,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		{ class: "ta-vide-gestes" },
 		,
 	]]);
-	var root_2$6 =   from_tree([[
+	var root_2$7 =   from_tree([[
 		"div",
 		{ class: "ta-vide" },
 		[
@@ -12820,7 +12758,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		,
 	]]);
 	function Vide($$anchor, $$props) {
-		var div = root_2$6();
+		var div = root_2$7();
 		var h2 = child(div);
 		var text = only_child(h2, true);
 		var node = sibling(h2, 2);
@@ -12895,7 +12833,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			" "
 		]
 	]]);
-	var root_2$5 =   from_tree([[
+	var root_2$6 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -12920,21 +12858,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var root_4$5 =   from_tree([[
 		"p",
 		{
-			class: "ta-note ta-compte",
+			class: "ta-note",
 			role: "status"
 		},
 		" ",
 		,
 	]]);
-	var root_5$5 =   from_tree([[
-		"div",
-		{ class: "ta-grille" },
-		,
-		" ",
-		,
-	]]);
-	var root_6$5 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_7$5 =   from_tree([[
+	var root_5$5 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_6$5 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -12955,11 +12886,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	]]);
-	var root_8$4 =   from_tree([[
+	var root_7$5 =   from_tree([[
 		"button",
 		{
 			type: "button",
 			class: "ta-bouton ta-bouton--fort"
+		},
+		" "
+	]]);
+	var root_8$4 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
 		},
 		" "
 	]]);
@@ -12971,15 +12910,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_10$4 =   from_tree([[
-		"button",
-		{
-			type: "button",
-			class: "ta-bouton"
-		},
-		" "
-	]]);
-	var root_11$3 =   from_tree([
+	var root_10$4 =   from_tree([
 		[
 			"h1",
 			{ class: "ta-titre" },
@@ -13006,7 +12937,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 		" ",
-		,
+		[
+			"div",
+			{ class: "ta-grille" },
+			,
+			" ",
+			,
+		],
 		" ",
 		,
 		" ",
@@ -13021,13 +12958,17 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		let tri =   state("date");
 
 		let minute =   state(0);
+		const aLHeure = (dire) => {
+			get(minute);
+			return dire();
+		};
 		user_effect(() => {
 			const m = setInterval(() => update(minute), 6e4);
 			return () => clearInterval(m);
 		});
 		user_effect(() => {
 			const videos = $$props.onglet === "videos";
-			acces.version;
+			accueil.tour;
 			untrack(() => void (videos ? accueil.voirVideos(PAGE) : accueil.voir(PAGE)));
 		});
 		user_effect(() => {
@@ -13055,8 +12996,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 
 		const attendListe =   user_derived(() => releve.etat === "cours" || releve.etat === "attente");
-		const cherche =   user_derived(() => plat$2(get(filtre)).trim());
-		const garde = (mot, ...textes) => !mot || textes.some((x) => plat$2(x).includes(mot));
+		const cherche =   user_derived(() => normalize(get(filtre)).trim());
+		const garde = (mot, ...textes) => !mot || textes.some((x) => normalize(x).includes(mot));
 		const cartesDe = (mot) => {
 			const c = accueil.cartes.filter((x) => garde(mot, nomListe(x.playlist), x.streamer.nom, x.streamer.login, x.chaineYT.titre));
 			if (get(tri) === "nom") return c.toSorted((a, b) => compare(a.streamer.nom, b.streamer.nom) || b.playlist.tri - a.playlist.tri);
@@ -13075,10 +13016,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if ($$props.onglet === "videos") accueil.voirVideos(accueil.videos.length + PAGE);
 			else accueil.voir(accueil.cartes.length + PAGE);
 		};
-		const reprendre = () => {
-			accueil.oublier();
-			$$props.onglet === "videos" ? accueil.voirVideos(PAGE) : accueil.voir(PAGE);
-		};
+		const reprendre = () => accueil.oublier();
 
 		const prononce = () => {
 			const mot = get(filtre).trim();
@@ -13106,7 +13044,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}, mot);
 			if (get(vide)) set(filtre, "");
 		};
-		var fragment = root_11$3();
+		var fragment = root_10$4();
 		var h1 = first_child(fragment);
 		var text$2 = only_child(h1, true);
 		var div = sibling(h1, 2);
@@ -13215,7 +13153,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		var node_5 = sibling(node_4, 2);
 		var consequent_2 = ($$anchor) => {
-			var p_1 = root_2$5();
+			var p_1 = root_2$6();
 			var node_6 = child(p_1);
 			Icone(node_6, { nom: "note" });
 			var text_7 = sibling(node_6, 1, true);
@@ -13260,147 +13198,143 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if_block(node_7, ($$render) => {
 			if (!get(cherche) && (get(compte) || get(attendListe))) $$render(consequent_5);
 		});
-		var node_9 = sibling(node_7, 2);
-		key(node_9, () => get(minute), ($$anchor) => {
-			var div_2 = root_5$5();
-			var node_10 = child(div_2);
-			var consequent_6 = ($$anchor) => {
-				var fragment_2 = comment();
-				each(first_child(fragment_2), 17, () => get(videos), (c) => c.video.id, ($$anchor, c) => {
-					{
-						let $0 =   user_derived(() => ({
-							vue: "lecture",
-							login: get(c).streamer.login,
-							video: get(c).video.id
-						}));
-						let $1 =   user_derived(() => get(c).source.titre || get(c).streamer.nom);
-						let $2 =   user_derived(() => get(c).video.duree ? horloge(get(c).video.duree) : void 0);
-						let $3 =   user_derived(() => quandVideo(get(c).video));
-						let $4 =   user_derived(() => menuCarte(get(c).video.id));
-						let $5 =   user_derived(() => vues.est(get(c).video.id));
-						Carte($$anchor, {
-							get vers() {
-								return get($0);
-							},
-							get titre() {
-								return get(c).video.titre;
-							},
-							get vignette() {
-								return get(c).video.id;
-							},
-							get streamer() {
-								return get(c).streamer;
-							},
-							get chaine() {
-								return get($1);
-							},
-							get haut() {
-								return get($2);
-							},
-							get bas() {
-								return get($3);
-							},
-							get menu() {
-								return get($4);
-							},
-							get vue() {
-								return get($5);
-							},
-							niveau: 2
-						});
-					}
-				});
-				append($$anchor, fragment_2);
-			};
-			var alternate = ($$anchor) => {
-				var fragment_4 = comment();
-				each(first_child(fragment_4), 17, () => get(cartes), (c) => c.playlist.id, ($$anchor, c) => {
-					const n =   user_derived(() => vues.combien(get(c).playlist.videos));
-					const ou =   user_derived(() => avancee(get(c).playlist, get(n)));
-					{
-						let $0 =   user_derived(() => ({
-							vue: "chaine",
-							login: get(c).streamer.login,
-							liste: get(c).playlist.id
-						}));
-						let $1 =   user_derived(() => nomListe(get(c).playlist));
-						let $2 =   user_derived(() => get(ou) || (get(c).playlist.nombre ? t("nVideos", { n: get(c).playlist.nombre }) : void 0));
-						let $3 =   user_derived(() => !!get(ou) && get(n) === get(c).playlist.videos.length);
-						let $4 =   user_derived(() => get(c).playlist.quand && (get(c).playlist.exacte ? get(c).playlist.quand() : t("majLe", { quand: get(c).playlist.quand() })));
-						let $5 =   user_derived(() => menuListe(get(c).streamer.login, get(c).playlist.id, get(c).source));
-						Carte($$anchor, {
-							get vers() {
-								return get($0);
-							},
-							get titre() {
-								return get($1);
-							},
-							get vignette() {
-								return get(c).playlist.vignette;
-							},
-							get streamer() {
-								return get(c).streamer;
-							},
-							get chaine() {
-								return get(c).chaineYT.titre;
-							},
-							get haut() {
-								return get($2);
-							},
-							pile: true,
-							get vue() {
-								return get($3);
-							},
-							get bas() {
-								return get($4);
-							},
-							get menu() {
-								return get($5);
-							},
-							niveau: 2
-						});
-					}
-				});
-				append($$anchor, fragment_4);
-			};
-			if_block(node_10, ($$render) => {
-				if ($$props.onglet === "videos") $$render(consequent_6);
-				else $$render(alternate, -1);
-			});
-			var node_13 = sibling(node_10, 2);
-			var consequent_7 = ($$anchor) => {
+		var div_2 = sibling(node_7, 2);
+		var node_9 = child(div_2);
+		var consequent_6 = ($$anchor) => {
+			var fragment_2 = comment();
+			each(first_child(fragment_2), 17, () => get(videos), (c) => c.video.id, ($$anchor, c) => {
 				{
-					let $0 =   user_derived(() => get(vide) ? 9 : 3);
-					Fantomes($$anchor, { get n() {
-						return get($0);
-					} });
+					let $0 =   user_derived(() => ({
+						vue: "lecture",
+						login: get(c).streamer.login,
+						video: get(c).video.id
+					}));
+					let $1 =   user_derived(() => get(c).source.titre || get(c).streamer.nom);
+					let $2 =   user_derived(() => get(c).video.duree ? horloge(get(c).video.duree) : void 0);
+					let $3 =   user_derived(() => aLHeure(() => quandVideo(get(c).video)));
+					let $4 =   user_derived(() => menuCarte(get(c).video.id));
+					let $5 =   user_derived(() => vues.est(get(c).video.id));
+					Carte($$anchor, {
+						get vers() {
+							return get($0);
+						},
+						get titre() {
+							return get(c).video.titre;
+						},
+						get vignette() {
+							return get(c).video.id;
+						},
+						get streamer() {
+							return get(c).streamer;
+						},
+						get chaine() {
+							return get($1);
+						},
+						get haut() {
+							return get($2);
+						},
+						get bas() {
+							return get($3);
+						},
+						get menu() {
+							return get($4);
+						},
+						get vue() {
+							return get($5);
+						},
+						niveau: 2
+					});
 				}
-			};
-			if_block(node_13, ($$render) => {
-				if (!get(fini) && (get(occupe) || !get(cherche)) || get(vide) && get(attente)) $$render(consequent_7);
 			});
-			reset(div_2);
-			append($$anchor, div_2);
+			append($$anchor, fragment_2);
+		};
+		var alternate = ($$anchor) => {
+			var fragment_4 = comment();
+			each(first_child(fragment_4), 17, () => get(cartes), (c) => c.playlist.id, ($$anchor, c) => {
+				const n =   user_derived(() => vues.combien(get(c).playlist.videos));
+				const ou =   user_derived(() => avancee(get(c).playlist, get(n)));
+				{
+					let $0 =   user_derived(() => ({
+						vue: "chaine",
+						login: get(c).streamer.login,
+						liste: get(c).playlist.id
+					}));
+					let $1 =   user_derived(() => nomListe(get(c).playlist));
+					let $2 =   user_derived(() => get(ou) || (get(c).playlist.nombre ? t("nVideos", { n: get(c).playlist.nombre }) : void 0));
+					let $3 =   user_derived(() => !!get(ou) && get(n) === get(c).playlist.videos.length);
+					let $4 =   user_derived(() => aLHeure(() => get(c).playlist.quand && (get(c).playlist.exacte ? get(c).playlist.quand() : t("majLe", { quand: get(c).playlist.quand() }))));
+					let $5 =   user_derived(() => menuListe(get(c).streamer.login, get(c).playlist.id, get(c).source));
+					Carte($$anchor, {
+						get vers() {
+							return get($0);
+						},
+						get titre() {
+							return get($1);
+						},
+						get vignette() {
+							return get(c).playlist.vignette;
+						},
+						get streamer() {
+							return get(c).streamer;
+						},
+						get chaine() {
+							return get(c).chaineYT.titre;
+						},
+						get haut() {
+							return get($2);
+						},
+						pile: true,
+						get vue() {
+							return get($3);
+						},
+						get bas() {
+							return get($4);
+						},
+						get menu() {
+							return get($5);
+						},
+						niveau: 2
+					});
+				}
+			});
+			append($$anchor, fragment_4);
+		};
+		if_block(node_9, ($$render) => {
+			if ($$props.onglet === "videos") $$render(consequent_6);
+			else $$render(alternate, -1);
 		});
-		var node_14 = sibling(node_9, 2);
+		var node_12 = sibling(node_9, 2);
+		var consequent_7 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => get(vide) ? 9 : 3);
+				Fantomes($$anchor, { get n() {
+					return get($0);
+				} });
+			}
+		};
+		if_block(node_12, ($$render) => {
+			if (!get(fini) && (get(occupe) || !get(cherche)) || get(vide) && get(attente)) $$render(consequent_7);
+		});
+		reset(div_2);
+		var node_13 = sibling(div_2, 2);
 		var consequent_8 = ($$anchor) => {
 			var fragment_7 = comment();
 			key(first_child(fragment_7), () => $$props.onglet, ($$anchor) => {
-				var div_3 = root_6$5();
+				var div_3 = root_5$5();
 				attach(div_3, () => enVue(plus));
 				append($$anchor, div_3);
 			});
 			append($$anchor, fragment_7);
 		};
-		if_block(node_14, ($$render) => {
+		if_block(node_13, ($$render) => {
 			if (!get(fini) && !get(cherche)) $$render(consequent_8);
 		});
-		var node_16 = sibling(node_14, 2);
+		var node_15 = sibling(node_13, 2);
 		var consequent_9 = ($$anchor) => {
-			var p_3 = root_7$5();
-			var node_17 = child(p_3);
-			Icone(node_17, { nom: "note" });
-			var span_2 = sibling(node_17);
+			var p_3 = root_6$5();
+			var node_16 = child(p_3);
+			Icone(node_16, { nom: "note" });
+			var span_2 = sibling(node_16);
 			var text_12 = child(span_2);
 			var button_2 = sibling(text_12);
 			var text_13 = only_child(button_2, true);
@@ -13411,15 +13345,15 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				set_text(text_13, $1);
 			}, [() => t("muettes", {
 				n: accueil.muettes.length,
-				noms: accueil.muettes.slice(0, 5).join(", ") + (accueil.muettes.length > 5 ? "…" : "")
+				noms: accueil.muettes.slice(0, 5).map((x) => x.nom).join(", ") + (accueil.muettes.length > 5 ? "…" : "")
 			}), () => t("retry")]);
 			delegated("click", button_2, reprendre);
 			append($$anchor, p_3);
 		};
-		if_block(node_16, ($$render) => {
+		if_block(node_15, ($$render) => {
 			if (get(fini) && !get(vide) && !get(cherche) && accueil.muettes.length) $$render(consequent_9);
 		});
-		var node_18 = sibling(node_16, 2);
+		var node_17 = sibling(node_15, 2);
 		var consequent_10 = ($$anchor) => {
 			{
 				let $0 =   user_derived(() => t($$props.onglet === "videos" ? "videVideos" : "videListes"));
@@ -13432,7 +13366,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 						return get($1);
 					},
 					children: ($$anchor, $$slotProps) => {
-						var button_3 = root_8$4();
+						var button_3 = root_7$5();
 						var text_14 = only_child(button_3, true);
 						template_effect(($0) => set_text(text_14, $0), [() => t("chercherMot")]);
 						delegated("click", button_3, prononce);
@@ -13444,7 +13378,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 		var consequent_13 = ($$anchor) => {
 			var fragment_9 = comment();
-			var node_19 = first_child(fragment_9);
+			var node_18 = first_child(fragment_9);
 			var consequent_11 = ($$anchor) => {
 				{
 					let $0 =   user_derived(() => t("illisibles"));
@@ -13457,7 +13391,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_4 = root_9$4();
+							var button_4 = root_8$4();
 							var text_15 = only_child(button_4, true);
 							template_effect(($0) => set_text(text_15, $0), [() => t("retry")]);
 							delegated("click", button_4, reprendre);
@@ -13479,7 +13413,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_5 = root_10$4();
+							var button_5 = root_9$4();
 							var text_16 = only_child(button_5, true);
 							template_effect(($0) => set_text(text_16, $0), [() => t("retry")]);
 							delegated("click", button_5, reprendre);
@@ -13503,14 +13437,14 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					});
 				}
 			};
-			if_block(node_19, ($$render) => {
+			if_block(node_18, ($$render) => {
 				if (accueil.panne) $$render(consequent_11);
 				else if (!accueil.suivies) $$render(consequent_12, 1);
 				else $$render(alternate_1, -1);
 			});
 			append($$anchor, fragment_9);
 		};
-		if_block(node_18, ($$render) => {
+		if_block(node_17, ($$render) => {
 			if (get(vide) && get(cherche) && !get(occupe)) $$render(consequent_10);
 			else if (get(vide) && get(fini) && !get(attente)) $$render(consequent_13, 1);
 		});
@@ -13633,8 +13567,29 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	delegate(["click"]);
 
-	var root$6 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_1$5 =   from_tree([
+	var root$6 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_1$5 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_2$5 =   from_tree([
 		[
 			"div",
 			{ class: "ta-grille" },
@@ -13651,6 +13606,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const PAS = 60;
 		let vues =   state(PAS);
 		let occupe =   state(false);
+
+		let ratee =   state(void 0);
 		const p =   user_derived(() => allongee()?.id === $$props.playlist.id ? allongee() : $$props.playlist);
 		const videos =   user_derived(() => recentes(get(p).videos));
 		const encore =   user_derived(() => !!(get(p).suite || get(p).encore));
@@ -13661,15 +13618,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				return;
 			}
 			set(occupe, true);
-			allongee(await continuer(get(p), $$props.de).catch(() => ({
-				...get(p),
-				suite: void 0,
-				encore: void 0
-			})));
-			set(vues, get(vues) + PAS);
+			set(ratee, void 0);
+			try {
+				allongee(await continuer(get(p), $$props.de));
+				set(vues, get(vues) + PAS);
+			} catch (e) {
+				set(ratee, kindOf(e), true);
+			}
 			set(occupe, false);
 		}
-		var fragment = root_1$5();
+		var fragment = root_2$5();
 		var div = first_child(fragment);
 		var node = child(div);
 		each(node, 17, () => get(videos).slice(0, get(vues)), (v) => v.id, ($$anchor, v) => {
@@ -13687,20 +13645,39 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		reset(div);
 		var node_3 = sibling(div, 2);
 		var consequent_1 = ($$anchor) => {
+			var p_1 = root$6();
+			var node_4 = child(p_1);
+			Icone(node_4, { nom: "note" });
+			var span = sibling(node_4);
+			var text = child(span);
+			var button = sibling(text);
+			var text_1 = only_child(button, true);
+			reset(span);
+			reset(p_1);
+			template_effect(($0, $1) => {
+				set_text(text, `${$0 ?? ""} `);
+				set_text(text_1, $1);
+			}, [() => panne(get(ratee)), () => t("retry")]);
+			delegated("click", button, () => void plus());
+			append($$anchor, p_1);
+		};
+		var consequent_2 = ($$anchor) => {
 			var fragment_3 = comment();
 			key(first_child(fragment_3), () => get(vues), ($$anchor) => {
-				var div_1 = root$6();
+				var div_1 = root_1$5();
 				attach(div_1, () => enVue(() => void plus()));
 				append($$anchor, div_1);
 			});
 			append($$anchor, fragment_3);
 		};
 		if_block(node_3, ($$render) => {
-			if (!get(occupe) && (get(vues) < get(videos).length || get(encore))) $$render(consequent_1);
+			if (get(ratee)) $$render(consequent_1);
+			else if (!get(occupe) && (get(vues) < get(videos).length || get(encore))) $$render(consequent_2, 1);
 		});
 		append($$anchor, fragment);
 		pop();
 	}
+	delegate(["click"]);
 
 	var root$5 =   from_tree([[
 		"form",
@@ -14113,7 +14090,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var root_4$3 =   from_tree([
 		[
 			"a",
-			{ class: "ta-entete-avatar" },
+			null,
 			,
 		],
 		" ",
@@ -14146,7 +14123,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	], 1);
-	var root_5$3 =   from_tree([["span", { class: "ta-entete-avatar ta-fantome-rond" }]]);
+	var root_5$3 =   from_tree([["span", { class: "ta-fantome-rond" }]]);
 	var root_6$3 =   from_tree([[
 		"button",
 		{
@@ -14234,11 +14211,19 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		,
 	]]);
 	var root_15$1 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_16$1 =   from_tree([[
 		"a",
 		null,
 		" "
 	]]);
-	var root_16$1 =   from_tree([[
+	var root_17$1 =   from_tree([[
 		"section",
 		{ class: "ta-rayon" },
 		[
@@ -14267,7 +14252,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	]]);
-	var root_17$1 =   from_tree([[
+	var root_18$1 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -14288,8 +14273,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			]
 		]
 	]]);
-	var root_18$1 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_19$1 =   from_tree([
+	var root_19$1 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_20$1 =   from_tree([
 		[
 			"section",
 			{
@@ -14311,7 +14296,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_20$1 =   from_tree([[
+	var root_21$1 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -14319,7 +14304,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		},
 		" "
 	]]);
-	var root_21$1 =   from_tree([
+	var root_22$1 =   from_tree([
 		,
 		,
 		" ",
@@ -14327,7 +14312,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_22$1 =   from_tree([
+	var root_23$1 =   from_tree([
 		[
 			"div",
 			{ class: "ta-barre ta-barre--chaine" },
@@ -14344,7 +14329,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		,
 	], 1);
-	var root_23$1 =   from_tree([
+	var root_24$1 =   from_tree([
 		[
 			"header",
 			{ class: "ta-entete" },
@@ -14459,20 +14444,26 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		let precise =   state(void 0);
 		let deroulee =   state(void 0);
 		let cherchePrecise =   state(false);
+		let muette =   state(void 0);
+		let essai =   state(0);
 		let autre =   state(false);
 		const sansVod =   user_derived(() => !$$props.liste && $$props.chaine.etat === "pret" && !!$$props.chaine.source?.partielle && !$$props.chaine.sources.some((x) => x.vod));
+		const proposees =   user_derived(() => [...$$props.chaine.annoncees, ...get(precise) && !$$props.chaine.annoncees.some((x) => x.id === get(precise).id) ? [get(precise)] : []].filter((x) => !estToutes(x.id)));
 		const entiere =   user_derived(() => get(precise) ?? ($$props.liste ? void 0 : $$props.chaine.toutes));
 		user_effect(() => {
 			set(precise, void 0);
 			set(cherchePrecise, false);
+			set(muette, void 0);
+			get(essai);
 			if (!$$props.liste || $$props.chaine.etat !== "pret") return;
 			let vivant = true;
 			set(cherchePrecise, true);
 			untrack(() => $$props.chaine.trouver($$props.liste)).then((p) => {
-				if (vivant) {
-					set(precise, p);
-					set(cherchePrecise, false);
-				}
+				if (vivant) set(precise, p);
+			}, (e) => {
+				if (vivant) set(muette, kindOf(e), true);
+			}).finally(() => {
+				if (vivant) set(cherchePrecise, false);
 			});
 			return () => {
 				vivant = false;
@@ -14539,7 +14530,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 		};
 		var alternate_4 = ($$anchor) => {
-			var fragment_4 = root_23$1();
+			var fragment_4 = root_24$1();
 			var header = first_child(fragment_4);
 			var node_5 = child(header);
 			var consequent_4 = ($$anchor) => {
@@ -14712,7 +14703,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				}
 			};
 			var alternate_3 = ($$anchor) => {
-				var fragment_10 = root_22$1();
+				var fragment_10 = root_23$1();
 				var div_4 = first_child(fragment_10);
 				var node_14 = child(div_4);
 				var consequent_9 = ($$anchor) => {
@@ -14724,7 +14715,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					var text_9 = only_child(option, true);
 					option.value = option.__value = "";
 					var node_15 = sibling(option);
-					each(node_15, 17, () => $$props.chaine.annoncees.filter((x) => !estToutes(x.id)), (p) => p.id, ($$anchor, p) => {
+					each(node_15, 17, () => get(proposees), (p) => p.id, ($$anchor, p) => {
 						var option_1 = root_7$3();
 						var text_10 = only_child(option_1, true);
 						var option_1_value = {};
@@ -14857,7 +14848,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					else if (get(sansVod)) $$render(consequent_13, 1);
 				});
 				var node_24 = sibling(node_22, 2);
-				var consequent_16 = ($$anchor) => {
+				var consequent_17 = ($$anchor) => {
 					var fragment_12 = comment();
 					var node_25 = first_child(fragment_12);
 					var consequent_14 = ($$anchor) => {
@@ -14868,6 +14859,28 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 						Fantomes(child(div_5), { n: 6 });
 						reset(div_5);
 						append($$anchor, div_5);
+					};
+					var consequent_16 = ($$anchor) => {
+						{
+							let $0 =   user_derived(() => t("illisibles"));
+							let $1 =   user_derived(() => panne(get(muette)));
+							Vide($$anchor, {
+								get titre() {
+									return get($0);
+								},
+								get texte() {
+									return get($1);
+								},
+								children: ($$anchor, $$slotProps) => {
+									var button_2 = root_15$1();
+									var text_17 = only_child(button_2, true);
+									template_effect(($0) => set_text(text_17, $0), [() => t("retry")]);
+									delegated("click", button_2, () => update(essai));
+									append($$anchor, button_2);
+								},
+								$$slots: { default: true }
+							});
+						}
 					};
 					var alternate_1 = ($$anchor) => {
 						{
@@ -14881,7 +14894,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var a_5 = root_15$1();
+									var a_5 = root_16$1();
 									attribute_effect(a_5, ($0) => ({
 										class: "ta-bouton",
 										...$0
@@ -14889,8 +14902,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 										vue: "chaine",
 										login: $$props.chaine.login
 									})]);
-									var text_17 = only_child(a_5, true);
-									template_effect(($0) => set_text(text_17, $0), [() => t("autresPlaylists")]);
+									var text_18 = only_child(a_5, true);
+									template_effect(($0) => set_text(text_18, $0), [() => t("autresPlaylists")]);
 									append($$anchor, a_5);
 								},
 								$$slots: { default: true }
@@ -14900,22 +14913,23 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					if_block(node_25, ($$render) => {
 						if (get(precise)) $$render(consequent_14);
 						else if (get(cherchePrecise) || $$props.chaine.etat === "charge") $$render(consequent_15, 1);
+						else if (get(muette) && get(muette) !== "missing") $$render(consequent_16, 2);
 						else $$render(alternate_1, -1);
 					});
 					append($$anchor, fragment_12);
 				};
 				var alternate_2 = ($$anchor) => {
-					var fragment_15 = root_21$1();
-					var node_27 = first_child(fragment_15);
-					var consequent_17 = ($$anchor) => {
+					var fragment_16 = root_22$1();
+					var node_27 = first_child(fragment_16);
+					var consequent_18 = ($$anchor) => {
 						tout($$anchor, () => $$props.chaine.toutes);
 					};
 					if_block(node_27, ($$render) => {
-						if ($$props.chaine.toutes) $$render(consequent_17);
+						if ($$props.chaine.toutes) $$render(consequent_18);
 					});
 					var node_28 = sibling(node_27, 2);
 					each(node_28, 17, () => $$props.chaine.playlists, (p) => p.id, ($$anchor, p) => {
-						var section = root_16$1();
+						var section = root_17$1();
 						var div_6 = child(section);
 						var h2_1 = child(div_6);
 						var a_6 = child(h2_1);
@@ -14924,7 +14938,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							login: $$props.chaine.login,
 							liste: get(p).id
 						})]);
-						var text_18 = only_child(a_6, true);
+						var text_19 = only_child(a_6, true);
 						reset(h2_1);
 						var node_29 = sibling(h2_1);
 						Avancee(node_29, { get playlist() {
@@ -14940,7 +14954,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 							nom: "lire",
 							taille: 14
 						});
-						var text_19 = sibling(node_30, 1, true);
+						var text_20 = sibling(node_30, 1, true);
 						reset(a_7);
 						quand(sibling(a_7, 2), () => get(p));
 						reset(div_6);
@@ -14952,63 +14966,63 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($0);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var fragment_17 = comment();
-									each(first_child(fragment_17), 17, () => recentes(get(p).videos).slice(0, 30), (v) => v.id, ($$anchor, v) => {
+									var fragment_18 = comment();
+									each(first_child(fragment_18), 17, () => recentes(get(p).videos).slice(0, 30), (v) => v.id, ($$anchor, v) => {
 										carte($$anchor, () => get(p), () => get(v));
 									});
-									append($$anchor, fragment_17);
+									append($$anchor, fragment_18);
 								},
 								$$slots: { default: true }
 							});
 						}
 						reset(section);
 						template_effect(($0, $1) => {
-							set_text(text_18, $0);
-							set_text(text_19, $1);
+							set_text(text_19, $0);
+							set_text(text_20, $1);
 						}, [() => nomListe(get(p)), () => t("toutLire")]);
 						append($$anchor, section);
 					});
 					var node_34 = sibling(node_28, 2);
-					var consequent_18 = ($$anchor) => {
-						var p_5 = root_17$1();
+					var consequent_19 = ($$anchor) => {
+						var p_5 = root_18$1();
 						var node_35 = child(p_5);
 						Icone(node_35, { nom: "note" });
 						var span_4 = sibling(node_35);
-						var text_20 = child(span_4);
-						var button_2 = sibling(text_20);
-						var text_21 = only_child(button_2, true);
+						var text_21 = child(span_4);
+						var button_3 = sibling(text_21);
+						var text_22 = only_child(button_3, true);
 						reset(span_4);
 						reset(p_5);
 						template_effect(($0, $1, $2) => {
-							set_text(text_20, `${$0 ?? ""} ${$1 ?? ""} `);
-							set_text(text_21, $2);
+							set_text(text_21, `${$0 ?? ""} ${$1 ?? ""} `);
+							set_text(text_22, $2);
 						}, [
 							() => t("ratees", { n: $$props.chaine.ratees.length }),
 							() => panne($$props.chaine.panne ?? "retry"),
 							() => t("retry")
 						]);
-						delegated("click", button_2, () => $$props.chaine.reprendre());
+						delegated("click", button_3, () => $$props.chaine.reprendre());
 						append($$anchor, p_5);
 					};
-					var consequent_20 = ($$anchor) => {
-						var fragment_19 = root_19$1();
-						var section_1 = first_child(fragment_19);
+					var consequent_21 = ($$anchor) => {
+						var fragment_20 = root_20$1();
+						var section_1 = first_child(fragment_20);
 						var div_7 = sibling(child(section_1));
 						Fantomes(child(div_7), { n: 4 });
 						reset(div_7);
 						reset(section_1);
 						var node_37 = sibling(section_1, 2);
-						var consequent_19 = ($$anchor) => {
-							var div_8 = root_18$1();
+						var consequent_20 = ($$anchor) => {
+							var div_8 = root_19$1();
 							attach(div_8, () => enVue(() => void $$props.chaine.suite(4)));
 							append($$anchor, div_8);
 						};
 						if_block(node_37, ($$render) => {
-							if ($$props.chaine.etat === "pret") $$render(consequent_19);
+							if ($$props.chaine.etat === "pret") $$render(consequent_20);
 						});
-						append($$anchor, fragment_19);
+						append($$anchor, fragment_20);
 					};
-					var consequent_21 = ($$anchor) => {
+					var consequent_22 = ($$anchor) => {
 						{
 							let $0 =   user_derived(() => t("sansArchive"));
 							let $1 =   user_derived(() => $$props.chaine.panne ? panne($$props.chaine.panne) : t("sansLongue"));
@@ -15020,25 +15034,25 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var button_3 = root_20$1();
-									var text_22 = only_child(button_3, true);
-									template_effect(($0) => set_text(text_22, $0), [() => t("retry")]);
-									delegated("click", button_3, () => reprendre($$props.chaine));
-									append($$anchor, button_3);
+									var button_4 = root_21$1();
+									var text_23 = only_child(button_4, true);
+									template_effect(($0) => set_text(text_23, $0), [() => t("retry")]);
+									delegated("click", button_4, () => reprendre($$props.chaine));
+									append($$anchor, button_4);
 								},
 								$$slots: { default: true }
 							});
 						}
 					};
 					if_block(node_34, ($$render) => {
-						if ($$props.chaine.ratees.length && !$$props.chaine.occupe && ($$props.chaine.arret || !$$props.chaine.reste)) $$render(consequent_18);
-						else if ($$props.chaine.etat === "charge" || $$props.chaine.reste || $$props.chaine.occupe) $$render(consequent_20, 1);
-						else if (!$$props.chaine.playlists.length && !$$props.chaine.toutes) $$render(consequent_21, 2);
+						if ($$props.chaine.ratees.length && !$$props.chaine.occupe && ($$props.chaine.arret || !$$props.chaine.reste)) $$render(consequent_19);
+						else if ($$props.chaine.etat === "charge" || $$props.chaine.reste || $$props.chaine.occupe) $$render(consequent_21, 1);
+						else if (!$$props.chaine.playlists.length && !$$props.chaine.toutes) $$render(consequent_22, 2);
 					});
-					append($$anchor, fragment_15);
+					append($$anchor, fragment_16);
 				};
 				if_block(node_24, ($$render) => {
-					if ($$props.liste) $$render(consequent_16);
+					if ($$props.liste) $$render(consequent_17);
 					else $$render(alternate_2, -1);
 				});
 				append($$anchor, fragment_10);
@@ -15178,7 +15192,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		" ",
 		[
 			"div",
-			{ class: "ta-grille ta-grille--lecture" },
+			{ class: "ta-grille" },
 			,
 		]
 	]]);
@@ -15292,7 +15306,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 			let vivant = true;
 			set(charge, true);
-			const lue = c && c.etat === "pret" ? untrack(() => c.trouver(liste, video)) : Promise.resolve(void 0);
+			const lue = c && c.etat === "pret" ? untrack(() => c.trouver(liste, video)).catch(() => void 0) : Promise.resolve(void 0);
 			(async () => {
 				const trouvee = await lue;
 				if (!vivant) return;
@@ -15319,7 +15333,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			colonne.login = $$props.route.login;
 			const page = {
 				kind: "watch",
-				tracks: [],
 				listId: get(playlist)?.id,
 				video: {
 					id: $$props.route.video,
@@ -15343,20 +15356,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				pilote.surFin = pilote.surTemps = () => {};
 			};
 		});
-		user_effect(() => {
-			const voulu = `${get(video)?.titre ?? t("archives")} - Twitch`;
-			const poser = () => {
-				if (document.title !== voulu) document.title = voulu;
-			};
-			poser();
-			const o = new MutationObserver(poser);
-			o.observe(document.head, {
-				childList: true,
-				subtree: true,
-				characterData: true
-			});
-			return () => o.disconnect();
-		});
+		user_effect(() => tenirTitre(`${get(video)?.titre ?? t("archives")} - Twitch`));
 		const vue =   user_derived(() => vues.est($$props.route.video));
 		async function partager() {
 			set(copie, await copier(surYoutube({ video: $$props.route.video })), true);
@@ -15762,30 +15762,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		"fr"
 	];
 	var speak = (lang) => lang && FLUENT.includes(lang) ? lang : "en";
-	var summaryOptions = (heard, wanted) => ({
-		type: "tldr",
-		format: "plain-text",
-		length: "short",
-		expectedInputLanguages: [speak(heard)],
-		outputLanguage: speak(wanted)
-	});
-	var summaryReadiness = (heard, wanted) => heard && !FLUENT.includes(heard) ? Promise.resolve("none") : readiness("Summarizer" in self ? () => Summarizer.availability(summaryOptions(heard, wanted)) : void 0);
-	async function summarize(text, title, heard, wanted, o = {}) {
-		const summarizer = await Summarizer.create({
-			...summaryOptions(heard, wanted),
-			sharedContext: "Automatic subtitles of an online video. They may contain transcription mistakes.",
-			monitor: monitor(o.onDownload),
-			signal: o.signal
-		});
-		try {
-			return (await summarizer.summarize(text, {
-				context: `Video title: ${title}`,
-				signal: o.signal
-			})).trim();
-		} finally {
-			summarizer.destroy();
-		}
-	}
 	var meaningOptions = (asked, heard) => ({
 		expectedInputs: [{
 			type: "text",
@@ -15842,30 +15818,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			out.push(text);
 		}
 		return out.slice(0, 14);
-	}
-
-	function connect(worker, onProgress) {
-		let nextId = 1;
-		const pending =   new Map();
-		worker.onmessage = ({ data }) => {
-			if ("progress" in data) return onProgress(data.progress);
-			const call = pending.get(data.id);
-			pending.delete(data.id);
-			if (data.error === void 0) call?.resolve(data.result);
-			else call?.reject(new Error(data.error));
-		};
-		return new Proxy({}, { get: (_, method) => (...args) => new Promise((resolve, reject) => {
-			const id = nextId++;
-			pending.set(id, {
-				resolve,
-				reject
-			});
-			worker.postMessage({
-				id,
-				method,
-				args
-			});
-		}) });
 	}
 
 	var TOKEN = /(-?)(?:"([^"]*)(?:"|$)|«\s*([^»]*?)\s*(?:»|$)|“([^”]*)(?:”|$)|(\S+))/g;
@@ -15940,162 +15892,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		if (joined.length < 5 || isUnspaced(joined)) return void 0;
 		return make(START + [...joined].map(escape).join("[^\\p{L}\\p{N}]?") + END);
 	}
-
-	var DEFAULTS = {
-		captions: "",
-		whole: false,
-		fuzzy: false,
-		translate: false,
-		near: 30,
-		lead: 3,
-		library: false,
-		follows: [],
-		alerts: [],
-		checkedAt: 0,
-		recent: [],
-		avoid: [],
-		avoidTight: false,
-		avoidPassing: false
-	};
-
-	var CLE = "tse:repere";
-	var GARDES = [
-		"captions",
-		"whole",
-		"fuzzy",
-		"translate",
-		"near",
-		"lead"
-	];
-	var lire = () => {
-		try {
-			const d = JSON.parse(localStorage.getItem(CLE) ?? "{}") ?? {};
-			return Object.fromEntries(GARDES.filter((k) => typeof d[k] === typeof DEFAULTS[k]).map((k) => [k, d[k]]));
-		} catch {
-			return {};
-		}
-	};
-	var loadSettings = async () => ({
-		...DEFAULTS,
-		...lire()
-	});
-	var saveSettings = async (patch) => {
-		const garde = Object.fromEntries(Object.entries(patch).filter(([k]) => GARDES.includes(k)));
-		if (!Object.keys(garde).length) return;
-		try {
-			localStorage.setItem(CLE, JSON.stringify({
-				...lire(),
-				...garde
-			}));
-		} catch {}
-	};
-	function onSettings(listener) {
-		const f = (e) => {
-			if (e.key === CLE) listener({
-				...DEFAULTS,
-				...lire()
-			});
-		};
-		addEventListener("storage", f);
-		return () => removeEventListener("storage", f);
-	}
-
-	function clock(seconds) {
-		const s = Math.max(0, Math.floor(seconds));
-		const h = Math.floor(s / 3600);
-		const m = Math.floor(s % 3600 / 60);
-		const two = (n) => String(n).padStart(2, "0");
-		return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
-	}
-
-	var momentUrl = (videoId, time, lead = 0) => `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(time - lead))}`;
-
-	function quote(hit, max = 160) {
-		if (hit.text.length <= max) return hit.text;
-		const [from, to] = hit.marks[0] ?? [0, 0];
-		let a = Math.max(0, Math.round((from + to) / 2 - max / 2));
-		let b = Math.min(hit.text.length, a + max);
-		a = Math.max(0, b - max);
-		if (a > 0) a = hit.text.indexOf(" ", a) + 1;
-		if (b < hit.text.length) b = hit.text.lastIndexOf(" ", b);
-		if (from < a || b <= from) return hit.text.slice(from, from + max);
-		return `${a > 0 ? "… " : ""}${hit.text.slice(a, b)}${b < hit.text.length ? " …" : ""}`;
-	}
-	var momentText = (hit, video, lead) => `« ${quote(hit)} »\n${video.title} — ${clock(hit.time)}\n${momentUrl(hit.videoId, hit.time, lead)}`;
-	var mdEscape = (s) => s.replace(/([\\`*_[\]<>#|])/g, "\\$1");
-
-	function toMarkdown(query, hits, videos, lead) {
-		const lines = [`# ${mdEscape(query)}`, ""];
-		let current = "";
-		for (const hit of hits) {
-			if (hit.videoId !== current) {
-				current = hit.videoId;
-				if (lines.at(-1) !== "") lines.push("");
-				lines.push(`## ${mdEscape(videos.get(current)?.title ?? current)}`, "");
-			}
-			lines.push(`- [${clock(hit.time)}](${momentUrl(hit.videoId, hit.time, lead)}) ${mdEscape(quote(hit, 240))}`);
-		}
-		return `${lines.join("\n")}\n`;
-	}
-
-	var csvCell = (value) => {
-		const text = String(value);
-		return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replace(/"/g, "\"\"")}"`;
-	};
-	function toCsv(header, hits, videos, lead) {
-		return `\ufeff${[header, ...hits.map((hit) => {
-			const video = videos.get(hit.videoId);
-			return [
-				video?.title ?? hit.videoId,
-				video?.channel ?? "",
-				clock(hit.time),
-				hit.text,
-				momentUrl(hit.videoId, hit.time, lead)
-			];
-		})].map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`;
-	}
-
-	var floor = (time, unit) => {
-		const d = new Date(time);
-		const month = unit === "year" ? 0 : unit === "quarter" ? d.getMonth() - d.getMonth() % 3 : d.getMonth();
-		return new Date(d.getFullYear(), month, 1);
-	};
-	var STEP$2 = {
-		month: 1,
-		quarter: 3,
-		year: 12
-	};
-
-	function buildTimeline(videos, mentions) {
-		const dated = videos.filter((v) => v.publishedAt !== void 0);
-		if (dated.length < 3) return void 0;
-		const times = dated.map((v) => v.publishedAt);
-		const oldest = times.reduce((a, b) => Math.min(a, b));
-		const newest = times.reduce((a, b) => Math.max(a, b));
-		const years = (newest - oldest) / 315576e5;
-		const unit = years <= 1.5 ? "month" : years <= 6 ? "quarter" : "year";
-		const bins =   new Map();
-		const last = floor(newest, unit).getTime();
-		for (let d = floor(oldest, unit); d.getTime() <= last; d = new Date(d.getFullYear(), d.getMonth() + STEP$2[unit], 1)) bins.set(d.getTime(), {
-			start: d.getTime(),
-			mentions: 0,
-			matching: 0,
-			videos: 0
-		});
-		if (bins.size < 2) return void 0;
-		for (const video of dated) {
-			const bin = bins.get(floor(video.publishedAt, unit).getTime());
-			const found = mentions.get(video.id) ?? 0;
-			bin.videos++;
-			bin.mentions += found;
-			if (found) bin.matching++;
-		}
-		return {
-			unit,
-			bins: [...bins.values()],
-			approx: dated.some((v) => v.dateApprox)
-		};
-	}
 	var STOPWORDS = Object.fromEntries(Object.entries({
 		fr: `a ai aie aient aies ait alors apres as au aucun aucune aujourd auquel aura aurait aussi autre autres aux avaient avais avait avant avec avez aviez avoir avons ayant beaucoup bien bon bonne bonjour bref c ca car ce ceci cela celle celles celui cependant ces cet cette ceux chaque chez chose choses ci comme comment d dans de deja depuis derriere des desormais deux devant dire dis disait dit dites dix doit doivent donc donne donner dont du elle elles en encore enfin ensuite entre es est et etaient etais etait etant etc ete etes etre eu eux fais faisait fait faire fallait faut fois font grand grande gros gens genre hein hop ici il ils j jamais je jour juste l la la-bas laquelle le lequel les lesquels leur leurs loin lors lorsque lui m ma maintenant mais mal me meme memes merci mes met mettre mieux mis moi moins moment mon monde n ne ni nom non nos notre nous nouveau nouvelle on ont ou oui par parce parfois parle parler parmi partie partir pas passe pendant petit petite peu peut peuvent peux place plein plus plusieurs plutot point pour pourquoi pourrait pouvait pouvez pouvoir premier premiere presque pris prend prendre puis puisque qu quand quasi que quel quelle quelles quelque quelques quels qui quoi rien s sa sais sait salut sans se selon sera serait ses seulement si sinon sir soi sois soit sommes son sont sous souvent suis sur surtout t ta tant te tel telle tellement temps tes toi ton toujours tous tout toute toutes tres trois trop trouve trouver truc trucs tu un une va vais vas venir vers veut veux video videos vient vois voit voila voir vont vos votre vous vraiment vrai vu y yeux coup cote effectivement forcement finalement justement simplement exactement petits grands ouais voulait quatre cinq musique applaudissements pourrais dirais allez aller allait mettre met arrive arriver regarder regardez parait semble peut-etre abonner abonnez`,
 		en: `a able about above actually after again against ago ain all almost already also although always am an and another any anybody anyone anything are aren around as at away back basically be became because become been before being below best better between big both but by call called came can cannot can't come comes could couldn d did didn different do does doesn doing don done down during each either else end enough even ever every everybody everyone everything exactly far few find first for from get gets getting give given go goes going gonna good got gotta great guess guy guys had has have haven having he hello her here hers him his how however i if in instead into is isn it its itself just keep kind kinda know known last least left less let lets like little ll look looking looks lot lots made make makes making many may maybe me mean means might mine more most much must my myself need needs never new next nice no nobody none nor not nothing now of off oh ok okay old on once one ones only onto or other others our ours out over own part people perhaps place point pretty probably put quite rather re really right s said same saw say saying says second see seen set she should show shows simply since so some somebody someone something sometimes somewhere sort start started still stuff such sure t take taken takes talk talking tell than thank thanks that the their them themselves then there these they thing things think this those though three through time times to today together too took towards tried try trying two um under until up upon us use used using ve very video videos wanna want wanted wants was wasn watch way we welcome well went were weren what whatever when where whether which while who whole whom whose why will with within without won work working works would wouldn wow yeah year years yes yet you your yours yourself music applause laughter doesn't don't didn't that's it's`,
@@ -16134,7 +15930,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			offsets,
 			starts: transcript.starts,
 			end: Math.max(meta.duration ?? 0, last + (meta.duration ? 0 : LAST_LINE)),
-			chapters: transcript.chapters,
 			lang: detectLanguage(flat) ?? (transcript.lang.split("-")[0] || void 0)
 		};
 	}
@@ -16157,14 +15952,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		const length = (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1 - doc.offsets[line];
 		return start + (length > 0 ? (position - doc.offsets[line]) / length : 0) * Math.min(lineEnd(doc, line) - start, Math.max(4, length / 9));
 	}
-	var chapterAt = (doc, time) => {
-		let found;
-		for (const c of doc.chapters) {
-			if (c.start > time + .5) break;
-			found = c.title;
-		}
-		return found;
-	};
 
 	function compile(query, options, extra = []) {
 		const usable = (m) => m !== void 0;
@@ -16238,7 +16025,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	function toHit(doc, found) {
 		const line = floorIndex(doc.offsets, found[0].from);
-		const lastLine = floorIndex(doc.offsets, found.at(-1).to - 1);
 		const marks = [];
 		let text = "";
 		let shown = -1;
@@ -16263,10 +16049,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			time,
 			until: found.at(-1).time,
 			line,
-			lastLine,
 			text,
 			marks: union(marks),
-			chapter: chapterAt(doc, time),
 			count,
 			score: new Set(found.map((f) => `${f.group}:${f.matcher}`)).size + Math.min(count, 9) / 10
 		};
@@ -16301,208 +16085,155 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return passages.map((p) => toHit(doc, p));
 	}
 
-	var PATIENCE = 1728e5;
-	var MOST_PER_CHANNEL = 5;
+	var RULES = [
+		[/œu|oeu/g, "eu"],
+		[/œ|oe|æ/g, "e"],
+		[/ph/g, "f"],
+		[/sch|sh|ch/g, "S"],
+		[/th/g, "t"],
+		[/gh/g, "g"],
+		[/w/g, "v"],
+		[/tion/g, "sion"],
+		[/([a-z])\1+/g, "$1"],
+		[/qu|q|ck/g, "k"],
+		[/c(?=[eiy])/g, "s"],
+		[/c/g, "k"],
+		[/gu(?=[eiy])/g, "G"],
+		[/g(?=[eiy])/g, "j"],
+		[/G/g, "g"],
+		[/(ain|ein|aim|in|im|yn|ym|un|um)(?![aeiouynm])/g, "I"],
+		[/(an|am|en|em)(?![aeiouynm])/g, "A"],
+		[/(on|om)(?![aeiouynm])/g, "O"],
+		[/eau|au/g, "o"],
+		[/ou/g, "U"],
+		[/oi/g, "va"],
+		[/ai|ei|ey|ay/g, "e"],
+		[/y/g, "i"],
+		[/z/g, "s"],
+		[/x/g, "ks"],
+		[/h/g, ""],
+		[/(er|ez|et|es|ent)$/g, "e"],
+		[/e?[sdtp]?$/g, ""],
+		[/([a-zA-Z])\1+/g, "$1"]
+	];
 
-	async function checkFollows(follows, sources, now = Date.now()) {
-		const report = {
-			alerts: [],
-			seen: []
-		};
-		for (const [channelId, topics] of Map.groupBy(follows, (f) => f.channelId)) try {
-			const entries = await sources.feed(channelId);
-			const isNew = (id) => topics.some((t) => !t.seen.includes(id));
-			const seen = [];
-			for (const entry of entries.filter((e) => isNew(e.id)).slice(0, MOST_PER_CHANNEL)) {
-				const transcript = await sources.transcript(entry.id);
-				if (transcript.texts.length || now - entry.publishedAt > PATIENCE) seen.push(entry.id);
-				if (!transcript.texts.length) continue;
-				const doc = toDoc({
-					id: entry.id,
-					title: entry.title
-				}, transcript);
-				for (const topic of topics) {
-					const query = parseQuery(topic.query);
-					if (topic.seen.includes(entry.id) || isEmpty(query)) continue;
-					const hits = searchDoc(doc, compile(query, {
-						whole: true,
-						near: 30
-					}));
-					if (!hits.length) continue;
-					report.alerts.push({
-						videoId: entry.id,
-						title: entry.title,
-						channel: topic.channel,
-						query: topic.query,
-						time: hits[0].time,
-						text: quote(hits[0], 140),
-						count: hits.reduce((n, h) => n + h.count, 0),
-						foundAt: now
-					});
-				}
+	var keys =   new Map();
+	var MOST_KEYS = 3e5;
+	function phoneticKey(word) {
+		const known = keys.get(word);
+		if (known !== void 0) return known;
+		let key = word;
+		for (const [pattern, by] of RULES) key = key.replace(pattern, by);
+		key ||= word;
+		if (keys.size >= MOST_KEYS) keys.clear();
+		keys.set(word, key);
+		return key;
+	}
+
+	function editDistance(a, b, max) {
+		if (Math.abs(a.length - b.length) > max) return max + 1;
+		let before = [];
+		let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+		for (let i = 1; i <= a.length; i++) {
+			const row = [i];
+			let best = i;
+			for (let j = 1; j <= b.length; j++) {
+				const same = a[i - 1] === b[j - 1];
+				let d = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (same ? 0 : 1));
+				if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, before[j - 2] + 1);
+				row.push(d);
+				if (d < best) best = d;
 			}
-			if (seen.length) report.seen.push({
-				channelId,
-				ids: seen
-			});
-		} catch {}
-		return report;
-	}
-	var MOST_SEEN = 60;
-	var markSeen = (follows, seen) => follows.map((f) => {
-		const ids = seen.find((s) => s.channelId === f.channelId)?.ids ?? [];
-		return ids.length ? {
-			...f,
-			seen: [...  new Set([...ids, ...f.seen])].slice(0, MOST_SEEN)
-		} : f;
-	});
-
-	var uploadsOf = (channelId) => `UU${channelId.slice(2)}`;
-
-	async function patiently(job, signal) {
-		for (let attempt = 0;; attempt++) try {
-			return await job();
-		} catch (e) {
-			const kind = kindOf(e);
-			if (signal.aborted || attempt >= 3 || kind !== "retry" && kind !== "offline") throw e;
-			await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
+			if (best > max) return max + 1;
+			before = previous;
+			previous = row;
 		}
+		return previous[b.length];
 	}
 
-	async function* listVideos(source, call, lang, signal) {
-		const channel = source.scope === "channel";
-		let { key, title } = source;
-		if (channel && !key.startsWith("UC")) key = await patiently(() => call("channel", {
-			url: source.key,
-			lang
-		}, signal), signal);
-		let target = { listId: channel ? uploadsOf(key) : key };
-		const raw = [];
-		const seen =   new Set();
-		while (target) {
-			const asked = target;
-			const page = await patiently(() => call("list", {
-				target: asked,
-				lang
-			}, signal), signal);
-			if ("listId" in asked) title = (channel ? page.owner : page.title) ?? title;
-			for (const video of page.videos) {
-				if (seen.has(video.id)) continue;
-				seen.add(video.id);
-				raw.push({
-					...video,
-					channel: video.channel ?? (channel ? title : void 0)
-				});
+	function soundsLike(wanted, heard, wantedKey = phoneticKey(wanted)) {
+		if (wanted === heard) return true;
+		const n = wanted.length;
+		if (n < 4 || Math.abs(n - heard.length) > 3) return false;
+		const key = phoneticKey(heard);
+		if (key === wantedKey) return wantedKey.length >= 3;
+		if (n < 6 || key[0] !== wantedKey[0]) return false;
+		if (n < 9) return editDistance(wanted, heard, 1) <= 1 || Math.min(key.length, wantedKey.length) > 4 && editDistance(wantedKey, key, 1) <= 1;
+		return editDistance(wanted, heard, 2) <= 2 || editDistance(wantedKey, key, 1) <= 1;
+	}
+
+	var MAX_VARIANTS = 8;
+
+	var MAX_LATE = 12;
+
+	var SHORTEST = 4;
+	var SHORTEST_SPLIT = 6;
+
+	var Ear = class {
+		vocabulary;
+		wanted;
+		key;
+		known;
+		active;
+
+		halves =   new Set();
+		split;
+		pairs =   new Map();
+		chosen =   new Set();
+		fresh =   new Set();
+		constructor(word, vocabulary) {
+			this.vocabulary = vocabulary;
+			this.wanted = words(normalize(word)).join("");
+			this.key = phoneticKey(this.wanted);
+			this.known = new Set(inflections(this.wanted));
+			this.active = this.wanted.length >= SHORTEST && !isUnspaced(this.wanted);
+		}
+
+		hear(heard) {
+			if (!this.active) return;
+			const { wanted, key, halves } = this;
+			const splits = wanted.length >= SHORTEST_SPLIT;
+			const before = halves.size;
+			for (const word of heard) {
+				const gap = word.length - wanted.length;
+				if (gap > 3 || this.known.has(word) || isStopword(word)) continue;
+				if (gap >= -3 && !word.startsWith(wanted) && soundsLike(wanted, word, key)) this.fresh.add(word);
+				if (splits && gap < 0 && key.startsWith(phoneticKey(word).slice(0, 2))) halves.add(word);
 			}
-			yield {
-				scope: source.scope,
-				key,
-				title,
-				videos: estimateDates(raw, channel)
-			};
-			target = page.continuation ? { continuation: page.continuation } : void 0;
+			if (halves.size > before) this.split = void 0;
 		}
-	}
 
-	var sleep = (ms, signal) => new Promise((resolve) => {
-		if (signal.aborted) return resolve();
-		const stop = () => {
-			clearTimeout(timer);
-			resolve();
-		};
-		const timer = setTimeout(() => {
-			signal.removeEventListener("abort", stop);
-			resolve();
-		}, ms);
-		signal.addEventListener("abort", stop, { once: true });
-	});
-
-	var GIVE_UP = 8;
-
-	var Pool = class {
-		o;
-		queue = [];
-		halt = new AbortController();
-		signal;
-		most;
-		allowed;
-		active = 0;
-		streak = 0;
-		failures = 0;
-		sinceFailure = 1e400;
-		idle = true;
-		reason;
-		constructor(o) {
-			this.o = o;
-			this.most = o.concurrency ?? 8;
-			this.allowed = this.most;
-			this.signal = AbortSignal.any([o.signal, this.halt.signal]);
-			this.signal.addEventListener("abort", () => this.settle(), { once: true });
+		hearPairs(doc) {
+			if (!this.halves.size) return;
+			const { wanted, key } = this;
+			this.split ??= new RegExp(`(?<![\\p{L}\\p{N}])(${[...this.halves].join("|")})[^\\p{L}\\p{N}]([\\p{L}\\p{N}]{1,${wanted.length + 1}})(?![\\p{L}\\p{N}])`, "gu");
+			for (const [, first, second] of doc.flat.matchAll(this.split)) {
+				const joined = first + second;
+				if (Math.abs(joined.length - wanted.length) > 2 || joined === wanted || isStopword(second)) continue;
+				const text = `${first} ${second}`;
+				const count = this.pairs.get(text);
+				if (count === void 0 && !soundsLike(wanted, joined, key)) continue;
+				if (count === void 0) this.fresh.add(text);
+				this.pairs.set(text, (count ?? 0) + 1);
+			}
 		}
-		add(items) {
-			for (const item of items) this.queue.push({
-				item,
-				attempt: 0
-			});
-			this.idle = false;
-			this.pump();
-			this.settle();
+		count(text) {
+			return this.pairs.get(text) ?? this.vocabulary.count(text);
 		}
+
 		settle() {
-			if (this.idle || this.active) return;
-			const stopped = this.signal.aborted;
-			if (!stopped && this.queue.length) return;
-			this.idle = true;
-			if (this.halt.signal.aborted) this.o.onIdle("blocked", this.reason);
-			else this.o.onIdle(stopped ? "aborted" : "done");
+			const before = this.chosen.size;
+			const most = before ? MAX_LATE : MAX_VARIANTS;
+			const byCount = [...this.fresh].sort((a, b) => this.count(b) - this.count(a) || a.localeCompare(b));
+			for (const text of byCount) if (this.chosen.size < most) this.chosen.add(text);
+			this.fresh =   new Set();
+			return this.chosen.size > before;
 		}
-		pump() {
-			while (!this.signal.aborted && this.active < this.allowed && this.queue.length) {
-				this.active++;
-				this.work(this.queue.shift()).finally(() => {
-					this.active--;
-					this.pump();
-					this.settle();
-				});
-			}
-		}
-		async work({ item, attempt }) {
-			const { signal, o } = this;
-			let result;
-			try {
-				result = await o.run(item, signal);
-			} catch (error) {
-				if (!signal.aborted) await this.failed(item, attempt, error);
-				return;
-			}
-			if (signal.aborted) return;
-			this.failures = 0;
-			this.sinceFailure++;
-			if (++this.streak >= 20 && this.allowed < this.most) {
-				this.allowed++;
-				this.streak = 0;
-			}
-			o.onDone(item, result);
-		}
-		async failed(item, attempt, error) {
-			const { signal, o } = this;
-			const kind = kindOf(error);
-			if (kind === "format" || kind === "missing") return o.onFailed(item, error);
-			this.failures++;
-			this.streak = 0;
-			if (kind === "blocked" || this.sinceFailure < 10) this.allowed = Math.max(1, this.allowed >> 1);
-			this.sinceFailure = 0;
-			if (this.failures >= GIVE_UP) {
-				this.reason = kind;
-				this.halt.abort();
-				return;
-			}
-			if (attempt + 1 >= (o.tries ?? 4)) return o.onFailed(item, error);
-			await (o.wait ?? sleep)((kind === "blocked" ? 2e3 : 250) * 2 ** attempt, signal);
-			if (!signal.aborted) this.queue.unshift({
-				item,
-				attempt: attempt + 1
-			});
+		variants() {
+			return [...this.chosen].map((text) => ({
+				text,
+				count: this.count(text)
+			})).sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
 		}
 	};
 	var everyday_default = {
@@ -16528,24 +16259,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 
 	var commonness = (word, lang) => isStopword(word, lang) ? 3 : levels.get(lang ?? "")?.get(word) ?? 0;
-	var determiners = new Map(Object.entries({
-		fr: "le la les l un une des du au aux ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs quel quelle quels quelles chaque aucun aucune plusieurs quelques",
-		en: "the a an this that these those my your his her its our their some any no each every which whose another",
-		es: "el la los las un una unos unas del al este esta estos estas ese esa mi tu su sus mis nuestro nuestra cada",
-		de: "der die das den dem des ein eine einen einem einer eines dieser diese dieses mein meine sein seine ihr ihre kein keine jeder jede",
-		it: "il lo la i gli le l un uno una del della dei delle degli al alla questo questa questi queste mio mia suo sua ogni",
-		pt: "o a os as um uma uns umas do da dos das no na nos nas este esta esse essa meu minha seu sua cada"
-	}).map(([lang, list]) => [lang, new Set(list.split(" "))]));
-
-	var determinersOf = (lang) => determiners.get(lang ?? "");
-	var objects = new Map(Object.entries({
-		fr: "le la les l un une ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs",
-		en: "the a an these those my your his her its our their",
-		es: "el la los las un una mi tu su sus",
-		it: "il lo la i gli le un una mio mia suo sua",
-		pt: "os as um uma meu minha seu sua"
-	}).map(([lang, list]) => [lang, new Set(list.split(" "))]));
-	var objectsOf = (lang) => objects.get(lang ?? "");
 
 	var LETTER = /[\p{L}\p{N}]/u;
 
@@ -16705,1017 +16418,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}));
 	}
 
-	var sortKey = (text) => normalize(text).replace(/^(?:(?:the|les?|la|an?)\s+|[ld]')(?=\S{2})/, "");
-
-	var LINKS = new Set("de du des la le les d l of the von van der del di da".split(" "));
-	var UPPER = /\p{Lu}/u;
-
-	var JOINED = /^(?:[\s'’-]| & )$/;
-	var LONGEST$1 = 6;
-
-	var SPOKEN$1 = .05;
-
-	var VERB = .2;
-
-	var VERB_IN_PAIR = .45;
-	var isDigits = (word) => /^\d+$/.test(word);
-	var opensAt = (raw, start) => {
-		let i = start - 1;
-		while (i >= 0 && /[\s«"“(¿¡'’-]/.test(raw[i])) i--;
-		return i < 0 || /[.!?…:>\])♪]/.test(raw[i]);
-	};
-
-	function hasCase(doc) {
-		let upper = 0;
-		let all = 0;
-		eachWord(doc.flat, (_, start) => {
-			all++;
-			if (UPPER.test(doc.raw[start])) upper++;
-		});
-		return upper > 0 && upper < all * .4;
-	}
-
-	var Lexicon = class {
-		stats =   new Map();
-		runs =   new Map();
-
-		openings =   new Map();
-		pairs =   new Map();
-		languages =   new Map();
-		seen = 0;
-		absorb(doc) {
-			const mark = ++this.seen;
-			this.languages.set(doc.lang, (this.languages.get(doc.lang) ?? 0) + 1);
-			const { raw } = doc;
-			const cased = hasCase(doc);
-			const leading = determinersOf(doc.lang);
-			const objects = objectsOf(doc.lang);
-			let run = [];
-
-			let hanging = 0;
-			let opened = false;
-			const close = () => {
-				if (hanging) run = run.slice(0, -hanging);
-				if (opened && run.length && isStopword(run[0].word, doc.lang)) {
-					run = run.slice(1);
-					opened = false;
-					while (run.length && LINKS.has(run[0].word) && !UPPER.test(raw[run[0].start])) run = run.slice(1);
-				}
-				if (run.length > 1 && run.length <= LONGEST$1) {
-					const key = run.map((r) => r.word).join(" ");
-					const into = opened ? this.openings : this.runs;
-					const known = into.get(key);
-					if (known) known.count++;
-					else into.set(key, {
-						count: 1,
-						text: raw.slice(run[0].start, run.at(-1).end).replace(/\s+/g, " ")
-					});
-				}
-				run = [];
-				hanging = 0;
-			};
-			let before = {
-				word: "",
-				end: -1,
-				plain: false
-			};
-			let earlier = "";
-			let previous;
-			eachWord(doc.flat, (word, start) => {
-				const end = start + word.length;
-				const between = before.end < 0 ? "." : raw.slice(before.end, start);
-				const joined = JOINED.test(between);
-				const upper = cased && UPPER.test(raw[start]);
-				const opens = !joined && opensAt(raw, start);
-				let stat = this.stats.get(word);
-				if (!stat) this.stats.set(word, stat = {
-					count: 0,
-					videos: 0,
-					last: 0,
-					inside: 0,
-					upper: 0,
-					led: 0,
-					leads: 0
-				});
-				if (joined && previous && objects?.has(word)) previous.leads++;
-				previous = stat;
-				stat.count++;
-				if (stat.last !== mark) {
-					stat.last = mark;
-					stat.videos++;
-				}
-				if (!opens) {
-					stat.inside++;
-					if (upper) stat.upper++;
-					if (leading?.has(before.word)) stat.led++;
-				}
-				if (cased) {
-					if (!joined) close();
-					if (upper && (word.length > 1 || run.length)) {
-						if (!run.length) opened = opens;
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging = 0;
-					} else if (run.length && isDigits(word) && word.length < 5) {
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging = 0;
-					} else if (run.length && LINKS.has(word) && hanging < 2) {
-						run.push({
-							word,
-							start,
-							end
-						});
-						hanging++;
-					} else close();
-				}
-				const plain = word.length > 2 && !isDigits(word) && commonness(word, doc.lang) < 3;
-				if (joined && plain) {
-					const link = !before.plain && (before.word === "de" || before.word === "d" || before.word === "of") && earlier;
-					const first = before.plain ? before.word : link || "";
-					if (first) {
-						const key = before.plain ? `${first} ${word}` : `${first} ${before.word} ${word}`;
-						const known = this.pairs.get(key);
-						if (known) known.count++;
-						else if (this.pairs.size < 6e5) {
-							const from = before.plain ? before.end - first.length : raw.lastIndexOf(" ", before.end - before.word.length - 2) + 1;
-							this.pairs.set(key, {
-								count: 1,
-								text: raw.slice(from, end).replace(/\s+/g, " ")
-							});
-						}
-					}
-				}
-				earlier = joined && before.plain ? before.word : "";
-				before = {
-					word,
-					end,
-					plain
-				};
-			});
-			close();
-		}
-		get language() {
-			return [...this.languages].sort((a, b) => b[1] - a[1])[0]?.[0];
-		}
-		get spoken() {
-			return [...this.languages].filter(([, n]) => n >= this.seen * SPOKEN$1).map(([lang]) => lang);
-		}
-
-		common(word, spoken) {
-			return Math.max(0, ...spoken.map((lang) => commonness(word, lang)));
-		}
-		isVerb(words, least = VERB) {
-			let [leads, led, count] = [
-				0,
-				0,
-				0
-			];
-			for (const word of words) {
-				const s = this.stats.get(word);
-				leads += s?.leads ?? 0;
-				led += s?.led ?? 0;
-				count += s?.count ?? 0;
-			}
-			return leads > count * least && leads > led;
-		}
-
-		isName(word) {
-			const s = this.stats.get(word);
-			return s !== void 0 && s.upper > 0 && s.upper >= s.inside * .6;
-		}
-		names(least) {
-			const { spoken } = this;
-			const phrases = new Map([...this.runs].map(([key, r]) => [key, { ...r }]));
-			for (const [key, r] of this.openings) {
-				const rest = key.slice(key.indexOf(" ") + 1);
-				const known = phrases.get(key) ?? (this.isName(key.slice(0, key.indexOf(" "))) ? r : phrases.get(rest));
-				if (known === r) phrases.set(key, { ...r });
-				else if (known) known.count += r.count;
-			}
-			for (const [key, r] of phrases) if (r.count < 2 && /\d/.test(key)) phrases.delete(key);
-			const byLength = [...phrases].sort((a, b) => a[0].length - b[0].length);
-			for (const [short, r] of byLength) {
-				for (const [long, other] of byLength) {
-					if (long.length <= short.length || !phrases.has(long) || !phrases.has(short)) continue;
-					if (!` ${long} `.includes(` ${short} `)) continue;
-					if (other.count * 3 <= r.count) phrases.delete(long);
-				}
-				if (byLength.length > 3e3) break;
-			}
-			const inside =   new Map();
-			for (const [key, r] of phrases) {
-				const parts = key.split(" ");
-				parts.forEach((part, i) => {
-					const known = inside.get(part) ?? {
-						count: 0,
-						ending: []
-					};
-					known.count += r.count;
-					if (i === parts.length - 1) known.ending.push([key, r.count]);
-					inside.set(part, known);
-				});
-			}
-			const out =   new Map();
-			for (const [key, r] of phrases) {
-				const parts = key.split(" ").filter((p) => !LINKS.has(p));
-				if (r.count < least || parts.every((p) => this.common(p, spoken) > 1) || parts.some((p) => NOISE.has(p))) continue;
-				out.set(key, {
-					text: r.text,
-					forms: [key],
-					name: true,
-					count: r.count,
-					score: 0
-				});
-			}
-			for (const [word, s] of this.stats) {
-				if (word.length < 3 || !this.isName(word) || isDigits(word) || NOISE.has(word)) continue;
-				const held = inside.get(word);
-				const alone = s.count - (held?.count ?? 0);
-				if (alone <= 0 && held) continue;
-				const best = held?.ending.sort((a, b) => b[1] - a[1])[0];
-				const total = held?.ending.reduce((n, [, c]) => n + c, 0) ?? 0;
-				if (best && out.has(best[0]) && best[1] >= total * .7 && !best[0].split(" ").some((p) => LINKS.has(p))) {
-					const phrase = out.get(best[0]);
-					phrase.forms.push(word);
-					phrase.count += alone;
-					continue;
-				}
-				const level = this.common(word, spoken);
-				if (level > 1 || s.upper < 2 && (level || word.length < 4 || this.isVerb([word]))) continue;
-				out.set(word, {
-					text: "",
-					forms: [word],
-					name: true,
-					count: alone,
-					score: 0
-				});
-			}
-			for (const [key, term] of out) {
-				const plural = out.get(`${key}s`);
-				if (!plural) continue;
-				const [keep, drop] = plural.count > term.count ? [plural, term] : [term, plural];
-				keep.forms.push(...drop.forms);
-				keep.count += drop.count;
-				out.delete(drop === term ? key : `${key}s`);
-			}
-			return [...out.values()].filter((term) => term.count >= least);
-		}
-		notions(least) {
-			const { spoken } = this;
-			const checked = spoken.every((lang) => determinersOf(lang));
-			const out = [];
-			const taken =   new Set();
-			const part =   new Map();
-			for (const [key, r] of [...this.pairs].filter(([, p]) => p.count >= Math.max(3, least)).sort((a, b) => b[1].count - a[1].count)) {
-				const parts = key.split(" ");
-				const [first, last] = [parts[0], parts.at(-1)];
-				if (taken.has(key) || this.isName(first) || this.isName(last)) continue;
-				const a = this.stats.get(first);
-				const b = this.stats.get(last);
-				if (r.count < .3 * Math.min(a.count, b.count) || this.common(first, spoken) + this.common(last, spoken) > 3) continue;
-				if (checked && (a.led < a.inside * .25 || this.isVerb([last], VERB_IN_PAIR))) continue;
-				const forms = [key];
-				for (const f of inflections(first)) for (const l of inflections(last)) forms.push([
-					f,
-					...parts.slice(1, -1),
-					l
-				].join(" "));
-				const all = [...new Set(forms)].filter((f) => f === key || this.pairs.has(f));
-				const count = all.reduce((n, f) => n + (this.pairs.get(f)?.count ?? 0), 0);
-				for (const f of all) taken.add(f);
-				for (const w of [first, last]) part.set(w, (part.get(w) ?? 0) + count);
-				out.push({
-					text: r.text.toLocaleLowerCase(),
-					forms: all,
-					name: false,
-					count,
-					score: 0
-				});
-			}
-			const needed = [
-				least,
-				least * 2,
-				least * 5
-			];
-			for (const [word, s] of [...this.stats].filter(([, x]) => x.count >= 2).sort((a, b) => b[1].count - a[1].count)) {
-				if (taken.has(word) || word.length < 4 || isDigits(word) || NOISE.has(word)) continue;
-				const forms = inflections(word).filter((f) => this.stats.has(f) && !taken.has(f));
-				for (const f of forms) taken.add(f);
-				const level = Math.max(...forms.map((f) => this.common(f, spoken)));
-				if (level > 2 || forms.some((f) => this.isName(f))) continue;
-				const sum = (pick) => forms.reduce((n, f) => n + pick(this.stats.get(f)), 0);
-				const count = sum((x) => x.count) - (part.get(word) ?? 0);
-				if (count < needed[level]) continue;
-				if (checked && (sum((x) => x.led) < sum((x) => x.inside) * .3 || this.isVerb(forms))) continue;
-				out.push({
-					text: "",
-					forms,
-					name: false,
-					count,
-					score: 0
-				});
-			}
-			return out;
-		}
-
-		terms({ names, notions, limit }) {
-			const { language: lang, spoken } = this;
-			const proper = lang !== "de";
-			const all = [...this.names(names).map((term) => ({
-				...term,
-				name: proper
-			})), ...this.notions(notions)];
-			for (const term of all) {
-				const parts = term.forms[0].split(" ");
-				const level = Math.min(...parts.map((p) => this.common(p, spoken)));
-				term.score = term.count ** .7 * [
-					3.5,
-					2.1,
-					1.3,
-					.5
-				][level] * (term.name ? 1.6 : 1) * (parts.length > 1 ? 1.4 : 1);
-			}
-			return all.sort((a, b) => b.score - a.score).slice(0, limit);
-		}
-	};
-
-	var Finder = class {
-		starts =   new Map();
-		constructor(forms) {
-			forms.forEach((list, term) => {
-				for (const form of list) {
-					const [first, ...rest] = form.split(" ");
-					const known = this.starts.get(first) ?? [];
-					known.push({
-						words: rest,
-						term
-					});
-					this.starts.set(first, known);
-				}
-			});
-			for (const list of this.starts.values()) list.sort((a, b) => b.words.length - a.words.length);
-		}
-		scan(doc, visit) {
-			const words = [];
-			const at = [];
-			eachWord(doc.flat, (word, start) => {
-				words.push(word);
-				at.push(start);
-			});
-			for (let i = 0; i < words.length; i++) {
-				const found = this.starts.get(words[i])?.find((c) => c.words.every((w, k) => words[i + 1 + k] === w));
-				if (!found) continue;
-				const last = i + found.words.length;
-				visit(found.term, at[i], at[last] + words[last].length);
-				i = last;
-			}
-		}
-	};
-
-	var SAME_PLACE = 25;
-
-	function label(docs, terms) {
-		const forms = originals(docs, new Set(terms.filter((k) => !k.text).map((k) => k.forms[0])));
-		for (const term of terms) {
-			term.text ||= forms.get(term.forms[0]) ?? term.forms[0];
-			if (!term.name) term.text = term.text.toLocaleLowerCase();
-		}
-	}
-
-	function buildBook(docs, lexicon) {
-		const single = docs.length === 1;
-		const minutes = docs.reduce((sum, d) => sum + d.end, 0) / 60;
-		const terms = lexicon.terms({
-			names: single ? 1 : 2,
-			notions: single ? minutes > 45 ? 4 : 3 : 5,
-			limit: single ? Math.round(Math.min(140, 25 + minutes * 2)) : 400
-		});
-		label(docs, terms);
-		const entries = terms.map(({ text, name, forms }) => ({
-			text,
-			name,
-			forms,
-			count: 0,
-			places: []
-		}));
-		const finder = new Finder(terms.map((k) => k.forms));
-		for (const doc of docs) finder.scan(doc, (term, from) => {
-			const entry = entries[term];
-			entry.count++;
-			const time = timeAt(doc, from);
-			const last = entry.places.at(-1);
-			if (last?.videoId !== doc.meta.id) entry.places.push({
-				videoId: doc.meta.id,
-				times: [time]
-			});
-			else if (time - last.times.at(-1) > SAME_PLACE && last.times.length < 60) last.times.push(time);
-		});
-		return entries.filter((e) => e.places.length).map((e) => ({
-			...e,
-			key: sortKey(e.text)
-		})).sort((a, b) => a.key.localeCompare(b.key)).map(({ key: _, ...e }) => e);
-	}
-
-	var RULES = [
-		[/œu|oeu/g, "eu"],
-		[/œ|oe|æ/g, "e"],
-		[/ph/g, "f"],
-		[/sch|sh|ch/g, "S"],
-		[/th/g, "t"],
-		[/gh/g, "g"],
-		[/w/g, "v"],
-		[/tion/g, "sion"],
-		[/([a-z])\1+/g, "$1"],
-		[/qu|q|ck/g, "k"],
-		[/c(?=[eiy])/g, "s"],
-		[/c/g, "k"],
-		[/gu(?=[eiy])/g, "G"],
-		[/g(?=[eiy])/g, "j"],
-		[/G/g, "g"],
-		[/(ain|ein|aim|in|im|yn|ym|un|um)(?![aeiouynm])/g, "I"],
-		[/(an|am|en|em)(?![aeiouynm])/g, "A"],
-		[/(on|om)(?![aeiouynm])/g, "O"],
-		[/eau|au/g, "o"],
-		[/ou/g, "U"],
-		[/oi/g, "va"],
-		[/ai|ei|ey|ay/g, "e"],
-		[/y/g, "i"],
-		[/z/g, "s"],
-		[/x/g, "ks"],
-		[/h/g, ""],
-		[/(er|ez|et|es|ent)$/g, "e"],
-		[/e?[sdtp]?$/g, ""],
-		[/([a-zA-Z])\1+/g, "$1"]
-	];
-
-	var keys =   new Map();
-	var MOST_KEYS = 3e5;
-	function phoneticKey(word) {
-		const known = keys.get(word);
-		if (known !== void 0) return known;
-		let key = word;
-		for (const [pattern, by] of RULES) key = key.replace(pattern, by);
-		key ||= word;
-		if (keys.size >= MOST_KEYS) keys.clear();
-		keys.set(word, key);
-		return key;
-	}
-
-	function editDistance(a, b, max) {
-		if (Math.abs(a.length - b.length) > max) return max + 1;
-		let before = [];
-		let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-		for (let i = 1; i <= a.length; i++) {
-			const row = [i];
-			let best = i;
-			for (let j = 1; j <= b.length; j++) {
-				const same = a[i - 1] === b[j - 1];
-				let d = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (same ? 0 : 1));
-				if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, before[j - 2] + 1);
-				row.push(d);
-				if (d < best) best = d;
-			}
-			if (best > max) return max + 1;
-			before = previous;
-			previous = row;
-		}
-		return previous[b.length];
-	}
-
-	function soundsLike(wanted, heard, wantedKey = phoneticKey(wanted)) {
-		if (wanted === heard) return true;
-		const n = wanted.length;
-		if (n < 4 || Math.abs(n - heard.length) > 3) return false;
-		const key = phoneticKey(heard);
-		if (key === wantedKey) return wantedKey.length >= 3;
-		if (n < 6 || key[0] !== wantedKey[0]) return false;
-		if (n < 9) return editDistance(wanted, heard, 1) <= 1 || Math.min(key.length, wantedKey.length) > 4 && editDistance(wantedKey, key, 1) <= 1;
-		return editDistance(wanted, heard, 2) <= 2 || editDistance(wantedKey, key, 1) <= 1;
-	}
-
-	var MAX_VARIANTS = 8;
-
-	var MAX_LATE = 12;
-
-	var SHORTEST = 4;
-	var SHORTEST_SPLIT = 6;
-
-	var Ear = class {
-		vocabulary;
-		wanted;
-		key;
-		known;
-		active;
-
-		halves =   new Set();
-		split;
-		pairs =   new Map();
-		chosen =   new Set();
-		fresh =   new Set();
-		constructor(word, vocabulary) {
-			this.vocabulary = vocabulary;
-			this.wanted = words(normalize(word)).join("");
-			this.key = phoneticKey(this.wanted);
-			this.known = new Set(inflections(this.wanted));
-			this.active = this.wanted.length >= SHORTEST && !isUnspaced(this.wanted);
-		}
-
-		hear(heard) {
-			if (!this.active) return;
-			const { wanted, key, halves } = this;
-			const splits = wanted.length >= SHORTEST_SPLIT;
-			const before = halves.size;
-			for (const word of heard) {
-				const gap = word.length - wanted.length;
-				if (gap > 3 || this.known.has(word) || isStopword(word)) continue;
-				if (gap >= -3 && !word.startsWith(wanted) && soundsLike(wanted, word, key)) this.fresh.add(word);
-				if (splits && gap < 0 && key.startsWith(phoneticKey(word).slice(0, 2))) halves.add(word);
-			}
-			if (halves.size > before) this.split = void 0;
-		}
-
-		hearPairs(doc) {
-			if (!this.halves.size) return;
-			const { wanted, key } = this;
-			this.split ??= new RegExp(`(?<![\\p{L}\\p{N}])(${[...this.halves].join("|")})[^\\p{L}\\p{N}]([\\p{L}\\p{N}]{1,${wanted.length + 1}})(?![\\p{L}\\p{N}])`, "gu");
-			for (const [, first, second] of doc.flat.matchAll(this.split)) {
-				const joined = first + second;
-				if (Math.abs(joined.length - wanted.length) > 2 || joined === wanted || isStopword(second)) continue;
-				const text = `${first} ${second}`;
-				const count = this.pairs.get(text);
-				if (count === void 0 && !soundsLike(wanted, joined, key)) continue;
-				if (count === void 0) this.fresh.add(text);
-				this.pairs.set(text, (count ?? 0) + 1);
-			}
-		}
-		count(text) {
-			return this.pairs.get(text) ?? this.vocabulary.count(text);
-		}
-
-		settle() {
-			const before = this.chosen.size;
-			const most = before ? MAX_LATE : MAX_VARIANTS;
-			const byCount = [...this.fresh].sort((a, b) => this.count(b) - this.count(a) || a.localeCompare(b));
-			for (const text of byCount) if (this.chosen.size < most) this.chosen.add(text);
-			this.fresh =   new Set();
-			return this.chosen.size > before;
-		}
-		variants() {
-			return [...this.chosen].map((text) => ({
-				text,
-				count: this.count(text)
-			})).sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
-		}
-	};
-
-	var NUMBERS = {
-		zero: "0",
-		un: "1",
-		une: "1",
-		one: "1",
-		deux: "2",
-		two: "2",
-		trois: "3",
-		three: "3",
-		quatre: "4",
-		four: "4",
-		cinq: "5",
-		five: "5",
-		six: "6",
-		sept: "7",
-		seven: "7",
-		huit: "8",
-		eight: "8",
-		neuf: "9",
-		nine: "9",
-		dix: "10",
-		ten: "10",
-		onze: "11",
-		eleven: "11",
-		douze: "12",
-		twelve: "12",
-		treize: "13",
-		thirteen: "13",
-		quatorze: "14",
-		fourteen: "14",
-		quinze: "15",
-		fifteen: "15",
-		seize: "16",
-		sixteen: "16",
-		vingt: "20",
-		twenty: "20",
-		trente: "30",
-		thirty: "30",
-		quarante: "40",
-		forty: "40",
-		cinquante: "50",
-		fifty: "50",
-		soixante: "60",
-		sixty: "60",
-		cent: "100",
-		hundred: "100",
-		mille: "1000",
-		thousand: "1000"
-	};
-	var NEGATIONS = new Set("pas jamais rien aucun aucune personne guere sans non not never no none nothing nobody nor without cannot t nunca nada nadie ningun sin nicht nie nichts kein keine ohne non mai niente nessuno senza nao nunca".split(" "));
-
-	var isNegation = (word, previous) => word === "t" ? previous !== void 0 && /(n|can)$/.test(previous) : NEGATIONS.has(word);
-
-	var FILLERS = new Set("euh heu hum hein ben bah uh um uhm erm hmm mhm ah oh".split(" "));
-	function tokens(flat, from = 0) {
-		const out = [];
-		eachWord(flat, (word, start) => out.push({
-			word,
-			plain: NUMBERS[word] ?? word,
-			from: from + start,
-			to: from + start + word.length
-		}));
-		return out;
-	}
-	var weightOf = (tokens, i) => {
-		const { word } = tokens[i];
-		if (isNegation(word, tokens[i - 1]?.word) || /\d/.test(tokens[i].plain)) return 1.2;
-		if (word.length < 2) return .15;
-		return isStopword(word) ? .4 : 1;
-	};
-	var alike = (a, b) => inflections(a).includes(b) || a.length > 3 && b.length > 3 && (soundsLike(a, b) || phoneticKey(a) === phoneticKey(b) && a[0] === b[0]);
-	var LONGEST = 90;
-
-	var CLOSE = .7;
-	var QuoteCheck = class {
-		quote;
-		raw;
-
-		gaps =   new Set();
-		weights;
-		total;
-		wanted =   new Map();
-		worth;
-		constructor(text, vocabulary) {
-			this.raw = text.replace(/\s+/g, " ").trim();
-			this.quote = tokens(normalize(this.raw)).slice(0, LONGEST);
-			for (let i = 1; i < this.quote.length; i++) if (/…|\.{3}/.test(this.raw.slice(this.quote[i - 1].to, this.quote[i].from))) this.gaps.add(i);
-			this.weights = this.quote.map((_, i) => weightOf(this.quote, i));
-			this.total = this.weights.reduce((a, b) => a + b, 0) || 1;
-			this.worth = this.quote.map(({ word }, i) => this.weights[i] * Math.log(1 + vocabulary.size / (1 + vocabulary.count(word))));
-			this.quote.forEach(({ word, plain }, i) => {
-				for (const form of   new Set([
-					word,
-					plain,
-					...inflections(word)
-				])) this.wanted.set(form, [...this.wanted.get(form) ?? [], i]);
-			});
-		}
-
-		get usable() {
-			return this.quote.length >= 3 && this.quote.some(({ word }) => !isStopword(word));
-		}
-
-		scout(doc) {
-			const found = [];
-			let index = 0;
-			eachWord(doc.flat, (word, start) => {
-				const which = this.wanted.get(word) ?? this.wanted.get(NUMBERS[word] ?? "");
-				if (which) found.push({
-					at: start,
-					which,
-					index
-				});
-				index++;
-			});
-			const span = Math.ceil(this.quote.length * 1.7) + 4 + this.gaps.size * 120;
-			const all = this.worth.reduce((a, b) => a + b, 0);
-			const held = new Int32Array(this.quote.length);
-			let sum = 0;
-			let left = 0;
-			const out = [];
-			for (let right = 0; right < found.length; right++) {
-				for (const q of found[right].which) if (held[q]++ === 0) sum += this.worth[q];
-				while (found[right].index - found[left].index >= span) {
-					for (const q of found[left].which) if (--held[q] === 0) sum -= this.worth[q];
-					left++;
-				}
-				const score = sum / all;
-				if (score < .4) continue;
-				const from = found[left].at;
-				const last = out.at(-1);
-				if (last && from <= last.to) {
-					if (score > last.score) out[out.length - 1] = {
-						doc,
-						from,
-						to: found[right].at + 1,
-						score
-					};
-				} else out.push({
-					doc,
-					from,
-					to: found[right].at + 1,
-					score
-				});
-			}
-			return out;
-		}
-
-		prove(doc, from, to) {
-			const room = 40 + this.raw.length * .5;
-			const start = doc.flat.lastIndexOf(" ", Math.max(0, from - room)) + 1;
-			const said = tokens(doc.flat.slice(start, to + room), start);
-			const { quote, weights } = this;
-			const n = quote.length;
-			const m = said.length;
-			const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
-			const move = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1));
-			for (let i = 1; i <= n; i++) {
-				cost[i][0] = cost[i - 1][0] + weights[i - 1];
-				move[i][0] = 2;
-			}
-			const extra = said.map((s, j) => FILLERS.has(s.word) ? .02 : .45 * weightOf(said, j));
-			const facing = (i, j) => {
-				const a = quote[i];
-				const b = said[j];
-				if (a.plain === b.plain) return 0;
-				if (alike(a.word, b.word)) return .12 * weights[i];
-				return Math.max(weights[i], weightOf(said, j)) * 1.15;
-			};
-			for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
-				const options = [
-					cost[i - 1][j - 1] + facing(i - 1, j - 1),
-					cost[i - 1][j] + weights[i - 1],
-					cost[i][j - 1] + (i === n ? 0 : this.gaps.has(i) ? .01 : extra[j - 1])
-				];
-				let best = 0;
-				for (let k = 1; k < 3; k++) if (options[k] < options[best] - 1e-9) best = k;
-				cost[i][j] = options[best];
-				move[i][j] = best + 1;
-			}
-			const steps = [];
-			let i = n;
-			let j = m;
-			while (i > 0) {
-				const how = move[i][j];
-				if (how === 1) {
-					i--;
-					j--;
-					const [a, b] = [quote[i], said[j]];
-					steps.push({
-						change: a.word === b.word || a.plain === b.plain ? "same" : alike(a.word, b.word) ? "near" : "changed",
-						a: i,
-						b: j
-					});
-				} else if (how === 2) steps.push({
-					change: "missing",
-					a: --i
-				});
-				else {
-					j--;
-					if (i < n) steps.push({
-						change: "added",
-						b: j
-					});
-				}
-			}
-			steps.reverse();
-			const heard = steps.filter((s) => s.b !== void 0 && s.change !== "added").map((s) => s.b);
-			if (!heard.length) return void 0;
-			const first = said[heard[0]];
-			const last = said[heard.at(-1)];
-			const likeness = Math.max(0, 1 - cost[n][m] / this.total);
-			if (likeness < .45) return void 0;
-			const kept = steps.filter((s) => s.change !== "added" || !FILLERS.has(said[s.b].word));
-			const strict = kept.every((s) => s.change === "same" || s.change === "added" && this.inGap(steps, s));
-			const alarms =   new Set();
-			for (const s of kept) {
-				if (s.change === "same" || this.inGap(steps, s)) continue;
-				for (const [list, k] of [[quote, s.a], [said, s.b]]) {
-					if (k === void 0) continue;
-					if (isNegation(list[k].word, list[k - 1]?.word)) alarms.add("negation");
-					if (s.change !== "near" && /\d/.test(list[k].plain) && !/^1$/.test(list[k].plain)) alarms.add("number");
-				}
-			}
-			const pieces = [];
-			const ends = {
-				asked: -1,
-				said: -1
-			};
-			for (const s of steps) {
-				const change = s.change === "added" && FILLERS.has(said[s.b].word) ? "same" : s.change;
-				const last = pieces.at(-1);
-				const joined = last?.change === change && last.asked === void 0 === (s.a === void 0) && last.said === void 0 === (s.b === void 0);
-				const piece = joined ? last : { change };
-				if (!joined) pieces.push(piece);
-				const extend = (key, gap, text, { from, to }) => {
-					const between = ends[key] < 0 ? "" : text.slice(ends[key], from).replace(/\s+/g, " ");
-					if (piece[key] === void 0) piece[gap] = between;
-					piece[key] = piece[key] === void 0 ? text.slice(from, to) : piece[key] + between + text.slice(from, to);
-					ends[key] = to;
-				};
-				if (s.a !== void 0) extend("asked", "beforeAsked", this.raw, quote[s.a]);
-				if (s.b !== void 0) extend("said", "beforeSaid", doc.raw, said[s.b]);
-			}
-			const [a, b] = [first.from, last.to];
-			const line = floorIndex(doc.offsets, a);
-			const lastLine = floorIndex(doc.offsets, b - 1);
-			const text = doc.raw.slice(a, b).replace(/\s/g, " ");
-			const around = (x, y) => doc.raw.slice(Math.max(0, x), y).replace(/\s+/g, " ");
-			return {
-				verdict: strict ? "exact" : likeness >= CLOSE ? "close" : "loose",
-				likeness,
-				pieces,
-				alarms: [...alarms],
-				before: around(a - 160, a).replace(/^\S*\s/, ""),
-				after: around(b, b + 160).replace(/\s\S*$/, ""),
-				hit: {
-					videoId: doc.meta.id,
-					time: timeAt(doc, a),
-					until: timeAt(doc, b),
-					line,
-					lastLine,
-					text,
-					marks: [[0, text.length]],
-					count: 1,
-					score: likeness
-				}
-			};
-		}
-
-		inGap(steps, step) {
-			if (step.change !== "added" || !this.gaps.size) return false;
-			const next = steps.slice(steps.indexOf(step)).find((s) => s.a !== void 0)?.a;
-			return next !== void 0 && this.gaps.has(next);
-		}
-	};
-
-	var DAY$1 = 864e5;
-	var SPANS = [
-		31,
-		91,
-		182,
-		365,
-		730,
-		1825
-	];
-	var BINS = 12;
-
-	var MOST = 5;
-
-	var SURE = 9;
-	var FEWEST = 4;
-	var SHOWN = 30;
-
-	var SPOKEN = .2;
-	var part = (observed, expected) => observed > 0 ? observed * Math.log(observed / expected) : 0;
-
-	function contrast(a, all, b, others, expected) {
-		const before = a + b - expected;
-		return 2 * (part(a, expected) + part(all - a, all - expected) + part(b, before) + part(others - b, others - before));
-	}
-
-	function findTrends(docs, lexicon, dates, days) {
-		const dated = docs.filter((d) => dates.has(d.meta.id)).sort((a, b) => dates.get(a.meta.id) - dates.get(b.meta.id));
-		if (dated.length < 8) return void 0;
-		const when = dated.map((d) => dates.get(d.meta.id));
-		const [from, to] = [when[0], when.at(-1)];
-		const split = (span) => when.filter((w) => w < to - span * DAY$1).length;
-		const choices = SPANS.filter((span) => split(span) >= FEWEST && dated.length - split(span) >= FEWEST);
-		if (!choices.length) return void 0;
-		const chosen = days && choices.includes(days) ? days : choices.find((span) => dated.length - split(span) >= Math.max(6, dated.length * .12)) ?? choices[0];
-		const since = to - chosen * DAY$1;
-		const older = split(chosen);
-		const newer = dated.length - older;
-		const terms = lexicon.terms({
-			names: 3,
-			notions: 4,
-			limit: 3e3
-		});
-		const finder = new Finder(terms.map((k) => k.forms));
-		const langs = [...new Set(dated.map((d) => d.lang))];
-		const blank = () => ({
-			before: 0,
-			recent: 0,
-			weightBefore: 0,
-			weightRecent: 0,
-			bins: new Array(BINS).fill(0)
-		});
-
-		const totals = langs.map(blank);
-		const seen = terms.map(() => ({
-			langs:   new Map(),
-			first: -1,
-			firstAt: 0,
-			last: -1,
-			lastAt: 0
-		}));
-		const binOf = (time) => Math.min(11, Math.floor((time - from) / Math.max(1, to - from) * BINS));
-		dated.forEach((doc, i) => {
-			const counts =   new Map();
-			finder.scan(doc, (term, at) => {
-				const known = counts.get(term);
-				if (known) known.n++;
-				else counts.set(term, {
-					n: 1,
-					at
-				});
-			});
-			const bin = binOf(when[i]);
-			const lang = langs.indexOf(doc.lang);
-			const add = (s, weight) => {
-				if (i < older) {
-					s.before++;
-					s.weightBefore += weight;
-				} else {
-					s.recent++;
-					s.weightRecent += weight;
-				}
-				s.bins[bin]++;
-			};
-			add(totals[lang], doc.flat.length);
-			for (const [term, { n, at }] of counts) {
-				const s = seen[term];
-				if (!s.langs.has(lang)) s.langs.set(lang, blank());
-				add(s.langs.get(lang), Math.min(n, MOST));
-				if (s.first < 0) [s.first, s.firstAt] = [i, at];
-				[s.last, s.lastAt] = [i, at];
-			}
-		});
-		const rows = terms.flatMap((term, k) => {
-			const s = seen[k];
-			if (s.first < 0) return [];
-			const shares = [...s.langs].map(([lang, x]) => ({
-				lang,
-				x,
-				share: (x.before + x.recent) / (totals[lang].before + totals[lang].recent)
-			}));
-			const most = Math.max(...shares.map((x) => x.share));
-			const own = shares.filter((x) => x.share >= most * SPOKEN);
-			if (!term.name && term.forms.every((form) => form.split(" ").every((w) => own.some(({ lang }) => commonness(w, langs[lang]) > 1)))) return [];
-			const sum = (pick) => own.reduce((n, x) => n + pick(x), 0);
-			const [recent, before] = [sum(({ x }) => x.recent), sum(({ x }) => x.before)];
-			const [allRecent, allBefore] = [sum(({ lang }) => totals[lang].recent), sum(({ lang }) => totals[lang].before)];
-			const expected = sum(({ lang, share }) => share * totals[lang].recent);
-			const sure = contrast(recent, allRecent, before, allBefore, expected);
-			if (sure < SURE) return [];
-			const rate = ({ lang, x }) => (x.weightRecent + x.weightBefore) / (totals[lang].weightRecent + totals[lang].weightBefore);
-			const now = (sum(({ x }) => x.weightRecent) + .3) / (sum((o) => rate(o) * totals[o.lang].weightRecent) + .3);
-			const then = (sum(({ x }) => x.weightBefore) + .3) / (sum((o) => rate(o) * totals[o.lang].weightBefore) + .3);
-			const up = recent > expected;
-			if ((up ? now / then : then / now) < 2 || (up ? recent : before) < 3) return [];
-			return [{
-				term,
-				s,
-				up,
-				recent,
-				before,
-				allRecent,
-				allBefore,
-				bins: Array.from({ length: BINS }, (_, b) => {
-					const all = sum(({ lang }) => totals[lang].bins[b]);
-					return all ? sum(({ x }) => x.bins[b]) / all : null;
-				}),
-				weight: sure * (term.name ? 1.3 : 1)
-			}];
-		});
-		const pick = (up) => {
-			const best = rows.filter((r) => r.up === up).sort((a, b) => b.weight - a.weight).slice(0, SHOWN);
-			label(dated, best.map((r) => r.term));
-			return best.map(({ term, s, recent, before, allRecent, allBefore, bins }) => ({
-				text: term.text,
-				name: term.name,
-				forms: term.forms,
-				before,
-				recent,
-				allBefore,
-				allRecent,
-				bins,
-				first: {
-					videoId: dated[s.first].meta.id,
-					time: timeAt(dated[s.first], s.firstAt)
-				},
-				last: {
-					videoId: dated[s.last].meta.id,
-					time: timeAt(dated[s.last], s.lastAt)
-				}
-			}));
-		};
-		return {
-			rising: pick(true),
-			falling: pick(false),
-			before: older,
-			recent: newer,
-			days: chosen,
-			choices,
-			since,
-			from,
-			to
-		};
-	}
-
 	var SLICE = 12;
 	var MOST_PER_VIDEO = 300;
 
@@ -17729,12 +16431,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		pumping;
 
 		epoch = 0;
-
-		learned = {
-			lexicon: new Lexicon(),
-			docs:   new Map()
-		};
-		learning = Promise.resolve();
 		constructor(emit) {
 			this.emit = emit;
 		}
@@ -17742,10 +16438,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.docs.clear();
 			this.vocabulary = new Vocabulary();
 			this.active = void 0;
-			this.learned = {
-				lexicon: new Lexicon(),
-				docs:   new Map()
-			};
 			this.epoch++;
 		}
 		put(video, transcript) {
@@ -17771,17 +16463,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			}
 			return known;
 		}
-		async openLibrary() {
-			const { epoch } = this;
-			const rows = await readLibrary();
-			if (epoch !== this.epoch) return [];
-			for (const { video, transcript } of rows) this.put(video, transcript);
-			return rows.map((r) => r.video);
-		}
 
 		async add(video, transcript) {
 			this.put(video, transcript);
-			await saveTranscript(transcript, video).catch(() => {});
+			await saveTranscript(transcript).catch(() => {});
 		}
 		search(request) {
 			const ears =   new Map();
@@ -17905,7 +16590,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			return epoch === this.epoch ? suggest(docs, this.vocabulary) : [];
 		}
 
-		async related(terms, only) {
+		async related(terms) {
 			const { epoch } = this;
 			const docs = await this.absorbAll();
 			if (epoch !== this.epoch) return [];
@@ -17919,598 +16604,195 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				whole: true,
 				near: 1e400
 			});
-			const places = (only ? this.pick(only) : docs).flatMap((doc) => searchDoc(doc, compiled).map((h) => ({
+			const places = docs.flatMap((doc) => searchDoc(doc, compiled).map((h) => ({
 				videoId: h.videoId,
 				line: h.line
 			})));
 			const skip = new Set(terms.flatMap((text) => words(normalize(text)).flatMap(inflections)));
 			return related(this.docs, this.vocabulary, places, skip);
 		}
-
-		async visit(docs, job) {
-			const { epoch } = this;
-			let until = performance.now() + SLICE;
-			for (const doc of docs) {
-				job(doc);
-				if (performance.now() < until) continue;
-				await new Promise((r) => setTimeout(r));
-				if (epoch !== this.epoch) return false;
-				until = performance.now() + SLICE;
-			}
-			return true;
-		}
-		learnTerms() {
-			const { epoch } = this;
-			const made = this.learning.then(async () => {
-				if (epoch !== this.epoch) return void 0;
-				if ([...this.learned.docs].some(([id, doc]) => this.docs.get(id) !== doc)) this.learned = {
-					lexicon: new Lexicon(),
-					docs:   new Map()
-				};
-				const { lexicon, docs } = this.learned;
-				const fresh = [...this.docs.values()].filter((doc) => !docs.has(doc.meta.id));
-				return await this.visit(fresh, (doc) => {
-					lexicon.absorb(doc);
-					docs.set(doc.meta.id, doc);
-				}) ? lexicon : void 0;
-			});
-			this.learning = made.catch(() => {});
-			return made;
-		}
-
-		async book() {
-			const lexicon = await this.learnTerms();
-			return lexicon ? buildBook([...this.docs.values()], lexicon) : [];
-		}
-
-		async trends(dates, days) {
-			const lexicon = await this.learnTerms();
-			return lexicon && findTrends([...this.docs.values()], lexicon, new Map(dates), days);
-		}
-		pick(ids) {
-			return ids.flatMap((id) => this.docs.get(id) ?? []);
-		}
-
-		async verify(text, limit = 5) {
-			const { epoch } = this;
-			const docs = await this.absorbAll();
-			if (epoch !== this.epoch) return [];
-			const check = new QuoteCheck(text, this.vocabulary);
-			if (!check.usable) return "short";
-			const places = [];
-			if (!await this.visit(docs, (doc) => places.push(...check.scout(doc)))) return [];
-			return places.sort((a, b) => b.score - a.score).slice(0, 40).flatMap(({ doc, from, to }) => check.prove(doc, from, to) ?? []).sort((a, b) => b.likeness - a.likeness).filter((p, i, all) => all.findIndex((q) => q.hit.videoId === p.hit.videoId && Math.abs(q.hit.time - p.hit.time) < 3) === i).slice(0, limit);
-		}
-
-		between(videoId, from, to) {
-			const doc = this.docs.get(videoId);
-			if (!doc) return { lines: [] };
-			const first = floorIndex(doc.starts, from);
-			const last = floorIndex(doc.starts, to);
-			return {
-				lines: Array.from({ length: last - first + 1 }, (_, i) => first + i).map((line) => ({
-					line,
-					time: doc.starts[line],
-					text: lineText(doc, line)
-				})),
-				lang: doc.lang,
-				chapter: chapterAt(doc, from)
-			};
-		}
 		async drop(videoId, lang) {
 			await dropTranscript(videoId, lang);
 		}
-		stats() {
-			return cacheStats();
-		}
-		async clearCache() {
-			await clearCache();
-		}
-		async forgetLibrary() {
-			await forgetLibrary();
-		}
 	};
 
-	var IndexLocal = class {
-		onmessage = null;
-		session = new SearchSession((progress) => this.rendre({ progress }));
-		rendre(data) {
-			this.onmessage?.({ data });
-		}
-		postMessage({ id, method, args }) {
-			queueMicrotask(async () => {
-				try {
-					const result = await this.session[method](...args);
-					this.rendre({
-						id,
-						result
-					});
-				} catch (e) {
-					this.rendre({
-						id,
-						error: e instanceof Error ? e.message : String(e)
-					});
-				}
-			});
-		}
-		terminate() {}
+	var DEFAULTS = {
+		whole: false,
+		fuzzy: false,
+		translate: false,
+		near: 30
 	};
-
-	function latest(job) {
-		let running = false;
-		let waiting;
-		const run = async (request) => {
-			if (running) return void (waiting = { request });
-			running = true;
-			try {
-				await job(request);
-			} catch (e) {
-				console.error("[Repère]", e);
-			}
-			running = false;
-			const next = waiting;
-			waiting = void 0;
-			if (next) run(next.request);
-		};
-		return (request) => void run(request);
+	var CLE = "tse:repere";
+	function loadSettings() {
+		let gardes = {};
+		try {
+			gardes = JSON.parse(localStorage.getItem(CLE) ?? "{}") ?? {};
+		} catch {}
+		return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, typeof gardes[k] === typeof v ? gardes[k] : v]));
+	}
+	function saveSettings(settings) {
+		try {
+			localStorage.setItem(CLE, JSON.stringify(settings));
+		} catch {}
 	}
 
-	var STEP$1 = 100;
-	var Side = class {
-		tab;
-		settings;
-		#channel =   state();
-		get channel() {
-			return get(this.#channel);
-		}
-		set channel(value) {
-			set(this.#channel, value);
-		}
-		#videos =   state([]);
-		get videos() {
-			return get(this.#videos);
-		}
-		set videos(value) {
-			set(this.#videos, value);
-		}
-		#year =   state(0);
-		get year() {
-			return get(this.#year);
-		}
-		set year(value) {
-			set(this.#year, value, true);
-		}
-		#listing =   state(false);
-		get listing() {
-			return get(this.#listing);
-		}
-		set listing(value) {
-			set(this.#listing, value, true);
-		}
-		#failure =   state();
-		get failure() {
-			return get(this.#failure);
-		}
-		set failure(value) {
-			set(this.#failure, value, true);
-		}
-		#searching =   state(false);
-		get searching() {
-			return get(this.#searching);
-		}
-		set searching(value) {
-			set(this.#searching, value, true);
-		}
-		#related =   state([]);
-		get related() {
-			return get(this.#related);
-		}
-		set related(value) {
-			set(this.#related, value);
-		}
-		#languages =   state([]);
-		get languages() {
-			return get(this.#languages);
-		}
-		set languages(value) {
-			set(this.#languages, value);
-		}
-		#states =   state(  new Map());
-		get states() {
-			return get(this.#states);
-		}
-		set states(value) {
-			set(this.#states, value);
-		}
-		#results =   state(  new Map());
-		get results() {
-			return get(this.#results);
-		}
-		set results(value) {
-			set(this.#results, value);
-		}
-		limit = STEP$1;
-		text = "";
-		run = 0;
-		work = new AbortController();
-		pool;
-		worker = new IndexLocal();
-		index;
-		#years =   user_derived(() => [...new Set(this.videos.flatMap((v) => v.publishedAt ? new Date(v.publishedAt).getFullYear() : []))].sort((a, b) => b - a));
-		get years() {
-			return get(this.#years);
-		}
-		set years(value) {
-			set(this.#years, value);
-		}
-		#inside =   user_derived(() => this.year ? this.videos.filter((v) => v.publishedAt && new Date(v.publishedAt).getFullYear() === this.year) : this.videos);
-		get inside() {
-			return get(this.#inside);
-		}
-		set inside(value) {
-			set(this.#inside, value);
-		}
-		#tally =   user_derived(() => {
-			const n = {
-				queued: 0,
-				read: 0,
-				empty: 0,
-				failed: 0
-			};
-			for (const v of this.inside) {
-				const state = this.states.get(v.id);
-				if (state) n[state]++;
-			}
-			return n;
+	function onSettings(listener) {
+		addEventListener("storage", (e) => {
+			if (e.key === CLE) listener(loadSettings());
 		});
-		get tally() {
-			return get(this.#tally);
-		}
-		set tally(value) {
-			set(this.#tally, value);
-		}
-		#read =   user_derived(() => this.tally.read);
-		get read() {
-			return get(this.#read);
-		}
-		set read(value) {
-			set(this.#read, value);
-		}
-		#queued =   user_derived(() => this.tally.queued);
-		get queued() {
-			return get(this.#queued);
-		}
-		set queued(value) {
-			set(this.#queued, value);
-		}
-		#unread =   user_derived(() => this.inside.length - this.tally.read - this.tally.empty - this.tally.failed - this.tally.queued);
-		get unread() {
-			return get(this.#unread);
-		}
-		set unread(value) {
-			set(this.#unread, value);
-		}
-		#busy =   user_derived(() => this.listing || this.queued > 0 || this.searching);
-		get busy() {
-			return get(this.#busy);
-		}
-		set busy(value) {
-			set(this.#busy, value);
-		}
-		#groups =   user_derived(() => this.inside.flatMap((video) => {
-			const result = this.results.get(video.id);
-			return result ? [{
-				video,
-				result
-			}] : [];
-		}).sort((a, b) => b.result.mentions - a.result.mentions));
-		get groups() {
-			return get(this.#groups);
-		}
-		set groups(value) {
-			set(this.#groups, value);
-		}
-		#mentions =   user_derived(() => this.groups.reduce((n, g) => n + g.result.mentions, 0));
-		get mentions() {
-			return get(this.#mentions);
-		}
-		set mentions(value) {
-			set(this.#mentions, value);
-		}
-		#share =   user_derived(() => this.read ? this.groups.length / this.read : 0);
-		get share() {
-			return get(this.#share);
-		}
-		set share(value) {
-			set(this.#share, value);
-		}
-		#passages =   user_derived(() => {
-			const lists = this.groups.map(({ video, result }) => ({
-				video,
-				hits: result.hits.toSorted((a, b) => b.count - a.count || a.time - b.time).slice(0, 3)
-			}));
-			return [
-				0,
-				1,
-				2
-			].flatMap((rank) => lists.flatMap(({ video, hits }) => hits[rank] ? [{
-				video,
-				hit: hits[rank]
-			}] : []));
-		});
-		get passages() {
-			return get(this.#passages);
-		}
-		set passages(value) {
-			set(this.#passages, value);
-		}
-		constructor(tab, settings) {
-			this.tab = tab;
-			this.settings = settings;
-			this.index = connect(this.worker, (progress) => {
-				if (progress.run !== this.run) return;
-				const results = progress.first ?   new Map() : new Map(this.results);
-				for (const result of progress.results) results.set(result.videoId, result);
-				this.results = results;
-				this.searching = !progress.done;
-				if (progress.done) this.associate();
-			});
-		}
-		close() {
-			this.work.abort();
-			this.worker.terminate();
-		}
-		async open(channel, year = 0) {
-			this.work.abort();
-			this.work = new AbortController();
-			this.pool = void 0;
-			this.channel = channel;
-			this.year = year;
-			this.limit = STEP$1;
-			this.videos = [];
-			this.states =   new Map();
-			this.results =   new Map();
-			this.related = [];
-			this.languages = [];
-			this.failure = void 0;
-			this.listing = false;
-			await this.index.reset();
-			this.search(this.text);
-			if (channel) await this.list(channel);
-		}
-		async list(channel) {
-			const { signal } = this.work;
-			this.listing = true;
-			try {
-				for await (const step of listVideos({
-					scope: "channel",
-					...channel
-				}, this.tab.call.bind(this.tab), uiLang, signal)) {
-					if (signal.aborted) return;
-					this.channel = {
-						key: step.key,
-						title: step.title
-					};
-					this.videos = step.videos;
-					this.fill();
-				}
-			} catch (e) {
-				if (!signal.aborted) this.failure = kindOf(e);
-			}
-			if (!signal.aborted) this.listing = false;
-		}
-		choose(year) {
-			this.year = year;
-			this.limit = STEP$1;
-			this.fill();
-			this.associate();
-		}
-		more() {
-			this.limit += STEP$1;
-			this.failure = void 0;
-			for (const [id, state] of this.states) if (state === "failed") this.states.delete(id);
-			this.fill();
-		}
-		mark(ids, state) {
-			const states = new Map(this.states);
-			for (const id of ids) states.set(id, state);
-			this.states = states;
-		}
+	}
 
-		async fill() {
-			if (!this.text) return;
-			const { signal } = this.work;
-			const next = this.inside.slice(0, this.limit).filter((v) => !this.states.has(v.id));
-			if (!next.length) return;
-			this.mark(next.map((v) => v.id), "queued");
-			const lang = captionLanguage(this.settings());
-			const known = await this.index.open(next, lang);
-			if (signal.aborted) return;
-			this.mark(next.filter((v) => known[v.id]).map((v) => v.id), "read");
-			this.mark(next.filter((v) => known[v.id] === 0).map((v) => v.id), "empty");
-			const missing = next.filter((v) => known[v.id] === void 0);
-			if (!missing.length) return;
-			this.pool ??= new Pool({
-				signal,
-				concurrency: 4,
-				run: (video, s) => this.tab.call("transcript", {
-					videoId: video.id,
-					lang
-				}, s),
-				onDone: (video, transcript) => {
-					this.index.add(video, transcript);
-					this.mark([video.id], transcript.texts.length ? "read" : "empty");
-				},
-				onFailed: (video) => this.mark([video.id], "failed"),
-				onIdle: (end, reason) => {
-					if (end === "aborted") return;
-					this.pool = void 0;
-					if (end !== "blocked") return;
-					this.failure = reason === "offline" ? "offline" : "blocked";
-					this.states = new Map([...this.states].filter(([, state]) => state !== "queued"));
-				}
-			});
-			this.pool.add(missing);
+	var momentUrl = (videoId, time, lead = 0) => `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(time - lead))}`;
+
+	function quote(hit, max = 160) {
+		if (hit.text.length <= max) return hit.text;
+		const [from, to] = hit.marks[0] ?? [0, 0];
+		let a = Math.max(0, Math.round((from + to) / 2 - max / 2));
+		let b = Math.min(hit.text.length, a + max);
+		a = Math.max(0, b - max);
+		if (a > 0) a = hit.text.indexOf(" ", a) + 1;
+		if (b < hit.text.length) b = hit.text.lastIndexOf(" ", b);
+		if (from < a || b <= from) return hit.text.slice(from, from + max);
+		return `${a > 0 ? "… " : ""}${hit.text.slice(a, b)}${b < hit.text.length ? " …" : ""}`;
+	}
+	var momentText = (hit, video, lead) => `« ${quote(hit)} »\n${video.title} — ${horloge(hit.time)}\n${momentUrl(hit.videoId, hit.time, lead)}`;
+
+	var uploadsOf = (channelId) => `UU${channelId.slice(2)}`;
+
+	async function patiently(job, signal) {
+		for (let attempt = 0;; attempt++) try {
+			return await job();
+		} catch (e) {
+			const kind = kindOf(e);
+			if (signal.aborted || attempt >= 3 || kind !== "retry" && kind !== "offline") throw e;
+			await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
 		}
-		search(text) {
-			this.text = text.trim();
-			const query = parseQuery(this.text);
-			this.run++;
-			if (isEmpty(query)) {
-				this.results =   new Map();
-				this.related = [];
-				this.searching = false;
+	}
+
+	async function* listVideos(channel, { key, title }, read, signal) {
+		let target = { listId: channel ? uploadsOf(key) : key };
+		const raw = [];
+		const seen =   new Set();
+		while (target) {
+			const asked = target;
+			const page = await patiently(() => read(asked, signal), signal);
+			if ("listId" in asked) title = (channel ? page.owner : page.title) ?? title;
+			for (const video of page.videos) {
+				if (seen.has(video.id)) continue;
+				seen.add(video.id);
+				raw.push({
+					...video,
+					channel: video.channel ?? (channel ? title : void 0)
+				});
+			}
+			yield {
+				title,
+				videos: estimateDates(raw, channel)
+			};
+			target = page.continuation ? { continuation: page.continuation } : void 0;
+		}
+	}
+
+	var sleep = (ms, signal) => new Promise((resolve) => {
+		if (signal.aborted) return resolve();
+		const stop = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		const timer = setTimeout(() => {
+			signal.removeEventListener("abort", stop);
+			resolve();
+		}, ms);
+		signal.addEventListener("abort", stop, { once: true });
+	});
+
+	var GIVE_UP = 8;
+
+	var Pool = class {
+		o;
+		queue = [];
+		halt = new AbortController();
+		signal;
+		most;
+		allowed;
+		active = 0;
+		streak = 0;
+		failures = 0;
+		sinceFailure = 1e400;
+		idle = true;
+		reason;
+		constructor(o) {
+			this.o = o;
+			this.most = o.concurrency ?? 8;
+			this.allowed = this.most;
+			this.signal = AbortSignal.any([o.signal, this.halt.signal]);
+			this.signal.addEventListener("abort", () => this.settle(), { once: true });
+		}
+		add(items) {
+			for (const item of items) this.queue.push({
+				item,
+				attempt: 0
+			});
+			this.idle = false;
+			this.pump();
+			this.settle();
+		}
+		settle() {
+			if (this.idle || this.active) return;
+			const stopped = this.signal.aborted;
+			if (!stopped && this.queue.length) return;
+			this.idle = true;
+			if (this.halt.signal.aborted) this.o.onIdle("blocked", this.reason);
+			else this.o.onIdle(stopped ? "aborted" : "done");
+		}
+		pump() {
+			while (!this.signal.aborted && this.active < this.allowed && this.queue.length) {
+				this.active++;
+				this.work(this.queue.shift()).finally(() => {
+					this.active--;
+					this.pump();
+					this.settle();
+				});
+			}
+		}
+		async work({ item, attempt }) {
+			const { signal, o } = this;
+			let result;
+			try {
+				result = await o.run(item, signal);
+			} catch (error) {
+				if (!signal.aborted) await this.failed(item, attempt, error);
 				return;
 			}
-			const { whole, near, fuzzy } = this.settings();
-			this.searching = true;
-			this.index.search({
-				run: this.run,
-				query,
-				options: {
-					whole,
-					near: near || 1e400
-				},
-				fuzzy,
-				refused: [],
-				translations: {}
-			});
-			this.fill();
-		}
-
-		associate = latest(async () => {
-			const { run } = this;
-			this.languages = await this.index.languages();
-			if (run !== this.run) return;
-			const terms = parseQuery(this.text).groups.flat().map((term) => term.text).filter((w) => !isStopword(normalize(w)));
-			if (!terms.length || !this.groups.length) return void (this.related = []);
-			const related = await this.index.related(terms, this.groups.map((g) => g.video.id));
-			if (run === this.run) this.related = related;
-		});
-	};
-
-	var Duel = class {
-		#text =   state("");
-		get text() {
-			return get(this.#text);
-		}
-		set text(value) {
-			set(this.#text, value, true);
-		}
-		sides;
-		typing = 0;
-		constructor(tab, settings) {
-			this.sides = [new Side(tab, settings), new Side(tab, settings)];
-		}
-		type(text) {
-			this.text = text;
-			clearTimeout(this.typing);
-			this.typing = window.setTimeout(() => this.sides.forEach((side) => side.search(text)), 250);
-		}
-		start(channel, text) {
-			this.text = text;
-			for (const side of this.sides) side.search(text);
-			this.sides[0].open(channel);
-		}
-
-		againstPast() {
-			const [left, right] = this.sides;
-			const { years } = left;
-			if (!left.channel || years.length < 2) return;
-			left.choose(years[0]);
-			right.open(left.channel, years.at(-1));
-		}
-
-		get languages() {
-			return [...new Set(this.sides.flatMap((side) => side.languages))];
-		}
-
-		get turns() {
-			const [a, b] = this.sides.map((side) => side.passages.slice(0, 10).map(({ hit }) => ({
-				hit,
-				who: `${side.channel?.title ?? ""}${side.year ? ` · ${side.year}` : ""}`
-			})));
-			return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter((x) => x !== void 0);
-		}
-		close() {
-			clearTimeout(this.typing);
-			for (const side of this.sides) side.close();
-		}
-	};
-
-	var YoutubeTab = class {
-		onPage;
-		onSegment;
-		onTime;
-		#status =   state("ready");
-		get status() {
-			return get(this.#status);
-		}
-		set status(value) {
-			set(this.#status, value, true);
-		}
-		#page =   state({ kind: "other" });
-		get page() {
-			return get(this.#page);
-		}
-		set page(value) {
-			set(this.#page, value);
-		}
-		#time =   state(0);
-		get time() {
-			return get(this.#time);
-		}
-		set time(value) {
-			set(this.#time, value, true);
-		}
-		#avoidance =   state({
-			state: "off",
-			zones: [],
-			whole: []
-		});
-		get avoidance() {
-			return get(this.#avoidance);
-		}
-		set avoidance(value) {
-			set(this.#avoidance, value);
-		}
-		constructor(onPage, onSegment, onTime = () => {}) {
-			this.onPage = onPage;
-			this.onSegment = onSegment;
-			this.onTime = onTime;
-		}
-		start() {
-			pilote.relier({
-				page: (page) => {
-					this.page = page;
-					this.time = 0;
-					this.onPage(page);
-				},
-				temps: (t) => {
-					this.time = t;
-					this.onTime(t);
-				},
-				extrait: (e) => this.onSegment(e)
-			});
-		}
-		async call(method, params, signal) {
-			if (method === "transcript") return youtube("transcript", params, signal);
-			if (method === "list") {
-				const { target } = params;
-				const [cle, rang] = ("listId" in target ? target.listId : target.continuation).split("#");
-				const ensemble = pilote.ensembles.get(cle);
-				return ensemble ? ensemble(Number(rang) || 0, signal) : youtube("list", params, signal);
+			if (signal.aborted) return;
+			this.failures = 0;
+			this.sinceFailure++;
+			if (++this.streak >= 20 && this.allowed < this.most) {
+				this.allowed++;
+				this.streak = 0;
 			}
-			throw new YoutubeError("missing", `Demande inconnue ici : ${method}`);
+			o.onDone(item, result);
 		}
-		tell(method, params) {
-			if (method !== "allow") pilote.commander(method, params);
+		async failed(item, attempt, error) {
+			const { signal, o } = this;
+			const kind = kindOf(error);
+			if (kind === "format" || kind === "missing") return o.onFailed(item, error);
+			this.failures++;
+			this.streak = 0;
+			if (kind === "blocked" || this.sinceFailure < 10) this.allowed = Math.max(1, this.allowed >> 1);
+			this.sinceFailure = 0;
+			if (this.failures >= GIVE_UP) {
+				this.reason = kind;
+				this.halt.abort();
+				return;
+			}
+			if (attempt + 1 >= (o.tries ?? 4)) return o.onFailed(item, error);
+			await (o.wait ?? sleep)((kind === "blocked" ? 2e3 : 250) * 2 ** attempt, signal);
+			if (!signal.aborted) this.queue.unshift({
+				item,
+				attempt: attempt + 1
+			});
 		}
-		async navigate(url) {
-			const u = new URL(url);
-			pilote.ouvrir(u.searchParams.get("v"), parseInt(u.searchParams.get("t") ?? "0", 10) || 0, u.searchParams.get("list") ?? void 0);
-		}
-		reload() {}
 	};
 	var debut = (h) => Math.max(0, h.time - 5);
 
@@ -18551,16 +16833,66 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		return i;
 	}
 
-	var STEP = 500;
-	var DAY = 864e5;
-	var DATE_SPAN = {
-		all: 1e400,
-		month: 31 * DAY,
-		year: 366 * DAY,
-		three: 1096 * DAY
+	var YoutubeTab = class {
+		onPage;
+		onSegment;
+		onTime;
+		#page =   state({ kind: "other" });
+		get page() {
+			return get(this.#page);
+		}
+		set page(value) {
+			set(this.#page, value);
+		}
+		#time =   state(0);
+		get time() {
+			return get(this.#time);
+		}
+		set time(value) {
+			set(this.#time, value, true);
+		}
+		constructor(onPage, onSegment, onTime) {
+			this.onPage = onPage;
+			this.onSegment = onSegment;
+			this.onTime = onTime;
+		}
+		start() {
+			pilote.relier({
+				page: (page) => {
+					this.page = page;
+					this.time = 0;
+					this.onPage(page);
+				},
+				temps: (t) => {
+					this.time = t;
+					this.onTime(t);
+				},
+				extrait: (e) => this.onSegment(e)
+			});
+		}
+		transcript(videoId, lang, signal) {
+			return youtube("transcript", {
+				videoId,
+				lang
+			}, signal);
+		}
+		async list(target, lang, signal) {
+			const [cle, rang] = ("listId" in target ? target.listId : target.continuation).split("#");
+			const ensemble = pilote.ensembles.get(cle);
+			return ensemble ? ensemble(Number(rang) || 0, signal) : youtube("list", {
+				target,
+				lang
+			}, signal);
+		}
+		tell = (method, params) => pilote.commander(method, params);
+		navigate(videoId, time, listId) {
+			pilote.ouvrir(videoId, Math.floor(time), listId);
+		}
 	};
+
+	var STEP = 500;
 	var Panel = class {
-		#settings =   state(proxy({ ...DEFAULTS }));
+		#settings =   state(proxy(loadSettings()));
 		get settings() {
 			return get(this.#settings);
 		}
@@ -18645,34 +16977,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set armed(value) {
 			set(this.#armed, value, true);
 		}
-		#dates =   state("all");
-		get dates() {
-			return get(this.#dates);
-		}
-		set dates(value) {
-			set(this.#dates, value, true);
-		}
-		#length =   state("all");
-		get length() {
-			return get(this.#length);
-		}
-		set length(value) {
-			set(this.#length, value, true);
-		}
-		#captions =   state("");
-		get captions() {
-			return get(this.#captions);
-		}
-		set captions(value) {
-			set(this.#captions, value, true);
-		}
-		#heard =   state("");
-		get heard() {
-			return get(this.#heard);
-		}
-		set heard(value) {
-			set(this.#heard, value, true);
-		}
 		#text =   state("");
 		get text() {
 			return get(this.#text);
@@ -18729,20 +17033,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set selected(value) {
 			set(this.#selected, value, true);
 		}
-		#sort =   state("order");
-		get sort() {
-			return get(this.#sort);
-		}
-		set sort(value) {
-			set(this.#sort, value, true);
-		}
-		#period =   state();
-		get period() {
-			return get(this.#period);
-		}
-		set period(value) {
-			set(this.#period, value);
-		}
 		#expressions =   state([]);
 		get expressions() {
 			return get(this.#expressions);
@@ -18792,14 +17082,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set reel(value) {
 			set(this.#reel, value);
 		}
-		#checkingFollows =   state(false);
-		get checkingFollows() {
-			return get(this.#checkingFollows);
-		}
-		set checkingFollows(value) {
-			set(this.#checkingFollows, value, true);
-		}
-		index;
+		index = new SearchSession((p) => this.receive(p));
 		states =   new Map();
 		limit = STEP;
 		unlisted = false;
@@ -18808,7 +17091,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		run = 0;
 		thinking = new AbortController();
 		arrivingAt;
-		promised;
 		languages = [];
 		#query =   user_derived(() => parseQuery(this.text));
 		get query() {
@@ -18860,13 +17142,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const out = [];
 			for (const video of this.videos) {
 				const result = this.results.get(video.id);
-				if (result && this.passes(video) && this.inPeriod(video)) out.push({
+				if (result) out.push({
 					video,
 					result
 				});
 			}
-			if (this.sort === "mentions") out.sort((a, b) => b.result.mentions - a.result.mentions);
-			if (this.sort === "score") {
+			if (this.meaning) {
 				out.sort((a, b) => b.result.score - a.result.score || b.result.mentions - a.result.mentions);
 				return out.map((g) => ({
 					...g,
@@ -18905,18 +17186,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set byId(value) {
 			set(this.#byId, value);
 		}
-		#timeline =   user_derived(() => {
-			if (this.blank || !this.source || this.source.scope === "video") return void 0;
-			const read = this.videos.filter((v) => this.states.get(v.id) === "read" && this.passes(v));
-			const mentions = new Map([...this.results].map(([id, r]) => [id, r.mentions]));
-			return this.read >= 0 && mentions.size ? buildTimeline(read, mentions) : void 0;
-		});
-		get timeline() {
-			return get(this.#timeline);
-		}
-		set timeline(value) {
-			set(this.#timeline, value);
-		}
 		#playing =   user_derived(() => {
 			const { page, time } = this.tab;
 			if (page.kind !== "watch") return void 0;
@@ -18935,7 +17204,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (page.kind === "watch") out.push("video");
 			if (page.kind === "playlist" || page.kind === "watch" && page.listId || current === "playlist") out.push("playlist");
 			if (page.kind === "channel" || page.kind === "watch" && page.video.channelId || current === "channel") out.push("channel");
-			out.push("library");
 			return out;
 		});
 		get scopes() {
@@ -18944,44 +17212,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		set scopes(value) {
 			set(this.#scopes, value);
 		}
-		#elsewhere =   user_derived(() => {
-			const scope = this.source?.scope;
-			if (scope !== "playlist" && scope !== "channel") return void 0;
-			const here = this.sourceFor(scope, this.tab.page);
-			const same = here && [this.source.key, this.aliasKey].includes(here.key);
-			return here && !same && here.title !== this.source.title ? here : void 0;
-		});
-		get elsewhere() {
-			return get(this.#elsewhere);
-		}
-		set elsewhere(value) {
-			set(this.#elsewhere, value);
-		}
-		#aliasKey =   state("");
-		get aliasKey() {
-			return get(this.#aliasKey);
-		}
-		set aliasKey(value) {
-			set(this.#aliasKey, value, true);
-		}
-		#follow =   user_derived(() => this.settings.follows.find((f) => f.channelId === this.source?.key && f.query === this.text.trim()));
-		get follow() {
-			return get(this.#follow);
-		}
-		set follow(value) {
-			set(this.#follow, value);
-		}
 		constructor() {
-			const worker = new IndexLocal();
-			this.index = connect(worker, (p) => this.receive(p));
-			loadSettings().then((s) => {
-				this.settings = s;
-				this.tab.start();
-			});
-			onSettings((patch) => Object.assign(this.settings, patch));
+			onSettings((s) => Object.assign(this.settings, s));
+			queueMicrotask(() => this.tab.start());
 			user_effect(() => {
 				const request = {
-					query: snapshot(this.asked),
+					query: this.asked,
 					options: {
 						whole: this.settings.whole,
 						near: this.settings.near || 1e400,
@@ -19005,33 +17241,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				});
 			});
 			user_effect(() => {
-				const { page, status } = this.tab;
-				if (status !== "ready" || page.kind !== "watch") return;
+				const { page } = this.tab;
+				if (page.kind !== "watch") return;
 				this.tab.tell("marks", { times: this.results.get(page.video.id)?.hits.map((h) => h.time) ?? [] });
 			});
 		}
 		set(key, value) {
 			this.settings[key] = value;
-			saveSettings({ [key]: snapshot(value) });
-		}
-		passes(video) {
-			if (this.source?.scope === "video") return true;
-			const span = DATE_SPAN[this.dates];
-			if (span !== 1e400 && video.publishedAt !== void 0 && Date.now() - video.publishedAt > span) return false;
-			if (this.length === "all" || video.duration === void 0) return true;
-			if (this.length === "short") return video.duration < 600;
-			return this.length === "long" ? video.duration > 3600 : video.duration >= 600 && video.duration <= 3600;
-		}
-		inPeriod(video) {
-			const p = this.period;
-			return !p || video.publishedAt !== void 0 && video.publishedAt >= p.from && video.publishedAt < p.to;
+			saveSettings(this.settings);
 		}
 		sourceFor(scope, page) {
-			if (scope === "library") return {
-				scope,
-				key: "library",
-				title: t("scopeLibrary")
-			};
 			if (page.kind === "watch") {
 				const { video, listId } = page;
 				if (scope === "video") return {
@@ -19057,7 +17276,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			if (page.kind === "channel" && scope === "channel") return {
 				scope,
-				key: page.url,
+				key: page.id,
 				title: page.title
 			};
 		}
@@ -19065,12 +17284,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			if (page.kind === "watch" && this.arrivingAt === page.video.id) {
 				this.arrivingAt = void 0;
 				this.playReel();
-				if (this.reel?.who) return;
 			}
-			if (page.kind === "watch" && this.promised?.videoId === page.video.id) this.tab.tell("allow", { at: this.promised.at });
-			this.promised = void 0;
 			const scope = this.source?.scope;
-			if (scope === "library" || this.staysWith(page)) return;
+			if (this.staysWith(page)) return;
 			const next = page.kind === "watch" ? "video" : page.kind === "other" ? void 0 : page.kind;
 			const source = next && this.sourceFor(next, page);
 			if (!source) {
@@ -19084,8 +17300,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const { source } = this;
 			if (source?.scope !== "playlist" && source?.scope !== "channel") return false;
 			if (page.kind === "watch") return this.opened.has(page.video.id) || source.scope === "playlist" && page.listId === source.key;
-			const here = this.sourceFor(source.scope, page);
-			return here !== void 0 && [source.key, this.aliasKey].includes(here.key);
+			return this.sourceFor(source.scope, page)?.key === source.key;
 		}
 
 		opened =   new Set();
@@ -19093,9 +17308,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		choose(scope) {
 			const source = this.sourceFor(scope, this.tab.page);
 			if (source && source.key !== this.source?.key) this.open(source, !this.blank);
-		}
-		switchHere() {
-			if (this.elsewhere) this.open(this.elsewhere, !this.blank);
 		}
 		close() {
 			this.work.abort();
@@ -19109,64 +17321,35 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.suggestions = [];
 			this.relatedWords = [];
 			this.languages = [];
-			this.heard = "";
-			this.period = void 0;
 			this.failure = void 0;
 			this.listing = this.unlisted = this.paused = this.armed = false;
 			this.selected = -1;
-			this.captions = "";
-			this.aliasKey = "";
 			this.opened.clear();
-			this.dates = "all";
-			this.length = "all";
 			this.count();
 			this.index.reset();
 		}
-		open(source, armed, captions = "") {
+		open(source, armed) {
 			this.close();
-			this.captions = captions;
 			this.source = source;
 			if (this.tab.page.kind === "watch") this.opened.add(this.tab.page.video.id);
 			this.armed = armed || source.scope === "video";
-			this.sort = this.meaning ? "score" : "order";
 			if (source.scope === "video") {
 				const { page } = this.tab;
 				if (page.kind === "watch") this.videos = [page.video];
 				this.schedule();
-			} else if (source.scope === "library") this.openLibrary();
-			else this.list(source);
-		}
-		async openLibrary() {
-			const { signal } = this.work;
-			this.listing = true;
-			const videos = await this.index.openLibrary();
-			if (signal.aborted) return;
-			for (const v of videos) this.states.set(v.id, "read");
-			this.videos = videos;
-			this.listing = false;
-			this.count();
-			this.learn();
+			} else this.list(source);
 		}
 		async list(source) {
 			const { signal } = this.work;
 			this.listing = this.unlisted = true;
-			if (source.scope === "channel" && !source.key.startsWith("UC")) this.aliasKey = source.key;
 			try {
-				for await (const step of listVideos({
-					...source,
-					scope: source.scope
-				}, this.tab.call.bind(this.tab), uiLang, signal)) {
+				for await (const step of listVideos(source.scope === "channel", source, (target, s) => this.tab.list(target, uiLang, s), signal)) {
 					if (signal.aborted) return;
 					this.source = {
-						scope: source.scope,
-						key: step.key,
+						...source,
 						title: step.title
 					};
 					this.videos = step.videos;
-					if (source.scope === "channel") this.remember({
-						key: step.key,
-						title: step.title
-					});
 					this.schedule();
 				}
 				this.unlisted = false;
@@ -19179,12 +17362,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				this.schedule();
 			}
 		}
-
-		remember(channel) {
-			const { recent } = this.settings;
-			if (recent[0]?.key === channel.key && recent[0].title === channel.title) return;
-			this.set("recent", [channel, ...snapshot(recent).filter((c) => c.key !== channel.key)].slice(0, 8));
-		}
 		count() {
 			const n = {
 				queued: 0,
@@ -19194,24 +17371,21 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			for (const state of this.states.values()) n[state]++;
 			Object.assign(this, n);
-			this.remaining = this.videos.reduce((sum, v) => sum + (!this.states.has(v.id) && this.passes(v) ? 1 : 0), 0);
-		}
-		get lang() {
-			return this.captions || captionLanguage(this.settings);
+			this.remaining = this.videos.reduce((sum, v) => sum + (this.states.has(v.id) ? 0 : 1), 0);
 		}
 		async schedule() {
-			if (!this.armed || this.paused || this.source?.scope === "library") return this.count();
+			if (!this.armed || this.paused) return this.count();
 			const { signal } = this.work;
 			const next = [];
 			for (const video of this.videos) {
 				if (this.states.size >= this.limit) break;
-				if (this.states.has(video.id) || !this.passes(video)) continue;
+				if (this.states.has(video.id)) continue;
 				this.states.set(video.id, "queued");
 				next.push(video);
 			}
 			this.count();
 			if (!next.length) return;
-			const { lang } = this;
+			const lang = captionLanguage();
 			for (let i = 0; i < next.length; i += 100) {
 				const part = next.slice(i, i + 100);
 				const known = await this.index.open(part, lang);
@@ -19230,7 +17404,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		reader() {
 			if (this.pool) return this.pool;
 			const { signal } = this.work;
-			const { lang } = this;
+			const lang = captionLanguage();
 			let refresh = 0;
 			const soon = () => {
 				refresh ||= window.setTimeout(() => {
@@ -19240,10 +17414,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			};
 			this.pool = new Pool({
 				signal,
-				run: (video, s) => this.tab.call("transcript", {
-					videoId: video.id,
-					lang
-				}, s),
+				run: (video, s) => this.tab.transcript(video.id, lang, s),
 				onDone: (video, transcript) => {
 					this.states.set(video.id, transcript.texts.length ? "read" : "empty");
 					if (this.failure === "format") this.failure = void 0;
@@ -19275,11 +17446,10 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 
 		async learn() {
 			const { signal } = this.work;
-			const [suggestions, languages] = await Promise.all([this.index.suggest(), this.index.languages()]);
+			const suggestions = await this.index.suggest();
 			if (signal.aborted) return;
 			this.suggestions = suggestions;
-			this.languages = languages;
-			this.heard = languages[0] ?? "";
+			this.languages = this.index.languages();
 			if (this.settings.translate) this.translate(false);
 			if (this.meaning) this.think(false);
 		}
@@ -19310,24 +17480,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.paused = false;
 			this.schedule();
 		}
-		filter(dates, length) {
-			this.dates = dates;
-			this.length = length;
-			this.schedule();
-		}
-		setCaptions(lang) {
-			if (this.source) this.open(this.source, true, lang);
-		}
 
 		async reread() {
-			const { source, captions } = this;
+			const { source } = this;
 			if (source?.scope !== "video") return;
-			await this.index.drop(source.key, this.lang);
-			this.open(source, true, captions);
-		}
-		setDefaultCaptions(lang) {
-			this.set("captions", lang);
-			if (this.source && this.source.scope !== "library") this.open(this.source, this.armed);
+			await this.index.drop(source.key, captionLanguage());
+			this.open(source, true);
 		}
 		type(text) {
 			this.text = text;
@@ -19336,7 +17494,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.expressions = [];
 			this.relatedWords = [];
 			this.translations = {};
-			this.period = void 0;
 			this.reel = void 0;
 			this.thinking.abort();
 			this.thinking = new AbortController();
@@ -19366,7 +17523,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}
 		setMeaning(on) {
 			this.meaning = on;
-			this.sort = on ? "score" : "order";
 			this.expressions = [];
 			this.relatedWords = [];
 			this.meaningState = "idle";
@@ -19384,7 +17540,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const topic = this.text.trim();
 			if (!topic || this.meaningState === "busy") return;
 			const { signal } = this.thinking;
-			const heard = this.languages[0] ?? this.lang;
+			const heard = this.languages[0] ?? captionLanguage();
 			const own = ownLanguage();
 			const readiness = await meaningReadiness(own, heard);
 			if (signal.aborted) return;
@@ -19472,31 +17628,16 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		translatedText(lang) {
 			return (this.translations[lang] ?? []).map((g) => g.map((term) => term.text).join(" | ")).join(" ");
 		}
-		go(hit, newTab = false) {
+		go(hit) {
 			this.selected = this.hits.indexOf(hit);
-			return this.goTo(hit.videoId, hit.time, newTab);
-		}
-		async goTo(videoId, at, newTab = false) {
 			this.reel = void 0;
-			const time = Math.max(0, at - this.settings.lead);
+			const { videoId, time: at } = hit;
+			const time = Math.max(0, at - 3);
 			const { page } = this.tab;
 			const list = this.source?.scope === "playlist" ? this.source.key : void 0;
 			this.opened.add(videoId);
-			if (newTab) await chrome.tabs.create({
-				url: watchUrl(videoId, time, list),
-				active: false
-			});
-			else if (page.kind === "watch" && page.video.id === videoId) this.tab.tell("play", {
-				time,
-				at
-			});
-			else {
-				this.promised = {
-					videoId,
-					at
-				};
-				await this.tab.navigate(watchUrl(videoId, time, list));
-			}
+			if (page.kind === "watch" && page.video.id === videoId) this.tab.tell("play", { time });
+			else this.tab.navigate(videoId, time, list);
 		}
 		step(by) {
 			if (!this.hits.length) return;
@@ -19512,16 +17653,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.reel = {
 				hits: ordonner(this.hits, index),
 				index
-			};
-			this.playReel();
-		}
-
-		listenInTurn(turns) {
-			if (!turns.length) return;
-			this.reel = {
-				hits: turns.map((turn) => turn.hit),
-				who: turns.map((turn) => turn.who),
-				index: 0
 			};
 			this.playReel();
 		}
@@ -19542,13 +17673,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			const { page } = this.tab;
 			if (page.kind === "watch" && page.video.id === hit.videoId) this.tab.tell("segment", {
 				start,
-				end,
-				at: hit.time
+				end
 			});
 			else {
 				this.arrivingAt = hit.videoId;
 				this.opened.add(hit.videoId);
-				this.tab.navigate(watchUrl(hit.videoId, start));
+				this.tab.navigate(hit.videoId, start);
 			}
 		}
 		moveReel(by) {
@@ -19588,134 +17718,8 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			this.arrivingAt = void 0;
 			this.tab.tell("stop", void 0);
 		}
-		#idle =   user_derived(() => !this.queued && !this.listing);
-		get idle() {
-			return get(this.#idle);
-		}
-		set idle(value) {
-			set(this.#idle, value);
-		}
-		#stage =   user_derived(() => this.read ? `${this.source?.key} ${this.idle ? this.read : `… ${Math.floor(Math.log2(this.read))}`}` : "");
-		get stage() {
-			return get(this.#stage);
-		}
-		set stage(value) {
-			set(this.#stage, value);
-		}
-		book = () => this.index.book();
-		verify = (text) => this.index.verify(text);
-		trends = (days) => this.index.trends(this.videos.flatMap((v) => v.publishedAt ? [[v.id, v.publishedAt]] : []), days);
-		look(forms, text) {
-			this.meaning = false;
-			this.type(/[^\p{L}\p{N}]/u.test(text) ? `"${text}"` : forms.length > 1 && forms.some((f) => f.includes(" ")) ? `"${text}"` : text);
-		}
-		#duel =   state();
-		get duel() {
-			return get(this.#duel);
-		}
-		set duel(value) {
-			set(this.#duel, value);
-		}
-		openDuel() {
-			if (this.duel) return this.duel;
-			const { source } = this;
-			const here = source?.scope === "channel" ? source : this.sourceFor("channel", this.tab.page);
-			const duel = new Duel(this.tab, () => this.settings);
-			duel.start(here && {
-				key: here.key,
-				title: here.title
-			}, this.text.trim());
-			return this.duel = duel;
-		}
-		closeDuel() {
-			if (this.reel?.who) this.stopReel();
-			this.duel?.close();
-			this.duel = void 0;
-		}
-		around = (hit) => this.index.between(hit.videoId, hit.time - 25, hit.until + 25);
-		summaryReadiness = async (hit) => summaryReadiness((await this.around(hit)).lang, uiLang);
-		async summarize(hit, signal) {
-			const { lines, lang } = await this.index.between(hit.videoId, hit.time - 60, hit.until + 90);
-			try {
-				return await summarize(lines.map((l) => l.text).join(" "), this.byId.get(hit.videoId)?.title ?? "", lang, uiLang, {
-					signal,
-					onDownload: (p) => this.download = p
-				});
-			} finally {
-				this.download = void 0;
-			}
-		}
-		copy = (hit) => navigator.clipboard.writeText(momentText(hit, this.byId.get(hit.videoId), this.settings.lead));
-		copyMarkdown = () => navigator.clipboard.writeText(toMarkdown(this.text.trim(), this.hits, this.byId, this.settings.lead));
-		downloadCsv() {
-			const header = [
-				t("csvVideo"),
-				t("csvChannel"),
-				t("csvTime"),
-				t("csvText"),
-				t("csvLink")
-			];
-			const file = new Blob([toCsv(header, this.hits, this.byId, this.settings.lead)], { type: "text/csv" });
-			const link = document.createElement("a");
-			link.href = URL.createObjectURL(file);
-			link.download = `repere-${this.text.trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40)}.csv`;
-			link.click();
-			setTimeout(() => URL.revokeObjectURL(link.href), 1e4);
-		}
-		async toggleFollow() {
-			const { follow, source } = this;
-			const follows = snapshot(this.settings.follows);
-			if (follow) {
-				this.set("follows", follows.filter((f) => !(f.channelId === follow.channelId && f.query === follow.query)));
-				return;
-			}
-			if (source?.scope !== "channel" || !source.key.startsWith("UC")) return;
-			const query = this.text.trim();
-			const seen = await this.tab.call("feed", { channelId: source.key }).then((entries) => entries.map((e) => e.id)).catch(() => this.videos.slice(0, 15).map((v) => v.id));
-			this.set("follows", [...snapshot(this.settings.follows), {
-				channelId: source.key,
-				channel: source.title,
-				query,
-				seen
-			}]);
-		}
-		removeFollow(channelId, query) {
-			const follows = snapshot(this.settings.follows);
-			this.set("follows", follows.filter((f) => !(f.channelId === channelId && f.query === query)));
-		}
-		async checkNow() {
-			if (this.checkingFollows) return;
-			this.checkingFollows = true;
-			try {
-				const lang = captionLanguage(this.settings);
-				const { alerts, seen } = await checkFollows(snapshot(this.settings.follows), {
-					feed: (channelId) => this.tab.call("feed", { channelId }),
-					transcript: (videoId) => this.tab.call("transcript", {
-						videoId,
-						lang
-					})
-				});
-				const known = new Set(this.settings.alerts.map((a) => `${a.videoId} ${a.query}`));
-				this.set("follows", markSeen(snapshot(this.settings.follows), seen));
-				this.set("alerts", [...alerts.filter((a) => !known.has(`${a.videoId} ${a.query}`)), ...snapshot(this.settings.alerts)]);
-				this.set("checkedAt", Date.now());
-			} finally {
-				this.checkingFollows = false;
-			}
-		}
-		openAlert(videoId, time) {
-			this.tab.navigate(watchUrl(videoId, Math.max(0, time - this.settings.lead)));
-		}
-		stats = () => this.index.stats();
-		async clearData() {
-			await this.index.clearCache();
-			this.set("recent", []);
-			if (this.source) this.open(this.source, this.armed);
-		}
-		async forgetLibrary() {
-			await this.index.forgetLibrary();
-			if (this.source?.scope === "library") this.open(this.source, false);
-		}
+
+		copy = (hit) => copier(momentText(hit, this.byId.get(hit.videoId), 3));
 	};
 
 	var root$1 =   from_tree([[
@@ -19734,7 +17738,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	]]);
 	var root_3$1 =   from_tree([[
 		"p",
-		{ class: "ta-rep-doux ta-rep-combien" },
+		{ class: "ta-rep-doux" },
 		" "
 	]]);
 	var root_4$1 =   from_tree([[
@@ -20278,7 +18282,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			" ",
 			[
 				"div",
-				{ class: "ta-champ ta-champ--rep" },
+				{ class: "ta-champ" },
 				,
 				" ",
 				["input", {
@@ -20343,7 +18347,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		};
 
 		const groupes =   user_derived(() => [...new Map(panel.groups.map((g) => [g.video.id, g])).values()]);
-		const portees =   user_derived(() => panel.scopes.filter((s) => s !== "library"));
 		const portee =   user_derived(() => panel.source?.scope);
 		const seule =   user_derived(() => get(portee) === "video");
 		const avecIA = "LanguageModel" in globalThis;
@@ -20432,13 +18435,13 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 					login: o?.login ?? colonne.login,
 					liste: o?.liste,
 					video: hit.videoId,
-					t: Math.max(0, Math.floor(hit.time - panel.settings.lead))
+					t: Math.max(0, Math.floor(hit.time - 3))
 				}), "_blank", "noopener");
 			} else panel.go(hit);
 		}
 		let copie =   state(void 0);
 		async function copier(hit) {
-			await panel.copy(hit);
+			if (!await panel.copy(hit)) return;
 			set(copie, hit);
 			setTimeout(() => get(copie) === hit && set(copie, void 0), 1500);
 		}
@@ -20466,7 +18469,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		var node_1 = sibling(p_1, 2);
 		var consequent = ($$anchor) => {
 			var div_1 = root_1$1();
-			each(div_1, 20, () => get(portees), (s) => s, ($$anchor, s) => {
+			each(div_1, 20, () => panel.scopes, (s) => s, ($$anchor, s) => {
 				var button_1 = root$1();
 				var text_1 = only_child(button_1, true);
 				template_effect(($0) => {
@@ -20494,7 +18497,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			append($$anchor, p_2);
 		};
 		if_block(node_1, ($$render) => {
-			if (get(portees).length > 1 && ($$props.lecture || !get(groupee))) $$render(consequent);
+			if (panel.scopes.length > 1 && ($$props.lecture || !get(groupee))) $$render(consequent);
 			else if (panel.source && !get(seule)) $$render(consequent_1, 1);
 		});
 		var node_2 = sibling(node_1, 2);
@@ -21383,7 +19386,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			acces.version;
 			untrack(() => {
 				set(chaine, l ? new Chaine$1(l) : void 0);
-				get(chaine)?.ouvrir();
+				get(chaine)?.ouvrir(get(route)?.vue === "lecture" ? 0 : void 0);
 			});
 		});
 		user_effect(() => {
@@ -21440,18 +19443,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		});
 		user_effect(() => {
 			if (!get(route) || get(route).vue === "lecture") return;
-			const voulu = `${get(titre)} - Twitch`;
-			const poser = () => {
-				if (document.title !== voulu) document.title = voulu;
-			};
-			poser();
-			const o = new MutationObserver(poser);
-			o.observe(document.head, {
-				childList: true,
-				subtree: true,
-				characterData: true
-			});
-			return () => o.disconnect();
+			return tenirTitre(`${get(titre)} - Twitch`);
 		});
 		var fragment = root_10();
 		var node = first_child(fragment);
@@ -21706,12 +19698,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	}
 	delegate(["click"]);
 
-	var el$1 = (tag, classe, ...enfants) => {
-		const e = document.createElement(tag);
-		e.className = classe;
-		e.append(...enfants);
-		return e;
-	};
 	var bloc;
 	var seule;
 
@@ -21733,7 +19719,7 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	};
 	var eteindre = () => {
 		dit = true;
-		bloc?.replaceChildren(el$1("p", "tse-bulle-texte", t("desactivees")));
+		bloc?.replaceChildren(el("p", "tse-bulle-texte", t("desactivees")));
 		if (seule) setTimeout(ranger, 9e3);
 		refuser();
 	};
@@ -21742,18 +19728,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		attend = true;
 		const oui = await demanderAcces();
 		attend = false;
-		if (acces.coupee) return void bloc?.replaceChildren(el$1("p", "tse-bulle-texte", t("coupee")), el$1("div", "ta-bulle-choix", bouton$1(t("rechargerPage"), () => location.reload(), true)));
+		if (acces.coupee) return void bloc?.replaceChildren(el("p", "tse-bulle-texte", t("coupee")), el("div", "ta-bulle-choix", bouton$1(t("rechargerPage"), () => location.reload(), true)));
 		if (oui === false) eteindre();
 	};
 	var bouton$1 = (texte, clic, fort = false) => {
-		const b = el$1("button", `ta-bulle-bouton${fort ? " ta-bulle-bouton--fort" : ""}`, texte);
+		const b = el("button", `ta-bulle-bouton${fort ? " ta-bulle-bouton--fort" : ""}`, texte);
 		b.type = "button";
 		b.addEventListener("click", clic);
 		return b;
 	};
-	var proposer = (titre) => el$1("div", titre ? "ta-bulle ta-bulle--jointe" : "ta-bulle", ...titre ? [el$1("p", "tse-bulle-titre", t("bulleTitre"))] : [], el$1("p", "tse-bulle-texte", t("bulleTexte")), el$1("div", "ta-bulle-choix", bouton$1(t("autoriser"), () => void autoriser(), true), bouton$1(t("nonMerci"), eteindre)));
+	var proposer = (titre) => el("div", titre ? "ta-bulle ta-bulle--jointe" : "ta-bulle", ...titre ? [el("p", "tse-bulle-titre", t("bulleTitre"))] : [], el("p", "tse-bulle-texte", t("bulleTexte")), el("div", "ta-bulle-choix", bouton$1(t("autoriser"), () => void autoriser(), true), bouton$1(t("nonMerci"), eteindre)));
 	function aSoi() {
-		const croix = el$1("button", "tse-bulle-croix", "×");
+		const croix = el("button", "tse-bulle-croix", "×");
 		croix.type = "button";
 		croix.title = t("fermer");
 		croix.setAttribute("aria-label", t("fermer"));
@@ -21762,12 +19748,12 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			ranger();
 			if (!repondu) refuser();
 		});
-		const fleche = el$1("span", "tse-bulle-fleche");
+		const fleche = el("span", "tse-bulle-fleche");
 		fleche.setAttribute("aria-hidden", "true");
-		const pastille = el$1("span", "tse-bulle-pastille", "▶");
+		const pastille = el("span", "tse-bulle-pastille", "▶");
 		pastille.setAttribute("aria-hidden", "true");
 		bloc = proposer(false);
-		const b = el$1("div", "tse-bulle", fleche, el$1("div", "tse-bulle-tete", pastille, el$1("p", "tse-bulle-titre", t("bulleNouveau")), croix), bloc);
+		const b = el("div", "tse-bulle", fleche, el("div", "tse-bulle-tete", pastille, el("p", "tse-bulle-titre", t("bulleNouveau")), croix), bloc);
 		b.id = "tse-bulle-archives";
 		b.setAttribute("role", "status");
 		return b;
@@ -21860,12 +19846,6 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 		}));
 		return s;
 	};
-	var el = (tag, classe, ...enfants) => {
-		const e = document.createElement(tag);
-		e.className = classe;
-		e.append(...enfants);
-		return e;
-	};
 	var lier = (a, r) => {
 		a.href = adresse(r);
 		a.addEventListener("click", chemin.clic(r));
@@ -21895,7 +19875,11 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	var modele = null;
 	function tenirHaut() {
 		const parcourir = document.querySelector("a[data-a-target=\"browse-link\"]");
-		if (!parcourir || acces.etat !== "oui" && acces.etat !== "demander") return void haut?.remove();
+		if (!parcourir || acces.etat !== "oui" && acces.etat !== "demander") {
+			parcourir?.removeAttribute("data-tse-repos");
+			haut?.remove();
+			return;
+		}
 		let boite = parcourir;
 		while (boite.parentElement && boite.parentElement.children.length === 1 && !boite.parentElement.matches("nav")) boite = boite.parentElement;
 		if (haut?.isConnected && haut.previousElementSibling === boite && modele === boite) return actifHaut(parcourir);
@@ -22020,6 +20004,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	vues.quand(() => {
 		if (barre) peindreBarre();
 	});
+
+	function accorder(hote, neufs) {
+		const foyer = document.activeElement;
+		const dedans = foyer instanceof HTMLElement && hote.contains(foyer);
+		neufs.forEach((n, i) => {
+			const a = hote.children[i];
+			if (!a) hote.append(n);
+			else if (!a.isEqualNode(n)) a.replaceWith(n);
+		});
+		while (hote.children.length > neufs.length) hote.lastElementChild.remove();
+		if (dedans && !foyer.isConnected) neufs.find((n) => n.tagName === foyer.tagName && n.getAttribute("href") === foyer.getAttribute("href"))?.focus({ preventScroll: true });
+	}
 	function peindreBarre() {
 		if (!barre) {
 			barre = el("div", "ta-barre-laterale");
@@ -22027,9 +20023,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 			barre.setAttribute("role", "group");
 		}
 		barre.setAttribute("aria-label", t("dernieresArchives"));
-		const h = el("h3", "ta-bl-titre", el("span", "", t("dernieresArchives")), YT());
 		const siennes = cartes.filter((c) => suit(c.streamer.login));
-		const liste = siennes.slice(0, etendue ? PLUS : DIX).map((c) => {
+		const neufs = [el("h3", "ta-bl-titre", el("span", "", t("dernieresArchives")), YT())];
+		for (const c of siennes.slice(0, etendue ? PLUS : DIX)) {
 			const a = el("a", "ta-bl-carte");
 			const ouverte = !c.source.partielle || listeVod(c.playlist?.titre ?? "");
 			lier(a, {
@@ -22055,19 +20051,18 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 				img.replaceWith(l);
 			});
 			a.append(img, el("b", "", c.streamer.nom), el("time", "ta-bl-quand", ...vue ? [COCHE()] : [], ilYACourt(c.video.le)), el("small", "", ou || c.video.titre));
-			return a;
-		});
-		barre.replaceChildren(h, ...liste);
+			neufs.push(a);
+		}
 		if (siennes.length > DIX) {
 			const b = el("button", "ta-lien ta-bl-plus", t(etendue ? "moins" : "plus"));
 			b.type = "button";
 			b.addEventListener("click", () => {
 				etendue = !etendue;
 				peindreBarre();
-				barre.querySelector(".ta-bl-plus")?.focus();
 			});
-			barre.append(b);
+			neufs.push(b);
 		}
+		accorder(barre, neufs);
 	}
 	var DEMI = 18e5;
 
@@ -22224,6 +20219,9 @@ ${values.properties}` : `Value cannot be cloned with \`$state.snapshot\` — the
 	});
 	setInterval(tenir, 1e3);
 	ecouter(() => entrees.changer());
-	quandChoix((login, ici) => entrees.relire(login, ici));
+	quandChoix((login, ici) => {
+		accueil.oublier();
+		entrees.relire(login, ici);
+	});
 	setTimeout(() => void menage(), 2e4);
 })();

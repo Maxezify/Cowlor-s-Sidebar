@@ -9103,7 +9103,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
 
     const startCycle = (raison = 'inconnue') => {
-      if (cycleActive) { noter('cycle ignoré', raison); return; }
+      if (cycleActive) { clearStability(); noter('cycle ignoré', raison); return; }
       noter('cycle', raison);
       cycleActive = true;
       numCycle += 1;
@@ -22863,7 +22863,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   let fermerIncruste = null;
 
   function ouvrirIncruste() {
-    if (document.getElementById(INCRUSTE_ID)) return;
+    if (document.getElementById(INCRUSTE_ID)?.open) return;
+    fermerIncruste?.();
     if (!urlPanneau) { demanderUrl(); return; }
 
     const voile = document.createElement('dialog');
@@ -22919,7 +22920,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     voile.addEventListener('click', (ev) => { if (ev.target === voile) fermerIncruste?.(); });
 
-    voile.addEventListener('close', () => fermerIncruste?.());
+    voile.addEventListener('close', () => { if (voile.isConnected) fermerIncruste?.(); });
     window.addEventListener('message', surMessage);
 
     document.body.appendChild(voile);
