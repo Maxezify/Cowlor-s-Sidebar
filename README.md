@@ -361,7 +361,7 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2368 Ko | 1114 Ko | 4 906 → **2** |
+| `content.js` | 2368 Ko | 1114 Ko | 4 904 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
@@ -2655,6 +2655,33 @@ Un sous-test qui modélisait un cas impossible — un direct qui rajeunit sans
 changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'il
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
+
+## Top Chaînes : le voile reste sur un choix de dernière minute (v4.33.0.30)
+
+Le scénario 203 tombait de loin en loin : le suédois choisi, des cartes italiennes à
+l'écran, sans voile. Ce n'était pas le banc.
+
+Changer de langue ou de catégorie dans Top Chaînes demande un voile, le temps que le
+classement arrive. Si un voile couvrait déjà la barre, la demande était **ignorée**. Or ce
+voile avait pu voir la barre stable et compter la seconde et demie qui précède sa levée :
+stable, elle l'était sur le choix d'avant. Rien ne le retenait avant le balayage suivant,
+250 ms plus tard. Il se levait, et la barre montrait les chaînes suivies sous « Top
+Chaînes » jusqu'à l'arrivée du classement.
+
+La demande annule maintenant la levée en cours ; le balayage qui suit retient le voile
+jusqu'aux cartes, puis la seconde et demie repart. Le délai maximal, quinze secondes
+comptées depuis le début du voile, n'a pas changé.
+
+Mesuré avec les vrais délais et un réseau simulé à 150 puis 400 ms, le second clic donné
+moins de 250 ms avant la levée : quatre clics sur sept laissaient la barre à découvert, de 0,8
+à 1,9 s ; aucun sur huit depuis.
+
+Le 203 compte une assertion de plus, f) : trois fois, une langue cliquée 2 ms avant la
+levée, chaque image relevée. L'ancienne règle, remise dans une copie du code, la fait
+tomber à chaque tour. Le b), lui, attend que le voile précédent soit levé : le délai
+maximal du banc, raccourci à 1,2 s, pouvait tomber entre le clic et les cartes.
+
+Le banc compte désormais 241 scénarios, 2505 assertions.
 
 ## Les archives YouTube et Repère (v4.33.0.27)
 
@@ -28082,7 +28109,7 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 241 scénarios, 2504 assertions |
+| `npm test` | le harnais Playwright : 241 scénarios, 2505 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
