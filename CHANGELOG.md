@@ -4,6 +4,22 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.32
+
+### Français
+
+- **« Chaînes favorites » : l'or d'un abonnement couvre toute sa rangée**, du titre aux vidéos,
+  avec une marge tout autour, et plus seulement la ligne du titre.
+- **Éteindre les archives YouTube les éteint pour de bon.** Juste après l'ouverture d'une page,
+  une réponse en retard pouvait rallumer l'option que l'on venait d'éteindre.
+
+### English
+
+- **"Favorite channels": a subscription's gold covers its whole row**, from the title to the
+  videos, with some room all around, and no longer just the title line.
+- **Turning YouTube archives off really turns them off.** Right after a page opened, a late
+  answer could turn back on the option you had just turned off.
+
 ## 4.33.0.31
 
 ### Français
