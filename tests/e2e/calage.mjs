@@ -1153,20 +1153,53 @@ scenario('184. Ce qui ne déplace rien — un écho, pas de son commun —, une 
      JSON.stringify(teteA));
 
   /* TROIS CORRECTIONS AU PLUS. « yankee », un salon 1,42 s en avance,
-     recule ; puis son son saute de 0,8 s plus tôt, sa lecture rechargée —
+     recule ; puis son son saute de 0,4 s plus tôt, sa lecture rechargée —
      il recule encore ; et ainsi de suite, un saut sitôt chaque correction.
      Trois corrections dans la fenêtre — cinq minutes, à l'échelle 0,5 —, et
      il est laissé là, et le journal le dit. Mutants — pas de limite ; un
-     rechargement qui ne rouvre pas la mesure. */
+     rechargement qui ne rouvre pas la mesure.
+     CHACUN SON TOUR DE PAROLE (après la 4.33.0.29). Ses trois voix parlaient
+     ensemble, à force égale, et le découpage du son choisissait laquelle le
+     calage entendait : l'extension mesure le son par blocs de 21,3 ms, chaque
+     tuile sur sa propre grille, et ce faux son change de niveau d'un coup,
+     toutes les 30 ms. La voix dont le décalage tombe juste sur les deux
+     grilles sort première calcul après calcul ; à plus de 0,5 s, seule, c'est
+     un écho peut-être, et le calage attend — à raison. Vingt-quatre étapes
+     relevées dans le navigateur, jusqu'à 165 s l'une ; rejouées hors de lui,
+     au son des mêmes instants, sur les fonctions livrées : 89 s au plus quand
+     les trois voix tombent juste, de 32 s à plus de 300 selon la grille
+     sinon. Une étape de trop, et les trois corrections ne tenaient plus dans
+     leurs cinq minutes. Ici, la voix du bas parle d'abord, seule : le calage
+     attend, et le dit ; puis celle du haut, seule : le salon est établi, il
+     recule. Et elle parle seule jusqu'au bout, à 0,4 s — une source près de
+     zéro, que le calage suit sans attendre de seconde voix. */
   await page.evaluate(() => window.tse.salle.fermer());
   await page.evaluate(() => window.tse.salle.ouvrir('xray', 'yankee'));
   await page.evaluate(() => window.tse.salle.auto(0.5));
+  // Les voix de « yankee » : 0,90 · 1,15 · 1,42 s en avance (cf. S_LECTEUR_SONDE) ; une seule parle.
+  const parler = async (seule) => {
+    for (let i = 0; i < 60; i++) {
+      const fait = await cadre('yankee')?.evaluate((s) => {
+        if (typeof window.__taireVoix !== 'function') return false;
+        for (let v = 0; v < 3; v++) window.__taireVoix(v, v === s ? 1 : 0);
+        return true;
+      }, seule).catch(() => false);
+      if (fait) return true;
+      await wait(page, 250);
+    }
+    return false;
+  };
   const lireJ = () => page.evaluate(() => Object.values(window.tse.salle.rapport().calage?.journal || {}));
   const laissee = (j) => j.some((x) => /^\+\d+ s · yankee : 3 corrections en 5 min — laissée là$/.test(x));
+  const tours = [await parler(0)];
+  // La voix du bas, seule à 0,9 s : un écho, peut-être — rien ne bouge.
+  tours.push(await tant(() => /^en attente : une source seule, à [89]\d\d ms — un écho, peut-être : rien ne bouge$/
+    .test(window.tse.salle.rapport().calage?.mesures?.yankee || ''), 120_000));
+  tours.push(!(await lireJ()).some((x) => / → /.test(x)), await parler(2));
   const etapes = [];
   for (let i = 0; i < 5 && !laissee(await lireJ()); i++) {
     const n = (await lireJ()).filter((x) => / → /.test(x)).length;
-    if (i > 0) await cadre('yankee')?.evaluate(() => { window.__decalerSon(-800); window.__recharger(); }).catch(() => null);
+    if (i > 0) await cadre('yankee')?.evaluate(() => { window.__decalerSon(-400); window.__recharger(); }).catch(() => null);
     // Une correction de plus — ou la limite.
     etapes.push(await tant((n) => {
       const j = Object.values(window.tse.salle.rapport().calage?.journal || {});
@@ -1180,11 +1213,13 @@ scenario('184. Ce qui ne déplace rien — un écho, pas de son commun —, une 
   const iL = jB.findIndex((e) => /^yankee : 3 corrections en 5 min — laissée là$/.test(e.x));
   const dans = iL < 0 ? [] : jB.slice(0, iL).filter((e) => / → /.test(e.x) && jB[iL].t - e.t <= 300);
   ok('trois corrections au plus : un salon qui saute recule à chaque fois, et à la troisième en cinq minutes, il est laissé là — le journal le dit',
-     etapes.every(Boolean) && iL >= 0 && dans.length === 3 && jB.slice(iL + 1).every((e) => !/ → /.test(e.x))
+     tours.every(Boolean) && etapes.every(Boolean) && iL >= 0 && dans.length === 3 && jB.slice(iL + 1).every((e) => !/ → /.test(e.x))
      && rB.calage?.corrections === 3
-     && /^yankee en avance de 1\.[0-4]\d s/.test(gB[0] || '') && gB.slice(1).every((x) => /^yankee en avance de [01]\.\d\d s/.test(x))
-     && gB.every((x) => /→ yankee recule de [\d.]+ s$/.test(x)),
-     JSON.stringify({ etapes, iL, dans, calage: rB.calage }));
+     && /^yankee en avance de 1\.[34]\d s/.test(gB[0] || '') && gB.slice(1).every((x) => /^yankee en avance de 0\.[34]\d s/.test(x))
+     && gB.every((x) => /→ yankee recule de [\d.]+ s$/.test(x))
+     // Le dernier saut n'est suivi d'aucun recul : c'est son rechargement qui a rouvert la mesure.
+     && /· rouverte \+\d+ s \(rechargement\) ·/.test(rB.calage?.chronologie?.yankee || ''),
+     JSON.stringify({ tours, etapes, iL, dans, calage: rB.calage }));
   // Et l'en-tête le dit, en rouge : le calage ne la corrigera plus.
   const teteB = await lireTete();
   ok('…et l\'en-tête le dit en rouge : « yankee laissée là : 3 corrections en 5 min »',
