@@ -4,6 +4,24 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.30
+
+### Français
+
+Top Chaînes : le voile reste jusqu'aux bonnes chaînes.
+
+- **Deux langues choisies de suite** (ou deux catégories) : si le second choix tombait juste
+  avant que la barre ne réapparaisse, vos chaînes suivies s'affichaient une à deux secondes
+  sous « Top Chaînes ». La barre attend maintenant les chaînes du second choix.
+
+### English
+
+Top Channels: the veil stays until the right channels are there.
+
+- **Two languages picked in a row** (or two categories): if the second choice fell just
+  before the sidebar came back, your followed channels showed for a second or two under
+  "Top Channels". The sidebar now waits for the channels of the second choice.
+
 ## 4.33.0.29
 
 ### Français
