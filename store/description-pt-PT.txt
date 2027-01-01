@@ -57,7 +57,7 @@ O cursor «▶» nessa barra abre o co-stream lado a lado, sem sair da página:
 
 - Diz o que abre: «Ver os 3». Os participantes que não segues aparecem na ponta: vai até eles para os acrescentar, ou usa Shift+clique para abrir o co-stream inteiro.
 - Um clique num quadro dá-lhe o som — as teclas de 1 a 6 também —, e o chat segue o som.
-- As transmissões alinham-se sozinhas pelo som em comum, em cerca de um minuto de escuta.
+- As transmissões alinham-se sozinhas pelo som em comum, em cerca de um minuto de escuta (a partir do Firefox 150).
 - No máximo seis transmissões no ecrã; as outras esperam por baixo, e um clique fá-las entrar.
 - Nada escondido: a sala não dá pontos do canal, e os anúncios passam lá como em qualquer lado.
 
@@ -151,7 +151,7 @@ A extensão fala a língua da tua interface, em cada texto, distintivo e dica:
 - 🌐 …e o inglês para todas as outras línguas.
 
 ➤ 🚀 PARA COMEÇAR
-1. Clica em «Adicionar ao Chrome».
+1. Clica em «Adicionar ao Firefox».
 2. Recarrega a página.
 
 É só isto. A roda dentada ao lado do título da barra lateral abre o guia sempre que quiseres.
