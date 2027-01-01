@@ -81,7 +81,7 @@
 
 <div class="ta-favoris" role="presentation" onpointermove={pose.viser}>
   {#each rayons as x (x.login)}
-    {@const or = x.abonne && !!x.streamer}
+    {const or = $derived(x.abonne && !!x.streamer)}
     <section class={['ta-rayon', or && 'ta-abonnee']} style:--tse-sub-phase={or ? phase(x.login) : undefined} aria-busy={!x.videos}>
       {#if or}<span class="tse-deco tse-lueur-deco" aria-hidden="true"><span></span><span></span><span></span><span></span></span>{/if}
       {#if x.streamer}
