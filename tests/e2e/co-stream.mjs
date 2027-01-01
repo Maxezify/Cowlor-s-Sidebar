@@ -311,7 +311,7 @@ scenario('129. Pastille de co-stream — Guest Star, quand Twitch n\'écrit pas 
   const suivies = await page.evaluate(() => {
     const get = (l) => [...document.querySelectorAll('.side-nav-card')]
       .find((c) => c.dataset.tseLogin === l);
-    const badge = (l) => get(l)?.querySelector('.tse-collab-badge')?.textContent ?? null;
+    const badge = (l) => (get(l) ? get(l).querySelector('.tse-collab-badge')?.textContent ?? null : 'pas de carte');
     return { seule: badge('seule'), avecN: badge('avecn') };
   });
   /* LE « +N » DE TWITCH RESTE PRIORITAIRE : c'est son nombre sur sa carte, et

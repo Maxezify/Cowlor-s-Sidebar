@@ -29,7 +29,7 @@ scenario('18. Localisation — aucune langue ne peut diverger', async () => {
     if (extra.length) issues.push(`${l} en trop ${extra}`);
     if (dupes.length) issues.push(`${l} doublons ${dupes}`);
   }
-  ok(`jeux de clés identiques dans les ${langs.length} langues`, issues.length === 0, issues.join(' | '));
+  ok(`jeux de clés identiques dans les ${langs.length} langues`, ref.size > 0 && issues.length === 0, issues.join(' | '));
   ok(`même nombre de clés partout (${ref.size})`,
      langs.every(l => keysOf(l).length === ref.size),
      langs.map(l => `${l}=${keysOf(l).length}`).join(' '));

@@ -361,7 +361,7 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2368 Ko | 1114 Ko | 4 904 → **2** |
+| `content.js` | 2368 Ko | 1114 Ko | 4 905 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
@@ -2681,7 +2681,7 @@ levée, chaque image relevée. L'ancienne règle, remise dans une copie du code,
 tomber à chaque tour. Le b), lui, attend que le voile précédent soit levé : le délai
 maximal du banc, raccourci à 1,2 s, pouvait tomber entre le clic et les cartes.
 
-Le banc compte désormais 242 scénarios, 2520 assertions, avec le 243, qui garde l'audit des
+Le banc compte désormais 242 scénarios, 2522 assertions, avec le 243, qui garde l'audit des
 archives (plus bas).
 
 ### Onze autres scénarios qui tombaient de loin en loin
@@ -2707,6 +2707,30 @@ prouvée. Aucune assertion n'a été ajoutée ni retirée.
 Les 224, 225, 226 et 237 avaient la même faiblesse que le 221, sans être encore tombés.
 Les causes des 160, 161, 192, 196 et 221 ont été reproduites à volonté, et les tests corrigés
 y résistent. Chacun des neuf corrigés ici tombe encore sur une copie du code abîmée exprès.
+
+### Le banc, vérifié test par test (v4.33.0.30)
+
+Un test peut mentir de deux façons : passer alors que l'extension est cassée, ou tomber
+alors qu'elle va bien. Les deux ont été cherchées dans tout le banc.
+
+**Ceux qui passaient à tort.** L'extension a été abîmée exprès, pièce par pièce, et chaque
+assertion devait tomber. 38 se taisaient : la plupart vérifiaient qu'une chose était absente
+sans vérifier d'abord que son décor était là. Elles exigent maintenant les deux. Une douzaine
+d'attentes guettaient un état qui ne pouvait plus venir — dix places quand il y en a quinze —
+et expiraient sans rien dire. Le juge du banc comptait vert un scénario resté « à rejouer ».
+Et aucune erreur du service worker n'était vue : elles le sont, et il n'y en a pas.
+
+**Ceux qui tombaient à tort.** Tout le banc a été rejoué sur des pages trois fois plus lentes.
+Les 81, 144, 145, 146, 220 et 236 tenaient à quelques dizaines de millisecondes : ils
+mesuraient la machine. Ils jugent désormais l'horloge de l'animation, des durées plus larges,
+ou ce qui reste vrai avant et après l'instant mesuré.
+
+**Et un défaut de l'extension**, que le 122 n'avait montré qu'une fois. Le navigateur n'annonce
+la fermeture d'une fenêtre qu'à l'image suivante. Le panneau refermé puis rouvert dans la même
+image — ce qu'une page chargée rend possible — était refermé aussitôt par l'annonce du
+précédent ; de même, « Effacer l'historique » annulé puis redemandé laissait un bouton
+« Effacer » sans effet. L'annonce n'agit plus que sur la fenêtre qui l'a envoyée. Une assertion de plus au
+122, par les trois sorties du panneau, et une au 70.
 
 ## Les archives YouTube et Repère (v4.33.0.27)
 
@@ -28186,7 +28210,7 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 242 scénarios, 2520 assertions |
+| `npm test` | le harnais Playwright : 242 scénarios, 2522 assertions |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |

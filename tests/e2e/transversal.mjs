@@ -61,7 +61,7 @@ scenario('234. Modern Web Guidance (4.33.0.10) — déplacer sans défaire, le s
   /* ══ L'ACCUEIL ══════════════════════════════════════════════════════════ */
   const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilDebut: false } });
   await plateauAccueil(page);
-  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 10
+  await attendre(page, () => document.querySelectorAll('#tse-accueil .tse-acc-place:not(.tse-acc-place--attente)').length === 15
     && document.querySelectorAll('#tse-accueil .tse-acc-rayon--une .tse-acc-carte').length === 5, 12_000);
   const PLACES = '#tse-accueil .tse-acc-place';
 

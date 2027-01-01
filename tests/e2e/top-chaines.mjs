@@ -266,7 +266,7 @@ scenario('34. Chaînes globales — classer ce que l\'API refuse de classer', as
     const cats = await page.evaluate(() => window.__calls.flatMap(c => c.cats || []));
     const apresAmorce = cats.slice(11);   // au-delà de la marche initiale
     ok('les passes légères n\'ont pas interrogé sa catégorie',
-       !apresAmorce.includes('cAbove'), apresAmorce.join(','));
+       apresAmorce.length > 0 && !apresAmorce.includes('cAbove'), apresAmorce.join(','));
     ok('elle reste donc au classement, intacte',
        await page.evaluate(() => window.tse.global.top(40).some(r => r.login === 'star')));
     await page.close();
@@ -1123,9 +1123,9 @@ scenario('41. Cache — le mode global ne doit rien laisser derrière lui', asyn
     options: [...document.querySelectorAll('#tse-lang-dd .tse-dd-opt')].map(o => o.dataset.value),
   }));
   ok('au départ, la chaîne suivie ne porte aucune langue',
-     avant.langs.every(l => l === ''), JSON.stringify(avant));
+     avant.langs.length === 1 && avant.langs[0] === '', JSON.stringify(avant));
   ok('et « Français » n\'est pas proposé dans la liste suivie',
-     !avant.options.includes('Français'), avant.options.join(','));
+     avant.options.length > 0 && !avant.options.includes('Français'), avant.options.join(','));
 
   // ── b) une seule carte par chaîne dans le classement ───────────────────
   await page.evaluate(() =>
@@ -1340,7 +1340,8 @@ scenario('86. Top Chaînes — le filtre qui ne rend personne le DIT', async () 
     await p2.evaluate(() =>
       document.querySelector('#tse-mode-row [data-tse-mode="global"]').click());
     await wait(p2, 3000);
-    const vide = await p2.evaluate(() => window.tse.global.top(1).length);
+    const vide = await p2.evaluate(() => (document.querySelector('#tse-mode-row [data-tse-mode="global"]')
+      .getAttribute('aria-pressed') === 'true' ? window.tse.global.top(1).length : 'pas dans le Top Chaînes'));
     ok('un classement vide FAUTE DE RÉSEAU ne s\'annonce pas comme un résultat',
        vide === 0 && !(await p2.evaluate(() => !!document.getElementById('tse-global-empty'))),
        'le message est apparu alors qu\'aucune marche n\'a abouti');
@@ -1514,7 +1515,7 @@ scenario('104. Top Chaînes avec une seule chaîne suivie, et elle est décorée
     window.tse.rescan();
   }, h);
   await attendre(page,
-    () => document.querySelectorAll('[data-tse-viewers]').length === 3, 9000);
+    () => document.querySelectorAll('[data-tse-viewers]:not([data-tse-global])').length === 3, 9000);
   await hoverLogin(page, 'duo');
   await attendre(page,
     () => !!document.querySelector('.tse-preview__badge--costream strong'), 8000);

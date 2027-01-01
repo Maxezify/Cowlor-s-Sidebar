@@ -2,7 +2,7 @@
 // l'absence, les rayons.
 import { scenario, ok, wait, attendre, nz, erreurDePage } from '../support/banc.mjs';
 import { browser, MOTEUR } from '../support/navigateur.mjs';
-import { fileText, PIXEL, freshTwitch, hoverLogin } from '../support/pages.mjs';
+import { fileText, PIXEL, freshTwitch, hoverLogin, apercuDe } from '../support/pages.mjs';
 import {
   RAYONS_ACCUEIL, SUIVIES_ACCUEIL, UNE_ACCUEIL, TOP_ACCUEIL, lecteurAccueil, ouvrirAccueil, plateauAccueil,
   decorEntier, rapportAccueil, opsAccueil,
@@ -1147,7 +1147,7 @@ scenario('217. « À la une » et le Top 15 — les directs du carrousel, la lan
     window.__cats = [...Array(100)].map((_, i) => ({ name: 'w' + i, viewers: 6000,
       streams: [5000, 4900, 4800, 4700].map((v, k) => ({ login: `w${i}_${k}`, viewers: v })) }));
   });
-  await attendre(partiel, () => document.querySelectorAll('#tse-accueil .tse-acc-place').length === 10
+  await attendre(partiel, () => document.querySelectorAll('#tse-accueil .tse-acc-place').length === 15
     && !document.querySelector('#tse-accueil .tse-acc-note').hidden, 15_000);
   await wait(partiel, 2500);   // plus que l'âge minimal d'une référence (1,5 s au banc)
   const lirePartiel = () => partiel.evaluate(() => ({
@@ -1336,6 +1336,7 @@ scenario('218. « Depuis le début » — l\'archive du direct en cours, seuleme
   const boutons = () => page.evaluate(() => Object.fromEntries(['korbek', 'velmoria', 'nyxaria'].map((l) => {
     const z = document.querySelector(`#tse-accueil-heros [data-tse-cle="${l}"], #tse-accueil [data-tse-cle="${l}"]`);
     const a = z && z.querySelector('.tse-acc-debut');
+    if (!z) return [l, 'pas de carte'];
     return [l, a && !a.hidden && !('tseReserve' in a.dataset) ? { href: a.getAttribute('href'), titre: a.title, texte: a.textContent } : null];
   })));
   const b1 = await boutons();
@@ -1482,10 +1483,7 @@ scenario('219. L\'aperçu au survol sur l\'accueil — nos cartes et celles de T
   const page = await ouvrirAccueil({ visites: { korbek: [1] }, options: { accueilTop: false, accueilDebut: false } });
   await plateauAccueil(page);
   await attendre(page, () => !!document.querySelector('#tse-accueil .tse-acc-carte[data-tse-cle="tessaly"]'), 6000);
-  const ouvert = () => page.evaluate(() => {
-    const p = document.querySelector('.tse-preview[data-tse-visible="true"]');
-    return p ? (p.querySelector('.tse-preview__thumb')?.getAttribute('src') || '').replace(/^.*live_user_([a-z0-9_]+)-.*$/, '$1') : null;
-  });
+  const ouvert = () => apercuDe(page);
   const survoler = (sel) => page.evaluate((s) => document.querySelector(s).dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })), sel);
   const quitter = (sel) => page.evaluate((s) => document.querySelector(s).dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })), sel);
   // a) Une carte de l'extension.
@@ -1752,13 +1750,18 @@ scenario('220. L\'accueil d\'emblée — jamais celui de Twitch le temps des don
   await attendre(c, () => window.tse.accueil.rapport().heros.montre, 12_000);
   await wait(c, 400);
   const ic = await lireImages(c);
-  const dureeVoile = ic.voilees ? await c.evaluate(() => {
-    const im = window.__images.filter((x) => x.accueil);
-    return im.filter((x) => x.voile).at(-1).t - im[0].t;
-  }) : 0;
+  /* LA LEVÉE TOMBE ENTRE DEUX IMAGES : la dernière voilée, et la suivante. Une
+     machine lente en saute, et le voile se lisait trop court du morceau
+     perdu — 1 271 ms pour 1 490. Chaque borne se tient donc du bon côté, et le
+     départ est l'arrivée de l'accueil de Twitch, pas sa première image. */
+  const levee = ic.voilees ? await c.evaluate(() => {
+    const im = window.__images.filter((x) => x.accueil), fin = im.findLastIndex((x) => x.voile);
+    const debut = window.tse.accueil.rapport().chrono.defileur;
+    return { auMoins: im[fin].t - debut, auPlus: im[fin + 1].t - debut, debutJuste: debut <= im[0].t + 50 };
+  }) : null;
   ok('les données qui tardent : voilé une seconde et demie, puis l\'accueil de Twitch, puis le nôtre à la réponse',
-     ic.rapport.voile.levees.attente === 1 && dureeVoile >= 1300 && dureeVoile <= 2100 && ic.carrousel > 0 && ic.rapport.heros.montre,
-     JSON.stringify({ dureeVoile, voile: ic.rapport.voile, carrousel: ic.carrousel, chrono: ic.rapport.chrono }));
+     ic.rapport.voile.levees.attente === 1 && !!levee && levee.debutJuste && levee.auPlus >= 1300 && levee.auMoins <= 2100 && ic.carrousel > 0 && ic.rapport.heros.montre,
+     JSON.stringify({ levee, voile: ic.rapport.voile, carrousel: ic.carrousel, chrono: ic.rapport.chrono }));
   const apres = await c.evaluate(() => ({ remplace: window.__images.slice(-20).every((x) => !x.car && x.heros),
                                           parDonnees: window.tse.accueil.rapport().peinturesDonnees }));
   ok('…et le héros a remplacé le carrousel, peint par la réponse elle-même et non au réveil suivant',
@@ -2543,15 +2546,16 @@ scenario('222. Une étiquette par carte — un fait, un seul, dans l\'ordre ; su
   await wait(pe, 3_000);
   const z1 = await demandes(pe, 'zephyr');
   ok('…et une chaîne que Twitch omet n\'est redemandée qu\'une fois par période de relevé, pas à chaque peinture',
-     z1 - z0 <= 7, JSON.stringify({ z0, z1 }));
+     z1 - z0 >= 1 && z1 - z0 <= 7, JSON.stringify({ z0, z1 }));
   /* UNE REPRISE N'EST PAS UN RETOUR : un autre direct, et la fiche lue
      pendant le précédent ne dit plus rien de celui-ci. */
   await pe.evaluate(() => { window.__fx.aurore = { ...window.__fx.aurore, sid: '9903', createdAt: new Date(Date.now() - 30_000).toISOString() }; });
   const sel = '#tse-accueil [data-tse-cle="aurore"] .tse-acc-vignette';
   await attendre(pe, (q) => document.querySelector(q)?.getAttribute('data-tse-etiquette') !== 'De retour après 41 jours', 5_000, sel);
   const repris = await pe.evaluate((q) => document.querySelector(q)?.getAttribute('data-tse-etiquette') ?? null, sel);
+  const surPlace = await pe.evaluate((q) => !!document.querySelector(q), sel);
   ok('…et un autre direct n\'est pas « de retour » : la fiche lue pendant le précédent ne dit rien de lui',
-     repris !== 'De retour après 41 jours', String(repris));
+     surPlace && repris !== 'De retour après 41 jours', JSON.stringify({ surPlace, repris }));
 
   // e) En quittant l'accueil, plus une étiquette nulle part.
   await pe.evaluate(() => history.pushState({}, '', '/korbek'));
@@ -3056,8 +3060,8 @@ scenario('225. Des rayons qui disent pourquoi — la chaîne que vous regardez s
   await decorEntier(pd, async () => { await plateauAccueil(pd); await decor(pd); });
   await attendre(pd, () => { const r = window.tse.accueil.rapport(); return r.heros.montre && r.rdv.enCours === false; }, 20_000);
   await wait(pd, 1_500);
-  const d = { rayons: (await lire(pd)).filter((x) => x.montre).length, appels: (await appels(pd)).length };
-  ok('d) « Parce que vous regardez souvent… » décoché : ni rayon, ni demande', d.rayons === 0 && d.appels === 0, JSON.stringify(d));
+  const d = { pret: await pd.evaluate(() => window.tse.accueil.rapport().heros.montre), rayons: (await lire(pd)).filter((x) => x.montre).length, appels: (await appels(pd)).length };
+  ok('d) « Parce que vous regardez souvent… » décoché : ni rayon, ni demande', d.pret && d.rayons === 0 && d.appels === 0, JSON.stringify(d));
   await pd.close();
 });
 
@@ -3132,7 +3136,7 @@ scenario('226. Ranger l\'accueil de Twitch — masquer un rayon de catégorie d\
      elles, n'en bougent pas d'un pixel : leur lien entoure déjà un bloc. */
   const cliquerApres = async (p) => {
     await attendre(p, () => [...document.querySelectorAll('main .find-me > article > a[data-a-target="preview-card-image-link"]')]
-      .every((l) => l.hasAttribute('data-tse-duree')), 15_000);
+      .filter((l) => l.hasAttribute('data-tse-duree')).length === 4, 15_000);   // les quatre en direct
     const r = await p.evaluate(() => { const b = document.getElementById('e-cat').getBoundingClientRect(); return { x: b.right, y: b.top + b.height / 2 }; });
     await p.mouse.click(r.x + 24, r.y);
   };
@@ -4464,7 +4468,7 @@ scenario('233. Les places d\'ailleurs (4.33.0.6) et la pulsation (4.33.0.9) — 
   /* h) LE TOP 15 COUPÉ : aucune place, d'ici ni d'ailleurs, et plus un
      classement ne part. */
   await pa.evaluate(() => { window.tse.global.off(); window.tse.options.poser('accueilTop', false); });
-  await attendre(pa, () => ![...document.querySelectorAll('[data-tse-etiq]')].some((n) => /^(rang|langue|monde)$/.test(n.getAttribute('data-tse-etiq'))), 5_000);
+  await attendre(pa, () => ![...document.querySelectorAll('[data-tse-etiq]')].some((n) => n.getClientRects().length && /^(rang|langue|monde)$/.test(n.getAttribute('data-tse-etiq'))), 5_000);
   const t0 = await pa.evaluate(() => window.__calls.filter((c) => c.names.some((n) => /^TseTagTop$|^TseCategories$|^TseCategoryTop$/.test(n))).length);
   await wait(pa, 3_000);
   const e4 = await lire(pa);

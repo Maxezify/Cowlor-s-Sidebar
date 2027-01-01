@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scenario, ok, wait, attendre, RACINE, SUPPORT } from '../support/banc.mjs';
-import { fresh, freshTwitch, hoverCard, unhoverCard, hoverLogin } from '../support/pages.mjs';
+import { fresh, freshTwitch, hoverCard, unhoverCard, hoverLogin, apercuDe } from '../support/pages.mjs';
 
 // ═════════════ 28. Anti-pub — inerte hors iframe ═════════════
 scenario('28. Anti-pub — chargé avec la sidebar, mais strictement inerte en top-level', async () => {
@@ -142,10 +142,10 @@ scenario('30. Aperçu — l\'iframe n\'apparaît qu\'une fois une image affiché
         deux: { id:'2', createdAt:h, viewers:900,  game:'G', tags:[] },
       };
       // Compte les écouteurs 'message' posés sur window.
-      window.__msgListeners = 0;
+      window.__msgListeners = 0; window.__msgPoses = 0;
       const add = window.addEventListener.bind(window);
       const rem = window.removeEventListener.bind(window);
-      window.addEventListener = (t, ...rest) => { if (t === 'message') window.__msgListeners++; return add(t, ...rest); };
+      window.addEventListener = (t, ...rest) => { if (t === 'message') { window.__msgListeners++; window.__msgPoses++; } return add(t, ...rest); };
       window.removeEventListener = (t, ...rest) => { if (t === 'message') window.__msgListeners--; return rem(t, ...rest); };
       window.__addCard('un',   'G', '1 k');
       window.__addCard('deux', 'G', '900');
@@ -157,8 +157,8 @@ scenario('30. Aperçu — l\'iframe n\'apparaît qu\'une fois une image affiché
       await unhoverCard(page, i % 2);
     }
     await wait(page, 600);
-    const leaked = await page.evaluate(() => window.__msgListeners);
-    ok('aucun écouteur laissé derrière après 4 survols', leaked <= 1, `${leaked} restant(s)`);
+    const [leaked, poses] = await page.evaluate(() => [window.__msgListeners, window.__msgPoses]);
+    ok('aucun écouteur laissé derrière après 4 survols', poses >= 4 && leaked <= 1, `${poses} posé(s), ${leaked} restant(s)`);
     await page.close();
   }
 });
@@ -438,10 +438,10 @@ scenario('33. Préchargement — réchauffer pendant les périodes calmes', asyn
     // centaines de millisecondes. Mesurer sans cette attente reviendrait à
     // observer une fenêtre où la porte est légitimement ouverte, et à conclure
     // qu'elle ne ferme pas.
-    await page.waitForFunction(
+    const reconnu = await page.waitForFunction(
       () => document.querySelector('#side-nav')?.matches(':hover') === true,
-      null, { timeout: 5000 });
-    ok('le survol est reconnu par le navigateur', true);
+      null, { timeout: 5000 }).then(() => true, () => false);
+    ok('le survol est reconnu par le navigateur', reconnu);
 
     // Porte FERMÉE : deux chaînes neuves, jamais préchargées, apparaissent
     // alors que le pointeur est sur la sidebar. Rien ne doit partir.
@@ -525,8 +525,9 @@ scenario('50. Aperçu — le badge d\'abonnement', async () => {
     await wait(page, 500);
     const b = await page.evaluate(() => {
       const el = document.querySelector('.tse-preview__badge--sub, .tse-preview__badge--exsub');
-      return el ? { classe: el.className, texte: el.textContent.trim() } : null;
+      return { classe: el?.className ?? null, texte: el?.textContent.trim() ?? null };
     });
+    b.sur = await apercuDe(page);
     await unhoverCard(page, 0);
     await wait(page, 200);
     return b;
@@ -548,7 +549,7 @@ scenario('50. Aperçu — le badge d\'abonnement', async () => {
   // Une chaîne dont on ne sait rien : PAS de badge. Un « Abonné » sans durée
   // n'apprendrait rien que le filet doré de la carte ne dise déjà.
   const rien = await badge('inconnue');
-  ok('une chaîne sans historique n\'affiche aucun badge', rien === null, JSON.stringify(rien));
+  ok('une chaîne sans historique n\'affiche aucun badge', rien.sur === 'inconnue' && rien.texte === null, JSON.stringify(rien));
 
   /* ── LA LIGNE DE TWITCH, PONCTUÉE COMME LES NÔTRES ──────────────────────
      Twitch injecte sous certaines cartes une ligne à lui — une série de
@@ -1013,8 +1014,8 @@ scenario('59. Aperçu — ce que l\'interstitielle disait, le badge le dit maint
 
     await hoverCard(page, 3);
     await wait(page, 1500);
-    const quatre = await badgeCcl(page);
-    ok('et une chaîne sans étiquette n\'a pas de badge du tout', quatre === null,
+    const quatre = { sur: await apercuDe(page), badge: await badgeCcl(page) };
+    ok('et une chaîne sans étiquette n\'a pas de badge du tout', quatre.sur === 'delta' && quatre.badge === null,
        JSON.stringify(quatre));
     await page.close();
   }
@@ -1316,7 +1317,7 @@ scenario('63. Aperçu — « Vient de passer sur … », et seulement quand c\'e
   await hoverCard(page, 2);
   await wait(page, 1500);
   ok('une chaîne qui ne change pas de catégorie n\'a pas de badge',
-     (await badgeSwitch(page)) === null, JSON.stringify(await badgeSwitch(page)));
+     (await apercuDe(page)) === 'loutre' && (await badgeSwitch(page)) === null, JSON.stringify([await apercuDe(page), await badgeSwitch(page)]));
   await unhoverCard(page, 2);
 
   // ── b) LE cas : bascule en cours de session ─────────────────────────────
@@ -1344,9 +1345,9 @@ scenario('63. Aperçu — « Vient de passer sur … », et seulement quand c\'e
   await wait(page, 3000);
   await hoverCard(page, 1);
   await wait(page, 1500);
-  const debut = await badgeSwitch(page);
+  const debut = { sur: await apercuDe(page), badge: await badgeSwitch(page) };
   ok('une NOUVELLE session ne déclenche pas le badge, même si la catégorie diffère',
-     debut === null, JSON.stringify(debut));
+     debut.sur === 'blaireau' && debut.badge === null, JSON.stringify(debut));
   await unhoverCard(page, 1);
 
   /* ── d) la péremption ────────────────────────────────────────────────────
@@ -1385,8 +1386,8 @@ scenario('63. Aperçu — « Vient de passer sur … », et seulement quand c\'e
 
   await hoverCard(page, 2);
   await wait(page, 1500);
-  ok('et le badge a disparu de l\'aperçu', (await badgeSwitch(page)) === null,
-     JSON.stringify(await badgeSwitch(page)));
+  ok('et le badge a disparu de l\'aperçu', (await apercuDe(page)) === 'loutre' && (await badgeSwitch(page)) === null,
+     JSON.stringify([await apercuDe(page), await badgeSwitch(page)]));
   await page.close();
 });
 
@@ -1626,7 +1627,8 @@ scenario('93. Le subathon dans l\'aperçu — un badge, un arc-en-ciel, et pas u
   await survoler('ordi');
   const sans = await page.evaluate(() =>
     !!document.querySelector('.tse-preview__badge--subathon'));
-  ok('…et une chaîne ordinaire n\'en porte aucun',  !sans, String(sans));
+  const surOrdi = await apercuDe(page);
+  ok('…et une chaîne ordinaire n\'en porte aucun', surOrdi === 'ordi' && !sans, `${surOrdi} ${sans}`);
   await quitter('ordi');
 
   /* ── L'ARC-EN-CIEL, ÉCHANTILLONNÉ SUR TOUT SON CYCLE ──────────────────────
@@ -1833,7 +1835,7 @@ scenario('94. L\'aperçu au survol — un délai d\'intention, et ce qu\'il filt
       window.__addCard(l, 'Discussions', '500');
     }
   });
-  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 9);
+  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 5);
   /* ATTENDRE QUE LE VOILE SE LÈVE, et ce n'est pas une précaution de confort :
      le voile de chargement couvre la barre, et un VRAI pointeur ne traverse
      pas un élément posé par-dessus. Tant qu'il est là, aucune carte ne reçoit

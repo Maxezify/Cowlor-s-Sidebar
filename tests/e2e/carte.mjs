@@ -281,7 +281,7 @@ scenario('91. Le subathon — le reconnaître au titre, le dire sur la carte', a
       for (const n of p.childNodes) if (n.nodeType === 3) n.__tseTemoin = true;
     }
   }, LONG);
-  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 9);
+  await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 5);
 
   const lire = () => page.evaluate(() => {
     const out = {};
@@ -2114,7 +2114,7 @@ scenario('166. La carte sponsorisée — une carte ordinaire, au pixel', async (
     const c = (l) => document.querySelector(`.side-nav-card[data-tse-login="${l}"]`);
     const ordre = [...document.querySelectorAll('.side-nav-card')].map((x) => x.dataset.tseLogin);
     return { duo: !!c('duo')?.querySelector('img[alt^="Co-stream"]'),
-             vide: !c('vide')?.querySelector('p[title]'),
+             vide: !!c('vide') && !c('vide').querySelector('p[title]'),
              dore: !!c('dore')?.classList.contains('tse-sub'),
              jour: !!c('jour')?.dataset.tseSubathonDay,
              avant: ['duo', 'vide', 'dore', 'jour'].every((l) => ordre.indexOf(l) < ordre.indexOf('etoile')) };

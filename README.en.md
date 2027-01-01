@@ -349,7 +349,7 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2368 KB | 1114 KB | 4,904 → **2** |
+| `content.js` | 2368 KB | 1114 KB | 4,905 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
@@ -2546,7 +2546,7 @@ frame recorded. The old rule, put back into a copy of the code, makes it fail ev
 for b), it waits for the previous veil to lift: the bench's maximum delay, shortened to
 1.2 s, could fall between the click and the cards.
 
-The bench now has 242 scenarios, 2520 assertions, with 243, which guards the audit of the
+The bench now has 242 scenarios, 2522 assertions, with 243, which guards the audit of the
 archives (further down).
 
 ### Eleven other scenarios that failed once in a while
@@ -2572,6 +2572,30 @@ assertion was added or removed.
 224, 225, 226 and 237 had the same weakness as 221, without having failed yet. The causes of
 160, 161, 192, 196 and 221 were reproduced at will, and the corrected tests withstand them.
 Each of the nine corrected here still fails on a copy of the code broken on purpose.
+
+### The bench, checked test by test (v4.33.0.30)
+
+A test can lie in two ways: pass while the extension is broken, or fail while it is fine. Both
+were looked for across the whole bench.
+
+**Those that passed wrongly.** The extension was damaged on purpose, piece by piece, and every
+assertion had to fail. 38 stayed silent: most checked that something was absent without first
+checking that its surroundings were there. They now require both. A dozen waits watched for a
+state that could no longer come — ten places when there are fifteen — and expired without a
+word. The bench's judge counted as green a scenario still marked "to replay". And no error of
+the service worker was ever seen: they are now, and there are none.
+
+**Those that failed wrongly.** The whole bench was replayed on pages three times slower. 81,
+144, 145, 146, 220 and 236 hung on a few tens of milliseconds: they measured the machine. They
+now judge the animation's own clock, wider durations, or what stays true before and after the
+instant measured.
+
+**And a fault of the extension**, which 122 had shown only once. The browser announces that a
+window has closed only on the next frame. The panel closed then reopened within the same frame —
+which a busy page makes possible — was closed at once by the previous one's announcement;
+likewise, "Erase history" cancelled then asked for again left an "Erase" button that did
+nothing. The announcement now acts only on the window that sent it. One more assertion in 122, through the
+panel's three ways out, and one in 70.
 
 ## The YouTube archives and Repère (v4.33.0.27)
 
@@ -27391,7 +27415,7 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 242 scenarios, 2520 assertions |
+| `npm test` | the Playwright harness: 242 scenarios, 2522 assertions |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

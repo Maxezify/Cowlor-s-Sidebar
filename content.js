@@ -36262,7 +36262,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
   let fermerIncruste = null;
 
   function ouvrirIncruste() {
-    if (document.getElementById(INCRUSTE_ID)) return;
+    if (document.getElementById(INCRUSTE_ID)?.open) return;
+    fermerIncruste?.();   // refermé par le navigateur, qui ne l'a pas encore annoncé (cf. « close »)
     if (!urlPanneau) { demanderUrl(); return; }
 
     /* UN VRAI <dialog>, OUVERT PAR showModal() (4.33.0.14). Il se disait
@@ -36369,8 +36370,11 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        mangé les clics que Twitch écoute au-dessus. */
     voile.addEventListener('click', (ev) => { if (ev.target === voile) fermerIncruste?.(); });
     /* Échap, et toute demande de fermeture du navigateur, ferment le
-       <dialog> de lui-même : on suit, pour défaire le reste. */
-    voile.addEventListener('close', () => fermerIncruste?.());
+       <dialog> de lui-même : on suit, pour défaire le reste. « close » n'est
+       annoncé qu'à l'image suivante : venu d'un voile déjà retiré, il ne
+       parle plus du panneau ouvert, et refermait celui qu'on venait de
+       rouvrir (4.33.0.30). */
+    voile.addEventListener('close', () => { if (voile.isConnected) fermerIncruste?.(); });
     window.addEventListener('message', surMessage);
 
     document.body.appendChild(voile);
