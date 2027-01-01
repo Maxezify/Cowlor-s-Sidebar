@@ -11,7 +11,7 @@ const doc = (lines: string[], o: { id?: string; step?: number; duration?: number
   const step = o.step ?? 10;
   return toDoc(
     { id: o.id ?? 'video', title: 'Titre', duration: o.duration ?? lines.length * step },
-    { videoId: o.id ?? 'video', lang: 'fr', starts: lines.map((_, i) => i * step), texts: lines, chapters: [], fetchedAt: 0 },
+    { videoId: o.id ?? 'video', lang: 'fr', starts: lines.map((_, i) => i * step), texts: lines, fetchedAt: 0 },
   );
 };
 const find = (d: Doc, q: string, o: Partial<SearchOptions> = {}) =>
@@ -72,7 +72,7 @@ describe('searchDoc', () => {
     expect(marked(find(python, '"liste vide"'))).toEqual([['liste vide']]);
     expect(find(python, '"vide liste"')).toEqual([]);
     const [hit] = find(python, '"listes une liste"');
-    expect(hit).toMatchObject({ line: 0, lastLine: 1 });
+    expect(hit).toMatchObject({ line: 0 });
     expect(hit!.marks.map(([a, b]) => hit!.text.slice(a, b))).toEqual(['listes', 'Une liste']);
   });
 

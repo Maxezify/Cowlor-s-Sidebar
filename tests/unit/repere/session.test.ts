@@ -6,7 +6,7 @@ import { SearchSession, type Progress, type SearchRequest } from '../../../archi
 import type { Transcript } from '../../../archives/repere/lib/types';
 
 const transcript = (videoId: string, ...texts: string[]): Transcript => ({
-  videoId, lang: 'fr', starts: texts.map((_, i) => i * 10), texts, chapters: [], fetchedAt: Date.now(),
+  videoId, lang: 'fr', starts: texts.map((_, i) => i * 10), texts, fetchedAt: Date.now(),
 });
 const video = (id: string) => ({ id, title: id });
 const ask = (run: number, text: string, o: Partial<SearchRequest> = {}): SearchRequest => ({
@@ -82,11 +82,5 @@ describe('SearchSession', () => {
     session.search(ask(1, 'budget'));
     await session.settled();
     expect(found(1)).toEqual([]);
-  });
-
-  it('donne le contexte d’un passage', async () => {
-    await session.add(video('a'), transcript('a', 'zéro', 'un', 'deux', 'trois'));
-    expect(session.between('a', 12, 25).lines.map((l) => l.text)).toEqual(['un', 'deux']);
-    expect(session.between('inconnue', 0, 9).lines).toEqual([]);
   });
 });

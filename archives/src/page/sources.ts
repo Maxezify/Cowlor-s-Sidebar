@@ -1,9 +1,9 @@
-import { YoutubeError } from '@/lib/youtube/errors';
+import { kindOf, YoutubeError } from '@/lib/youtube/errors';
 import { YOUTUBE } from '../contrat';
 import { debutOnglet, directsDe, fluxDe, listeDe, misesEnLigne, ongletDe } from './donnees';
-import { garder, lireAvec, oublier, relire } from './memoire';
+import { lireAvec, oublier, relire } from './memoire';
 import { youtube } from './pont';
-import { partagee, ressemble } from './sienne';
+import { partagee, plat, ressemble } from './sienne';
 import { LANGUE } from './textes';
 import { decoder, ditVod, listeVod, nonOfficielle, RE_VOD, type Streamer } from './twitch';
 
@@ -23,6 +23,8 @@ export interface Source {
   dite?: boolean;
   /** Sa chaîne principale, où ses lives arrivent quand celle des rediffusions s'est arrêtée, ou n'existe pas : elle passe devant. */
   releve?: boolean;
+  /** YouTube n'a pas tout dit : il en existe peut-être une meilleure. */
+  doute?: boolean;
 }
 
 const RE_CHAINE = /^UC[\w-]{22}$/;
@@ -62,13 +64,13 @@ export const retirer = (login: string, id: string): void =>
 
 /* ── Lire une adresse ── */
 
-export type Tape = { genre: 'chaine' | 'playlist'; id: string } | { genre: 'video'; id: string } | { genre: 'demander'; url: string };
+type Tape = { genre: 'chaine' | 'playlist'; id: string } | { genre: 'video'; id: string } | { genre: 'demander'; url: string };
 
 /** L'adresse collée, sous toutes ses formes : téléphone, lien court, vidéo ouverte dans sa playlist. */
 export function lireAdresse(brut: string): Tape | undefined {
   const t = brut.trim();
   if (RE_CHAINE.test(t)) return { genre: 'chaine', id: t };
-  if (/^@[\w.·-]{2,60}$/u.test(t)) return { genre: 'demander', url: `${YOUTUBE}/${t}` };
+  if (/^@[\p{L}\p{M}\p{N}_.·-]{2,60}$/u.test(t)) return lireAdresse(`${YOUTUBE}/${t}`);
   let u: URL;
   try { u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`); } catch { return undefined; }
   const hote = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
@@ -100,7 +102,8 @@ export async function resoudre(tape: Tape): Promise<{ genre: 'chaine' | 'playlis
       return c && c.genre !== 'video' ? resoudre(c) : undefined;
     }
     const r = await lireAvec(`adresse:${tape.url.toLowerCase()}`, MOIS, () => youtube('adresse', { url: tape.url, lang: LANGUE }));
-    return r.cle && (r.genre === 'chaine' || r.genre === 'playlist') ? { genre: r.genre, id: r.cle } : undefined;
+    // Les réponses gardées par une version passée nommaient aussi les vidéos, et l'inconnu.
+    return r.genre === 'chaine' || r.genre === 'playlist' ? { genre: r.genre, id: r.cle } : undefined;
   } catch (e) {
     if (e instanceof YoutubeError && e.kind === 'missing') return undefined;
     throw e;
@@ -110,6 +113,8 @@ export async function resoudre(tape: Tape): Promise<{ genre: 'chaine' | 'playlis
 /* ── Les sources d'un streamer, dans l'ordre de l'étude ── */
 
 const DEMI_JOUR = 12 * 3_600_000;
+/** Une réponse incomplète se montre, mais se repose vite. */
+const DOUTE = 10 * 60_000;
 const perdue = (e: unknown): undefined => { if (e instanceof YoutubeError && e.kind === 'missing') return undefined; throw e; };
 
 /**
@@ -147,7 +152,6 @@ async function juger(x: Source, principale = false): Promise<Source | undefined>
 const estSienne = async (s: Streamer, x: Source): Promise<boolean> => x.genre === 'playlist' || (x.vod && !x.dite) || ressemble(s, x.titre, x.pseudo)
   || (await lireAvec(`renvois:${x.id}`, 7 * JOUR, () => youtube('renvois', { chaine: x.id, lang: LANGUE }))).twitch.includes(s.login);
 
-const plat = (t: string): string => t.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
 /**
  * « <streamer> VOD », cherché sur YouTube. Le nom ne prouve rien : les homonymes et les archives de fans le portent aussi.
  * On ne retient qu'une chaîne qui renvoie à SA page Twitch, parle de rediffusions, et ne se dit pas non officielle.
@@ -191,8 +195,11 @@ async function lives(chaine: string): Promise<'entiers' | 'directs' | undefined>
   return recente(await directsDe(chaine), VIVANTE) ? 'directs' : undefined;
 }
 
-async function trouver(s: Streamer): Promise<Source[]> {
+/** `manque` : ce que YouTube a refusé, et qui aurait pu donner une meilleure chaîne. */
+async function trouver(s: Streamer): Promise<{ sources: Source[]; manque?: unknown }> {
   const out = new Map<string, Source>();
+  let manque: unknown;
+  const rater = (e: unknown): void => { if (kindOf(e) !== 'missing') manque ??= e; };
   const lus = await Promise.all(s.liens.map(async (l) => {
     const t = lireAdresse(l.url);
     // Une vidéo citée dans un panneau ne dit rien de la chaîne d'archives.
@@ -215,28 +222,26 @@ async function trouver(s: Streamer): Promise<Source[]> {
   // Aucune n'est faite de rediffusions : la chaîne principale en cite peut-être une.
   if (!sure()) {
     for (const p of liees.filter((x) => x.genre === 'chaine').slice(0, 2)) {
-      const citees = await lireAvec(`citees:${p.id}`, 7 * 86_400_000, () => youtube('citees', { chaine: p.id, lang: LANGUE })).catch(() => []);
-      const mots = [s.login, s.nom].map((x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')).filter((x) => x.length >= 3);
+      const citees = await lireAvec(`citees:${p.id}`, 7 * 86_400_000, () => youtube('citees', { chaine: p.id, lang: LANGUE })).catch((e) => (rater(e), []));
+      const mots = [s.login, s.nom].map(plat).filter((x) => x.length >= 3);
       for (const c of citees) {
         const nom = `${c.titre} ${decoder(c.url.replace(`${YOUTUBE}/`, ''))}`;
-        const plat = nom.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
         // Il faut le mot « VOD » ET le nom du streamer : une chaîne amie qui archive ses propres streams n'est pas la sienne.
-        if (!RE_VOD.test(nom) || !mots.some((m) => plat.includes(m))) continue;
+        if (!RE_VOD.test(nom) || !mots.some((m) => plat(nom).includes(m))) continue;
         const t = lireAdresse(c.url);
-        const r = t && t.genre !== 'video' ? await resoudre(t).catch(() => undefined) : undefined;
+        const r = t && t.genre !== 'video' ? await resoudre(t).catch(rater) : undefined;
         if (r && !out.has(r.id)) out.set(r.id, { ...r, titre: c.titre, origine: 'citee', vod: true });
       }
     }
   }
   // Ni son titre, ni sa description, ni ses liens n'en disent rien : on la cherche par son nom.
   if (!sure()) {
-    const trouvees = await lireAvec(`cherchee2:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys())))
-      // En panne, ce que l'on a déjà se montre quand même ; sans rien, on ne conclut pas.
-      .catch((e: unknown): Awaited<ReturnType<typeof chercherVod>> => { if ([...out.values()].some((x) => x.partielle || x.vod)) return []; throw e; });
+    const trouvees = await lireAvec(`cherchee2:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys()))).catch((e) => (rater(e), []));
     // Pour passer devant une chaîne qui se dit déjà faite de rediffusions, il faut le porter dans son nom, avec celui du streamer.
     const deja = [...out.values()].some((x) => x.vod);
     for (const x of trouvees) if (!out.has(x.id) && (!deja || (x.nommee && !x.dite))) out.set(x.id, x);
   }
+  if (sure()) manque = undefined;
   // La chaîne de rediffusions est trouvée : celles qui ne l'étaient que par leur description redeviennent des chaînes principales.
   if (sure()) for (const x of [...out.values()].filter((y) => y.dite && y.origine === 'twitch')) {
     const j = await juger({ ...x, vod: false }, true);
@@ -252,13 +257,7 @@ async function trouver(s: Streamer): Promise<Source[]> {
     }));
   }
   // Une chaîne principale sans rediffusion, ou une playlist d'autre chose, n'a rien à faire dans des archives.
-  return [...out.values()].filter((x) => x.vod || x.partielle);
-}
-
-export interface Fiche {
-  streamer: Streamer;
-  /** Toutes les sources connues, la retenue en premier. */
-  sources: Source[];
+  return { sources: [...out.values()].filter((x) => x.vod || x.partielle), manque };
 }
 
 /** Le « 7 » : la chaîne d'un autre, qui ne fait que le citer, pouvait passer pour la sienne ; ce qui avait été gardé avant ne vaut plus. */
@@ -268,7 +267,14 @@ export async function sourcesDe(s: Streamer): Promise<Source[]> {
   const c = lireChoix()[s.login] ?? {};
   let auto: Source[] = [];
   try {
-    auto = await lireAvec(CLE_TROUVEES + s.login, DEMI_JOUR, () => trouver(s));
+    const avant = await dejaTrouvees(s.login);
+    auto = await lireAvec(CLE_TROUVEES + s.login, avant?.some((x) => x.doute) ? DOUTE : DEMI_JOUR, async () => {
+      const { sources, manque } = await trouver(s);
+      if (!manque) return sources;
+      // En panne, ce que l'on a déjà se montre quand même ; sans rien, on ne conclut pas.
+      if (!sources.length) throw manque;
+      return sources.map((x) => ({ ...x, doute: true }));
+    });
   } catch (e) {
     if (!c.vous) throw e;
   }
@@ -290,4 +296,3 @@ export const sourcesConnues = async (login: string): Promise<boolean | undefined
   const g = await dejaTrouvees(login);
   return g && g.some((x) => !c?.non?.includes(x.id));
 };
-export { garder };

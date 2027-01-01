@@ -1,14 +1,10 @@
 import * as cache from '../cache';
 import type { Transcript, VideoMeta } from '../types';
-import { buildBook, type Entry } from './book';
-import { chapterAt, floorIndex, lineText, toDoc, type Doc } from './corpus';
+import { toDoc, type Doc } from './corpus';
 import { compile, searchDoc, type Compiled, type Hit, type SearchOptions } from './engine';
 import { Ear, type Variant } from './fuzzy';
 import { related, suggest, type Keyword } from './keywords';
 import { splitMatcher, toMatcher, type Query, type Term } from './query';
-import { QuoteCheck, type Proof } from './quote';
-import { Lexicon } from './terms';
-import { findTrends, type Trends } from './trends';
 import { Vocabulary } from './vocabulary';
 import { inflections, normalize, words } from '../text/normalize';
 
@@ -41,14 +37,8 @@ export interface Progress {
   done: boolean;
 }
 
-export interface ContextLine {
-  line: number;
-  time: number;
-  text: string;
-}
-
-/** Durée d'une tranche de travail avant d'écouter une nouvelle demande. */
-const SLICE = 40;
+/** Durée d'une tranche de travail. La page de Twitch partage son fil avec la recherche : des parts courtes la laissent respirer. */
+const SLICE = 12;
 const MOST_PER_VIDEO = 300;
 /** Au-delà, seuls les premiers passages de chaque vidéo sont transmis. */
 const MOST_OVERALL = 20_000;
@@ -77,9 +67,6 @@ export class SearchSession {
   private pumping?: Promise<void>;
   /** Change à chaque remise à zéro : une lecture du cache arrivée trop tard est ignorée. */
   private epoch = 0;
-  /** Noms et notions relevés, et les vidéos dont ils viennent : seules les nouvelles restent à apprendre. */
-  private learned = { lexicon: new Lexicon(), docs: new Map<string, Doc>() };
-  private learning: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly emit: (progress: Progress) => void) {}
 
@@ -87,7 +74,6 @@ export class SearchSession {
     this.docs.clear();
     this.vocabulary = new Vocabulary();
     this.active = undefined;
-    this.learned = { lexicon: new Lexicon(), docs: new Map() };
     this.epoch++;
   }
 
@@ -116,18 +102,10 @@ export class SearchSession {
     return known;
   }
 
-  async openLibrary(): Promise<VideoMeta[]> {
-    const { epoch } = this;
-    const rows = await cache.readLibrary();
-    if (epoch !== this.epoch) return [];
-    for (const { video, transcript } of rows) this.put(video, transcript);
-    return rows.map((r) => r.video);
-  }
-
   /** Le résultat s'affiche sans attendre l'écriture sur le disque. */
   async add(video: VideoMeta, transcript: Transcript): Promise<void> {
     this.put(video, transcript);
-    await cache.saveTranscript(transcript, video).catch(() => {
+    await cache.saveTranscript(transcript).catch(() => {
       // Disque plein ou navigation privée : la recherche fonctionne quand même.
     });
   }
@@ -264,109 +242,18 @@ export class SearchSession {
   }
 
   /** Mots souvent dits au même moment que ceux de la requête. */
-  async related(terms: string[], only?: string[]): Promise<Keyword[]> {
+  async related(terms: string[]): Promise<Keyword[]> {
     const { epoch } = this;
     const docs = await this.absorbAll();
     if (epoch !== this.epoch) return [];
     const query: Query = { groups: [terms.map((text) => ({ text, kind: 'word' as const }))], excluded: [] };
     const compiled = compile(query, { whole: true, near: Infinity });
-    const places = (only ? this.pick(only) : docs).flatMap((doc) => searchDoc(doc, compiled).map((h) => ({ videoId: h.videoId, line: h.line })));
+    const places = docs.flatMap((doc) => searchDoc(doc, compiled).map((h) => ({ videoId: h.videoId, line: h.line })));
     const skip = new Set(terms.flatMap((text) => words(normalize(text)).flatMap(inflections)));
     return related(this.docs, this.vocabulary, places, skip);
   }
 
-  /** Fait un travail vidéo par vidéo, en laissant passer les recherches tapées entre-temps. */
-  private async visit(docs: Doc[], job: (doc: Doc) => void): Promise<boolean> {
-    const { epoch } = this;
-    let until = performance.now() + SLICE;
-    for (const doc of docs) {
-      job(doc);
-      if (performance.now() < until) continue;
-      await new Promise((r) => setTimeout(r));
-      if (epoch !== this.epoch) return false;
-      until = performance.now() + SLICE;
-    }
-    return true;
-  }
-
-  private learnTerms(): Promise<Lexicon | undefined> {
-    const { epoch } = this;
-    const made = this.learning.then(async () => {
-      if (epoch !== this.epoch) return undefined;
-      // Une vidéo relue dans une autre langue : ce qu'on en savait est faux.
-      if ([...this.learned.docs].some(([id, doc]) => this.docs.get(id) !== doc)) this.learned = { lexicon: new Lexicon(), docs: new Map() };
-      const { lexicon, docs } = this.learned;
-      const fresh = [...this.docs.values()].filter((doc) => !docs.has(doc.meta.id));
-      const whole = await this.visit(fresh, (doc) => {
-        lexicon.absorb(doc);
-        docs.set(doc.meta.id, doc);
-      });
-      return whole ? lexicon : undefined;
-    });
-    this.learning = made.catch(() => {});
-    return made;
-  }
-
-  /** Index alphabétique des noms et des notions. */
-  async book(): Promise<Entry[]> {
-    const lexicon = await this.learnTerms();
-    return lexicon ? buildBook([...this.docs.values()], lexicon) : [];
-  }
-
-  /** Mots qui apparaissent ou disparaissent. `dates` vient de la liste : elles s'y précisent à la lecture. */
-  async trends(dates: [string, number][], days?: number): Promise<Trends | undefined> {
-    const lexicon = await this.learnTerms();
-    return lexicon && findTrends([...this.docs.values()], lexicon, new Map(dates), days);
-  }
-
-  private pick(ids: string[]): Doc[] {
-    return ids.flatMap((id) => this.docs.get(id) ?? []);
-  }
-
-  /** Cherche qui a vraiment dit une phrase, et comment. Du plus au moins ressemblant. */
-  async verify(text: string, limit = 5): Promise<Proof[] | 'short'> {
-    const { epoch } = this;
-    const docs = await this.absorbAll();
-    if (epoch !== this.epoch) return [];
-    const check = new QuoteCheck(text, this.vocabulary);
-    if (!check.usable) return 'short';
-    const places: ReturnType<QuoteCheck['scout']> = [];
-    if (!(await this.visit(docs, (doc) => places.push(...check.scout(doc))))) return [];
-    const best = places.sort((a, b) => b.score - a.score).slice(0, 40);
-    return best
-      .flatMap(({ doc, from, to }) => check.prove(doc, from, to) ?? [])
-      .sort((a, b) => b.likeness - a.likeness)
-      .filter((p, i, all) => all.findIndex((q) => q.hit.videoId === p.hit.videoId && Math.abs(q.hit.time - p.hit.time) < 3) === i)
-      .slice(0, limit);
-  }
-
-  /** Lignes situées entre deux instants. */
-  between(videoId: string, from: number, to: number): { lines: ContextLine[]; lang?: string; chapter?: string } {
-    const doc = this.docs.get(videoId);
-    if (!doc) return { lines: [] };
-    const first = floorIndex(doc.starts, from);
-    const last = floorIndex(doc.starts, to);
-    const lines = Array.from({ length: last - first + 1 }, (_, i) => first + i).map((line) => ({
-      line,
-      time: doc.starts[line]!,
-      text: lineText(doc, line),
-    }));
-    return { lines, lang: doc.lang, chapter: chapterAt(doc, from) };
-  }
-
   async drop(videoId: string, lang: string): Promise<void> {
     await cache.dropTranscript(videoId, lang);
-  }
-
-  stats(): ReturnType<typeof cache.cacheStats> {
-    return cache.cacheStats();
-  }
-
-  async clearCache(): Promise<void> {
-    await cache.clearCache();
-  }
-
-  async forgetLibrary(): Promise<void> {
-    await cache.forgetLibrary();
   }
 }

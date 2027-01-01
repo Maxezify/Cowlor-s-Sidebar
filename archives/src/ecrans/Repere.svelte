@@ -1,16 +1,15 @@
 <!-- La colonne Repère, à la place du chat : la logique est celle de Repère, les pièces sont celles de Twitch. -->
 <script lang="ts">
-  import { langue, languageName, t } from '@/lib/i18n';
+  import { langue, languageName, t } from '../langues/i18n.svelte';
   import { pieces } from '@/lib/snippet';
   import { thumbnailUrl } from '@/lib/youtube/urls';
   import type { Hit } from '@/lib/search/engine';
   import type { VideoMeta } from '@/lib/types';
-  import { Panel, type Scope } from '@/entrypoints/sidepanel/panel.svelte';
+  import { LEAD, Panel } from '@/entrypoints/sidepanel/panel.svelte';
   import { untrack } from 'svelte';
   import { colonne, fouillerPlusieurs } from '../page/colonne.svelte';
-  import { horloge } from '../page/gestes';
   import { adresse } from '../page/route.svelte';
-  import { ilYA } from '../page/textes';
+  import { horloge, ilYA } from '../page/textes';
   import Icone from './Icone.svelte';
 
   let { lecture }: { lecture: boolean } = $props();
@@ -32,7 +31,6 @@
   const NOMS = { video: 'scopeVideo', playlist: 'scopePlaylist', channel: 'scopeChannel' } as const;
   /** Une vidéo présente dans deux playlists fouillées ensemble n'a qu'une ligne. */
   const groupes = $derived([...new Map(panel.groups.map((g) => [g.video.id, g])).values()]);
-  const portees = $derived(panel.scopes.filter((s): s is Exclude<Scope, 'library'> => s !== 'library'));
   const portee = $derived(panel.source?.scope);
   const seule = $derived(portee === 'video');
   const avecIA = 'LanguageModel' in globalThis, avecTraduction = 'Translator' in globalThis;
@@ -92,12 +90,12 @@
   function aller(hit: Hit, e: MouseEvent) {
     if (e.ctrlKey || e.metaKey) {
       const o = colonne.origines.get(hit.videoId);
-      open(adresse({ vue: 'lecture', login: o?.login ?? colonne.login, liste: o?.liste, video: hit.videoId, t: Math.max(0, Math.floor(hit.time - panel.settings.lead)) }), '_blank', 'noopener');
-    } else void panel.go(hit);
+      open(adresse({ vue: 'lecture', login: o?.login ?? colonne.login, liste: o?.liste, video: hit.videoId, t: Math.max(0, Math.floor(hit.time - LEAD)) }), '_blank', 'noopener');
+    } else panel.go(hit);
   }
   let copie = $state.raw<Hit | undefined>();
   async function copier(hit: Hit) {
-    await panel.copy(hit);
+    if (!(await panel.copy(hit))) return;
     copie = hit;
     setTimeout(() => copie === hit && (copie = undefined), 1500);
   }
@@ -113,13 +111,13 @@
 
   <div class="ta-rep-haut">
     <p class="ta-rep-dit">{t('repereDit')}</p>
-    {#if portees.length > 1 && (lecture || !groupee)}
+    {#if panel.scopes.length > 1 && (lecture || !groupee)}
       <div class="ta-rep-onglets" role="group" aria-label={t('scopes')}>
-        {#each portees as s (s)}<button type="button" aria-pressed={portee === s} onclick={() => { colonne.origines.clear(); panel.choose(s); }}>{t(NOMS[s])}</button>{/each}
+        {#each panel.scopes as s (s)}<button type="button" aria-pressed={portee === s} onclick={() => { colonne.origines.clear(); panel.choose(s); }}>{t(NOMS[s])}</button>{/each}
       </div>
     {:else if panel.source && !seule}{const ou = $derived(groupee?.titre ?? panel.source.title)}<p class="ta-rep-ou" title={ou}>{ou}</p>{/if}
-    {#if groupee && colonne.prises.size}<p class="ta-rep-doux ta-rep-combien">{t(enVideos ? 'videosPage' : 'playlistsPage', { n: colonne.prises.size })}</p>{/if}
-    <div class="ta-champ ta-champ--rep">
+    {#if groupee && colonne.prises.size}<p class="ta-rep-doux">{t(enVideos ? 'videosPage' : 'playlistsPage', { n: colonne.prises.size })}</p>{/if}
+    <div class="ta-champ">
       <Icone nom="loupe" />
       <input bind:this={champ} type="search" value={panel.text} oninput={(e) => panel.type(e.currentTarget.value)} onkeydown={touche} placeholder={panel.meaning ? t('placeholderMeaning') : t('placeholderWord')} aria-label={panel.meaning ? t('placeholderMeaning') : t('placeholderWord')} autocomplete="off" spellcheck="false" />
       {#if panel.text}<button type="button" aria-label={t('clear')} onclick={() => { panel.type(''); champ.focus(); }}><Icone nom="croix" /></button>{/if}

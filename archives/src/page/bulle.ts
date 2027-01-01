@@ -1,17 +1,11 @@
-import { t } from '@/lib/i18n';
+import { t } from '../langues/i18n.svelte';
+import { el } from './dom';
 import { acces } from './etat.svelte';
 import { demanderAcces, refuser } from './fond';
 
 /* La première fois, l'accès à YouTube se propose dans la bulle de bienvenue de l'extension. Chez ceux qui l'ont déjà
    refermée un jour, la proposition a sa propre bulle, au même endroit. Un accord allume les archives ; la croix,
    « Non merci » ou un refus au navigateur les éteignent, et l'option les rallume. */
-
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe: string, ...enfants: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  e.className = classe;
-  e.append(...enfants);
-  return e;
-};
 
 let bloc: HTMLElement | undefined;
 let seule: HTMLElement | undefined;

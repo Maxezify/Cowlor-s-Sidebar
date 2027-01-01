@@ -1,5 +1,3 @@
-import type { CaptionTrack } from '../types';
-
 /** Langues d'interface de YouTube : il refuse (erreur 400) toute demande dans une autre. */
 const KNOWN = new Set(
   ('af am ar as az be bg bn bs ca cs da de el en en-GB en-IN es es-419 es-US et eu fa fi fil fr fr-CA gl gu hi hr hu hy id is it iw ja ka kk km kn ko ky ' +
@@ -16,14 +14,4 @@ export function toYoutubeLanguage(code: string): string | undefined {
     if (KNOWN.has(known)) return known;
   }
   return undefined;
-}
-
-/** Une entrée par langue réellement demandable ; les sous-titres relus passent avant les automatiques. */
-export function readableTracks(tracks: CaptionTrack[]): CaptionTrack[] {
-  const out = new Map<string, CaptionTrack>();
-  for (const track of tracks.toSorted((a, b) => Number(a.auto) - Number(b.auto))) {
-    const lang = toYoutubeLanguage(track.lang);
-    if (lang && !out.has(lang)) out.set(lang, { ...track, lang });
-  }
-  return [...out.values()];
 }

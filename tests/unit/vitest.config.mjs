@@ -12,10 +12,7 @@ export default defineConfig({
   root: ici('../..'),
   plugins: [svelte({ configFile: false, compilerOptions: { runes: true } })],
   resolve: {
-    alias: [
-      { find: /^@\/lib\/i18n$/, replacement: ici('../../archives/src/langues/i18n.svelte.ts') },
-      { find: '@', replacement: ici('../../archives/repere') },
-    ],
+    alias: { '@': ici('../../archives/repere') },
     conditions: ['browser'],
   },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', restoreMocks: true },

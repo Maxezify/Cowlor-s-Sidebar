@@ -1,6 +1,6 @@
 <!-- La carte de Twitch : image, étiquettes, avatar, trois lignes, « … ». -->
 <script lang="ts">
-  import { t } from '@/lib/i18n';
+  import { t } from '../langues/i18n.svelte';
   import { thumbnailUrl } from '@/lib/youtube/urls';
   import { adresse, chemin, type Route } from '../page/route.svelte';
   import type { Streamer } from '../page/twitch';

@@ -1,8 +1,9 @@
-import { actualiser } from '@/lib/i18n';
+import { actualiser } from '../langues/i18n.svelte';
 import { mount } from 'svelte';
 import App from '../ecrans/App.svelte';
 import { bulle } from './bulle';
 import { entrees } from './entrees';
+import { accueil } from './etat.svelte';
 import { ecouter } from './fond';
 import { menage } from './memoire';
 import { chemin } from './route.svelte';
@@ -41,5 +42,5 @@ let prevu = 0;
 new MutationObserver(() => (prevu ||= requestAnimationFrame(() => { prevu = 0; tenir(); }))).observe(racine, { childList: true, subtree: true });
 setInterval(tenir, 1000);
 ecouter(() => entrees.changer());
-quandChoix((login, ici) => entrees.relire(login, ici));
+quandChoix((login, ici) => { accueil.oublier(); entrees.relire(login, ici); });
 setTimeout(() => void menage(), 20_000);
