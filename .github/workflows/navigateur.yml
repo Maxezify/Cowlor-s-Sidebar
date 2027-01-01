@@ -1,0 +1,201 @@
+# Les tests d'UN navigateur. Appelé par chrome.yml et par firefox.yml, jamais seul.
+#
+#   préparation   la réserve — navigateur, polices, son — remplie une fois pour
+#                 tous les travaux (.github/actions/preparer) ; et, pour
+#                 claude/essais, y a-t-il quelque chose de neuf à tester ?
+#   contrôles     lint, règles des archives et de Repère (tests/unit), parité des
+#                 langues, fiches, ces workflows relus par actionlint et zizmor,
+#                 paquet (addons-linter de Mozilla) — et le paquet, à télécharger
+#   communs       les scénarios que les deux navigateurs partagent, en quatre
+#                 lots, sur le code TEL QU'IL PART (sans commentaires)
+#   propres       ce que l'un seul sait dire. Chrome : l'extension montée dans
+#                 Chromium, les Archives, la trace du compositeur. Firefox :
+#                 l'extension montée dans le Firefox du commerce, celui de la
+#                 machine (tests/outils/firefox-reel.mjs)
+#   abîmé         une sélection rejouée sur des réponses de Twitch déformées au
+#                 hasard, graines fixes : aucune exception (tests/outils/fuzz.mjs)
+#   bilan         les lots additionnés : aucun scénario ne manque, et la taille du
+#                 banc est celle que les README annoncent pour ce navigateur
+#
+# QUATRE LOTS, et pas six : le plus long scénario (le 182, six minutes à écouter du
+# son) fixe la durée de l'ensemble, et quatre machines suffisent à y tenir.
+#
+# Ces fichiers sont les mêmes dans les deux arbres. Les branches « -prod » ne
+# contiennent que le paquet : rien ne s'y joue. Vert sur les deux « -homepage »,
+# une version nouvelle part en release (cf. release.yml).
+name: Tests d'un navigateur
+
+on:
+  workflow_call:
+    inputs:
+      nom:
+        description: le navigateur, tel qu'on le nomme — Chrome, Firefox
+        type: string
+        required: true
+      moteur:
+        description: celui que Playwright lance — chromium, firefox
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TSE_MOTEUR: ${{ inputs.moteur }}
+
+jobs:
+  preparation:
+    name: Préparation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      neuf: ${{ steps.neuf.outputs.neuf }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Ramenée au même contenu que la « -homepage » de ce navigateur, la branche
+      # d'essai n'a rien à apprendre : les mêmes tests y tournent déjà. Elle porte
+      # l'arbre Chrome ; celui de Firefox n'en diffère que par le manifeste, les
+      # README et les fiches.
+      - id: neuf
+        name: Du neuf à tester ?
+        env:
+          BRANCHE: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          HOMEPAGE: ${{ inputs.moteur == 'firefox' && 'claude/firefox-homepage' || 'claude/chrome-homepage' }}
+        run: |
+          neuf=oui
+          if [ "$BRANCHE" = claude/essais ]; then
+            git fetch -q --depth 1 origin "$HOMEPAGE"
+            sauf=()
+            if [ "$TSE_MOTEUR" = firefox ]; then sauf=(':!manifest.json' ':!README*.md' ':!store/description-*.txt'); fi
+            if git diff --quiet HEAD FETCH_HEAD -- . "${sauf[@]}"; then
+              neuf=non
+              echo "Même contenu que $HOMEPAGE : ses tests valent pour cet envoi." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "neuf=$neuf" >> "$GITHUB_OUTPUT"
+      - if: steps.neuf.outputs.neuf == 'oui'
+        uses: ./.github/actions/preparer
+        with:
+          navigateur: ${{ inputs.moteur }}
+          reserve: remplir
+
+  controles:
+    name: Contrôles et paquet
+    needs: preparation
+    if: needs.preparation.outputs.neuf == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparer
+      - run: npm run lint
+      - run: npm run unit
+      - run: npm run parity
+      - run: npm run store
+      - run: npm run archives-controle
+      - run: pipx run --spec actionlint-py==1.7.12.25 actionlint -color
+      - run: pipx run zizmor==1.33.1 --offline --min-severity medium .github
+      - run: npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquet-${{ inputs.moteur }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  communs:
+    name: Tests communs ${{ matrix.lot }}/4
+    needs: preparation
+    if: needs.preparation.outputs.neuf == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparer
+        with:
+          navigateur: ${{ inputs.moteur }}
+      - run: node tests/outils/build.mjs --sans-commentaires
+      # L'accessibilité se relève une fois, sous Chrome : les écrans sont les mêmes.
+      - name: Les scénarios du lot
+        env:
+          LOT: ${{ matrix.lot }}/4
+          AXE: ${{ inputs.moteur == 'chromium' && 'oui' || '' }}
+        run: node tests/outils/lots.mjs --lot "$LOT" --ouvriers 4 --budget 25 --sortie resultats/lot.json ${AXE:+--axe}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}      # les résultats s'écrivent à mesure : arrêté, il en reste
+        with:
+          name: resultats-${{ inputs.moteur }}-${{ matrix.lot }}
+          path: resultats/
+          retention-days: 7
+
+  propres:
+    name: Tests propres à ${{ inputs.nom }}
+    needs: preparation
+    if: needs.preparation.outputs.neuf == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Le Firefox du commerce est déjà sur la machine : rien à prendre pour lui.
+      - uses: ./.github/actions/preparer
+        with:
+          navigateur: ${{ inputs.moteur == 'chromium' && 'chromium' || '' }}
+      - name: Les scénarios propres à Chrome
+        if: ${{ inputs.moteur == 'chromium' }}
+        run: |
+          node tests/outils/build.mjs --sans-commentaires
+          node tests/outils/lots.mjs --propres --ouvriers 4 --budget 10 --sortie resultats/propres.json --axe
+      - name: L'extension installée dans le Firefox du commerce
+        if: ${{ inputs.moteur == 'firefox' }}
+        run: npm run addon && npm run reel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && inputs.moteur == 'chromium' }}
+        with:
+          name: resultats-${{ inputs.moteur }}-propres
+          path: resultats/
+          retention-days: 7
+
+  abime:
+    name: Réponses abîmées
+    needs: preparation
+    if: needs.preparation.outputs.neuf == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparer
+        with:
+          navigateur: ${{ inputs.moteur }}
+      - run: node tests/outils/build.mjs --sans-commentaires
+      - run: node tests/outils/fuzz.mjs --graines 1,2 --ouvriers 4 --max 60
+
+  bilan:
+    name: Bilan
+    needs: [preparation, communs, propres]
+    if: ${{ !cancelled() && needs.preparation.outputs.neuf == 'oui' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparer
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resultats-${{ inputs.moteur }}-*
+          path: resultats
+      - run: node tests/outils/lots.mjs bilan resultats

@@ -2,13 +2,17 @@
 //
 //   node tests/outils/lots.mjs                      tout le banc, un ouvrier par cœur
 //   node tests/outils/lots.mjs --seuls 96,224       quelques scénarios
-//   node tests/outils/lots.mjs --lot 3/6            le troisième lot sur six (GitHub Actions)
+//   node tests/outils/lots.mjs --lot 3/4            les scénarios communs, troisième lot sur quatre (GitHub Actions)
+//   node tests/outils/lots.mjs --propres            ceux qui sont propres à ce navigateur
 //   node tests/outils/lots.mjs bilan DOSSIER        additionne les lots, et juge le tout
+//
+//   Le navigateur est celui de TSE_MOTEUR (chromium par défaut) : il choisit les
+//   scénarios, leurs durées, et la taille que les README annoncent.
 //
 //   --ouvriers N    combien de scénarios à la fois
 //   --sortie FICHIER.json    où écrire les résultats
 //   --budget MIN    au-delà, un échec n'est plus rejoué : il reste rouge (défaut : 60)
-//   --durees        récrit tests/outils/suivi/durees.json, d'après ce passage
+//   --durees        récrit les durées de ce navigateur dans suivi/durees.json, d'après ce passage
 //   --axe           relève l'accessibilité de chaque écran (cf. axe.mjs)
 //
 // POURQUOI. `npm test` joue les scénarios l'un après l'autre : plus d'une heure
@@ -44,6 +48,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { OUTILS, RACINE, TAILLE, TESTS, scenarios, taillesFausses } from '../support/banc.mjs';
+import { MOTEUR } from '../support/navigateur.mjs';
 
 const DUREES = join(OUTILS, 'suivi', 'durees.json');
 const DELAI_MS = 25 * 60_000;                         // un scénario qui ne rend rien en vingt-cinq minutes est mort
@@ -52,10 +57,11 @@ const args = process.argv.slice(2);
 const opt = (nom, defaut = null) => { const i = args.indexOf(nom); return i >= 0 ? args.splice(i, 2)[1] : defaut; };
 const drapeau = (nom) => { const i = args.indexOf(nom); if (i < 0) return false; args.splice(i, 1); return true; };
 
-const banc = await scenarios();
+const banc = await scenarios(MOTEUR);
 const titre = (n) => banc.get(n).titre;
 const tous = [...banc.keys()].filter((n) => n !== TAILLE);
-const durees = existsSync(DUREES) ? JSON.parse(readFileSync(DUREES, 'utf8')) : {};
+const toutesDurees = existsSync(DUREES) ? JSON.parse(readFileSync(DUREES, 'utf8')) : {};
+const durees = toutesDurees[MOTEUR] ?? {};
 const connues = Object.values(durees).sort((a, b) => a - b);
 const mediane = connues[Math.floor(connues.length / 2)] ?? 10;
 const duree = (n) => durees[n] ?? mediane;
@@ -134,6 +140,8 @@ const juger = (res, attendus, { complet }) => {
   // Tout ce qui n'est ni vert ni instable est rouge : un lot arrêté avant ses rejeux laisse « à rejouer » derrière lui.
   const instables = vus.filter((n) => res[n].statut === 'instable'), confirmes = vus.filter((n) => !['vert', 'instable'].includes(res[n].statut));
   const assertions = vus.reduce((s, n) => s + res[n].assertions, 0);
+  // Le banc entier se compte comme les README : avec le 68, qui compte les autres et ne se joue donc pas dans un lot.
+  const compte = `${vus.length + (complet ? 1 : 0)} scénarios, ${assertions + (complet ? 1 : 0)} assertions`;
   const fautes = [];
   for (const n of confirmes) {
     const r = res[n];
@@ -143,15 +151,18 @@ const juger = (res, attendus, { complet }) => {
   if (manquants.length) { fautes.push(`sans verdict : ${manquants.join(', ')}`); annonce('error', 'Scénarios sans verdict', manquants.join(', ')); }
   if (complet && !manquants.length && !vus.some((n) => res[n].mort)) {
     // Ce que le scénario 68 dit de `npm test` : lui, et sa propre assertion, en plus.
-    for (const x of taillesFausses(attendus.length + 1, assertions + 1)) { fautes.push(`68. ${x}`); annonce('error', 'Scénario 68', x); }
+    for (const x of taillesFausses(attendus.length + 1, assertions + 1, MOTEUR)) { fautes.push(`68. ${x}`); annonce('error', 'Scénario 68', x); }
   }
   for (const n of instables) annonce('warning', `Scénario ${n} instable`, `tombé, puis vert deux fois rejoué seul${res[n].rejeux > 2 ? ', sur trois' : ''}.\n${res[n].echecs.map((e) => e.assertion).join('\n') || res[n].mort}`);
   const moteurs = [...new Set(vus.map((n) => res[n].moteur).filter(Boolean))].join(', ');
+  // Des résultats de l'autre navigateur ne disent rien de celui-ci.
+  const etrangers = vus.filter((n) => res[n].moteur && !res[n].moteur.startsWith(`${MOTEUR} `));
+  if (etrangers.length) { fautes.push(`joués ailleurs que sous ${MOTEUR} : ${etrangers.join(', ')}`); annonce('error', 'Mauvais navigateur', etrangers.join(', ')); }
   console.log(`\n${'═'.repeat(50)}`);
   for (const f of fautes) console.log(`✗ ${f}\n`);
   if (instables.length) console.log(`⚠ instables — tombés, puis verts deux fois rejoués seuls : ${instables.map((n) => n + (res[n].rejeux > 2 ? ' (sur trois)' : '')).join(', ')}`);
-  console.log(`${vus.length} scénarios, ${assertions} assertions — ${confirmes.length} confirmé(s), ${instables.length} instable(s), ${manquants.length} sans verdict — ${moteurs}`);
-  resumer(`### ${fautes.length ? '❌' : '✅'} ${moteurs || 'banc'} — ${vus.length} scénarios, ${assertions} assertions\n`);
+  console.log(`${compte} — ${confirmes.length} confirmé(s), ${instables.length} instable(s), ${manquants.length} sans verdict — ${moteurs}`);
+  resumer(`### ${fautes.length ? '❌' : '✅'} ${moteurs || 'banc'} — ${compte}\n`);
   if (fautes.length) resumer(fautes.map((f) => { const [t, ...d] = f.split('\n'); return `- **${t}**\n${d.map((x) => `  \`${x.replace(/`/g, "'").slice(0, 400)}\``).join('  \n')}`; }).join('\n') + '\n');
   if (instables.length) resumer(`⚠️ Instables (tombés, puis verts deux fois rejoués seuls) : ${instables.map((n) => `**${n}** ${titre(n).replace(/^\S+ /, '').slice(0, 80)}`).join(' · ')}\n`);
   return fautes.length === 0;
@@ -167,7 +178,7 @@ if (args[0] === 'bilan') {
 
 const axe = drapeau('--axe');
 if (axe) process.env.TSE_AXE = '1';
-const lot = opt('--lot'), seuls = opt('--seuls'), sortie = opt('--sortie'), ecrireDurees = drapeau('--durees');
+const lot = opt('--lot'), propres = drapeau('--propres'), seuls = opt('--seuls'), sortie = opt('--sortie'), ecrireDurees = drapeau('--durees');
 const ouvriers = Number(opt('--ouvriers', String(availableParallelism()))), budget = Number(opt('--budget', '60')) * 60_000;
 if (args.length) { console.error(`argument inconnu : ${args.join(' ')}`); process.exit(2); }
 let voulus = tous;
@@ -178,10 +189,10 @@ if (seuls) {
 } else if (lot) {
   const [i, n] = lot.split('/').map(Number);
   if (!(i >= 1 && i <= n)) { console.error(`--lot I/N : « ${lot} »`); process.exit(2); }
-  voulus = partager(tous, n)[i - 1];
-}
+  voulus = partager(tous.filter((x) => !banc.get(x).moteur), n)[i - 1];
+} else if (propres) voulus = tous.filter((x) => banc.get(x).moteur);
 const file = [...voulus].sort((a, b) => duree(b) - duree(a));
-console.log(`${file.length} scénarios, ${ouvriers} à la fois${lot ? ` — lot ${lot}` : ''}`);
+console.log(`${file.length} scénarios sous ${MOTEUR}, ${ouvriers} à la fois${lot ? ` — communs, lot ${lot}` : propres ? ' — propres à ce navigateur' : ''}`);
 const res = {};
 const t0 = Date.now();
 const ecrire = () => { if (sortie) { mkdirSync(dirname(resolve(sortie)), { recursive: true }); writeFileSync(resolve(sortie), JSON.stringify({ lot, scenarios: res }, null, 1)); } };
@@ -212,6 +223,9 @@ for (const n of voulus.filter((x) => res[x].statut === 'à rejouer')) {
 }
 console.log(`${Math.round((Date.now() - t0) / 1000)} s`);
 ecrire();
-if (ecrireDurees) writeFileSync(DUREES, JSON.stringify(Object.fromEntries(tous.map((n) => [n, res[n] ? Math.max(1, Math.round(res[n].ms / 1000)) : duree(n)])), null, 1).replace(/\n\s*/g, ' ') + '\n');
+if (ecrireDurees) {
+  toutesDurees[MOTEUR] = Object.fromEntries(tous.map((n) => [n, res[n] ? Math.max(1, Math.round(res[n].ms / 1000)) : duree(n)]));
+  writeFileSync(DUREES, `{\n${Object.entries(toutesDurees).map(([m, d]) => `"${m}": ${JSON.stringify(d)}`).join(',\n')}\n}\n`);
+}
 const vert = juger(res, voulus, { complet: voulus.length === tous.length });
 process.exit((axe ? jugerAxe(res) : true) && vert ? 0 : 1);

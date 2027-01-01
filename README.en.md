@@ -349,13 +349,13 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2368 KB | 1114 KB | 4,905 → **2** |
+| `content.js` | 2368 KB | 1114 KB | 4,907 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
 | `panneau.js` | 152 KB | 77 KB | 217 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 833 KB | 701 KB | 1,788 → **3** |
+| `archives.js` | 875 KB | 740 KB | 1,879 → **3** |
 | `archives-cadre.js` | 25 KB | 23 KB | 31 → **0** |
 | `archives-panneau.js` | 11 KB | 10 KB | 11 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
@@ -2521,6 +2521,87 @@ changing id — was replaced along the way by the ordinary case that was actuall
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
 
+## Favorite channels, a page that fills up, and each browser at home on GitHub (v4.33.0.31)
+
+### The "Favorite channels" tab
+
+The Archives page opens on a new tab: **one shelf per channel, with its latest videos**,
+the channel you watch most at the top.
+
+- **One ranking, two sources.** First the order of the sidebar's "personal popularity"
+  sort — visits of at least five minutes, whose weight halves every seven days —, then the
+  subscriptions not visited yet, oldest first. "Sort by" puts subscriptions first.
+- **The sidebar's gold for subscriptions.** Golden name, glow and ring: these are the same
+  rules from `content.js`, in both themes and at the option's three levels.
+- **Nothing is asked to find out who they are**: `tse:visits` and `tse:subs` are already on
+  the computer (`archives/src/page/favoris.svelte.ts`). A unit test compares the half-life,
+  the number of visits and the lifetime of a subscription with the sidebar's.
+- **Each has its place from the start.** The second one shows up without waiting for the
+  first, and never takes the top of the page from it. Six shelves at first, the rest while
+  scrolling; a channel without archives gives its place to the next; a silent one is named.
+- **The empty page says why**: no channel known, or no archive from them.
+
+"Latest videos" and "Playlists" come next, each at its own address.
+
+### The Archives page fills up as it goes
+
+It waited until every followed channel was read before showing the first card. Measured on
+185 followed channels, 137 of them with archives, with answers taking 150 to 450 ms:
+
+| first card | before | now |
+| --- | --- | --- |
+| first visit | 9 to 10 s | 3.2 s |
+| back in the evening | 12.3 s | 1.1 s |
+
+A ring and a bar say where it stands. Cards are placed in bursts, and **not under a mouse
+that is aiming**: as long as it moves over them, nothing moves there — four seconds at
+most. Twenty-four cards at first, the rest while scrolling.
+
+### A replay channel that only mentions the main channel
+
+Reported: a "… Replay et VOD" channel that YouTube returns first, and that the extension
+discarded. It required a link to the Twitch page from the channel it found; this one only
+mentions the main channel, and the main one mentions Twitch. The proof now takes **two
+steps**: a name that looks alike, a link to a channel, and that channel pointing to the
+streamer's Twitch page. Over 103 streamers checked, four more channels, all the right ones.
+
+### A player without a warning
+
+Chrome listed "Allow attribute will take precedence over 'allowfullscreen'" among the
+extension's "Errors" each time an archive opened: the two attributes repeated each other.
+Only one is left. Scenarios now listen to warnings too, and read Chrome's own "Errors"
+page. They found a second message there, in the multistream room: an order sent to a player
+not loaded yet. It now waits.
+
+### GitHub: one workflow per browser
+
+| | before | now |
+| --- | --- | --- |
+| `claude/chrome-homepage` | Chromium **and** Firefox | `chrome.yml`, Chromium only |
+| `claude/firefox-homepage` | Firefox **and** Chromium | `firefox.yml`, Firefox only |
+| the browser | downloaded by every job | once, then taken from the cache |
+
+- Each scenario says where it runs: **shared** by both browsers, or **specific** to one.
+  Chromium has its own (the real extension, the measurements); Firefox runs the shared
+  ones, and the extension installed in retail Firefox — archives included.
+- Four batches of equal length, based on recorded durations; a tree that is already green
+  is not run again.
+- **Distorted answers hit what they claim to hit**: each distortion is counted, and a
+  question never distorted makes the tool fail.
+- **The release updates the `-prod` branches itself**, once both `-homepage` ones are
+  green, then publishes the packages taken from them. Only one job can write, and it runs
+  no code from the repository.
+
+### The bench
+
+The bench now has 245 scenarios, 2541 assertions under Chrome, and
+239 scenarios, 2470 assertions under Firefox. 244, 245 and 246 are new: the warnings, the
+page that fills up, the favorite channels. Each of their assertions fell to the failure it
+looks for.
+
+228 wavered once under Firefox, on GitHub: it gave a card's relief 400 ms, and the relief was
+only at 1.3 pixels out of six. It now waits until nothing moves.
+
 ## Top Channels: the veil stays on a last-minute choice (v4.33.0.30)
 
 Scenario 203 failed once in a while: Swedish picked, Italian cards on screen, no veil. It
@@ -2671,7 +2752,7 @@ thirteen in none. **Those keep their title**: "All videos", thirteen times over,
 nothing. For a main channel, the playlist is named even when it is not one of replays —
 "Some game, part 2" —, but the link only opens those the archives show.
 
-The Archives page opens on **"Latest videos"**, the first tab; "Playlists" comes next.
+"Latest videos" now comes before "Playlists" (since 4.33.0.31, "Favorite channels" comes before both).
 
 ### Tests that failed for no reason (v4.33.0.29)
 
@@ -3086,19 +3167,20 @@ for granted.
 
 ### GitHub
 
-- **Actions** (`.github/workflows/tests.yml`): on every push, the checks and the
-  package, the bench in six batches on the code as it ships, the distorted
-  answers, and the workflows reviewed. Chromium on the Chrome tree, Firefox on
-  the Firefox tree, both elsewhere — and the extension in the machine's real
-  Firefox, everywhere.
+- **Actions** (`.github/workflows/chrome.yml` and `firefox.yml`, since 4.33.0.31):
+  on every push, the checks and the package, the bench in four batches on the code
+  as it ships, the browser's own tests, the distorted answers, and the workflows
+  reviewed. Chromium on the Chrome tree, Firefox on the Firefox tree: never one at
+  the other's. What runs is written once, in `navigateur.yml`; the installation, in
+  `.github/actions/preparer`.
 - **Releases** (`.github/workflows/release.yml`): since 4.33.0.29, they leave on
-  their own. A new version pushed to `claude/chrome-homepage` waits for the four
-  branches to carry it, then for the tests to be green on both `-homepage` ones.
-  Both trees are then packaged, and compared byte for byte with the `-prod`
-  branches; the two `.zip` files, taken from those, go out with their checksums,
-  the provenance attestation and the notes from `CHANGELOG.md`. The tag is put on
-  the commit of `claude/chrome-prod`. One red test, one branch lagging behind: no
-  tag, no release.
+  their own. A new version pushed to both `-homepage` branches waits for their tests
+  to be green. Both trees are then packaged, and the `-prod` branches updated with
+  those packages, by GitHub (since 4.33.0.31; `tests/outils/prod.mjs` is still there
+  to do it by hand). The two `.zip` files, taken from them, go out with their
+  checksums, the provenance attestation and the notes from `CHANGELOG.md`. The tag is
+  put on the commit of `claude/chrome-prod`. One red test, one branch lagging behind:
+  no `-prod` update, no tag, no release.
 - Every third-party action is pinned to its commit, and only the last job of the
   publication can write.
 
@@ -27372,7 +27454,7 @@ cowlors-sidebar-for-twitch/
 │   ├── support/             the shared set
 │   │   ├── banc.mjs           a scenario, an assertion, the count
 │   │   ├── page.html          fake Twitch (real DOM + GraphQL network stub)
-│   │   └── youtube-factice.mjs a fake YouTube, for scenario 242
+│   │   └── youtube-factice.mjs a fake YouTube, for the archives scenarios
 │   └── outils/              what prepares, checks and ships
 │       ├── build.mjs          copies content.js with the timings accelerated
 │       ├── lots.mjs           the scenarios in parallel, each in its own browser
@@ -27415,9 +27497,9 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 242 scenarios, 2522 assertions |
+| `npm test` | the Playwright harness: 245 scenarios, 2541 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
-| `npm run test-firefox` | the same, under Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2470 assertions |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
 | `npm run abime` | the bench on distorted Twitch answers: no exception |
 | `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |

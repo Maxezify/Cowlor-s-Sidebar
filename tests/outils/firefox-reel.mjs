@@ -14,11 +14,18 @@
 // scénario 211, le pendant sous Chromium, le fait dans l'autre sens. Le réseau
 // est servi ici : la page Twitch du banc (page.html sans ses scripts), un
 // lecteur vide, et rien d'autre.
+//
+// LES ARCHIVES AUSSI (4.33.0.31). Les scénarios 242 et 243 les éprouvent dans
+// Chromium ; ils passaient pour verts au milieu du banc Firefox, où c'est un
+// Chromium qu'ils ouvraient. Ici, c'est Firefox : sans l'accès à YouTube, puis
+// avec — la question du navigateur ne se presse pas d'ici, l'accès est donc écrit
+// dans une copie du manifeste —, sur le même faux YouTube que le 242.
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { brancherYoutube, DERNIERES } from '../support/youtube-factice.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const LIVRE = join(ICI, '..', '..', 'dist', 'paquet');
@@ -41,7 +48,7 @@ const ok = (quoi, bon, detail = '') => {
   console.log(`  ${bon ? '✓' : '✗'} ${quoi}${bon ? '' : ' ' + detail}`);
   if (bon) return;
   echecs++;
-  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Vrai Firefox::${quoi} — ${String(detail).slice(0, 1500).replace(/%/g, '%25').replace(/\n/g, '%0A')}`);
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Extension installée dans Firefox::${quoi} — ${String(detail).slice(0, 1500).replace(/%/g, '%25').replace(/\n/g, '%0A')}`);
 };
 const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const jusqua = async (fn, ms = 15_000) => {
@@ -141,6 +148,116 @@ try {
      JSON.stringify(demandes ?? await page.evaluate(() => window.__panneau)));
 
   ok('aucune erreur de page', erreurs.length === 0, erreurs.slice(0, 5).join(' | '));
-} finally { await navigateur.close(); rmSync(PAQUET, { recursive: true, force: true }); }
-console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'vrai Firefox OK'}\n`);
+} finally { await navigateur.close(); }
+
+/* ═════════ LES ARCHIVES ═════════════════════════════════════════════════ */
+const T = JSON.parse(readFileSync(join(ICI, '..', '..', 'archives', 'src', 'langues', 'fr.json'), 'utf8'));
+/** Les réponses du faux YouTube, écrites pour Playwright, rendues à une page de puppeteer. */
+const servir = async (page) => {
+  const routes = [];
+  const motif = (m) => (m instanceof RegExp ? m : new RegExp(`^${m.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('**', '.*')}$`));
+  const ctx = { route: (m, faire) => { routes.unshift([motif(m), faire]); } };
+  ctx.route('https://www.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: decor.replace('</body>', '<main></main></body>') }));
+  ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' }));
+  const demandes = await brancherYoutube(ctx);
+  const LIBRE = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization', 'access-control-allow-methods': '*' };
+  await page.setRequestInterception(true);
+  page.on('request', async (r) => {
+    try {
+      const u = r.url();
+      if (!/^https?:/.test(u)) return await r.continue();
+      if (r.method() === 'OPTIONS') return await r.respond({ status: 204, headers: LIBRE });
+      const trouvee = routes.find(([m]) => m.test(u));
+      if (!trouvee) return await r.abort();
+      const corps = r.hasPostData() ? await r.fetchPostData() : null;
+      await trouvee[1]({
+        request: () => ({ url: () => u, headers: () => r.headers(), postData: () => corps, postDataJSON: () => JSON.parse(corps) }),
+        fulfill: ({ status = 200, contentType, headers = {}, body }) => r.respond({ status, contentType, headers: { ...LIBRE, ...headers }, body }),
+        abort: () => r.abort(),
+      });
+    } catch (e) { erreurs.push(`${r.method()} ${r.url().slice(0, 120)} : ${e.message}`); }
+  });
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => { if (['error', 'warn'].includes(m.type()) && /^moz-extension:/.test(m.location()?.url ?? '')) erreurs.push(`${m.type()} ${m.text()}`); });
+  return { demandes, erreurs };
+};
+const archives = async (accord) => {
+  const copie = mkdtempSync(join(tmpdir(), 'tse-firefox-'));
+  cpSync(PAQUET, copie, { recursive: true });
+  if (accord) {
+    const m = JSON.parse(readFileSync(join(copie, 'manifest.json'), 'utf8'));
+    m.permissions = m.optional_permissions; m.host_permissions = m.optional_host_permissions;
+    delete m.optional_permissions; delete m.optional_host_permissions;
+    // Les données que l'accès déclare se demandent avec lui : accordées aussi.
+    const donnees = m.browser_specific_settings.gecko.data_collection_permissions;
+    if (donnees) { donnees.required = donnees.optional; delete donnees.optional; }
+    writeFileSync(join(copie, 'manifest.json'), JSON.stringify(m, null, 2));
+  }
+  const nav = await puppeteer.launch({ browser: 'firefox', executablePath: BINAIRE, headless: true });
+  await nav.installExtension(copie);
+  const page = await nav.newPage();
+  await page.setViewport({ width: 1440, height: 900 });
+  const servie = await servir(page);
+  await page.evaluateOnNewDocument(() => {
+    if (location.hostname !== 'www.twitch.tv' || top !== window) return;
+    if (!localStorage.getItem('banc')) {
+      const t = Date.now();
+      for (const [k, v] of Object.entries({ banc: '1', 'tse:indice': 'vu', 'tse:roue': 'vu',
+        'tse:roster': JSON.stringify({ korbek: t, nyxolia: t - 1, petitorage: t - 2, selmie: t - 3, lunafjord: t - 4 }) })) localStorage.setItem(k, v);
+    }
+    addEventListener('DOMContentLoaded', () => {
+      window.__fx = { korbek: { id: 'k', createdAt: new Date(Date.now() - 3600e3).toISOString(), viewers: 900, game: 'G', tags: [] } };
+      window.__addCard('korbek', 'G', '900');
+    });
+  });
+  const quand = (fn, arg, ms = 30_000) => jusqua(() => page.evaluate(fn, arg), ms);
+  return { page, quand, ...servie, fin: async () => { await nav.close(); rmSync(copie, { recursive: true, force: true }); } };
+};
+const aller = (page, adresse) => page.goto(`https://www.twitch.tv/${adresse}`, { waitUntil: 'domcontentloaded' });
+
+const sans = await archives(false);
+try {
+  await aller(sans.page, '');
+  const dit = await sans.quand(() => document.querySelector('#tse-bulle-archives')?.innerText);
+  await attendre(1_500);
+  ok('les archives, sans l\'accès : la bulle le propose, et rien n\'est parti vers YouTube ni pour elles',
+     !!dit?.includes(T.bulleTexte) && dit.includes(T.autoriser) && sans.demandes.youtube.length + sans.demandes.twitch.length === 0
+     && await sans.page.evaluate(() => !document.querySelector('#tse-archives-barre')), JSON.stringify({ dit, d: sans.demandes, e: sans.erreurs }));
+  ok('…sans une erreur', sans.erreurs.length === 0, sans.erreurs.slice(0, 5).join(' | '));
+} finally { await sans.fin(); }
+
+const avec = await archives(true);
+try {
+  const { page, quand } = avec;
+  await aller(page, '');
+  const cartes = () => page.evaluate(() => [...document.querySelectorAll('.ta-bl-carte')].map((x) => x.title.split('\n')[0].split(' · ')[1]));
+  await quand((n) => document.querySelectorAll('.ta-bl-carte').length === n, DERNIERES.length);
+  const barre = await cartes();
+  ok('l\'accès donné : la barre montre les dernières archives des chaînes suivies, la plus récente d\'abord',
+     JSON.stringify(barre) === JSON.stringify(DERNIERES), JSON.stringify({ barre, d: avec.demandes, e: avec.erreurs.slice(0, 5) }));
+
+  await aller(page, 'directory?tse=archives&onglet=videos');
+  const grille = (n) => quand((n) => { const c = [...document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome) h4')].map((x) => x.textContent); return c.length === n && c; }, n);
+  const videos = await grille(DERNIERES.length);
+  await aller(page, 'directory?tse=archives&onglet=playlists');
+  const listes = await grille(5);
+  ok('…la page « Archives » : les dernières vidéos, puis les playlists',
+     videos?.[0] === DERNIERES[0] && JSON.stringify([...(listes || [])].sort()) === JSON.stringify(['Granite Siege', 'Hollow Drift — l’intégrale', T.toutesVideos, T.toutesVideos, 'VOD Twitch'].sort()),
+     JSON.stringify({ videos, listes }));
+
+  await aller(page, 'directory?tse=archives&chaine=korbek&liste=PLkorbek00000001&video=korbekVid02');
+  const lecteurYt = await jusqua(async () => page.frames().find((f) => /\/embed\/korbekVid02/.test(f.url())));
+  const joue = lecteurYt && await jusqua(() => lecteurYt.evaluate(() => { const v = document.querySelector('video'); return v?.currentTime > 1 && { plein: document.fullscreenEnabled }; }));
+  ok('…une archive se lit, et le lecteur a le droit au plein écran', joue?.plein === true, JSON.stringify({ lecteur: lecteurYt?.url(), joue }));
+
+  await quand(() => !!document.querySelector('.ta-rep input[type=search]'));
+  await page.evaluate((mot) => [...document.querySelectorAll('.ta-rep-onglets *')].find((x) => x.textContent.trim() === mot && !x.children.length)?.click(), T.scopePlaylist);
+  await page.click('.ta-rep input[type=search]');
+  await page.keyboard.type('marteau de granite');
+  const passages = await quand(() => { const t = [...document.querySelectorAll('.ta-rep .ta-passage time')].map((x) => x.textContent); return t.length === 2 && t.sort(); });
+  ok('…et Repère trouve ce qui s\'y dit, dans toute la playlist', JSON.stringify(passages) === JSON.stringify(['1:15', '2:21']), JSON.stringify(passages));
+  ok('…le tout sans une erreur', avec.erreurs.length === 0, avec.erreurs.slice(0, 8).join(' | '));
+} finally { await avec.fin(); rmSync(PAQUET, { recursive: true, force: true }); }
+console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'l\'extension installée dans Firefox : OK'}\n`);
 process.exit(echecs ? 1 : 0);

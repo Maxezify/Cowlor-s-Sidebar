@@ -150,12 +150,29 @@ async function juger(x: Source, principale = false): Promise<Source | undefined>
  * Son nom rappelle le sien, ou elle renvoie à sa page. Celle dont le nom, ou le lien, dit « VOD » n'a rien à prouver : il l'a mise là pour ça.
  */
 const estSienne = async (s: Streamer, x: Source): Promise<boolean> => x.genre === 'playlist' || (x.vod && !x.dite) || ressemble(s, x.titre, x.pseudo)
-  || (await lireAvec(`renvois:${x.id}`, 7 * JOUR, () => youtube('renvois', { chaine: x.id, lang: LANGUE }))).twitch.includes(s.login);
+  || (await renvoisDe(x.id)).twitch.includes(s.login);
+
+const renvoisDe = (chaine: string) => lireAvec(`renvois:${chaine}`, 7 * JOUR, () => youtube('renvois', { chaine, lang: LANGUE }));
+/**
+ * Une chaîne de rediffusions ne cite souvent que la chaîne principale, et c'est celle-ci qui renvoie à sa page Twitch (4.33.0.31) : la preuve tient en deux pas.
+ * Mesuré sur 103 streamers : quatre chaînes de plus, toutes les leurs.
+ */
+async function citeSaPrincipale(s: Streamer, id: string, connues: Set<string>): Promise<boolean> {
+  for (const c of (await youtube('citees', { chaine: id, lang: LANGUE })).slice(0, 4)) {
+    const t = lireAdresse(c.url);
+    const r = t && t.genre !== 'video' ? await resoudre(t) : undefined;
+    if (r?.genre !== 'chaine' || r.id === id) continue;
+    if (connues.has(r.id)) return true;
+    const twitch = (await renvoisDe(r.id).catch(perdue))?.twitch ?? [];
+    if (twitch.includes(s.login) && (!partagee(s, twitch) || ressemble(s, c.titre, decoder(c.url.replace(`${YOUTUBE}/`, ''))))) return true;
+  }
+  return false;
+}
 
 /**
  * « <streamer> VOD », cherché sur YouTube. Le nom ne prouve rien : les homonymes et les archives de fans le portent aussi.
  * On ne retient qu'une chaîne qui renvoie à SA page Twitch, parle de rediffusions, et ne se dit pas non officielle.
- * Si elle renvoie aussi à la page d'un autre, elle est peut-être à cet autre, qui ne fait que le citer : il faut alors qu'elle porte son nom.
+ * Si elle renvoie aussi à la page d'un autre, elle est peut-être à cet autre, qui ne fait que le citer : il faut alors qu'elle porte son nom. De même si elle ne renvoie à aucune, et ne cite que sa chaîne principale.
  */
 async function chercherVod(s: Streamer, connues: Set<string>): Promise<(Source & { nommee?: boolean })[]> {
   const parle = (c: { titre: string; pseudo?: string; description?: string }) => RE_VOD.test(`${c.titre} ${c.pseudo ?? ''}`) || ditVod(c.description ?? '');
@@ -165,8 +182,9 @@ async function chercherVod(s: Streamer, connues: Set<string>): Promise<(Source &
   const siennes: { x: Source; nommee: boolean; le: number }[] = [];
   for (const c of candidates) {
     const r = await youtube('renvois', { chaine: c.id, lang: LANGUE });
-    if (!r.twitch.includes(s.login) || nonOfficielle(r.description)) continue;
-    if (partagee(s, r.twitch) && !ressemble(s, c.titre, c.pseudo)) continue;
+    if (nonOfficielle(r.description) || (partagee(s, r.twitch) && !r.twitch.includes(s.login))) continue;
+    if ((!r.twitch.length || partagee(s, r.twitch)) && !ressemble(s, c.titre, c.pseudo)) continue;
+    if (!r.twitch.length && !(await citeSaPrincipale(s, c.id, connues))) continue;
     const flux = await fluxDe(c.id);
     // Une chaîne vide n'a rien à montrer.
     if (flux.length) siennes.push({ x: { genre: 'chaine', id: c.id, titre: c.titre, origine: 'recherche', vod: true, dite: !RE_VOD.test(`${c.titre} ${c.pseudo ?? ''}`) }, nommee: noms.some((n) => plat(c.titre).includes(n) || plat(c.pseudo ?? '').includes(n)), le: flux[0]!.publishedAt });
@@ -236,7 +254,7 @@ async function trouver(s: Streamer): Promise<{ sources: Source[]; manque?: unkno
   }
   // Ni son titre, ni sa description, ni ses liens n'en disent rien : on la cherche par son nom.
   if (!sure()) {
-    const trouvees = await lireAvec(`cherchee2:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys()))).catch((e) => (rater(e), []));
+    const trouvees = await lireAvec(`cherchee3:${s.login}`, 7 * 86_400_000, () => chercherVod(s, new Set(out.keys()))).catch((e) => (rater(e), []));
     // Pour passer devant une chaîne qui se dit déjà faite de rediffusions, il faut le porter dans son nom, avec celui du streamer.
     const deja = [...out.values()].some((x) => x.vod);
     for (const x of trouvees) if (!out.has(x.id) && (!deja || (x.nommee && !x.dite))) out.set(x.id, x);
@@ -260,8 +278,8 @@ async function trouver(s: Streamer): Promise<{ sources: Source[]; manque?: unkno
   return { sources: [...out.values()].filter((x) => x.vod || x.partielle), manque };
 }
 
-/** Le « 7 » : la chaîne d'un autre, qui ne fait que le citer, pouvait passer pour la sienne ; ce qui avait été gardé avant ne vaut plus. */
-const CLE_TROUVEES = 'sources7:';
+/** Le « 8 » : une chaîne de rediffusions qui ne cite que la principale était écartée ; ce qui avait été gardé avant ne vaut plus. */
+const CLE_TROUVEES = 'sources8:';
 /** Les sources connues d'un streamer. La première est celle que l'on montre. */
 export async function sourcesDe(s: Streamer): Promise<Source[]> {
   const c = lireChoix()[s.login] ?? {};

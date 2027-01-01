@@ -4,6 +4,40 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.31
+
+### Français
+
+Archives YouTube : vos chaînes favorites d'abord, et une page qui se remplit tout de suite.
+
+- **Un nouvel onglet, « Chaînes favorites »**, ouvre la page Archives : une rangée par chaîne,
+  avec ses dernières vidéos. La chaîne que vous regardez le plus est en haut, puis viennent vos
+  abonnements, en or comme dans la barre. « Trier par » peut les faire passer devant.
+- **La page montre ses premières cartes sans attendre la dernière chaîne**, et dit où elle en
+  est : sur 185 chaînes suivies, la première carte paraît en 3 secondes au lieu de 9, et en une
+  seconde quand on revient. Rien ne bouge sous la souris pendant que vous visez.
+- **Plus de chaînes de rediffusions trouvées** : celles qui ne citent que la chaîne YouTube
+  principale du streamer, et pas sa page Twitch.
+- **Sous Chrome**, regarder une archive ou ouvrir la salle multistream ne laisse plus
+  d'avertissements dans la page « Erreurs » de l'extension. Ils étaient sans effet.
+- Le mode d'emploi décrit le nouvel onglet, dans les douze langues.
+
+### English
+
+YouTube archives: your favorite channels first, and a page that fills up right away.
+
+- **A new tab, "Favorite channels"**, opens the Archives page: one row per channel, with its
+  latest videos. The channel you watch most is at the top, then come your subscriptions, in gold
+  as in the sidebar. "Sort by" can put them first.
+- **The page shows its first cards without waiting for the last channel**, and says where it
+  stands: with 185 followed channels, the first card shows up in 3 seconds instead of 9, and in
+  one second when you come back. Nothing moves under the mouse while you are aiming.
+- **More replay channels found**: those that only mention the streamer's main YouTube channel,
+  not their Twitch page.
+- **In Chrome**, watching an archive or opening the multistream room no longer leaves warnings
+  on the extension's "Errors" page. They had no effect.
+- The user guide describes the new tab, in all twelve languages.
+
 ## 4.33.0.30
 
 ### Français

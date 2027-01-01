@@ -6,11 +6,11 @@ beforeEach(async () => { stockage.clear(); await oublier(); });
 
 it('oublier une réponse n’en emporte pas une autre, même si son nom commence pareil', async () => {
   // « lea » et « leandre » : deux streamers, et le second n'a rien demandé.
-  await garder('sources7:lea', ['a']);
-  await garder('sources7:leandre', ['b']);
-  await oublier('sources7:lea');
-  expect(await relire('sources7:lea', true)).toBeUndefined();
-  expect((await relire('sources7:leandre', true))?.v).toEqual(['b']);
+  await garder('sources8:lea', ['a']);
+  await garder('sources8:leandre', ['b']);
+  await oublier('sources8:lea');
+  expect(await relire('sources8:lea', true)).toBeUndefined();
+  expect((await relire('sources8:leandre', true))?.v).toEqual(['b']);
   expect(await combien()).toBe(1);
 });
 

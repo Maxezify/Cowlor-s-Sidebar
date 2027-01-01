@@ -361,13 +361,13 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2368 Ko | 1114 Ko | 4 905 → **2** |
+| `content.js` | 2368 Ko | 1114 Ko | 4 907 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
 | `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 833 Ko | 701 Ko | 1 788 → **3** |
+| `archives.js` | 875 Ko | 740 Ko | 1 879 → **3** |
 | `archives-cadre.js` | 25 Ko | 23 Ko | 31 → **0** |
 | `archives-panneau.js` | 11 Ko | 10 Ko | 11 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
@@ -2656,6 +2656,91 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## Les chaînes favorites, une page qui se remplit, et chaque navigateur chez lui sur GitHub (v4.33.0.31)
+
+### L'onglet « Chaînes favorites »
+
+La page Archives s'ouvre sur un nouvel onglet : **une étagère par chaîne, avec ses
+dernières vidéos**, la chaîne que l'on regarde le plus en haut.
+
+- **Un seul classement, deux sources.** D'abord l'ordre du tri « popularité
+  personnelle » de la barre — les visites de cinq minutes au moins, dont le poids
+  diminue de moitié en sept jours —, puis les abonnements pas encore visités, du plus
+  ancien au plus récent. « Trier par » fait passer les abonnements devant.
+- **L'or de la barre pour les abonnements.** Nom doré, lueur et anneau : ce sont les
+  mêmes règles de `content.js`, dans les deux thèmes et aux trois crans de l'option.
+- **Rien n'est demandé pour savoir qui elles sont** : `tse:visits` et `tse:subs` sont
+  déjà sur l'ordinateur (`archives/src/page/favoris.svelte.ts`). Un test unitaire
+  compare la demi-vie, le nombre de visites et la durée d'un abonnement à ceux de la barre.
+- **Chacune a sa place dès le départ.** La deuxième paraît sans attendre la première, et
+  ne lui prend jamais le haut de la page. Six étagères d'abord, la suite en défilant ; une
+  chaîne sans archives laisse sa place à la suivante ; une chaîne muette est nommée.
+- **La page vide dit pourquoi** : aucune chaîne connue, ou aucune archive chez elles.
+
+« Dernières vidéos » et « Playlists » suivent, chacun à son adresse.
+
+### La page Archives se remplit à mesure
+
+Elle attendait d'avoir lu toutes les chaînes suivies avant de montrer la première
+carte. Mesuré sur 185 chaînes suivies, dont 137 avec des archives, avec des réponses
+de 150 à 450 ms :
+
+| première carte | avant | maintenant |
+| --- | --- | --- |
+| première visite | 9 à 10 s | 3,2 s |
+| on revient le soir | 12,3 s | 1,1 s |
+
+Un anneau et un trait disent où elle en est. Les cartes se posent par bouffées, et
+**pas sous une souris qui vise** : tant qu'elle bouge sur elles, rien n'y bouge —
+quatre secondes au plus. Vingt-quatre cartes d'abord, la suite en défilant.
+
+### Une chaîne de rediffusions qui ne cite que la chaîne principale
+
+Signalé : une chaîne « … Replay et VOD » que YouTube rend en premier, et que
+l'extension écartait. Elle demandait à la chaîne trouvée un lien vers la page Twitch ;
+celle-ci ne cite que la chaîne principale, et c'est la principale qui cite Twitch. La
+preuve se fait maintenant **en deux pas** : un nom qui ressemble, un lien vers une
+chaîne, et cette chaîne qui renvoie à la page Twitch du streamer. Sur 103 streamers
+relevés, quatre chaînes de plus, toutes les bonnes.
+
+### Un lecteur sans avertissement
+
+Chrome rangeait parmi les « Erreurs » de l'extension « Allow attribute will take
+precedence over 'allowfullscreen' », à chaque archive ouverte : les deux attributs se
+répétaient. Il n'en reste qu'un. Les scénarios écoutent désormais aussi les
+avertissements, et lisent la page « Erreurs » de Chrome elle-même. Ils y ont trouvé un
+second message, dans la salle multistream : un ordre envoyé à un lecteur pas encore
+chargé. Il attend.
+
+### GitHub : un workflow par navigateur
+
+| | avant | maintenant |
+| --- | --- | --- |
+| `claude/chrome-homepage` | Chromium **et** Firefox | `chrome.yml`, Chromium seul |
+| `claude/firefox-homepage` | Firefox **et** Chromium | `firefox.yml`, Firefox seul |
+| le navigateur | téléchargé par chaque travail | une fois, puis repris de la réserve |
+
+- Chaque scénario dit où il se joue : **communs** aux deux navigateurs, ou **propres**
+  à l'un. Chromium a les siens (l'extension réelle, les mesures) ; Firefox joue les
+  communs, et l'extension installée dans le Firefox du commerce — archives comprises.
+- Quatre lots de même durée, d'après les durées relevées ; un arbre déjà vert ne se
+  rejoue pas.
+- **Les réponses abîmées visent ce qu'elles disent viser** : chaque déformation est
+  comptée, et une question jamais déformée fait tomber l'outil.
+- **La release met à jour les branches `-prod` elle-même**, une fois les deux
+  `-homepage` vertes, puis publie les paquets pris sur elles. Un seul travail peut
+  écrire, et il n'exécute aucun code du dépôt.
+
+### Le banc
+
+Le banc compte désormais 245 scénarios, 2541 assertions sous Chrome, et
+239 scénarios, 2470 assertions sous Firefox. Le 244, le 245 et le 246 sont neufs : les
+avertissements, la page qui se remplit, les chaînes favorites. Chacune de leurs
+assertions est tombée devant la panne qu'elle cherche.
+
+Le 228 a hésité une fois sous Firefox, sur GitHub : il laissait 400 ms au relief d'une
+carte, qui n'en était qu'à 1,3 pixel sur six. Il attend maintenant que plus rien ne bouge.
+
 ## Top Chaînes : le voile reste sur un choix de dernière minute (v4.33.0.30)
 
 Le scénario 203 tombait de loin en loin : le suédois choisi, des cartes italiennes à
@@ -2801,7 +2886,7 @@ répété treize fois, n'apprendrait rien. D'une chaîne principale, la playlist
 même si ce n'en est pas une de rediffusions — « Tel jeu, partie 2 » —, mais le lien
 n'ouvre que celles que les archives montrent.
 
-La page Archives s'ouvre sur **« Dernières vidéos »**, premier onglet ; « Playlists » suit.
+« Dernières vidéos » passe devant « Playlists » (depuis la 4.33.0.31, « Chaînes favorites » les précède).
 
 ### Les tests qui tombaient sans raison (v4.33.0.29)
 
@@ -3233,19 +3318,20 @@ annoncé « non mesuré », et non tenu pour bon.
 
 ### GitHub
 
-- **Actions** (`.github/workflows/tests.yml`) : à chaque envoi, les contrôles et
-  le paquet, le banc en six lots sur le code tel qu'il part, les réponses
+- **Actions** (`.github/workflows/chrome.yml` et `firefox.yml`, depuis la
+  4.33.0.31) : à chaque envoi, les contrôles et le paquet, le banc en quatre lots
+  sur le code tel qu'il part, les tests propres au navigateur, les réponses
   abîmées, et les workflows relus. Chromium sur l'arbre Chrome, Firefox sur
-  l'arbre Firefox, les deux ailleurs — et l'extension dans le vrai Firefox de la
-  machine, partout.
+  l'arbre Firefox : jamais l'un chez l'autre. Ce qui se joue est écrit une fois,
+  dans `navigateur.yml` ; l'installation, dans `.github/actions/preparer`.
 - **Releases** (`.github/workflows/release.yml`) : elles partent seules, depuis la
-  4.33.0.29. Une version nouvelle poussée sur `claude/chrome-homepage` attend que
-  les quatre branches la portent, puis que les tests soient verts sur les deux
-  `-homepage`. Les deux arbres sont alors empaquetés, et comparés octet pour octet
-  aux branches `-prod` ; les deux `.zip`, pris sur celles-ci, partent avec leurs
-  empreintes, l'attestation de provenance et les notes de `CHANGELOG.md`.
-  L'étiquette est posée sur le commit de `claude/chrome-prod`. Un test rouge, une
-  branche en retard : ni étiquette, ni release.
+  4.33.0.29. Une version nouvelle poussée sur les deux branches `-homepage` attend
+  que leurs tests soient verts. Les deux arbres sont alors empaquetés, et les
+  branches `-prod` mises à jour avec ces paquets, par GitHub (depuis la 4.33.0.31 ;
+  `tests/outils/prod.mjs` reste là pour le faire à la main). Les deux `.zip`, pris
+  sur elles, partent avec leurs empreintes, l'attestation de provenance et les notes
+  de `CHANGELOG.md`. L'étiquette est posée sur le commit de `claude/chrome-prod`. Un
+  test rouge, une branche en retard : ni branche `-prod`, ni étiquette, ni release.
 - Chaque action tierce est épinglée à son commit, et seul le dernier travail de
   la publication peut écrire.
 
@@ -28167,7 +28253,7 @@ cowlors-sidebar-for-twitch/
 │   ├── support/             le décor commun
 │   │   ├── banc.mjs           un scénario, une assertion, le compte
 │   │   ├── page.html          faux Twitch (DOM réel + stub réseau GraphQL)
-│   │   └── youtube-factice.mjs un faux YouTube, pour le scénario 242
+│   │   └── youtube-factice.mjs un faux YouTube, pour les scénarios des archives
 │   └── outils/              ce qui prépare, contrôle et livre
 │       ├── build.mjs          copie content.js avec les durées accélérées
 │       ├── lots.mjs           les scénarios en parallèle, chacun dans son navigateur
@@ -28210,9 +28296,9 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 242 scénarios, 2522 assertions |
+| `npm test` | le harnais Playwright : 245 scénarios, 2541 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
-| `npm run test-firefox` | les mêmes, sous Gecko (`TSE_MOTEUR=firefox`) |
+| `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2470 assertions |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
 | `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
 | `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |

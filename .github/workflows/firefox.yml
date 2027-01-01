@@ -1,0 +1,25 @@
+# Les tests de Firefox, à chaque envoi sur sa branche : rien de Chrome ici.
+# Ce qui se joue est décrit dans navigateur.yml, commun aux deux navigateurs.
+name: Firefox
+
+on:
+  push:
+    branches: ['claude/firefox-homepage', 'claude/essais']
+  pull_request:
+    branches-ignore: ['claude/chrome-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firefox:
+    name: Firefox
+    uses: ./.github/workflows/navigateur.yml
+    with:
+      nom: Firefox
+      moteur: firefox

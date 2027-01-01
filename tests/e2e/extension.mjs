@@ -8,7 +8,7 @@ import { tokenizer, Parser } from 'acorn';
 import { chromium } from 'playwright';
 import { scenario, ok, wait, attendre, compte, erreurDePage, taillesFausses, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { browser, MOTEUR, SANS_RESEAU } from '../support/navigateur.mjs';
-import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard, ecouterFond } from '../support/pages.mjs';
+import { URL_PAGE, PIXEL, fresh, freshTwitch, hoverCard, ecouterFond, listeErreurs } from '../support/pages.mjs';
 import { degraisser, degraisserJs, memeCode, compterCommentaires, sansCommentairesCss } from '../outils/degraisser.mjs';
 
 // ═════════ 66. Le dégraissage du code livré ═════════
@@ -641,6 +641,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     await ctx.route('https://player.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html><body style="margin:0;background:#000"></body></html>' }));
     await ctx.route('https://static-cdn.jtvnw.net/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+    const liste = await listeErreurs(ctx);
     const page = await ctx.newPage();
     const fond = await ecouterFond(ctx);
     const erreursPage = [];
@@ -789,6 +790,37 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
        viaPont.ponts?.length === 1 && viaPont.ok === true && viaPont.donnees === true && fautesFond.length === 0,
        JSON.stringify({ viaPont, fautesFond }));
 
+    /* ── CE QUE CHROME EN RETIENT (4.33.0.31) ────────────────────────────
+       Sa page chrome://extensions garde les erreurs et les avertissements
+       d'une extension, et l'utilisateur les y lit. Après tout ce qui précède,
+       et un multistream dont les lecteurs tardent à venir, elle doit être
+       vide. Mutant — un ordre envoyé au cadre encore vide d'un lecteur. */
+    const salle = await ctx.newPage();
+    await salle.route('https://player.twitch.tv/**', async (r) => {
+      await new Promise((f) => setTimeout(f, 2_000));
+      await r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body></body></html>' }).catch(() => {});
+    });
+    await salle.setViewportSize({ width: 1600, height: 900 });
+    await salle.goto('https://www.twitch.tv/');
+    // La barre à sa largeur de Twitch : étalée sur toute la page, elle ne laisserait que huit pixels à la salle.
+    await salle.addStyleTag({ content: 'body { margin: 0 } #side-nav { width: 240px }' });
+    await salle.waitForFunction(() => document.documentElement.getAttribute('data-tse-boot') === 'pret', null, { timeout: 15_000 });
+    const ouverte = await salle.evaluate(() => {
+      const f = (id) => ({ id, createdAt: new Date(Date.now() - 3600e3).toISOString(), viewers: 900, game: 'G', tags: [] });
+      window.__fx = { alpha: f('a'), bravo: f('b') };
+      window.__addCard('alpha', 'G', '900');
+      return window.tse.salle.ouvrir(['alpha', 'bravo']);
+    });
+    await wait(salle, 3_500);
+    const lecteurs = await salle.evaluate(() => [...document.querySelectorAll('.tse-salle__tuile')].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.width >= 300 && r.left >= 240 && r.right <= innerWidth;
+    }).length);
+    await salle.close();
+    const retenues = await liste();
+    ok('…et la page « Erreurs » que Chrome tient pour l\'extension est vide, multistream compris',
+       ouverte?.ouverte === true && lecteurs === 2 && retenues.length === 0, JSON.stringify({ ouverte, lecteurs, retenues }));
+
     /* ── LE MÊME CADRE, RENVOYÉ AILLEURS ─────────────────────────────────
        Un script de la page change l'adresse du cadre : même fenêtre, autre
        origine. Une demande en part ; la page ne lui sert rien. En 4.25.0.8,
@@ -810,7 +842,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     await ctx.close();
     rmSync(dossier, { recursive: true, force: true });
   }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ LA DÉFENSE EN PROFONDEUR (4.25.0.9) ═════════════════════════════
    Ce que l'audit de la 4.25.0.8 a classé « faible » ou « informatif » : rien
@@ -1015,6 +1047,35 @@ scenario('212. La défense en profondeur — origines, mémoires relues, noms h�
   ok('aucun de nos fichiers n\'envoie plus un message vers « * »', versEtoile.length === 0, versEtoile.join(', '));
 });
 
+/** Dix abonnés, deux streams frais, un subathon : la page où tout décore à la fois. Les deux premiers
+    abonnés sont aussi frais — leur carte porte les deux décors. */
+const monterDecoree = async (page) => {
+  await page.evaluate(() => {
+    const t = Date.now(), abonnes = {};
+    for (let i = 0; i < 10; i++) abonnes['abo' + i] = [1, t];
+    abonnes.subath = [1, t];
+    localStorage.setItem('tse:subs', JSON.stringify(abonnes));
+    localStorage.setItem('tse:indice', 'vu');
+    localStorage.removeItem('tse:roue');
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    const iso = (min) => new Date(Date.now() - min * 60_000).toISOString();
+    window.__fx = {};
+    for (let i = 0; i < 10; i++) {
+      window.__fx['abo' + i] = { id: String(100 + i), createdAt: iso(i < 2 ? 3 : 120), viewers: 1000 + i, game: 'G', tags: [] };
+    }
+    for (let i = 0; i < 2; i++) window.__fx['frais' + i] = { id: String(200 + i), createdAt: iso(4), viewers: 500 + i, game: 'G', tags: [] };
+    window.__fx.subath = { id: '300', createdAt: iso(300), viewers: 400, game: 'G', tags: [], title: 'subathon day9' };
+    window.__fx.ordinaire = { id: '400', createdAt: iso(90), viewers: 300, game: 'G', tags: [] };
+    for (const l of Object.keys(window.__fx)) window.__addCard(l, 'G', '1 k');
+  });
+  await attendre(page, () => document.querySelectorAll('.tse-sub-avatar > .tse-sub-deco').length === 11
+    && document.querySelectorAll('.side-nav-card.tse-fresh > .tse-frais-deco').length === 4
+    && !!document.querySelector('.tse-subathon-teintes')
+    && document.getElementById('tse-roue')?.hasAttribute('data-tse-neuf'), 12_000);
+};
+
 /* ═════════ LES DÉCORATIONS, AU COMPOSITEUR (4.25.0.9) ════════════════════
    L'audit de la 4.25.0.8 l'a chiffré (P1) : quinze animations sur dix-neuf
    animaient une ombre, un filtre, une position de fond, une couleur ou une
@@ -1076,34 +1137,7 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
   ok('…et chaque exception est encore ce qu\'elle dit : une exception sans objet se retire',
      exceptions.every(([, v]) => v), JSON.stringify(exceptions));
 
-  /* b) La page où tout décore. Les deux premiers abonnés sont aussi frais :
-     leur carte porte les deux décors à la fois. */
-  const monterDecoree = async (page) => {
-    await page.evaluate(() => {
-      const t = Date.now(), abonnes = {};
-      for (let i = 0; i < 10; i++) abonnes['abo' + i] = [1, t];
-      abonnes.subath = [1, t];
-      localStorage.setItem('tse:subs', JSON.stringify(abonnes));
-      localStorage.setItem('tse:indice', 'vu');
-      localStorage.removeItem('tse:roue');
-    });
-    await page.reload();
-    await page.evaluate(() => {
-      const iso = (min) => new Date(Date.now() - min * 60_000).toISOString();
-      window.__fx = {};
-      for (let i = 0; i < 10; i++) {
-        window.__fx['abo' + i] = { id: String(100 + i), createdAt: iso(i < 2 ? 3 : 120), viewers: 1000 + i, game: 'G', tags: [] };
-      }
-      for (let i = 0; i < 2; i++) window.__fx['frais' + i] = { id: String(200 + i), createdAt: iso(4), viewers: 500 + i, game: 'G', tags: [] };
-      window.__fx.subath = { id: '300', createdAt: iso(300), viewers: 400, game: 'G', tags: [], title: 'subathon day9' };
-      window.__fx.ordinaire = { id: '400', createdAt: iso(90), viewers: 300, game: 'G', tags: [] };
-      for (const l of Object.keys(window.__fx)) window.__addCard(l, 'G', '1 k');
-    });
-    await attendre(page, () => document.querySelectorAll('.tse-sub-avatar > .tse-sub-deco').length === 11
-      && document.querySelectorAll('.side-nav-card.tse-fresh > .tse-frais-deco').length === 4
-      && !!document.querySelector('.tse-subathon-teintes')
-      && document.getElementById('tse-roue')?.hasAttribute('data-tse-neuf'), 12_000);
-  };
+  /* b) La page où tout décore (monterDecoree, plus haut). */
   const page = await fresh();
   await monterDecoree(page);
   const vu = await page.evaluate(() => {
@@ -1328,13 +1362,15 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
      && pastilles.ordinaire?.abonne === false && pleines(pastilles.ordinaire) && pastilles.ordinaire.position === 'static',
      JSON.stringify(pastilles));
   await page.close();
+});
 
-  /* c) La trace du navigateur. Sous Gecko, c'est un Chromium à part qui la
-     prend : la question est celle du compositeur de Chromium, et le banc
-     garde le même nombre d'assertions sous les deux moteurs. */
-  const chrome = MOTEUR === 'chromium' ? browser
-    : await chromium.launch({ ...SANS_RESEAU, ...(process.env.TSE_CHROMIUM ? { executablePath: process.env.TSE_CHROMIUM } : {}) });
-  const pt = await chrome.newPage();
+/* ═════════ LA TRACE DU COMPOSITEUR (4.25.0.9 ; à part depuis la 4.33.0.31) ═══
+   Le c) du 213 : ce que la feuille promet — rien que transformation et opacité —,
+   la trace du navigateur le constate, animation par animation. Elle se prend par
+   le protocole de débogage de Chromium et ne dit quelque chose que de son
+   compositeur : sous Firefox, le 213 ouvrait pour cela un Chromium à côté. */
+scenario('244. La trace du compositeur — Chromium prend toutes nos décorations, et refuse une ombre animée à l\'ancienne', async () => {
+  const pt = await browser.newPage();
   await pt.goto(URL_PAGE);
   await pt.evaluate(() => { try { localStorage.setItem('tse:indice', 'vu'); } catch { /* stockage refusé */ } });
   const cdp = await pt.context().newCDPSession(pt);
@@ -1355,7 +1391,6 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
   await cdp.send('Tracing.end');
   await fini;
   await pt.close();
-  if (chrome !== browser) await chrome.close();
   /* LE VERDICT, ANIMATION PAR ANIMATION (revu en 4.32.0.4, sous Chromium
      153). Deux choses ont changé dans la trace. Elle RECYCLE ses
      identifiants : une transition finie — « border-top-color » sur le bouton
@@ -1394,14 +1429,14 @@ scenario('213. Les décorations — rien que transformation et opacité, et le c
     else if (!i.verdict) bilan.prises++;
     else bilan.refusees.push(i.nom);
   }
-  ok('c) la trace de Chromium refuse le témoin animé à l\'ancienne — elle sait donc le dire',
+  ok('la trace de Chromium refuse le témoin animé à l\'ancienne — elle sait donc le dire',
      typeof bilan.temoin === 'number' && bilan.temoin !== 0, JSON.stringify(bilan));
   ok('…et déclare toutes nos animations prises par le compositeur',
      bilan.prises >= 100 && bilan.refusees.length === 0, JSON.stringify(bilan));
-});
+}, { moteur: 'chromium' });
 
 scenario('68. Le banc — sa taille est celle que les README annoncent', () => {
   const total = compte.pass + compte.fail + 1;          // +1 : cette assertion-ci
-  const faux = taillesFausses(compte.scenarios, total);
+  const faux = taillesFausses(compte.scenarios, total, MOTEUR);
   ok(`les README annoncent la taille réelle du banc (${compte.scenarios} scénarios, ${total} assertions)`, faux.length === 0, faux.join(' | '));
 });

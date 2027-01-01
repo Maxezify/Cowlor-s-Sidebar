@@ -93,7 +93,7 @@
 <div class="ta-lecteur">
   {#key route.video}
     <!-- svelte-ignore a11y_missing_attribute -->
-    <iframe {@attach (el) => pilote.tenir(el as HTMLIFrameElement)} src={adresseLecteur} title={video?.titre ?? t('lecteur')} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share" allowfullscreen></iframe>
+    <iframe {@attach (el) => pilote.tenir(el as HTMLIFrameElement)} src={adresseLecteur} title={video?.titre ?? t('lecteur')} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"></iframe>
   {/key}
 </div>
 <div class="ta-infos">
