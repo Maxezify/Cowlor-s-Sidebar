@@ -1,12 +1,6 @@
 # Cowlor's Sidebar for Twitch
 
-Version 3.57.0 · **Firefox** Extension (Manifest V3) · 🇫🇷 [Version française](README.md)
-
-> **Firefox branch.** This repository has two release lines. `claude/chrome`
-> carries the Chrome / Chromium build; this branch carries the Firefox build.
-> The **only** shipped file that differs between them is `manifest.json` —
-> `content.js`, `cadres.js` and `adblock.js` are byte-for-byte identical, and
-> a checker guarantees it (see "[The Firefox port](#the-firefox-port-v3553)").
+Version 3.57.0 · Chrome Extension (Manifest V3) · 🇫🇷 [Version française](README.md)
 
 A browser extension that enhances Twitch's followed-channels sidebar: live
 stream uptime, collaboration badge, hiding of Hype Trains and subscription
@@ -53,26 +47,28 @@ Its own labels are in French, English, German, Spanish or Portuguese
 
 ## Installation
 
-The extension is published on **addons.mozilla.org**: open its listing
-(search for "Cowlor's Sidebar for Twitch"), click **Add to Firefox**, then
+The extension is published on the **Chrome Web Store**: open its listing
+(search for "Cowlor's Sidebar for Twitch"), click **Add to Chrome**, then
 reload a `https://www.twitch.tv/` tab — the sidebar is enhanced automatically.
 Updates are then handled by the browser.
 
-### Manual install (temporary)
+### Manual install (developer mode)
 
-You can also load it by hand, from the `cowlors-sidebar-for-twitch` folder
+You can also install it by hand, from the `cowlors-sidebar-for-twitch` folder
 (or from the decompressed `.zip`) — handy for testing a development build:
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…**.
-3. Select the folder's **`manifest.json`** — not the folder itself. That is the
-   difference from Chrome, which expects the folder. If you started from the
-   `.zip`, unzip it first.
-4. Open (or reload) a `https://www.twitch.tv/` tab. The sidebar is enhanced
+1. Open your browser's extensions page:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+   - Brave: `brave://extensions`
+   - (equivalent for Opera, Vivaldi, Arc…)
+2. Enable **Developer mode** (toggle in the top right corner).
+3. Click **Load unpacked**.
+4. Select the `cowlors-sidebar-for-twitch` folder (the one that contains
+   `manifest.json`). If you started from the `.zip`, unzip it first and point
+   to the unzipped folder — **not** to the `.zip` itself.
+5. Open (or reload) a `https://www.twitch.tv/` tab. The sidebar is enhanced
    automatically.
-
-An add-on loaded this way is **temporary**: Firefox forgets it on shutdown. An
-install that survives a restart needs a signed package — so, AMO.
 
 No permission is requested at install: the extension only operates on
 `twitch.tv` and `player.twitch.tv` pages, and never communicates with any
@@ -86,424 +82,18 @@ you accept it when it is offered. What is kept and what leaves fits on one page:
 
 ## Compatibility
 
-- **Firefox 150 or higher.** A chosen floor (4.33.0.14), declared by the
-  manifest (`strict_min_version`) and required by the package check: the code
-  relies with no fallback on what Firefox 150 knows — Temporal (139),
-  `<dialog>`, `moveBefore()` (144), `command="close"` commands (144),
-  `hidden="until-found"` (148), Trusted Types (148). What it lacks — the
-  customizable `<select>` — gets a fallback there that keeps its look: an
-  ordinary `<select>`, under the extension's button and list, flags included
-  (4.33.0.15). Until then, the
-  floor was **derived** from two manifest keys, the more recent one winning:
-
-  | What we declare | Since |
-  | --- | --- |
-  | `"world": "MAIN"` in `content_scripts` | Firefox **128** |
-  | `browser_specific_settings.gecko.data_collection_permissions` | Firefox **140** |
-
-  Hence 140, up to 4.33.0.13. Both keys remain covered.
-- **Firefox for Android 150 or higher** (`gecko_android`), the same floor:
-  `web-features` dates each of these features to the same version there as on
-  desktop. It was 142, the data-collection key having landed there two
-  versions later. Note that the followed-channels sidebar does not exist on
-  mobile Twitch: compatibility is declared there for consistency, not for
-  usefulness.
-- For **Chrome, Edge, Brave, Opera, Vivaldi, Arc**, see the `claude/chrome`
-  branch: same code, manifest without the `browser_specific_settings` block.
-
----
-
-## The Firefox port (v3.55.3)
-
-### What changes, and it is little
-
-**Exactly one shipped file differs: `manifest.json`.** `content.js` and
-`adblock.js` are byte-for-byte identical across the two branches, and the
-`content_scripts` block is identical too — a checker compares it against a
-constant and fails if it drifts (`npm run addon`). That is the port's promise,
-and it is kept by a machine rather than by an intention.
-
-That narrowness is no accident: the extension **calls no extension API at
-all**. No `chrome.*`, no `browser.*`, no runtime, no storage, no background, no
-popup, no options page, not a single permission. It is only a content script.
-So there is no dialect to translate — the port reduces to the manifest.
-
-What the manifest gains:
-
-```json
-"browser_specific_settings": {
-  "gecko": {
-    "id": "cowlors-sidebar@maxezify.github.io",
-    "strict_min_version": "150.0",
-    "data_collection_permissions": { "required": ["none"], "optional": ["websiteContent"] }
-  },
-  "gecko_android": { "strict_min_version": "150.0" }
-}
-```
-
-- **The ID is mandatory under MV3**: AMO no longer assigns one. Without it the
-  submission is rejected — it was the only *error* the Chrome manifest drew
-  from Mozilla's linter.
-- **`data_collection_permissions` is mandatory** for every new extension since
-  **3 November 2025**. Nothing is required (`"none"`): without the archives, the
-  extension only talks to Twitch, the site it lives on. Since 4.33.0.28,
-  `websiteContent` is **optional**: the archives give YouTube the names of the followed
-  channels and the addresses read on their pages. 4.33.0.27 said `"none"` alone, and
-  that was incomplete. Firefox asks once, together with the access to youtube.com, and
-  lets each of the two agreements be withdrawn: one without the other turns the
-  archives off.
-
-### Four APIs Chrome has and Firefox does not
-
-The code needed no change, but it had to be established that it **degrades
-correctly**. Four calls are involved, all guarded:
-
-| API | Firefox | What the code does without it |
-| --- | --- | --- |
-| `location.ancestorOrigins` | absent before ~148 | the preview and probe bridges fall back to the two manifest-declared origins to target their `postMessage`; their guards, like the ad blocker's, to the iframe's name alone (since 4.24.0.1) |
-| `requestVideoFrameCallback` | since 132 (so present at the floor) | the three-signal race runs on the remaining two — `playing` and `readyState` |
-| `PerformanceObserver`, type `longtask` | absent | the room probe does not count long tasks: its `tachesLongues` line is `null` (since 4.24.0.3) |
-| `webkitVideoDecodedByteCount` | absent (Chromium-only) | the probe does not measure its players' bitrate: `debitKbps` is `null` (since 4.24.0.4) |
-
-The first is **the** divergence of the port. If its fallback were broken, the
-preview would never reveal on Firefox, and nothing in the code would say so:
-the bridge would simply stay silent.
-
-### What is verified, and by what
-
-Precision matters here, because the difference does.
-
-**Verified.** The manifest passes Mozilla's `addons-linter` — the very one AMO
-runs on submission — with **zero errors**. Bench scenario 61 replays Firefox's
-behaviour: `requestVideoFrameCallback` is genuinely removed from the page, and
-the `ancestorOrigins` read is neutralised at build time on copies
-(`content.firefox.test.js`, and since 4.24.0.1 `adblock.firefox.test.js`),
-because it cannot be neutralised any other way —
-the property is `[LegacyUnforgeable]`, own and non-configurable. Measured, not
-assumed: `delete location.ancestorOrigins` returns `false`, the prototype
-variant returns `true` **while removing nothing**, and redefining throws a
-`TypeError`. The first draft of that scenario believed it was deleting the
-property and was deleting nothing; its assertions were green and were testing
-no one. A guard on the fixture itself is what said so.
-
-**Verified on a real Firefox — the open question is closed.** The development
-environment cannot launch Firefox: its network policy blocks the download of
-Playwright's binary, so the whole bench runs under Chromium, including the
-scenarios that simulate Firefox. What remained was the thing no simulation can
-give: does `MAIN`-world injection at `document_start` land before Twitch's own
-scripts in Mozilla's engine? The documentation says it does — *"content scripts
-at `document_start` always run before page scripts"*
-([bug 1388429](https://bugzilla.mozilla.org/show_bug.cgi?id=1388429)) — but
-documentation is not a measurement.
-
-The measurement was taken, on Firefox, with the procedure below. Reading:
-
-| Check | Result |
-| --- | --- |
-| `MAIN` world — `window.tse` visible from the page's console | ✅ `object` |
-| extension CSS in place | ✅ |
-| boot ran to completion — `history.pushState` wrapped | ✅ |
-| **`adblock.js` captured the NATIVE `fetch` inside the player iframe** | ✅ `true` |
-
-The last line is the one that settles it: the value captured before replacement
-is the native `fetch`, so **nobody had wrapped it before us**. `document_start`
-in the `MAIN` world behaves the same under Gecko as under Chromium.
-
-**What still rests on the bench rather than on Firefox.** The functional
-behaviour — previews, gate lifting, sorting, filters — remains proven under
-Chromium, plus scenario 61 which replays Firefox's gaps. The platform risk is
-cleared; the rendering risk only by transitivity.
-
-### How to check `document_start` on Firefox
-
-Load the extension via `about:debugging#/runtime/this-firefox` → **Load
-Temporary Add-on…** → the `manifest.json`. Firefox does **not** inject into
-already-open tabs: open `https://www.twitch.tv/` *afterwards*, or reload.
-
-#### 1. Is the script running, and in the right world?
-
-Console (**F12**), then:
-
-```js
-(() => {
-  const s = document.getElementById('tse-css');
-  const native = (f) => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)); }
-                          catch { return false; } };
-  const out = [];
-  const say = (c, ok, d) => out.push({ check: c, verdict: ok ? '✅' : '❌', detail: String(d) });
-  say('1. MAIN world — window.tse visible from the page',
-      window.tse != null && typeof window.tse === 'object', typeof window.tse);
-  say('2. the extension CSS is in place', !!s, s ? 'yes' : 'missing');
-  say('3. boot ran to completion — history.pushState wrapped',
-      !native(history.pushState), native(history.pushState) ? 'native' : 'wrapped');
-  console.table(out);
-  return out;
-})();
-```
-
-All three must be green. Check 1 is the one that proves the `MAIN` world: in an
-isolated world, `window.tse` would be invisible from the page's console. They
-say **nothing**, however, about when the injection happened.
-
-#### 2. Ordering: why the DOM cannot answer it
-
-An earlier version of this page suggested looking at **where** the
-`<style id="tse-css">` had landed: first child of its container, ahead of every
-`<script>`. On a static page the measurement is sound and discriminates cleanly
-— verified under Chromium, varying nothing but `run_at`.
-
-On the real Twitch it is worthless, and the reading shows it: the `<style>` sits
-as the **76th** child of `<head>`. Twitch rewrites its `<head>` continuously
-while its SPA boots — preloads, component stylesheets, bundle chunks — and some
-of those nodes are inserted **at the front**, pushing ours back. The position
-you observe is today's, not the injection's. It proves neither earliness nor
-lateness.
-
-The container also differs between engines, without that being a defect:
-Chromium has created only `documentElement` when it injects, where Gecko has
-already built a full skeleton. Mozilla documents it: *"the parser sets up the
-initial skeleton DOM before unblocking scripts and allowing the
-`document-element-inserted` event to be dispatched, so more than just the
-document element exists when the event is fired"*
-([bug 1333990](https://bugzilla.mozilla.org/show_bug.cgi?id=1333990)).
-
-#### 3. Ordering: the only measurement that holds
-
-What is needed is a fact **captured at injection time** that the page cannot
-rewrite afterwards. The ad blocker provides one: `adblock.js` captures
-`window.fetch` before replacing it, and keeps what it captured. If that value is
-**native**, nobody had wrapped it before us — the race is won, and that is
-precisely the guarantee `document_start` is supposed to offer.
-
-`adblock.js` only works inside the preview iframe: it stands down on the main
-stream and, since 4.24.0.1, in any player that does not carry the name
-`tse-apercu`. But the preview iframe dies the moment you leave the hovered card
-— before you could switch context in the tools. So we build one that stays, and
-that carries that name. On `https://www.twitch.tv/`, in the console:
-
-```js
-const f = document.createElement('iframe');
-f.id = 'tse-sonde-manuelle';   // not "tse-sonde": that is tse.sonde's box (4.24.0.3)
-f.name = 'tse-apercu';   // without this name, adblock.js stands down (4.24.0.1)
-f.src = 'https://player.twitch.tv/?channel=twitch&parent=www.twitch.tv&muted=true';
-f.style.cssText = 'position:fixed;bottom:0;right:0;width:400px;height:225px;z-index:99999';
-document.body.appendChild(f);
-```
-
-Then, **in the DevTools toolbar, the context picker** — the frame-shaped icon on
-the right; if it is not visible it sits in the `»` overflow menu. Pick the
-`player.twitch.tv` entry. The console now works inside the iframe. Type:
-
-```js
-/\[native code\]/.test(String(window.__vaft2RealFetch))   // → expect true
-```
-
-- **`true`** → `adblock.js` captured the native `fetch`: it got in ahead of every
-  page script. `document_start` is confirmed and the port is sound.
-- **`false`** → someone had already wrapped `fetch`: we came second.
-- **`undefined`** → either the console is still on the top frame (`adblock.js`
-  deliberately stands down there), or the probe does not carry the name
-  `tse-apercu`, or the content script was not injected into the iframe.
-
-When done, switch back to the page context and remove the probe:
-
-```js
-document.getElementById('tse-sonde-manuelle').remove();
-```
-
-Finally, **watch the console for errors on load**. A precise canary:
-`detectLanguage()` reads `document.documentElement.lang` with no guard. If Gecko
-injected even earlier than Chromium — before `documentElement` itself — the error
-would be `can't access property "lang", document.documentElement is null`, and it
-would be loud. Its absence is information.
-
-### The package, and the warnings that remain
-
-The first submission to AMO returned **17 warnings**, where the local check
-showed only 12. The gap was no accident: the `.zip` contained **the whole
-repository** — `promo.mjs`, `promo-marquee.mjs`, the `tests/run.mjs` harness and
-its `tests/support/page.html` with inline scripts — and the validator was judging five
-files that never run on anyone's machine.
-
-The local check, for its part, passed `--ignore-files` to the linter: it
-validated a **hypothetical** package, the one we would have liked to send. That
-is the kind of check that reassures without guaranteeing anything.
-
-So `npm run addon` now assembles the package into `dist/paquet/` from an
-**allowlist** — `manifest.json`, `content.js`, `adblock.js`, `icons/`,
-`_locales/` — then runs the linter on **the package**, with no exclusions. A
-denylist ("ignore this, ignore that") would have recreated the flaw with the
-first file added: what you forget to exclude ships. The allowlist has the
-opposite failure mode, which is the right one: what you forget to include is
-**missing**, and a check sees it — every file the manifest names must be
-present, and nothing may come from outside the list. `npm run package` turns it
-into the `.zip` to submit.
-
-### The package ships without its comments (v3.59)
-
-This repository comments a lot, and deliberately so: half of what is known
-about this product is written in its margins. But that half lives **here**, in
-a public repository — it has no business travelling into every installation, or
-through the review queue. `npm run addon` therefore strips the comments from
-the assembled code:
-
-| File | Before | After | Comments |
-| --- | --- | --- | --- |
-| `content.js` | 2368 KB | 1114 KB | 4,917 → **2** |
-| `cadres.js` | 76 KB | 35 KB | 171 → **0** |
-| `adblock.js` | 126 KB | 101 KB | 301 → **2** |
-| `panneau.js` | 152 KB | 77 KB | 221 → **0** |
-| `bridge.js` | 15 KB | 3 KB | 26 → **0** |
-| `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 1119 KB | 965 KB | 2,344 → **3** |
-| `archives-cadre.js` | 34 KB | 30 KB | 53 → **0** |
-| `archives-panneau.js` | 13 KB | 12 KB | 12 → **0** |
-| `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
-| **all ten** | **3932 KB** | **2352 KB** | **−40 %** |
-
-These figures are **checked against the measurement** on every assembly, here
-as in `README.md` and `store/README.md`. They are not computed, they are
-copied — and a copied number goes stale in silence: the store listing claimed
-a 391 KB package for two versions, which was the JavaScript saving **alone**,
-while the CSS was being stripped too. So `npm run addon` re-reads all three
-documents and compares what they claim against what it has just weighed,
-within 3 %: wide enough for a version's ordinary growth, too narrow for a
-sentence describing the previous product.
-
-**The stripping affects the package ONLY.** It applies to the copy assembled in
-`dist/paquet/`, never to the repository's files: `content.js` keeps ALL its
-comments on the development branches, and `npm run addon` re-reads the sources
-after assembly to confirm it — a write aimed at the root instead of the package
-would fail the check. The `claude/firefox-prod` and `claude/chrome-prod`
-branches are the artefact: they exist only to be downloaded and submitted.
-
-What the package does **not** become: minified, or obfuscated. Names, line
-breaks and indentation are the repository's, line for line — the "full source
-code readable" promise on all twelve listings stays true to the word.
-
-**Legal notices stay**, and that is not politeness: `adblock.js` is third-party
-code under the MIT licence, which requires its notice to accompany "all copies
-or substantial portions of the Software"; the flags and globe in `content.js`
-come from OpenMoji under CC BY-SA 4.0, which requires attribution. Removing
-them would have been an infringement, not a saving. Every comment carrying
-`Copyright`, `Licence` or `License` is therefore kept verbatim — exactly the
-four that remain.
-
-#### Two guards, and they do not prove the same thing
-
-A naive split would break the file silently, and there is no silence more
-complete than an extension that no longer starts. The sequence `//` appears in
-every URL in the file; a block opener can live inside a string. The split is
-therefore done by **acorn**, never by a regular expression.
-
-1. **The token stream**, checked at every assembly: both texts must produce the
-   same tokens, same values, same order. Nothing other than a comment can then
-   have gone.
-2. **Execution**, because the first is not enough. Automatic semicolon
-   insertion is **invisible** in a token stream: `return` followed by a
-   multi-line block and then `5` yields `undefined`, while the same tokens
-   without the line break yield `5`. A block comment containing a line break is
-   therefore replaced by a line break, and bench scenario 66 runs six trap
-   snippets before and after to prove it.
-
-#### CSS is not JavaScript
-
-The stylesheet lives in a template literal — `const CSS = \`…\`` — and to acorn
-that is a **string**. Its 77 comments are therefore not JavaScript comments,
-and the first pass never sees them. A second pass removes them, and it has
-traps of its own:
-
-- a `/*` inside a CSS string (`content: "/*"`) opens nothing;
-- a comment **glued to a token on both sides** cannot be removed without
-  changing the rule: `foo/*x*/bar` is two identifiers and would become
-  `foobar`, one; replacing it with a space saves nothing either, since in a
-  selector `.a/*x*/.b` is `.a.b` and a space would make it `.a .b`. Neither
-  replacement is right everywhere, so only comments with **whitespace on at
-  least one side** are removed — all 77 qualify;
-- a comment that would straddle a `${…}` interpolation is left alone, for want
-  of a way to decide.
-
-The pass is **targeted by variable name**. Sweeping every template literal
-would break the day one of them held SVG or HTML containing `/*` — there it is
-not a comment, and removing it would change what is displayed. Exactly one
-literal in the file contains that sequence today, and it is the CSS.
-
-**The proof is not made in Node**: the browser is what reads this CSS, so the
-browser is what gets asked. The bench takes the sheet the extension actually
-injected — interpolations resolved — strips it, has Chromium parse both, and
-compares its object model: **139 rules, same order, same declarations**.
-
-That comparison failed at first, and the failure was worth having: Chromium
-**normalises** what it hands back — `#fff` becomes `rgb(255, 255, 255)`,
-shorthands are expanded — **except values containing a `var()`**, which it
-returns as written, mid-value comment included. One rule in the file has one in
-its `background`. Rules are therefore compared with comments removed from both
-sides — which costs nothing, since the one genuinely dangerous case (a comment
-removed between two tokens of a value) falls exactly where Chromium normalises,
-and so stays visible.
-
-Finally, `npm run prod` — which publishes the PROD READY branches — replays the
-**whole bench on the file as it ships**, comment-free. A release is rare; the
-five minutes it costs are the best bargain in the repository.
-`npm run test-livre` does the same on demand.
-
-#### What this changes at submission time
-
-The submitted file is no longer, byte for byte, the repository's: it is a file
-**produced** by a build step. AMO then asks to be able to get back to the
-source, which is immediate here — the repository is public, the development
-branch carries the commented `content.js`, and `tests/outils/degraisser.mjs` is the
-only transformation applied. Nothing is minified or obfuscated, so the rule
-that actually matters for review ("readable code") is untouched. If the form
-asks for a source archive, hand it the `claude/firefox` — or `claude/chrome` —
-branch.
-
-### The rendering no longer builds markup (v3.56.0)
-
-The twelve remaining warnings were all of one code —
-`UNSAFE_VAR_ASSIGNMENT` — on the rendering's `innerHTML`, `insertAdjacentHTML`
-and `outerHTML` writes. They are at zero.
-
-The linter accepts only **static** markup: a literal passes, a variable does
-not — not even a constant holding nothing but a literal, which was measured and
-which closes the door on any trick. So the only honest way out was to build the
-DOM instead of assembling strings.
-
-This is not a safety fix: the escaping was in place, and the twelve sites had
-been read one by one. It is a **fragility** fix. The safety depended on no call
-ever forgetting `escapeHtml`, and no code review guarantees that for the
-future. From now on the values that come from Twitch — channel names,
-categories, titles, brands — go through `textContent` or `setAttribute`, which
-cannot interpret anything.
-
-**`escapeHtml` has disappeared from the file for want of a caller.** That is the
-shortest proof the conversion is complete: there is no escaping left to forget.
-
-Three things moved:
-
-- **`badgeHtml` returns a node** (`badgeNoeud`), and the six badge sites insert
-  through `replaceWith`, `prepend`, `before`, `appendChild`.
-- **HTML has been lifted out of the locale tables.** `uiBadgeCostreamOf`
-  returned `Co-stream of <strong>${name}</strong>`; it now returns plain text
-  where the name's place is marked by a `\u0000`, and the renderer inserts a
-  DOM-built `<strong>` there. Twenty functions, five languages — **not one word
-  of the wording changed**, only the markup came out.
-- **`noeudStatique` is the one door left to an HTML parser**, and it is reserved
-  for markup written inside `content.js`: SVG icons, flags, skeletons. The
-  addons-linter does not watch `DOMParser` — pushing external data through it
-  would silence the warning without fixing anything, which would be worse than
-  the warning. The rule is written in the code, next to the function.
-
-The bench covered neither those badges' content nor this property: the rewrite
-could have lost the names' `<strong>` without breaking anything visible.
-Scenario 62 now checks it on both paths by which Twitch text reaches the DOM —
-a squad guest's name and a category — with the same payload:
-`<img src=x onerror="…">`. It is displayed character for character, no element
-is created, nothing runs. The mutation that puts an `innerHTML` back at either
-place makes it fall.
-
-The count is still held by a **ratchet**: `content.js` is allowed zero
-warnings, like every other file. The first one to appear fails `npm run addon`.
+- **Chrome 150 or higher** (and any recent Chromium-based browser: Edge, Brave,
+  Opera, Vivaldi, Arc). A chosen floor (4.33.0.14), declared by the manifest
+  (`minimum_chrome_version`): the code relies, with no fallback, on what
+  Chrome 150 knows — Temporal, `<dialog>`, `moveBefore()`,
+  `hidden="until-found"`, the customizable `<select>`, Trusted Types. It was
+  119 (`Promise.withResolvers`, 4.33.0.10).
+- **The Firefox edition** (`claude/firefox-*` branches): **Firefox 150 or
+  higher**, the same floor, chosen as well (4.33.0.14). The package check
+  requires it of its manifest; what Firefox 150 lacks — the customizable
+  `<select>` — gets a fallback there that keeps its look: an ordinary
+  `<select>`, under the extension's button and list, flags included
+  (4.33.0.15).
 
 ---
 
@@ -1656,7 +1246,6 @@ popup's `#18181b`, and contrast is measured text against that composite.
 | `--hype` | `rgba(255, 105, 5, .25)` | `#522c16` | `#ffb380` | 24° | 6.94:1 |
 | `--sub` | `rgba(255, 201, 102, .22)` | `#4b3f2c` | `#ffd591` | 37° | 7.43:1 |
 | `--exsub` | `rgba(255, 201, 102, .10)` | `#2f2a23` | `#c9b48c` | 39° | 7.06:1 |
-| `--switch` | `rgba(120, 215, 60, .24)` | `#2f4623` | `#a8e86b` | 91° | 7.15:1 |
 | `--sponsor` | `rgba(0, 184, 90, .22)` | `#133b29` | `#6bdb9d` | 147° | 7.25:1 |
 | `--costream` | `rgba(31, 105, 255, .25)` | `#1a2c54` | `#7fb3ff` | 216° | 6.38:1 |
 | `--squad` | `rgba(145, 71, 255, .25)` | `#362454` | `#d1b3ff` | 264° | 7.56:1 |
@@ -1816,6 +1405,7 @@ sending on its own: the request stays anonymous, no token, no cookie.
 A category Twitch does not translate — most game titles — returns a
 `displayName` equal to the canonical name, and therefore renders exactly as
 before.
+
 
 #### Checking what Twitch returns, language by language
 
@@ -2076,35 +1666,6 @@ empty string. A forgotten label gives an empty button, with no error, no console
 So `npm run parity` collects the keys the panel asks for and rejects the ones
 that are missing, the ones nothing displays any more, and empty messages.
 
-
-### Two translation tables that never cross
-
-The sidebar and the console are served by the **ten `STRINGS` blocks** in
-`content.js`; the panel is served by the **twelve `_locales/`**, through
-`chrome.i18n`. The data layer therefore carries only **field names**, never
-labels: the panel does the translating. Passing a label from one to the other
-would have created a third table, out of sync the day it was first edited.
-
-`chrome.i18n.getMessage()` on an unknown key **does not throw**: it returns the
-empty string. A forgotten label gives an empty button, with no error, no console
-— and only in the language that was forgotten, which the author does not speak.
-So `npm run parity` collects the keys the panel asks for and rejects the ones
-that are missing, the ones nothing displays any more, and empty messages.
-
-### Two translation tables that never cross
-
-The sidebar and the console are served by the **ten `STRINGS` blocks** in
-`content.js`; the panel is served by the **twelve `_locales/`**, through
-`chrome.i18n`. The data layer therefore carries only **field names**, never
-labels: the panel does the translating. Passing a label from one to the other
-would have created a third table, out of sync the day it was first edited.
-
-`chrome.i18n.getMessage()` on an unknown key **does not throw**: it returns the
-empty string. A forgotten label gives an empty button, with no error, no console
-— and only in the language that was forgotten, which the author does not speak.
-So `npm run parity` collects the keys the panel asks for and rejects the ones
-that are missing, the ones nothing displays any more, and empty messages.
-
 ### What the Chrome/Firefox audit found (v3.69)
 
 The harness had only ever run on Chromium, although the product ships for
@@ -2149,7 +1710,6 @@ took for granted. **Two provocations are the most likely to need adjusting on
 the first pass**: the redirect served by the harness in scenario 75, which
 yields an opaque origin under Blink, and the window exit in scenario 76, whose
 mouse event ordering is not guaranteed to be identical.
-
 
 ### The hover intent delay (v3.95)
 
@@ -2255,6 +1815,7 @@ nothing: there is no ghost to absorb. Both guards stay — they cost one line ea
 and the fourth form does exist — but no assertion will claim to exercise them.
 The same measurement shows that scenario 76's "a card detached and reattached
 does not close the preview" touches nothing either.
+
 ## The user guide (v3.98, replaced in v4.33.0.16)
 
 > Since 4.33.0.16, the user guide is the delivered guide, shipped as is, in
@@ -17206,7 +16767,6 @@ The `SALLE MULTISTREAM / MULTISTREAM ROOM` block gains:
 | does the top bar carry `top-nav-container`, and at what level? | `empilement.voie` and `empilement.barre` |
 | do its menus finally go in front of the room? | the eye |
 | does the sound hold on arrival, and in how many tries? | `sonTenu`, `sonEssais`, the tile's `ordre` |
-| **under Firefox**, stricter about sound starting without a gesture in the document, are the retries enough? | the same lines, in a report taken under Firefox |
 | is a duo in Shared Chat recognised, and a duo without one seen as distinct? | `chatPartage`, `chatsCompares` |
 | is "Browse" light under the room? | the browser's task manager |
 
@@ -17539,7 +17099,6 @@ subscriptions, roster) are still not there. The sentence now says both.
 | does the player's play button carry `player-play-pause-button`? | a tile's `ordre` line after a hidden-tab pause: `bouton` or `video` |
 | does the page's player accept being paused through its video element? | `repauses` |
 | do the bench thumbnails show? | the eye |
-| **in Firefox**, can a tile be given the sound? Phase 0 measured P4 in Chromium only, and Firefox is stricter about sound starting without a gesture in the document | the tile's `ordre` line: `son · bouton · ok`, or `pause`, or `sans-effet` |
 
 ### What the bench measures
 
@@ -17813,10 +17372,10 @@ carry the name `tse-sonde-chat`, to be recognised as the players are by
 2. **Note whether an ad blocker is active** in the browser, and turn it off
    for twitch.tv while the probe runs. A blocker changes what P3 measures.
 3. Open the probe, wait, click "Son / Sound" on two players, as before.
-4. **In the browser's task manager** (`about:processes` in Firefox), read the
-   tab's row and the GPU process's row with the probe open, then thirty seconds
-   after `tse.sonde.fermer()`. The difference is the probe's cost. The Windows
-   task manager mixes every tab.
+4. **In the browser's task manager** (Shift + Esc), read the tab's row and the
+   GPU process's row with the probe open, then thirty seconds after
+   `tse.sonde.fermer()`. The difference is the probe's cost. The Windows task
+   manager mixes every tab.
 5. **For P5**, with no new probe: open one of the probed channels with the same
    account, and read the points balance **right away**. If it is still 0, the
    room earns no points; if it is 10 or more, it does, but the embedded chat
@@ -22894,6 +22453,13 @@ Seven new assertions, four mutants, no survivors:
 | the rotation not cut under reduced motion | "the hover rotation goes with it" |
 | the close button moved inside the frame | "its close button straddles the top-right corner" |
 
+> **ONE OF THESE ASSERTIONS HAD TO BE REDONE, and the mistake is instructive.**
+> The first required the bubble to pass `#side-nav`'s right edge — but the test
+> fixture has no Twitch stylesheet: its bar takes the WHOLE page, so a 330 px
+> card passed nothing at all. Measured: `depasse: -934`. It was not measuring
+> the product, it was measuring the fixture. The scenario now sets the real
+> width — two hundred and forty pixels — for the duration of the measurement.
+
 ## Two field reports on the gear, and what the test fixture was hiding (v4.12.1)
 
 ### 1. The gear was not stuck to the title
@@ -27316,14 +26882,7 @@ of it. Everything the panel shows is reachable by hand, and
   relies on (OK / broken / not applicable) and returns the raw report. A
   background auto-diagnostic also runs and warns in the console (`console.warn`)
   if Twitch changes its markup and a critical selector no longer matches —
-  handy to diagnose a potential breakage. That warning **names the failing
-  probe**, not just "some selectors": the browser's Errors page keeps only the
-  `console.warn`, never the table printed right after it, so a user report said
-  nothing actionable.
-- `tse.diagnose.auto()` — replays the **periodic** check, the one with a memory:
-  it warns once per incident and re-arms once everything is green again. Handy
-  to trigger the alert again without waiting for the next maintenance tick.
-  `tse.diagnose()` only prints, and changes nothing.
+  handy to diagnose a potential breakage.
 - `tse.lag()` — **measures Twitch's lag** on channels going live: how long
   passes between a stream starting and its card appearing in the sidebar (see
   below).
@@ -27569,6 +27128,7 @@ never packaged.
 npm install                        # eslint + vitest + playwright + web-ext + react (the 201 set)
 npx playwright install chromium    # once
 npm run check                      # lint + rules + parity + listings + package + archives + parallel bench
+npm run package                    # the .zip to submit
 ```
 
 Independent checks:
@@ -27578,7 +27138,7 @@ Independent checks:
 | `npm run lint` | the six shipped JavaScript files, the bench and the tooling — no-undef, `require-atomic-updates`, linear expressions, etc. |
 | `npm run unit` | the rules judged without a browser: Repère's, and the archives' |
 | `npm run parity` | all five translation blocks carry exactly the same keys |
-| `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
+| `npm run addon` | the package: assembled from an allowlist, complete, and nothing more |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
 | `npm test` | the Playwright harness: 252 scenarios, 2625 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
@@ -27594,33 +27154,6 @@ eventually advertises it wrong — this line said 544 when there were 579, and
 the tree above said 561 two pages away. The scenario count was wrong too, for a
 reason no amount of proofreading catches: the numbering **skips 52**, so what
 was being read was the highest label rather than a count of the blocks.
-
-`npm run addon` deserves a note: its six manifest assertions are the ones the
-linter cannot know, because they belong to this repository — the version tracks
-`package.json`, the Firefox floor stays consistent with the manifest's most
-recent key, and the `content_scripts` block is **word for word** the Chrome
-branch's. A manifest can be perfectly acceptable to AMO and have silently
-drifted from the other branch; the linter would see nothing.
-
-**The harness runs the extension for real**, in Chromium, against a fake
-Twitch: `tests/support/page.html` reproduces the sidebar's actual DOM (captured from
-the live site, traps included — the section heading lives *inside* the sort
-button, the stories row lives *next to* `#side-nav`, the CSS root is at 62.5%)
-and serves a `gql.twitch.tv` stub driven by fixtures. Several scenarios go
-further and serve the page under `https://www.twitch.tv` via request
-interception: without a real origin, a `postMessage` aimed at the player
-iframe has nowhere to land.
-
-`tests/outils/build.mjs` transforms exactly one thing: the timing constants
-(`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divided by a
-constant factor so several cycles fit inside a test. The *ratios* between them
-are preserved — those, not the absolute values, are what drive the behaviour.
-The logic under test is the repository's, line for line.
-
-The stub also reproduces the API's measured defects, because a lenient harness
-lets bugs through: `games` comes back sorted but `streams` does not, a channel
-can go missing from one response to the next (sampling), and a stream's
-broadcast language is independent of the tags it displays.
 
 ### What goes where, in `tests/`
 
@@ -27673,6 +27206,198 @@ The bench does not depend on it: `run.mjs` only writes its events when
 tree, never to the repository; a failed build or a bench that crashes before
 any assertion fails gives ERROR, not a verdict; an assertion failed, then a
 crash: CAUGHT, and the crash is noted.
+
+### The package ships without its comments (v3.59)
+
+This repository comments a lot, and deliberately so: half of what is known
+about this product is written in its margins. But that half lives **here**, in
+a public repository — it has no business travelling into every installation, or
+through the review queue. `npm run addon` therefore strips the comments from
+the assembled code:
+
+| File | Before | After | Comments |
+| --- | --- | --- | --- |
+| `content.js` | 2368 KB | 1114 KB | 4,917 → **2** |
+| `cadres.js` | 76 KB | 35 KB | 171 → **0** |
+| `adblock.js` | 126 KB | 101 KB | 301 → **2** |
+| `panneau.js` | 152 KB | 77 KB | 221 → **0** |
+| `bridge.js` | 15 KB | 3 KB | 26 → **0** |
+| `background.js` | 14 KB | 5 KB | 33 → **0** |
+| `archives.js` | 1119 KB | 965 KB | 2,344 → **3** |
+| `archives-cadre.js` | 34 KB | 30 KB | 54 → **0** |
+| `archives-panneau.js` | 13 KB | 12 KB | 12 → **0** |
+| `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
+| **all ten** | **3932 KB** | **2352 KB** | **−40 %** |
+
+These figures are **checked against the measurement** on every assembly, here
+as in `README.md` and `store/README.md`. They are not computed, they are
+copied — and a copied number goes stale in silence: the store listing claimed
+a 391 KB package for two versions, which was the JavaScript saving **alone**,
+while the CSS was being stripped too. So `npm run addon` re-reads all three
+documents and compares what they claim against what it has just weighed,
+within 3 %: wide enough for a version's ordinary growth, too narrow for a
+sentence describing the previous product.
+
+**The stripping affects the package ONLY.** It applies to the copy assembled in
+`dist/paquet/`, never to the repository's files: `content.js` keeps ALL its
+comments on the development branches, and `npm run addon` re-reads the sources
+after assembly to confirm it — a write aimed at the root instead of the package
+would fail the check. The `claude/firefox-prod` and `claude/chrome-prod`
+branches are the artefact: they exist only to be downloaded and submitted.
+
+What the package does **not** become: minified, or obfuscated. Names, line
+breaks and indentation are the repository's, line for line — the "full source
+code readable" promise on all twelve listings stays true to the word.
+
+**Legal notices stay**, and that is not politeness: `adblock.js` is third-party
+code under the MIT licence, which requires its notice to accompany "all copies
+or substantial portions of the Software"; the flags and globe in `content.js`
+come from OpenMoji under CC BY-SA 4.0, which requires attribution. Removing
+them would have been an infringement, not a saving. Every comment carrying
+`Copyright`, `Licence` or `License` is therefore kept verbatim — exactly the
+four that remain.
+
+#### Two guards, and they do not prove the same thing
+
+A naive split would break the file silently, and there is no silence more
+complete than an extension that no longer starts. The sequence `//` appears in
+every URL in the file; a block opener can live inside a string. The split is
+therefore done by **acorn**, never by a regular expression.
+
+1. **The token stream**, checked at every assembly: both texts must produce the
+   same tokens, same values, same order. Nothing other than a comment can then
+   have gone.
+2. **Execution**, because the first is not enough. Automatic semicolon
+   insertion is **invisible** in a token stream: `return` followed by a
+   multi-line block and then `5` yields `undefined`, while the same tokens
+   without the line break yield `5`. A block comment containing a line break is
+   therefore replaced by a line break, and bench scenario 66 runs six trap
+   snippets before and after to prove it.
+
+#### CSS is not JavaScript
+
+The stylesheet lives in a template literal — `const CSS = \`…\`` — and to acorn
+that is a **string**. Its 77 comments are therefore not JavaScript comments,
+and the first pass never sees them. A second pass removes them, and it has
+traps of its own:
+
+- a `/*` inside a CSS string (`content: "/*"`) opens nothing;
+- a comment **glued to a token on both sides** cannot be removed without
+  changing the rule: `foo/*x*/bar` is two identifiers and would become
+  `foobar`, one; replacing it with a space saves nothing either, since in a
+  selector `.a/*x*/.b` is `.a.b` and a space would make it `.a .b`. Neither
+  replacement is right everywhere, so only comments with **whitespace on at
+  least one side** are removed — all 77 qualify;
+- a comment that would straddle a `${…}` interpolation is left alone, for want
+  of a way to decide.
+
+The pass is **targeted by variable name**. Sweeping every template literal
+would break the day one of them held SVG or HTML containing `/*` — there it is
+not a comment, and removing it would change what is displayed. Exactly one
+literal in the file contains that sequence today, and it is the CSS.
+
+**The proof is not made in Node**: the browser is what reads this CSS, so the
+browser is what gets asked. The bench takes the sheet the extension actually
+injected — interpolations resolved — strips it, has Chromium parse both, and
+compares its object model: **139 rules, same order, same declarations**.
+
+That comparison failed at first, and the failure was worth having: Chromium
+**normalises** what it hands back — `#fff` becomes `rgb(255, 255, 255)`,
+shorthands are expanded — **except values containing a `var()`**, which it
+returns as written, mid-value comment included. One rule in the file has one in
+its `background`. Rules are therefore compared with comments removed from both
+sides — which costs nothing, since the one genuinely dangerous case (a comment
+removed between two tokens of a value) falls exactly where Chromium normalises,
+and so stays visible.
+
+Finally, `npm run prod` — which publishes the PROD READY branches — replays the
+**whole bench on the file as it ships**, comment-free. A release is rare; the
+five minutes it costs are the best bargain in the repository.
+`npm run test-livre` does the same on demand.
+
+#### What this changes at submission time
+
+The submitted file is no longer, byte for byte, the repository's: it is a file
+**produced** by a build step. AMO then asks to be able to get back to the
+source, which is immediate here — the repository is public, the development
+branch carries the commented `content.js`, and `tests/outils/degraisser.mjs` is the
+only transformation applied. Nothing is minified or obfuscated, so the rule
+that actually matters for review ("readable code") is untouched. If the form
+asks for a source archive, hand it the `claude/firefox` — or `claude/chrome` —
+branch.
+
+### The rendering no longer builds markup (v3.56.0)
+
+Mozilla's add-on validator — run on the `claude/firefox` branch, which shares
+this `content.js` — flagged twelve `innerHTML`, `insertAdjacentHTML` and
+`outerHTML` writes in the rendering. They are at zero.
+
+This was not a safety fix: the escaping was in place, and the twelve sites had
+been read one by one. It is a **fragility** fix. The safety depended on no call
+ever forgetting `escapeHtml`, and no code review guarantees that for the future.
+The values that come from Twitch — channel names, categories, titles, brands —
+now go through `textContent` or `setAttribute`, which cannot interpret anything.
+
+**`escapeHtml` has disappeared from the file for want of a caller.** That is the
+shortest proof the conversion is complete: there is no escaping left to forget.
+
+HTML has also been lifted out of the five locale tables. `uiBadgeCostreamOf`
+returned `Co-stream of <strong>${name}</strong>`; it now returns plain text
+where the name's place is marked by a `\u0000`, and the renderer inserts a
+DOM-built `<strong>` there. Twenty functions, five languages — **not one word of
+the wording changed**, only the markup came out.
+
+`noeudStatique` is the one door left to an HTML parser, reserved for markup
+written inside `content.js`: SVG icons, flags, skeletons. The rule is written in
+the code, next to the function.
+
+Scenario 62 checks the property on both paths by which Twitch text reaches the
+DOM — a squad guest's name and a category — with the payload
+`<img src=x onerror="…">`. The mutation that puts an `innerHTML` back at either
+place does not merely fail the test: it **executes** the `onerror`. That is what
+the old rendering risked on every omission.
+
+
+### What goes into the package
+
+`npm run addon` assembles `dist/paquet/` from an **allowlist** —
+`manifest.json`, `content.js`, `adblock.js`, `icons/`, `_locales/` — then checks
+that everything the manifest names is present, that nothing comes from
+elsewhere, and that all seven locales have their `messages.json`.
+`npm run package` turns it into the `.zip`.
+
+The allowlist is not an ergonomic detail. A `.zip` built by hand from the
+repository carries the tooling along — `promo*.mjs`, `tests/` and its
+inline-script page — half a megabyte of code that runs on nobody's machine and
+that store validators analyse all the same. The Firefox port found this out the
+hard way: five of seventeen warnings, on the first submission, came from test
+files. A denylist would have recreated the flaw with the first file added; an
+allowlist has the opposite failure mode, which is the right one — what you
+forget to include is missing, and the check sees it.
+
+The same `tests/outils/addon.mjs` serves the `claude/firefox` branch, where it adds
+AMO's own checks and calls Mozilla's `addons-linter`. It reads whichever
+manifest it finds: two copies would have drifted, this one cannot.
+
+**The harness runs the extension for real**, in Chromium, against a fake
+Twitch: `tests/support/page.html` reproduces the sidebar's actual DOM (captured from
+the live site, traps included — the section heading lives *inside* the sort
+button, the stories row lives *next to* `#side-nav`, the CSS root is at 62.5%)
+and serves a `gql.twitch.tv` stub driven by fixtures. Several scenarios go
+further and serve the page under `https://www.twitch.tv` via request
+interception: without a real origin, a `postMessage` aimed at the player
+iframe has nowhere to land.
+
+`tests/outils/build.mjs` transforms exactly one thing: the timing constants
+(`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divided by a
+constant factor so several cycles fit inside a test. The *ratios* between them
+are preserved — those, not the absolute values, are what drive the behaviour.
+The logic under test is the repository's, line for line.
+
+The stub also reproduces the API's measured defects, because a lenient harness
+lets bugs through: `games` comes back sorted but `streams` does not, a channel
+can go missing from one response to the next (sampling), and a stream's
+broadcast language is independent of the tags it displays.
 
 ### Chrome Web Store captures
 

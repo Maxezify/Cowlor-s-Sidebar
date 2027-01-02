@@ -5,6 +5,8 @@ import type { Nouvelle, Questions } from '../contrat';
 
 /** Au-delà de deux secondes et demie d'écart, on saute ; en deçà, on accélère ou l'on ralentit, sans coupure dans l'image. */
 const SAUT = 2.5, JUSTE = 0.25;
+/** De combien on presse, ou l'on retient : assez peu pour que cela ne s'entende pas ; muette, elle se recale en trois secondes. */
+const presse = (loin: number, muette: boolean): number => (muette ? 0.25 : loin > 1 ? 0.15 : 0.06);
 /** Un saut a le temps de se charger avant le suivant. */
 const ENTRE_SAUTS = 6_000;
 /** Le temps de se charger, la première a avancé. */
@@ -46,7 +48,7 @@ export function suivre({ time, marche, vitesse }: Questions['suivre'][0], reveil
   if (Math.abs(time - derniere) > SAUT) dernierSaut = 0;
   derniere = time;
   if (!v.seeking && loin > (marche ? SAUT : JUSTE) && (!marche || t - dernierSaut > ENTRE_SAUTS)) { dernierSaut = t; v.currentTime = time + (marche ? AVANCE : 0); }
-  const allure = vitesse * (marche && loin > JUSTE && loin <= SAUT ? 1 + Math.sign(ecart) * (loin > 1 ? 0.15 : 0.06) : 1);
+  const allure = vitesse * (marche && loin > JUSTE && loin <= SAUT ? 1 + Math.sign(ecart) * presse(loin, v.muted) : 1);
   if (Math.abs(v.playbackRate - allure) > 0.001) v.playbackRate = allure;
   voulue = marche;
   if (marche && v.paused) void v.play().catch(() => {}); // Chrome peut exiger un premier clic dans la page.

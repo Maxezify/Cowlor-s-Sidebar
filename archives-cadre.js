@@ -411,6 +411,8 @@
 	// archives/src/cadre/second.ts
 	/** Au-delà de deux secondes et demie d'écart, on saute ; en deçà, on accélère ou l'on ralentit, sans coupure dans l'image. */
 	var SAUT = 2.5, JUSTE = .25;
+	/** De combien on presse, ou l'on retient : assez peu pour que cela ne s'entende pas ; muette, elle se recale en trois secondes. */
+	var presse = (loin, muette) => muette ? .25 : loin > 1 ? .15 : .06;
 	/** Un saut a le temps de se charger avant le suivant. */
 	var ENTRE_SAUTS = 6e3;
 	/** Le temps de se charger, la première a avancé. */
@@ -482,7 +484,7 @@
 			dernierSaut = t;
 			v.currentTime = time + (marche ? AVANCE : 0);
 		}
-		const allure = vitesse * (marche && loin > JUSTE && loin <= SAUT ? 1 + Math.sign(ecart) * (loin > 1 ? .15 : .06) : 1);
+		const allure = vitesse * (marche && loin > JUSTE && loin <= SAUT ? 1 + Math.sign(ecart) * presse(loin, v.muted) : 1);
 		if (Math.abs(v.playbackRate - allure) > .001) v.playbackRate = allure;
 		voulue = marche;
 		if (marche && v.paused) v.play().catch(() => {});

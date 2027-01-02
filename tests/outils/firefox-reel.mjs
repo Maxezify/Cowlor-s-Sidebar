@@ -286,7 +286,8 @@ try {
 const MOTS = Array.from({ length: 400 }, (_, i) => `${['bacodu', 'filomé', 'nupari', 'sotavé', 'dufilo'][i % 5]}${'abcdefghij'[i % 10]}${'klmnopqrst'[Math.floor(i / 10) % 10]}${'uvwxyz'[Math.floor(i / 100)]}`);
 const scene = (ecart) => Array.from({ length: 66 }, (_, i) => [i * 3 + ecart, MOTS.slice(i * 6, i * 6 + 6).join(' ')]).filter(([t]) => t >= 0);
 Object.assign(SOUS_TITRES, { aeltris0001: scene(0), marbek00003: scene(-30) });
-const neuf = await archives(true, { suivies: ['aeltris', 'marbek', 'korbek'], gardes: { 'tse:archives:mots': '["marteau"]' } });
+const neuf = await archives(true, { suivies: ['aeltris', 'marbek', 'korbek'], gardes: { 'tse:archives:mots': '["marteau"]',
+  'tse:archives:reprises': JSON.stringify({ aeltris0002: { id: 'aeltris0002', titre: 'Brume : ma ville au matin', login: 'aeltris', nom: 'Aeltris', avatar: '', chaine: 'Aeltris VOD', duree: 5400, t: 600, vu: Date.now() } }) } });
 try {
   const { page, quand } = neuf;
   await aller(page, 'directory?tse=archives&onglet=jeux');
@@ -303,12 +304,13 @@ try {
   const lu = (id) => cadre(id).evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, pause: v.paused, muet: v.muted }; });
   await jusqua(async () => (await lu('aeltris0001')).t > 0);
   await cadre('aeltris0001').evaluate(() => { const v = document.querySelector('video'); v.currentTime = 60; v.muted = false; });
-  await jusqua(async () => (await lu('aeltris0001')).t >= 60);
+  // La page l'apprend du lecteur, un instant après : on la laisse jouer un peu.
+  await jusqua(async () => (await lu('aeltris0001')).t >= 62);
   await clic(quand, T.momentGarder);
   await quand(() => document.activeElement?.closest('.ta-moment') !== null);
   await page.keyboard.type('La tour tombe');
   const moment = await quand(() => { const m = JSON.parse(localStorage.getItem('tse:archives:moments') ?? '[]')[0]; return m?.note === 'La tour tombe' && m; });
-  ok('« Garder ce moment » : cinq secondes plus tôt, et la note s\'écrit sans un clic de plus', moment?.t >= 54 && moment.t < 62, JSON.stringify(moment));
+  ok('« Garder ce moment » : cinq secondes plus tôt, et la note s\'écrit sans un clic de plus', moment?.t >= 55 && moment.t < 64, JSON.stringify(moment));
 
   await clic(quand, T.doubleVoir.replaceAll('{nom}', 'Marbek'));
   await quand(() => !!document.querySelector('.ta-second iframe'));
@@ -321,7 +323,7 @@ try {
 
   await aller(page, 'directory?tse=archives&onglet=liste');
   const liste = await quand(() => { const r = document.querySelector('#tse-archives .ta-moments .ta-carte h4')?.textContent, c = [...document.querySelectorAll('#tse-archives .ta-carte h4')].map((x) => x.textContent); return r && c.length > 1 && [r, c]; });
-  ok('« Ma liste » : le moment gardé, et la vidéo commencée', liste?.[0] === 'La tour tombe' && liste[1].includes('Soirée Granite Siege avec @Marbek et @Korbek'), JSON.stringify(liste));
+  ok('« Ma liste » : le moment gardé, et la vidéo commencée', liste?.[0] === 'La tour tombe' && liste[1].includes('Brume : ma ville au matin'), JSON.stringify(liste));
   ok('…et aucune erreur', neuf.erreurs.length === 0, neuf.erreurs.slice(0, 8).join(' | '));
 } finally { await neuf.fin(); rmSync(PAQUET, { recursive: true, force: true }); }
 console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'l\'extension installée dans Firefox : OK'}\n`);

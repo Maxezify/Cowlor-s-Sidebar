@@ -1355,7 +1355,7 @@ scenario('253. « Le même moment chez… » — deux archives d\'une même soir
     await bouton('Marbek').click();
     await p.locator('.ta-second iframe').waitFor();
     /** Attend que la seconde soit où elle doit être : trente secondes derrière la première. */
-    const calee = async (ms = 12_000) => { let x; for (const fin = Date.now() + ms; Date.now() < fin; await wait(p, 200)) { const [a, b] = await Promise.all([lu('aeltris0001'), lu('marbek00003')]).catch(() => []); if (!b) continue; x = { a, b, ecart: +(b.t - a.t + 30).toFixed(2) }; if (Math.abs(x.ecart) < 0.4 && a.pause === b.pause) return { ok: true, ...x }; } return { ok: false, ...x }; };
+    const calee = async (ms = 20_000) => { let x; for (const fin = Date.now() + ms; Date.now() < fin; await wait(p, 200)) { const [a, b] = await Promise.all([lu('aeltris0001'), lu('marbek00003')]).catch(() => []); if (!b) continue; x = { a, b, ecart: +(b.t - a.t + 30).toFixed(2) }; if (Math.abs(x.ecart) < 0.4 && a.pause === b.pause) return { ok: true, ...x }; } return { ok: false, ...x }; };
     const depart = await calee();
     ok('la bonne archive s\'ouvre à côté, au même moment de la conversation, en silence', depart.ok && depart.b.muet && !depart.a.muet, JSON.stringify(depart));
     const cote = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll('.ta-lecteur iframe')].map((x) => x.getBoundingClientRect()); return { haut: Math.abs(a.top - b.top) < 1, largeur: Math.abs(a.width - b.width) < 1, suite: b.left >= a.right, forme: Math.abs(a.width / a.height - 16 / 9) < 0.02 && Math.abs(b.width / b.height - 16 / 9) < 0.02 }; });

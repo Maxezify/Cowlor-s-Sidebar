@@ -32,7 +32,13 @@ describe('se régler sur la première', () => {
     suivre(49.8);
     expect([v.currentTime, v.playbackRate]).toEqual([50, 1]);
   });
-  it('un peu de retard ou d’avance se rattrape en vitesse, sans coupure', () => {
+  it('muette, elle se recale vite : trois secondes pour une seconde d’écart', () => {
+    for (const [time, allure] of [[50.8, 1.25], [49.2, 0.75], [52, 1.25]] as const) { suivre(time); expect(v.playbackRate).toBeCloseTo(allure); }
+    suivre(52, true, 2); expect(v.playbackRate).toBeCloseTo(2.5);
+    expect(v.currentTime).toBe(50);
+  });
+  it('un peu de retard ou d’avance se rattrape en vitesse, sans coupure, et sans que cela s’entende', () => {
+    v.muted = false;
     suivre(50.8); expect(v.playbackRate).toBeCloseTo(1.06);
     suivre(49.2); expect(v.playbackRate).toBeCloseTo(0.94);
     suivre(52); expect(v.playbackRate).toBeCloseTo(1.15);
