@@ -12492,15 +12492,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var PLACES$1 = 10, PRUDENCE = 2, CONFIANCE = 20;
 	var places = PLACES$1, bonnes = 0;
 	var occupees = 0;
-	var file$1 = [];
+	/** Ce qui donne des cartes passe devant ce qui cherche encore où est la chaîne : sinon, des dizaines de recherches retiennent les vidéos de la première trouvée. */
+	var MONTRE = /* @__PURE__ */ new Set([
+		"flux",
+		"liste",
+		"list",
+		"playlists"
+	]);
+	var file$1 = [], presse = [];
 	var servir = () => {
-		while (occupees < places && file$1.length) {
-			occupees++;
-			file$1.shift()();
-		}
+		for (let f; occupees < places && (f = presse.shift() ?? file$1.shift()); f()) occupees++;
 	};
-	var prendre = () => new Promise((r) => {
-		file$1.push(r);
+	var prendre = (method) => new Promise((r) => {
+		(MONTRE.has(method) ? presse : file$1).push(r);
 		servir();
 	});
 	var rendre = () => {
@@ -12521,7 +12525,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	async function calme() {
 		do
 			await new Promise((r) => setTimeout(r, 250));
-		while (document.hidden || file$1.length || occupees > 1);
+		while (document.hidden || file$1.length || presse.length || occupees > 1);
 	}
 	/** Sans question depuis deux minutes, le lecteur caché s'en va : il tient à lui seul un processus du navigateur. La question suivante le rouvre. */
 	var SIESTE = 12e4;
@@ -12537,7 +12541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const sousTitres = method === "transcript";
 		const repos = !sousTitres && enRepos(method);
 		if (repos) throw repos;
-		if (!sousTitres) await prendre();
+		if (!sousTitres) await prendre(method);
 		enVol++;
 		clearTimeout(sieste);
 		try {
@@ -14122,6 +14126,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}));
 	}
 	var ECRAN_VIDEOS = "ecran:videos", ECRAN_LISTES = "ecran:playlists";
+	/** En dessous, l'écran n'est pas plein : ce qui est lu se montre, sans attendre de savoir s'il y a plus récent. */
+	var ECRAN = 12;
 	/** Deux pages de vingt-quatre. */
 	var GARDEES$2 = 48;
 	/** Une carte ne revient que si l'on suit toujours la chaîne, et si c'est toujours d'elle que l'on montrerait les archives. */
@@ -14319,7 +14325,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		/** Une fois le classement établi. À la toute première visite, sans attendre la fin : on s'en va souvent avant. */
 		aGarder(cle, n, etabli) {
 			const t = performance.now();
-			if (etabli ? !n : n < 12 || !!this.connues || t - (this.gardeLe.get(cle) ?? -1e400) < 3e3) return false;
+			if (etabli ? !n : n < ECRAN || !!this.connues || t - (this.gardeLe.get(cle) ?? -1e400) < 3e3) return false;
 			this.gardeLe.set(cle, t);
 			return true;
 		}
@@ -14339,10 +14345,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 		/**
 		* Ce que l'onglet montre de ce qu'il a lu, trié, et combien la page en pose. `limite` : rien de ce qui reste à lire, parmi les chaînes connues, ne devrait être plus récent.
-		* Avant que le classement soit établi, jamais plus de cartes que demandé, et jamais moins que l'instant d'avant (`avant`) : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
+		* Avant que le classement soit établi, jamais plus de cartes que demandé, et jamais moins que l'instant d'avant (`avant`), ni qu'un écran si on a de quoi le remplir : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
 		*/
 		visibles(lues, cle, heure, limite, voulu, etabli, avant) {
-			const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (i < avant || heure(c) >= limite || this.posees.has(cle(c)))));
+			const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (i < Math.max(avant, ECRAN) || heure(c) >= limite || this.posees.has(cle(c)))));
 			const n = Math.max(voulu, out.findLastIndex((c) => this.montrees.has(cle(c))) + 1);
 			if (etabli) {
 				this.posees.clear();
@@ -21290,7 +21296,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function ParJeu($$anchor, $$props) {
 		push($$props, true);
 		const 
-		/** Les rangées se réordonnent toutes les deux secondes au plus. */
+		/** L'écran plein, les rangées se réordonnent toutes les deux secondes au plus. Avant, rien n'attend. */
 		/** Le nom du jeu garde toute sa rangée ; sinon, seules les vidéos qui portent le mot. */
 		/** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche. */
 		carte = ($$anchor, c = noop, niveau = noop) => {
@@ -21323,6 +21329,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const PAGE = 24;
 		const PAR_RANGEE = 15;
 		const POSE = 2e3;
+		const plein = (l) => ($$props.jeu ? l : l.filter((r) => r.cartes.length > 1).slice(0, 3)).reduce((n, r) => n + ($$props.jeu && r.jeu.id !== $$props.jeu ? 0 : r.cartes.length), 0) >= 12;
 		const aLHeure = vieillir();
 		let lot = /* @__PURE__ */ state(RANGEES);
 		let page = /* @__PURE__ */ state(PAGE);
@@ -21352,7 +21359,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const pose = new Pose([]);
 		user_effect(() => {
 			const neuves = parJeu.rangees(fonds.rayons);
-			return untrack(() => pose.poser(neuves, (avant, apres) => $$props.jeu ? !!avant.length : avant.slice(0, get(lot)).some((r, i) => r.jeu.id !== apres[i]?.jeu.id), POSE));
+			return untrack(() => pose.poser(neuves, (avant, apres) => $$props.jeu ? !!avant.length : avant.slice(0, get(lot)).some((r, i) => r.jeu.id !== apres[i]?.jeu.id), plein(pose.vu) ? POSE : void 0));
 		});
 		const toutes = /* @__PURE__ */ user_derived(() => pose.vu);
 		/** Le nom du jeu garde toute sa rangée ; sinon, seules les vidéos qui portent le mot. */

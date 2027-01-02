@@ -23,8 +23,9 @@
 
   let { jeu, filtre = $bindable(), tri }: { /** Un seul jeu, par son identifiant. */ jeu?: string; filtre: string; tri: 'recent' | 'nombre' | 'nom' } = $props();
   const RANGEES = 8, PAGE = 24, PAR_RANGEE = 15;
-  /** Les rangées se réordonnent toutes les deux secondes au plus. */
+  /** L'écran plein, les rangées se réordonnent toutes les deux secondes au plus. Avant, rien n'attend. */
   const POSE = 2000;
+  const plein = (l: Rangee[]): boolean => (jeu ? l : l.filter((r) => r.cartes.length > 1).slice(0, 3)).reduce((n, r) => n + (jeu && r.jeu.id !== jeu ? 0 : r.cartes.length), 0) >= 12;
   const aLHeure = vieillir();
   let lot = $state(RANGEES), page = $state(PAGE);
   $effect(() => { void fonds.tour; untrack(() => void fonds.voir()); });
@@ -37,7 +38,7 @@
   const pose = new Pose<Rangee[]>([]);
   $effect(() => {
     const neuves = parJeu.rangees(fonds.rayons);
-    return untrack(() => pose.poser(neuves, (avant, apres) => (jeu ? !!avant.length : avant.slice(0, lot).some((r, i) => r.jeu.id !== apres[i]?.jeu.id)), POSE));
+    return untrack(() => pose.poser(neuves, (avant, apres) => (jeu ? !!avant.length : avant.slice(0, lot).some((r, i) => r.jeu.id !== apres[i]?.jeu.id)), plein(pose.vu) ? POSE : undefined));
   });
   const toutes = $derived(pose.vu);
   /** Le nom du jeu garde toute sa rangée ; sinon, seules les vidéos qui portent le mot. */

@@ -158,9 +158,11 @@ export const fermerLecteurCache = (): void => {
 const PLACES = 10, PRUDENCE = 2, CONFIANCE = 20;
 let places = PLACES, bonnes = 0;
 let occupees = 0;
-const file: (() => void)[] = [];
-const servir = (): void => { while (occupees < places && file.length) { occupees++; file.shift()!(); } };
-const prendre = (): Promise<void> => new Promise((r) => { file.push(r); servir(); });
+/** Ce qui donne des cartes passe devant ce qui cherche encore où est la chaîne : sinon, des dizaines de recherches retiennent les vidéos de la première trouvée. */
+const MONTRE = new Set<keyof Questions>(['flux', 'liste', 'list', 'playlists']);
+const file: (() => void)[] = [], presse: (() => void)[] = [];
+const servir = (): void => { for (let f; occupees < places && (f = presse.shift() ?? file.shift()); f()) occupees++; };
+const prendre = (method: keyof Questions): Promise<void> => new Promise((r) => { (MONTRE.has(method) ? presse : file).push(r); servir(); });
 const rendre = (): void => { occupees--; servir(); };
 /** YouTube a répondu, ou demandé de ralentir. */
 const mesurer = (oui: boolean): void => {
@@ -169,7 +171,7 @@ const mesurer = (oui: boolean): void => {
 };
 /** Attend que la page n'ait presque plus rien à demander : ce qui se prépare d'avance, ou se revérifie, ne passe jamais devant ce que l'on regarde. */
 export async function calme(): Promise<void> {
-  do await new Promise((r) => setTimeout(r, 250)); while (document.hidden || file.length || occupees > 1);
+  do await new Promise((r) => setTimeout(r, 250)); while (document.hidden || file.length || presse.length || occupees > 1);
 }
 
 /** Sans question depuis deux minutes, le lecteur caché s'en va : il tient à lui seul un processus du navigateur. La question suivante le rouvre. */
@@ -190,7 +192,7 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
   const repos = !sousTitres && enRepos(method);
   if (repos) throw repos;
   // Les sous-titres ont déjà leur propre rythme, celui de Repère.
-  if (!sousTitres) await prendre();
+  if (!sousTitres) await prendre(method);
   enVol++;
   clearTimeout(sieste);
   try {

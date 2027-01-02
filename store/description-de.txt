@@ -57,7 +57,7 @@ Der „▶“-Regler auf diesem Balken öffnet den Co-stream nebeneinander, ohne
 
 - Er sagt, was er öffnet: „Alle 3 ansehen“. Beteiligte, denen du nicht folgst, erscheinen an seinem Ende: Fahr zu ihnen, um sie hinzuzufügen, oder öffne mit Umschalt+Klick den ganzen Co-stream.
 - Ein Klick auf eine Kachel gibt ihr den Ton — die Tasten 1 bis 6 ebenso —, und der Chat folgt dem Ton.
-- Die Streams richten sich selbst an ihrem gemeinsamen Ton aus, nach etwa einer Minute Zuhören (ab Firefox 150).
+- Die Streams richten sich selbst an ihrem gemeinsamen Ton aus, nach etwa einer Minute Zuhören.
 - Höchstens sechs Streams auf dem Bildschirm; die anderen warten darunter, ein Klick holt sie herein.
 - Nichts versteckt: Der Raum bringt keine Kanalpunkte, und die Werbung läuft dort wie überall.
 
@@ -154,7 +154,7 @@ Die Erweiterung spricht die Sprache deiner Oberfläche, in jeder Beschriftung, j
 - 🌐 …und Englisch für alle anderen Sprachen.
 
 ➤ 🚀 LOSLEGEN
-1. Klicke auf „Zu Firefox hinzufügen“.
+1. Klicke auf „Zu Chrome hinzufügen“.
 2. Lade die Seite neu.
 
 Das ist alles. Das Zahnrad neben dem Titel der Seitenleiste öffnet den Leitfaden, wann immer du willst.

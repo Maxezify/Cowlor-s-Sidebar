@@ -12,8 +12,9 @@ La page « Archives » ne fait plus attendre.
 
 - **Ce que l'on a déjà vu s'affiche tout de suite**, et les nouvelles vidéos s'y ajoutent sans rien
   déplacer. Au retour le lendemain, « Dernières vidéos » est là en un dixième de seconde.
-- **La première visite va plus vite** : dix demandes à YouTube partent ensemble, et les onglets
-  suivants se préparent pendant que vous regardez le premier.
+- **La première visite va plus vite** : les vidéos passent devant les recherches de chaînes, dix
+  demandes à YouTube partent ensemble, et les onglets suivants se préparent pendant que vous
+  regardez le premier.
 - **« Par jeu » s'appelle « Jeux »**, et compte toutes vos chaînes qui ont des archives.
 - **« Duos » : un bouton par duo**, sans limite, le plus fréquent d'abord. Tapez un nom pour n'en
   garder que les siens.
@@ -27,8 +28,8 @@ The "Archives" page no longer keeps you waiting.
 
 - **What you have already seen shows right away**, and new videos join it without moving anything.
   When you come back the next day, "Latest videos" is there in a tenth of a second.
-- **The first visit is faster**: ten requests to YouTube leave together, and the next tabs get ready
-  while you look at the first one.
+- **The first visit is faster**: videos go ahead of channel searches, ten requests to YouTube leave
+  together, and the next tabs get ready while you look at the first one.
 - **"By game" is now "Games"**, and counts all your channels that have archives.
 - **"Duos": one button per duo**, with no limit, the most frequent first. Type a name to keep only
   theirs.

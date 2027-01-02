@@ -91,6 +91,8 @@ async function parcourir<T>(liste: T[], faire: (x: T) => Promise<void>, continue
 interface Ecran<T> { cartes: T[]; /** Aucune tant que toutes n'ont pas été cherchées : le compte ne vaudrait rien. */ suivies: number; trouvees: number }
 type CarteRangee = Omit<CarteListe, 'playlist'> & { playlist: Rangee };
 const ECRAN_VIDEOS = 'ecran:videos', ECRAN_LISTES = 'ecran:playlists';
+/** En dessous, l'écran n'est pas plein : ce qui est lu se montre, sans attendre de savoir s'il y a plus récent. */
+const ECRAN = 12;
 /** Deux pages de vingt-quatre. */
 const GARDEES = 48;
 /** Une carte ne revient que si l'on suit toujours la chaîne, et si c'est toujours d'elle que l'on montrerait les archives. */
@@ -191,7 +193,7 @@ class Accueil {
   /** Une fois le classement établi. À la toute première visite, sans attendre la fin : on s'en va souvent avant. */
   private aGarder(cle: string, n: number, etabli: boolean): boolean {
     const t = performance.now();
-    if (etabli ? !n : n < 12 || !!this.connues || t - (this.gardeLe.get(cle) ?? -Infinity) < 3000) return false;
+    if (etabli ? !n : n < ECRAN || !!this.connues || t - (this.gardeLe.get(cle) ?? -Infinity) < 3000) return false;
     this.gardeLe.set(cle, t);
     return true;
   }
@@ -208,10 +210,10 @@ class Accueil {
   }
   /**
    * Ce que l'onglet montre de ce qu'il a lu, trié, et combien la page en pose. `limite` : rien de ce qui reste à lire, parmi les chaînes connues, ne devrait être plus récent.
-   * Avant que le classement soit établi, jamais plus de cartes que demandé, et jamais moins que l'instant d'avant (`avant`) : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
+   * Avant que le classement soit établi, jamais plus de cartes que demandé, et jamais moins que l'instant d'avant (`avant`), ni qu'un écran si on a de quoi le remplir : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
    */
   private visibles<T>(lues: T[], cle: (c: T) => string, heure: (c: T) => number, limite: number, voulu: number, etabli: boolean, avant: number): [T[], number] {
-    const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (i < avant || heure(c) >= limite || this.posees.has(cle(c)))));
+    const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (i < Math.max(avant, ECRAN) || heure(c) >= limite || this.posees.has(cle(c)))));
     const n = Math.max(voulu, out.findLastIndex((c) => this.montrees.has(cle(c))) + 1);
     if (etabli) {
       this.posees.clear();

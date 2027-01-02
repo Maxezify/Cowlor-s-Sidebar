@@ -78,6 +78,22 @@ it('les refus de demandes parties ensemble n’en font qu’un ; trois vagues de
   expect(parties).toHaveLength(0);
 });
 
+it('ce qui donne des cartes passe devant ce qui cherche encore une chaîne', async () => {
+  const partir = (method: 'renvois' | 'flux' | 'list') => m.youtube(method as never, { chaine: 'UC' } as never).catch(() => undefined);
+  const toutes = Array.from({ length: 14 }, () => partir('renvois'));
+  await attendre(10);
+  toutes.push(partir('flux'), partir('list'));
+  await repos();
+  repondre(3);
+  await attendre(10);
+  // Les deux dernières arrivées partent les premières, dans leur ordre ; la recherche reprend son tour ensuite.
+  expect(parties.slice(7).map((q) => q.method)).toEqual(['flux', 'list', 'renvois']);
+  repondre();
+  await attendre(3);
+  repondre();
+  await Promise.all(toutes);
+});
+
 it('ce qui se prépare d’avance attend que ce que l’on regarde ait eu ses réponses', async () => {
   const toutes = demander(3);
   await attendre(3);
