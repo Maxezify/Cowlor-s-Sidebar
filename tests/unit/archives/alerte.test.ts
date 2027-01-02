@@ -136,10 +136,15 @@ describe('l’écoute des nouvelles archives', () => {
     expect(m.alerte.neuves.map((x) => x.titre)).toEqual(['Vidéo a']);
     expect(m.alerte.compte()).toEqual({ ecoutees: 1, attente: 0 });
   });
-  it('au bout de cinq essais, on n’y revient plus', async () => {
+  it('on revient cinq fois, la dernière deux jours après la précédente, puis plus du tout', async () => {
     m.alerte.ajouter('korbek');
-    await attendre([carte('a', 1)], 6 * 24 * 3600, 600);
+    await attendre([carte('a', 1)], (1 + 3 + 8 + 24 + 47) * 3600, 600);
     expect(demandes).toHaveLength(5);
+    expect(m.alerte.compte()).toEqual({ ecoutees: 0, attente: 1 });
+    await attendre([carte('a', 1)], 2 * 3600, 600);
+    expect(demandes).toHaveLength(6);
+    await attendre([carte('a', 1)], 2 * 24 * 3600, 600);
+    expect(demandes).toHaveLength(6);
     expect(m.alerte.compte()).toEqual({ ecoutees: 0, attente: 0 });
   });
   it('YouTube muet : dix minutes de repos, et rien n’est compté ; une vidéo retirée, elle, attend son tour', async () => {

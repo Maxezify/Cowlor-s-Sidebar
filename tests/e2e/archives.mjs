@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { scenario, ok, wait, RACINE, SUPPORT, OUTILS } from '../support/banc.mjs';
 import { SANS_RESEAU } from '../support/navigateur.mjs';
 import { PIXEL, ecouterFond, listeErreurs } from '../support/pages.mjs';
-import { brancherYoutube, CHAINES, DERNIERES, pageListe, suiteListe, TWITCH, uc } from '../support/youtube-factice.mjs';
+import { brancherYoutube, CHAINES, DERNIERES, pageListe, suiteListe, TWITCH, uc, DESCRIPTIONS, LIVES, SOUS_TITRES } from '../support/youtube-factice.mjs';
 
 const T = JSON.parse(readFileSync(join(RACINE, 'archives', 'src', 'langues', 'fr.json'), 'utf8'));
 // Le panneau suit la langue du navigateur ; sans locale imposée, Chromium parle anglais.
@@ -76,6 +76,8 @@ const monter = async (accord, { avant, hate = [], suivies, gardes = {} } = {}) =
 };
 const quand = (p, f, arg, ms = 15_000) => p.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
 const textes = (p, sel) => p.locator(sel).allInnerTexts();
+/** La même attente, quand la réponse est dans un cadre. */
+const quandCadre = async (p, f, ms = 10_000) => { for (const fin = Date.now() + ms; Date.now() < fin; await wait(p, 150)) if (await f().catch(() => false)) return true; return false; };
 /** Les réglages du panneau, dans une page de l'extension : le groupe des archives. */
 const reglages = async (m) => {
   const p = await m.ctx.newPage();
@@ -1178,7 +1180,7 @@ scenario('250. « Mon année » — le temps passé devant les archives, du lect
    prononce. Le décor a neuf archives dans la barre : six ont moins d'une
    semaine, et deux d'entre elles ont des sous-titres. */
 scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\'archive ouverte à l\'instant où il est dit', async () => {
-  const m = await monter(true, { hate: [['le temps entre deux écoutes', 'PAS$1 = 5e3', 'PAS$1 = 300']] });
+  const m = await monter(true, { hate: [['le temps entre deux écoutes', 'ENTRE_ECOUTES = 5e3', 'ENTRE_ECOUTES = 300']] });
   try {
     const p = m.page;
     p.setDefaultTimeout(10_000);
@@ -1263,4 +1265,145 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }
+});
+
+scenario('252. Les lives manqués — l\'archive reconnue par sa date ou par son jeu, proposée, ouverte, retirée', async () => {
+  const H = 3_600_000, T0 = Date.now(), jour = (t) => new Date(t).toLocaleDateString('fr', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  // Partis trois jours, revenus il y a une heure. À midi, pour que le jour écrit soit le même ici et dans la page.
+  const midi = (jours) => new Date(new Date(T0).setHours(12, 0, 0, 0)).getTime() - jours * 24 * H;
+  const live = (debut, titre, jeu) => ({ debut, duree: 4 * 3600, titre, jeu });
+  Object.assign(LIVES, {
+    // « Hollow Drift #3 » : joué dans un seul live des trois semaines d'avant ; « #2 » date d'avant l'absence.
+    korbek: [live(midi(2), 'On descend', 'Hollow Drift'), live(midi(1), 'La nuit', 'Brume'), live(midi(40), 'Il y a longtemps', 'Hollow Drift')],
+    petitorage: [live(midi(2), 'Vos questions', 'Discussions'), live(midi(1), 'Encore vos questions', 'Discussions')],
+    nyxolia: [live(midi(5), 'Le jeudi', 'Brume')],
+  });
+  Object.assign(DESCRIPTIONS, { petitorag01: `Une soirée en entier &amp; sans coupure\nLive du ${jour(midi(2))}`, nyxoliaVod2: `Live du ${jour(midi(5))}` });
+  const m = await monter(true, { gardes: {
+    'tse:absence': JSON.stringify({ debut: T0 - 72 * H, fin: T0 - H, ferme: false }),
+    'tse:visits': JSON.stringify({ korbek: [T0 - 80 * H], petitorage: [T0 - 90 * H], nyxolia: [T0 - 90 * H] }),
+  } });
+  try {
+    const p = m.page;
+    p.setDefaultTimeout(10_000);
+    const gardes = () => p.evaluate(() => JSON.parse(localStorage.getItem('tse:archives:manques') ?? '[]').map((x) => [x.id, x.vue ?? false]));
+    await p.goto('https://www.twitch.tv/directory');
+    await quand(p, () => JSON.parse(localStorage.getItem('tse:archives:manques') ?? '[]').length === 2, null, 30_000);
+    await wait(p, 6_500);
+    const trouves = await gardes();
+    ok('les archives de deux lives de l\'absence sont reconnues, l\'une par son jeu, l\'autre par la date sous la vidéo ; pas celle d\'un live d\'avant — Twitch interrogé une fois, pour les chaînes regardées',
+       JSON.stringify([...trouves].sort()) === '[["korbekVid03",false],["petitorag01",false]]' && m.demandes.lives.length === 1 && JSON.stringify([...m.demandes.lives[0]].sort()) === '["korbek","nyxolia","petitorage"]',
+       JSON.stringify({ trouves, demandes: m.demandes.lives }));
+
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=decouvrir');
+    await p.waitForSelector('#tse-archives .ta-manques .ta-carte');
+    const section = await p.evaluate(() => { const s = document.querySelector('.ta-manques'); return { premiere: document.querySelector('#tse-archives .ta-decouverte') === s, titre: s.querySelector('h2').textContent, texte: s.querySelector('p').textContent,
+      cartes: [...s.querySelectorAll('.ta-carte')].map((c) => { const u = new URL(c.querySelector('.ta-carte-titre').href).searchParams; return [c.querySelector('h4').textContent, u.get('chaine'), u.get('video')]; }), entier: s.textContent }; });
+    const dit = T.liveDu.replace('{jour}', new Date(midi(2)).toLocaleDateString('fr', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er '));
+    ok('« Découvrir » les propose en premier, avec le jour de leur live', section.premiere && section.titre === T.livesManques && section.texte === T.livesManquesTexte && section.entier.split(dit).length === 3
+       && JSON.stringify([...section.cartes].sort()) === '[["Hollow Drift #3","korbek","korbekVid03"],["Soirée questions","petitorage","petitorag01"]]', JSON.stringify({ section, dit }));
+
+    await p.locator('.ta-manques .ta-carte-titre', { hasText: 'Hollow Drift #3' }).click();
+    await p.waitForSelector('#tse-archives .ta-infos h1');
+    await quand(p, () => JSON.parse(localStorage.getItem('tse:archives:manques')).some((x) => x.vue));
+    const ouverte = await gardes();
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=decouvrir');
+    await p.waitForSelector('#tse-archives .ta-manques .ta-carte');
+    const reste = await textes(p, '.ta-manques h4');
+    ok('ouverte, elle n\'est plus manquée : elle quitte la section', JSON.stringify([...ouverte].sort()) === '[["korbekVid03",true],["petitorag01",false]]' && JSON.stringify(reste) === '["Soirée questions"]', JSON.stringify({ ouverte, reste }));
+
+    await p.locator('.ta-manques .ta-carte').hover();
+    await p.locator('.ta-manques .ta-carte button[aria-haspopup]').click();
+    await p.getByRole('menuitem', { name: T.manqueOter }).click();
+    const partie = await quand(p, () => !document.querySelector('.ta-manques'));
+    await p.reload();
+    await wait(p, 7_000);
+    ok('retirée à la main, la section s\'en va avec elle, et rien n\'est redemandé', partie && !await p.locator('.ta-manques').count() && JSON.stringify(await gardes()) === '[["korbekVid03",true]]' && m.demandes.lives.length === 1,
+       JSON.stringify({ partie, gardes: await gardes(), lives: m.demandes.lives }));
+    ok('et aucune erreur', !(await m.toutes()).length, JSON.stringify(await m.toutes()));
+  } finally {
+    for (const t of [LIVES, DESCRIPTIONS]) for (const k of Object.keys(t)) delete t[k];
+    await m.fin();
+  }
+});
+scenario('253. « Le même moment chez… » — deux archives d\'une même soirée côte à côte, calées par ce qui s\'y dit', async () => {
+  const dit = (cle, nom) => T[cle].replaceAll('{nom}', nom);
+  // La même conversation dans les deux vidéos : Marbek a lancé la sienne trente secondes après Aeltris.
+  const mots = Array.from({ length: 400 }, (_, i) => ['ba', 'co', 'du', 'fi', 'lo', 'mé', 'nu', 'pa', 'ri', 'so', 'ta', 'vé'].map((_, k, l) => l[(i * 7 + k * 5 + (i >> 3)) % 12]).slice(0, 3).join('') + 'abcdefghij'[i % 10] + 'klmnopqrst'[Math.floor(i / 10) % 10] + 'uvwxyz'[Math.floor(i / 100)]);
+  const scene = (ecart) => Array.from({ length: 66 }, (_, i) => [i * 3 + ecart, mots.slice(i * 6, i * 6 + 6).join(' ')]).filter(([t]) => t >= 0);
+  Object.assign(SOUS_TITRES, { aeltris0001: scene(0), marbek00003: scene(-30) });
+  const m = await monter(true, { suivies: ['aeltris', 'marbek', 'korbek'] });
+  try {
+    const p = m.page;
+    p.setDefaultTimeout(10_000);
+    await p.goto('https://www.twitch.tv/directory?tse=archives&chaine=aeltris&video=aeltris0001');
+    await p.waitForSelector('#tse-archives .ta-infos h1');
+    const bouton = (nom) => p.getByRole('button', { name: dit('doubleVoir', nom) });
+    await bouton('Korbek').waitFor();
+    /** Les vidéos dont les sous-titres ont été demandés. */
+    const ecoutees = () => [...new Set(m.demandes.youtube.filter((d) => d.includes('get_panel')).map((d) => atob(JSON.parse(d.slice(d.indexOf('{'))).params).match(/[\w-]{11}/)[0]))];
+    ok('un bouton par chaîne que le titre nomme, et un seul lecteur tant que l\'on n\'a rien demandé',
+       await bouton('Marbek').count() === 1 && await p.locator('.ta-lecteur iframe').count() === 1 && ecoutees().every((v) => v === 'aeltris0001'), JSON.stringify(ecoutees()));
+    await bouton('Korbek').click();
+    const absent = await quand(p, (x) => document.querySelector('.ta-infos').textContent.includes(x), dit('doubleAbsent', 'Korbek'));
+    ok('aucune archive de Korbek ne montre ce moment : on le dit, et rien ne s\'ouvre', absent && await p.locator('.ta-lecteur iframe').count() === 1);
+
+    const cadre = (id) => p.frames().find((f) => f.url().includes(`/embed/${id}`));
+    const lu = async (id) => cadre(id).evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, pause: v.paused, muet: v.muted, allure: v.playbackRate }; });
+    const agir = (id, f, x) => cadre(id).evaluate(f, x);
+    await agir('aeltris0001', () => { const v = document.querySelector('video'); v.playbackRate = 1; v.currentTime = 60; v.muted = false; });
+    await bouton('Marbek').click();
+    await p.locator('.ta-second iframe').waitFor();
+    /** Attend que la seconde soit où elle doit être : trente secondes derrière la première. */
+    const calee = async (ms = 12_000) => { let x; for (const fin = Date.now() + ms; Date.now() < fin; await wait(p, 200)) { const [a, b] = await Promise.all([lu('aeltris0001'), lu('marbek00003')]).catch(() => []); if (!b) continue; x = { a, b, ecart: +(b.t - a.t + 30).toFixed(2) }; if (Math.abs(x.ecart) < 0.4 && a.pause === b.pause) return { ok: true, ...x }; } return { ok: false, ...x }; };
+    const depart = await calee();
+    ok('la bonne archive s\'ouvre à côté, au même moment de la conversation, en silence', depart.ok && depart.b.muet && !depart.a.muet, JSON.stringify(depart));
+    const cote = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll('.ta-lecteur iframe')].map((x) => x.getBoundingClientRect()); return { haut: Math.abs(a.top - b.top) < 1, largeur: Math.abs(a.width - b.width) < 1, suite: b.left >= a.right, forme: Math.abs(a.width / a.height - 16 / 9) < 0.02 && Math.abs(b.width / b.height - 16 / 9) < 0.02 }; });
+    ok('…les deux de la même taille, côte à côte, en 16/9', Object.values(cote).every(Boolean), JSON.stringify(cote));
+    await agir('aeltris0001', () => { document.querySelector('video').currentTime = 120; });
+    const saut = await calee();
+    ok('un saut dans la première, et la seconde la rejoint', saut.ok && saut.a.t >= 120, JSON.stringify(saut));
+    await agir('aeltris0001', () => { document.querySelector('video').playbackRate = 2; });
+    const vite = await quandCadre(p, () => lu('marbek00003').then((x) => x.allure > 1.6));
+    await agir('aeltris0001', () => { document.querySelector('video').playbackRate = 1; });
+    ok('…et la même vitesse', vite);
+    await agir('marbek00003', () => document.querySelector('video').pause());
+    const ensemble = await quandCadre(p, async () => (await lu('aeltris0001')).pause && (await lu('marbek00003')).pause);
+    await agir('aeltris0001', () => document.querySelector('video').play());
+    const repris = await quandCadre(p, async () => !(await lu('marbek00003')).pause);
+    ok('une pause dans l\'une vaut pour les deux, et la reprise aussi', ensemble && repris);
+    await agir('aeltris0001', () => document.querySelector('#movie_player').classList.add('ad-showing'));
+    const attend = await quandCadre(p, async () => (await lu('marbek00003')).pause && !(await lu('aeltris0001')).pause);
+    await agir('aeltris0001', () => document.querySelector('#movie_player').classList.remove('ad-showing'));
+    const apres = await calee();
+    ok('une publicité dans la première : la seconde l\'attend, puis repart avec elle', attend && apres.ok && !apres.b.pause, JSON.stringify(apres));
+
+    const sons = p.getByRole('group', { name: T.doubleNom });
+    await sons.getByRole('button', { name: 'Marbek', exact: true }).click();
+    const la = await quandCadre(p, async () => (await lu('aeltris0001')).muet && !(await lu('marbek00003')).muet);
+    await sons.getByRole('button', { name: 'Aeltris', exact: true }).click();
+    const ici = await quandCadre(p, async () => !(await lu('aeltris0001')).muet && (await lu('marbek00003')).muet);
+    ok('le son de l\'un, ou de l\'autre, jamais des deux', la && ici);
+    await agir('aeltris0001', () => { document.querySelector('video').currentTime = 5; });
+    const dehors = await quand(p, (x) => document.querySelector('.ta-second--dehors p')?.textContent === x && getComputedStyle(document.querySelector('.ta-second iframe')).visibility === 'hidden', dit('doubleDehors', 'Marbek'));
+    const arretee = await quandCadre(p, async () => (await lu('marbek00003')).pause && !(await lu('aeltris0001')).pause);
+    await agir('aeltris0001', () => { document.querySelector('video').currentTime = 90; });
+    const revenue = await calee();
+    ok('un passage que la seconde n\'a pas : on le dit à sa place, elle attend, puis revient', dehors && arretee && revenue.ok && await p.locator('.ta-second--dehors').count() === 0, JSON.stringify({ dehors, arretee, revenue }));
+
+    await sons.getByRole('button', { name: 'Marbek', exact: true }).click();
+    await quandCadre(p, async () => (await lu('aeltris0001')).muet);
+    await p.getByRole('button', { name: T.doubleFermer }).click();
+    const seule = await quandCadre(p, async () => !(await lu('aeltris0001')).muet && !(await lu('aeltris0001')).pause);
+    ok('« Revenir à une vidéo » : la première garde la place, et retrouve son son', seule && await p.locator('.ta-lecteur iframe').count() === 1 && await p.locator('.ta-lecteur--deux').count() === 0);
+    const avant = m.demandes.youtube.length;
+    await bouton('Marbek').click();
+    await p.locator('.ta-second iframe').waitFor();
+    ok('une paire déjà trouvée se rouvre sans rien redemander que son lecteur', m.demandes.youtube.slice(avant).every((d) => d.startsWith('/embed/marbek00003')), JSON.stringify(m.demandes.youtube.slice(avant)));
+    await p.locator('.ta-double a').click();
+    const autre = await quand(p, () => location.search.includes('marbek00003') && document.querySelectorAll('.ta-lecteur iframe').length === 1 && !document.querySelector('.ta-lecteur--deux'));
+    ok('« Ouvrir l\'archive de Marbek » la met à sa place, seule', autre, p.url());
+    const fautes = await m.toutes();
+    ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
+  } finally { delete SOUS_TITRES.aeltris0001; delete SOUS_TITRES.marbek00003; await m.fin(); }
 });

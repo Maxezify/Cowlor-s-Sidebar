@@ -192,6 +192,8 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-jeu-tete p { color: var(--color-text-alt-2); margin-top: 4px; }
 .ta-jeu-tete .ta-bouton { margin-inline-start: auto; }
 .ta-decouverte { margin-top: 24px; }
+#tse-archives .ta-note button.ta-lien { white-space: nowrap; }
+.ta-mots + .ta-note--compte, .ta-manques + .ta-note--compte { margin-top: 12px; }
 #tse-archives .ta-decouverte > .ta-etagere-tete h2 { font: 600 20px/26px var(--font-display); }
 .ta-annee { margin-top: 14px; }
 #tse-archives .ta-annee h3 { font: 600 16px/22px var(--font-base); }
@@ -237,6 +239,17 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 /* Lecture */
 .ta-lecteur { aspect-ratio: 16 / 9; width: 100%; max-height: calc(100vh - 230px); background: #000; }
 .ta-lecteur iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Deux points de vue, côte à côte, puis l'un sous l'autre quand la place manque. */
+.ta-lecteur--deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 2px; aspect-ratio: auto; max-height: none; }
+.ta-lecteur--deux > * { aspect-ratio: 16 / 9; min-width: 0; }
+.ta-lecteur--deux > iframe { height: auto; }
+.ta-second { position: relative; }
+.ta-second--dehors iframe { visibility: hidden; }
+.ta-double { padding: 10px 12px; border-radius: 8px; background: var(--color-background-alt); }
+#tse-archives .ta-double > span { font-weight: 600; }
+#tse-archives .ta-double [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-background-button-primary-default, #9147ff); }
+.ta-double .ta-gestes-etat { flex: 1 1 auto; }
+#tse-archives .ta-second p { position: absolute; inset: 0; display: grid; place-content: center; padding: 20px; color: #efeff1; text-align: center; text-wrap: balance; }
 .ta-infos { padding: 20px; border-top: 1px solid var(--color-border-base); }
 #tse-archives .ta-infos .ta-note { padding: 0 0 12px; }
 /* Garder un moment, sauter les pauses */

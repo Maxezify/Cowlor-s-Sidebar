@@ -92,6 +92,23 @@ async function avancerListe(s: Suite): Promise<Suite> {
   return enSuite(s.id, s.liste, v);
 }
 
+/** La première des sources d'une chaîne, et le début de ses listes. */
+async function rayonDe(streamer: Streamer, source: Source): Promise<Rayon> {
+  const { login } = streamer;
+  if (source.genre === 'chaine' && !source.partielle) return { login, streamer, source, chaine: source.titre || streamer.nom, suites: [await lireListe(await listeEntiere(source.id), undefined)] };
+  const yt = await ouvrirSource(source);
+  return { login, streamer, source, chaine: yt.titre || streamer.nom, suites: await Promise.all(yt.playlists.slice(0, LISTES).map((p) => lireListe(p.id, p.id))) };
+}
+/** « Il y a 1 an » en couvre deux : la date probable de la dernière dit quand s'arrêter, avec un mois de marge. */
+const assez = (s: Suite, cible?: number): boolean => !s.reste || (cible !== undefined && (s.videos.at(-1)?.vers ?? 0) < cible - MARGE);
+/** Une seule chaîne, lue jusqu'à cette date ; rien si elle n'a pas d'archives. */
+export async function rayonJusqua(streamer: Streamer, cible: number, signal: AbortSignal): Promise<Rayon | undefined> {
+  const source = (await sourcesDe(streamer))[0];
+  if (!source) return undefined;
+  const r = await rayonDe(streamer, source);
+  return { ...r, suites: await Promise.all(r.suites.map(async (suite) => { for (let n = 0; n < MAX / 100 && !assez(suite, cible); n++) { signal.throwIfAborted(); suite = await avancerListe(suite); } return suite; })) };
+}
+
 /** Le jour exact d'une vidéo, que YouTube donne une à une. Il ne change pas : il est gardé. */
 const JOURS = 'jours';
 let jours: Promise<Record<string, number>> | undefined;
@@ -181,7 +198,7 @@ class Fonds {
       const streamer = await this.fiche(login);
       nom = streamer?.nom ?? login;
       const source = streamer && (await sourcesDe(streamer))[0];
-      if (source) rayon = await this.ouvrir(login, streamer, source);
+      if (source) rayon = await rayonDe(streamer, source);
     } catch (e) {
       if (tour === this.tour && kindOf(e) !== 'missing') { this.panne = kindOf(e); this.muettes = [...this.muettes, { login, nom }]; }
     }
@@ -190,21 +207,14 @@ class Fonds {
     this.faits.set(login, rayon?.suites.some((s) => s.videos.length) ? rayon : undefined);
     this.avancer();
   }
-  private async ouvrir(login: string, streamer: Streamer, source: Source): Promise<Rayon> {
-    if (source.genre === 'chaine' && !source.partielle) return { login, streamer, source, chaine: source.titre || streamer.nom, suites: [await lireListe(await listeEntiere(source.id), undefined)] };
-    const yt = await ouvrirSource(source);
-    return { login, streamer, source, chaine: yt.titre || streamer.nom, suites: await Promise.all(yt.playlists.slice(0, LISTES).map((p) => lireListe(p.id, p.id))) };
-  }
 
   /** Plus loin dans le passé d'une chaîne : jusqu'à `cible`, ou deux cents vidéos de plus. */
   async creuser(login: string, cible?: number): Promise<Rayon | undefined> {
     const { tour } = this;
-    // « Il y a 1 an » en couvre deux : la date probable de la dernière dit quand s'arrêter, avec un mois de marge.
-    const assez = (s: Suite) => !s.reste || (cible !== undefined && (s.videos.at(-1)?.vers ?? 0) < cible - MARGE);
     for (let n = 0; n < MAX / 100; n++) {
       const r = this.faits.get(login);
-      if (!r || r.suites.every(assez)) return r;
-      const suites = await Promise.all(r.suites.map((s) => (assez(s) ? s : avancerListe(s))));
+      if (!r || r.suites.every((s) => assez(s, cible))) return r;
+      const suites = await Promise.all(r.suites.map((s) => (assez(s, cible) ? s : avancerListe(s))));
       if (tour !== this.tour) return undefined;
       this.faits.set(login, { ...r, suites });
       this.avancer();

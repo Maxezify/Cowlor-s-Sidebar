@@ -88,7 +88,10 @@ export const TWITCH = {
 /** Les catégories de Twitch, par leur nom exact. Seul Marbek a joué à « Brume » sur Twitch. */
 export const JEUX = { 'hollow drift': ['101', 'Hollow Drift: Echoes', 300], 'granite siege': ['102', 'Granite Siege', 90_000], brume: ['103', 'Brume', 1_200], 'discussions du soir': ['104', 'Discussions du soir', 800_000, 'IRL'] };
 const JOUES = { marbek: ['102', '103'] };
-const SOUS_TITRES = {
+/** Ce qu'un scénario y pose : les rediffusions de Twitch, par chaîne (`debut`, `duree` en secondes, `jeu`, `titre`), et la description d'une vidéo, par son identifiant. */
+export const LIVES = {}, DESCRIPTIONS = {};
+/** Ce qui se dit dans chaque vidéo. Un scénario peut y ajouter les siennes, et les retire en finissant. */
+export const SOUS_TITRES = {
   korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
   korbekVid02: [[10, 'on reprend'], [75, 'le marteau de granite est cassé']],
   korbekVid03: [[12, 'dernière soirée']],
@@ -156,8 +159,8 @@ const repondre = (chemin, corps) => {
 const flux = (liste) => {
   const c = Object.keys(CHAINES).find((x) => liste === `UULF${x.slice(2)}`);
   if (!c) return undefined;
-  return `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">${videosDe(CHAINES[c]).filter((v) => v.duree !== '0:30')
-    .sort((a, b) => b.le - a.le).slice(0, 15).map((v) => `<entry><yt:videoId>${v.id}</yt:videoId><title>${v.titre}</title><published>${new Date(v.le).toISOString()}</published></entry>`).join('')}</feed>`;
+  return `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">${videosDe(CHAINES[c]).filter((v) => v.duree !== '0:30')
+    .sort((a, b) => b.le - a.le).slice(0, 15).map((v) => `<entry><yt:videoId>${v.id}</yt:videoId><title>${v.titre}</title><published>${new Date(v.le).toISOString()}</published><media:group><media:title>${v.titre}</media:title><media:description>${DESCRIPTIONS[v.id] ?? ''}</media:description></media:group></entry>`).join('')}</feed>`;
 };
 
 /** Le lecteur : même structure que celui de YouTube. Six fois plus vite — au-delà, l'extension croirait à un saut. */
@@ -167,7 +170,7 @@ const lecteur = (depart) => `<!doctype html><html><body style="margin:0;backgrou
 
 /** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. `avant(chemin, corps)` passe d'abord : « coupe », un code d'erreur, une réponse à sa place, ou rien ; une promesse fait attendre. */
 export async function brancherYoutube(ctx, avant = () => undefined) {
-  const demandes = { twitch: [], youtube: [], jeux: [] };
+  const demandes = { twitch: [], youtube: [], jeux: [], lives: [] };
   const piste = son();
   await ctx.route('https://gql.twitch.tv/gql', (r) => {
     let corps;
@@ -177,6 +180,12 @@ export async function brancherYoutube(ctx, avant = () => undefined) {
       return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(corps.map(({ variables }) => ({ data: variables.l
         ? { users: variables.l.map((login) => ({ login, videos: { edges: (JOUES[login] ?? []).map((id) => ({ node: { game: { id } } })) } })) }
         : Object.fromEntries(Object.entries(variables).map(([k, nom]) => { const j = JEUX[nom.toLowerCase()]; return [k, j ? { id: j[0], name: j[1], displayName: j[1], followersCount: j[2], boxArtURL: `https://static-cdn.jtvnw.net/ttv-boxart/${j[0]}-144x192.jpg`, tags: j[3] ? [{ tagName: j[3] }] : [] } : null]; })) }))) });
+    }
+    if (Array.isArray(corps) && /TseArchivesLives/.test(corps[0]?.query)) {
+      const { l } = corps[0].variables, jeu = (nom) => ({ id: nom, name: nom, displayName: nom, tags: [] });
+      demandes.lives.push(l);
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ data: { users: l.map((login) => ({ login, lastBroadcast: null,
+        videos: { edges: (LIVES[login] ?? []).map((v) => ({ node: { createdAt: new Date(v.debut).toISOString(), lengthSeconds: v.duree, title: v.titre, game: jeu(v.jeu), moments: { edges: [] } } })) } })) } }]) });
     }
     if (!/TseArchives/.test(corps?.query ?? '')) return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     const logins = [].concat(corps.variables.l);

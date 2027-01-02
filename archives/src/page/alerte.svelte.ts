@@ -19,7 +19,7 @@ const MIN = 60_000, H = 60 * MIN, JOUR = 24 * H;
 /** Une archive plus vieille n'est plus nouvelle. */
 const FRAICHE = 7 * JOUR;
 /** Une lecture à la fois, et un temps entre deux. */
-const PAS = 5_000, REPOS = 10 * MIN;
+const ENTRE_ECOUTES = 5_000, REPOS = 10 * MIN;
 /** YouTube met parfois des heures à écrire les sous-titres : on revient, de moins en moins souvent, puis plus du tout. */
 const ATTENTES = [H, 3 * H, 8 * H, JOUR, 2 * JOUR];
 
@@ -27,6 +27,9 @@ export interface Passage { /** La seconde où l'écouter. */ t: number; /** Comb
 export interface Alerte extends Fiche, Passage { mot: string; vue?: boolean }
 /** Ce que l'on sait d'une archive : les mots qui y ont été cherchés ; sans sous-titres encore, combien de fois on est venu, et quand revenir. */
 interface Ecoute { mots: string[]; essais?: number; apres?: number; fiche?: Fiche }
+
+/** Une écoute par attente, après la première. */
+const encore = (e: Ecoute): boolean => (e.essais ?? 0) <= ATTENTES.length;
 
 /** Le même mot, quels que soient ses accents, ses majuscules et sa ponctuation. */
 export const cleDe = (mot: string): string => words(normalize(mot)).join(' ');
@@ -120,13 +123,13 @@ class Alertes {
   /** Pour les options : combien d'archives ont été écoutées, et combien attendent leurs sous-titres. */
   compte(): { ecoutees: number; attente: number } {
     const l = Object.values(lireTable<Record<string, Ecoute>>(ECOUTES));
-    return { ecoutees: l.filter((e) => e.mots?.length).length, attente: l.filter((e) => e.fiche && (e.essais ?? 0) < ATTENTES.length).length };
+    return { ecoutees: l.filter((e) => e.mots?.length).length, attente: l.filter((e) => e.fiche && encore(e)).length };
   }
 
   /** Appelé chaque seconde, avec les dernières archives de la barre. Un seul onglet écoute, et seulement s'il est à l'écran. */
   tenir(cartes: CarteVideo[]): void {
     if (this.occupe || !this.mots.length || document.hidden || Date.now() < this.prochaine) return;
-    this.prochaine = Date.now() + PAS;
+    this.prochaine = Date.now() + ENTRE_ECOUTES;
     const f = this.suivante(cartes);
     if (!f) return;
     this.occupe = true;
@@ -139,7 +142,7 @@ class Alertes {
     const nouvelles = cartes.map((c) => ficheDe(c.streamer, c.source.titre || c.streamer.nom, c.video, c.playlist?.id)).filter((f) => t - f.le! < FRAICHE);
     return [...nouvelles, ...attente].sort((a, b) => b.le! - a.le!).find((f) => {
       const e = Object.hasOwn(sues, f.id) ? sues[f.id]! : undefined;
-      return suit(f.login) && (!e || (cles.some((c) => !e.mots?.includes(c)) && (e.essais ?? 0) < ATTENTES.length && !(e.apres! > t)));
+      return suit(f.login) && (!e || (cles.some((c) => !e.mots?.includes(c)) && encore(e) && !(e.apres! > t)));
     });
   }
   private async ecouter(f: Fiche): Promise<void> {

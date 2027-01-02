@@ -17,8 +17,9 @@ const SUIVI = 20_000, CELEBRE = 1_000_000;
 /** Des catégories de Twitch qui ne sont pas des jeux, et que rien d'autre ne distingue. Les autres portent l'étiquette « IRL » ou « Creative ». */
 const PAS_DES_JEUX = new Set(['499973', '66082', '27284', '515467', '499634', '29452', '1717826546', '498592']);
 
-interface Brut { id: string; name: string; displayName: string; followersCount: number | null; boxArtURL: string | null; tags: { tagName: string }[] | null }
-const lire = (g: Brut | null | undefined): Jeu | 0 =>
+export interface Brut { id: string; name: string; displayName: string; followersCount?: number | null; boxArtURL?: string | null; tags: { tagName: string }[] | null }
+/** Une catégorie de Twitch, si c'est un jeu. */
+export const jeuDe = (g: Brut | null | undefined): Jeu | 0 =>
   !g?.id || PAS_DES_JEUX.has(g.id) || g.tags?.some((t) => /^(irl|creative)$/i.test(t.tagName)) ? 0
     : { id: g.id, nom: g.displayName || g.name, suivi: g.followersCount ?? 0, image: /^https:\/\/static-cdn\.jtvnw\.net\/ttv-boxart\//.test(g.boxArtURL ?? '') ? g.boxArtURL! : '' };
 
@@ -43,7 +44,7 @@ export async function apprendre(noms: Map<string, string>): Promise<void> {
     })));
     for (const [i, lot] of lots.entries()) for (const [j, [cle]] of lot.entries()) {
       const d = lus[i] as Record<string, Brut | null> | undefined;
-      if (d && `a${j}` in d) t[cle] = [jour, lire(d[`a${j}`])];
+      if (d && `a${j}` in d) t[cle] = [jour, jeuDe(d[`a${j}`])];
     }
     await garder(CLE, t);
   }

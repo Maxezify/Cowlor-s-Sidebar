@@ -103,6 +103,9 @@ Muitos streamers guardam as suas emissões no YouTube bem depois de elas desapar
 - Por playlist, ou da mais recente para a mais antiga, em páginas ao estilo do Twitch. O vídeo abre ali mesmo, no leitor do YouTube.
 - «Últimos arquivos»: os dez mais recentes, no fundo da barra lateral.
 - Uma marca no que já viste, e o teu progresso em cada playlist: «21/24 vídeos vistos».
+- Seis separadores: os teus canais favoritos, os últimos vídeos, as playlists, os teus jogos, descobertas e a tua própria lista. Um vídeo começado continua onde o deixaste.
+- Por baixo do vídeo: guarda um momento com uma nota, salta as pausas longas ou procura a mesma cena noutro streamer para a veres dos dois lados.
+- Uma palavra para vigiar, o teu nome de utilizador por exemplo: um emblema avisa-te quando um novo arquivo a pronuncia.
 - Repère: procura uma palavra no que é dito, e o vídeo começa no segundo em que é pronunciada. Lê as legendas: um vídeo sem legendas não dá nada.
 - O canal do YouTube de cada um encontra-se sozinho; se não for o certo, cola o endereço correto em «Definições».
 - Opcional: sem a tua autorização, nada é pedido ao YouTube, e um interruptor em «Definições» deixa-te mudar de ideias nos dois sentidos.
@@ -110,7 +113,7 @@ Muitos streamers guardam as suas emissões no YouTube bem depois de elas desapar
 ➤ 🎛️ UM SÓ PAINEL PARA TUDO
 Uma roda dentada à direita do título da barra lateral abre o painel por cima da página, e o ícone da extensão na barra de ferramentas abre o mesmo. Aberto pela roda dentada, é maior — uma janela da barra de ferramentas é limitada pelo navegador, não por nós.
 
-- Um guia de vinte e seis capítulos com exemplos desenhados, legível mesmo sem nenhum separador do site aberto.
+- Um guia de vinte e sete capítulos com exemplos desenhados, legível mesmo sem nenhum separador do site aberto.
 - Os teus dados: os canais que mais visitas, a que horas os abres ao longo da semana, as tuas subscrições.
 - «Exportar um relatório»: um texto para leres antes de enviar, com contagens e sem listas — nem os teus canais, nem as tuas subscrições.
 

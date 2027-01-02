@@ -3,10 +3,12 @@
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
   import { alerte } from '../page/alerte.svelte';
+  import { manques } from '../page/manques.svelte';
   import { annee } from '../page/annee';
   import { YOUTUBE } from '../contrat';
   import { tenirTitre } from '../page/dom';
   import { colonne } from '../page/colonne.svelte';
+  import { double } from '../page/double.svelte';
   import { quandVideo, type Playlist } from '../page/donnees';
   import type { Chaine } from '../page/etat.svelte';
   import { ficheDe, ficheOuverte, ouvrirFiche, streamerDe } from '../page/fiches';
@@ -27,6 +29,7 @@
   import Gestes from './Gestes.svelte';
   import Icone from './Icone.svelte';
   import Menu from './Menu.svelte';
+  import PointsDeVue from './PointsDeVue.svelte';
   import Verifie from './Verifie.svelte';
   import Youtube from './Youtube.svelte';
 
@@ -119,8 +122,8 @@
     return () => { pilote.surFin = pilote.surTemps = () => {}; };
   });
   // On s'en va, ou l'on passe à une autre : la position s'écrit.
-  // L'ouvrir, c'est avoir vu son alerte.
-  $effect(() => { const { video: v } = route; untrack(() => alerte.voir(v)); });
+  // L'ouvrir, c'est avoir vu son alerte, et ne plus manquer son live.
+  $effect(() => { const { video: v } = route; untrack(() => { alerte.voir(v); manques.voir(v); }); });
   $effect(() => { void route.video; return () => { reprises.quitter(); annee.quitter(); recommencee = ''; }; });
   $effect(() => { const { video } = route; untrack(() => pauses.ouvrir(video, route.t !== undefined)); return () => pauses.fermer(); });
   const titre = $derived(video?.titre ?? fiche?.titre);
@@ -136,16 +139,24 @@
   }
 </script>
 
-<div class="ta-lecteur">
+<div class={['ta-lecteur', double.adresse && 'ta-lecteur--deux']}>
   {#key route.video}
     <!-- svelte-ignore a11y_missing_attribute -->
     <iframe {@attach (el) => pilote.tenir(el as HTMLIFrameElement)} src={adresseLecteur} title={video?.titre ?? t('lecteur')} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"></iframe>
   {/key}
+  {#if double.adresse && double.autre}
+    <div class={['ta-second', double.dehors && 'ta-second--dehors']}>
+      <!-- svelte-ignore a11y_missing_attribute -->
+      <iframe {@attach (el) => double.tenir(el as HTMLIFrameElement)} src={double.adresse} title={double.autre.titre} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"></iframe>
+      {#if double.dehors}<p>{t('doubleDehors', { nom: double.avec!.nom })}</p>{/if}
+    </div>
+  {/if}
 </div>
 <div class="ta-infos">
   {#if pilote.refus}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('nonLue')} <a class="ta-lien" href={surYoutube({ video: route.video })} target="_blank" rel="noopener">{t('ouvrirLa')}</a></span></p>{/if}
   {#if reprise && recommencee !== route.video}<p class="ta-note" role="status"><Icone nom="lire" /><span>{t('repriseA', { t: horloge(reprise) })} <button type="button" class="ta-lien" onclick={recommencer}>{t('depuisDebut')}</button></span></p>{/if}
   <Gestes video={route.video} {fiche} debut={route.t} />
+  {#if fiche}<PointsDeVue {fiche} />{/if}
   <div class="ta-infos-tete">
     <div class="ta-infos-texte">
       <p class="ta-date"><i></i>{video ?? fiche ? quandVideo((video ?? fiche)!) || t('archiveYT') : charge ? '…' : t('archiveYT')}</p>

@@ -105,6 +105,18 @@ describe('le fonds', () => {
     expect(demandes.filter((d) => d.startsWith('suite'))).toHaveLength(2);
   });
 
+  it('une seule chaîne se lit jusqu’à une date, sans toucher aux autres ; on peut y renoncer', async () => {
+    Object.assign(CHAINES, { korbek: tous(500, 2) });
+    suivre('korbek');
+    const qui = (login: string) => ({ login, nom: login, avatar: '', liens: [] }) as never, oui = new AbortController().signal;
+    const r = await m.rayonJusqua(qui('korbek'), MIDI - 365 * JOUR, oui);
+    expect([r!.login, r!.chaine, r!.suites[0]!.videos.length, m.fonds.rayons]).toEqual(['korbek', 'korbek VOD', 300, []]);
+    expect(await m.rayonJusqua(qui('tovarno'), MIDI, oui)).toBeUndefined();
+    const arret = new AbortController(), lue = m.rayonJusqua(qui('korbek'), MIDI - 900 * JOUR, arret.signal);
+    arret.abort();
+    await expect(lue).rejects.toThrow();
+  });
+
   it('un refus de YouTube se dit, et « Réessayer » relit cette chaîne', async () => {
     Object.assign(CHAINES, { korbek: [1], nyxolia: [3] });
     suivre('korbek', 'nyxolia');

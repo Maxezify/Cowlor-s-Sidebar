@@ -122,7 +122,7 @@ jour où le code change :
    `npm run archives-controle` prouve qu'ils en sortent à l'octet près — c'est
    ce qu'il faut répondre à une revue qui les demande. Depuis la 3.59 le paquet part en revanche
    **sans les commentaires** — ceux du JavaScript, et depuis la 3.60 ceux du
-   CSS aussi (3623 → 2072 Ko) ; la phrase reste vraie au mot près — c'est de
+   CSS aussi (3932 → 2352 Ko) ; la phrase reste vraie au mot près — c'est de
    lisibilité qu'elle parle, pas d'annotations — et les commentaires, eux,
    sont dans le dépôt public. Ce chiffre-là est confronté à la mesure par
    `npm run addon` : il a été faux, et personne ne l'a vu. Les mentions

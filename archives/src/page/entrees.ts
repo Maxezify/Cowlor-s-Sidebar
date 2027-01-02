@@ -1,6 +1,7 @@
 import { t } from '../langues/i18n.svelte';
 import { el } from './dom';
 import { alerte } from './alerte.svelte';
+import { manques } from './manques.svelte';
 import { acces, barreGardee, CLE_BARRE, PLAFOND, pourLaBarre, type Barre } from './etat.svelte';
 import type { CarteVideo } from './donnees';
 import { garder, oublier } from './memoire';
@@ -232,7 +233,7 @@ async function lireBarre(): Promise<void> {
     await navigator.locks.request('tse-archives-barre', { ifAvailable: true }, async (verrou) => {
       if (!verrou) return;
       const debut = tour;
-      const neuve = await pourLaBarre(PLUS, cartes, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } }, alerte.depuis(g?.le));
+      const neuve = await pourLaBarre(PLUS, cartes, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } }, Math.min(alerte.depuis(g?.le), manques.depuis(g?.le)));
       if (debut !== tour) return;
       // Aucune chaîne n'a répondu : ce qu'elle montrait vaut mieux que rien.
       if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;
@@ -272,6 +273,7 @@ export const entrees = {
       // La section de la barre a besoin de la liste entière, elle aussi, même si l'on n'ouvre jamais la page Archives.
       releve.veiller(true);
       alerte.tenir(cartes);
+      manques.tenir(cartes);
       // La liste des chaînes suivies s'allonge dans les premières secondes : la barre le voit sans attendre la minute suivante.
       if (s % 5 === 0) void lireBarre();
     }

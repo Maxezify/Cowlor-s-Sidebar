@@ -27,6 +27,8 @@ export interface Video {
   age?: string;
   /** Ou la date que sa place parmi les autres lui donne, dans ce que couvre cet âge (fonds.svelte.ts). */
   vers?: number;
+  /** Les dates que sa description lui donne (ecrites.ts). */
+  ecrites?: string[][];
 }
 export interface Playlist {
   id: string;
@@ -81,7 +83,7 @@ export const ongletDe = async (id: string): Promise<OngletPlaylists> => {
 export const listeDe = (id: string, vieux = SIX): Promise<ListeLue> => lireAvec(`liste:${id}`, vieux, () => youtube('liste', { id, lang: LANGUE }), surAncienne);
 
 /** Les vidéos longues et les rediffusions de direct ont chacune leur flux ; les Shorts n'y sont pas. */
-type Flux = { id: string; title: string; publishedAt: number }[];
+type Flux = { id: string; title: string; publishedAt: number; ecrites?: string[][] }[];
 /** Une chaîne qui publie est relue toutes les demi-heures ; une chaîne endormie, bien moins souvent : elle ne donnera rien de plus. */
 const rythme = (f: Flux): number => {
   const age = Date.now() - Math.max(0, ...f.map((e) => e.publishedAt));
@@ -98,14 +100,14 @@ export async function fluxDe(chaine: string): Promise<Flux> {
 /** D'où vient une playlist : sa chaîne, et si l'on n'en montre que quelques playlists. */
 export type De = Pick<ChaineYT, 'id' | 'partielle'>;
 /** Les heures exactes : le flux de la chaîne, et celui de la playlist quand la chaîne publie surtout autre chose. */
-async function datesDe(liste: string, de: De): Promise<Map<string, number>> {
+async function datesDe(liste: string, de: De): Promise<Map<string, Flux[number]>> {
   const flux = await Promise.all([de.id ? fluxDe(de.id).catch(() => []) : [], de.partielle ? fluxListe(liste).catch(() => []) : []]);
-  return new Map(flux.flat().map((e) => [e.id, e.publishedAt]));
+  return new Map(flux.flat().map((e) => [e.id, e]));
 }
 
 /** Sans durée, YouTube n'a pas fini : le direct tourne encore, ou la vidéo est programmée. Ce n'est pas encore une archive. */
 export const finies = (l: RawVideo[]): RawVideo[] => (l.some((v) => v.duration) ? l.filter((v) => v.duration) : l);
-const enVideo = (v: RawVideo, dates: Map<string, number>): Video => ({ id: v.id, titre: v.title, duree: v.duration, le: dates.get(v.id), age: v.age });
+const enVideo = (v: RawVideo, dates: Map<string, Flux[number]>): Video => { const e = dates.get(v.id); return { id: v.id, titre: v.title, duree: v.duration, le: e?.publishedAt, age: v.age, ecrites: e?.ecrites }; };
 const agePresume = (v: Pick<Video, 'le' | 'age'>, maintenant: number): number => {
   if (v.le) return maintenant - v.le;
   const a = v.age ? parseAge(v.age) : undefined;
@@ -264,7 +266,7 @@ async function dernieresDeChaine(chaine: string, combien: number, manque: (e: un
     } catch (e) { manque(e); }
   }
   // Sans durée, YouTube n'a pas fini : le direct tourne encore, ou la vidéo est programmée.
-  return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({ id: e.id, titre: e.title, le: e.publishedAt, duree: durees[e.id] }));
+  return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({ id: e.id, titre: e.title, le: e.publishedAt, duree: durees[e.id], ecrites: e.ecrites }));
 }
 
 /**

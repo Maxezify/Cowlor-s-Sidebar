@@ -25,6 +25,7 @@ export const TRACES = {
   drapeau: 'M5 2h2v1.500h12.500L16.500 9l3 5.500H7V22H5V2Zm2 3.500v7h9.200L14.300 9l1.900-3.500H7Z',
   avance: 'M4 5.500v13L12.500 12 4 5.500Zm8.500 0v13L21 12l-8.500-6.500Z',
   parole: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.500V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z',
+  deux: 'M2 4h20v16H2V4Zm2 2v12h7V6H4Zm9 0v12h7V6h-7Z',
   coche: 'm9.500 17.500-5.500-5.500 1.400-1.400 4.100 4.100 9.100-9.100L20 7z',
 } as const;
 export type Icone = keyof typeof TRACES;

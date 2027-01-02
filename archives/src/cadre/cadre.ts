@@ -5,6 +5,8 @@ import { YoutubeError } from '@/lib/youtube/errors';
 import { innertube } from '@/lib/youtube/innertube';
 import { fetchTranscript } from '@/lib/youtube/transcript';
 import * as lecteur from '@/entrypoints/youtube.content/player';
+import { datesEcrites } from '../page/ecrites';
+import { marcher, raconter, son, suivre, surGeste } from './second';
 import { DEHORS, YOUTUBE, type ChaineLue, type Demande, type Nouvelle, type OngletPlaylists, type Questions, type Reponse } from '../contrat';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- format non documenté */
@@ -120,7 +122,11 @@ async function lireFlux(liste: string, signal: AbortSignal) {
   if (r.status === 404) return [];
   if (r.status === 429 || r.status === 403) throw new YoutubeError('blocked', `Flux : ${r.status}`);
   if (!r.ok) throw new YoutubeError('retry', `Flux : ${r.status}`);
-  return parseFeed(await r.text());
+  const xml = await r.text();
+  const entrees = [...new DOMParser().parseFromString(xml, 'text/xml').getElementsByTagName('entry')];
+  const lire = (e: Element, balise: string) => e.getElementsByTagName(balise)[0]?.textContent ?? '';
+  const ecrites = new Map(entrees.map((e) => [lire(e, 'yt:videoId'), datesEcrites(lire(e, 'media:description'))]));
+  return parseFeed(xml).map((e) => (ecrites.get(e.id)?.length ? { ...e, ecrites: ecrites.get(e.id) } : e));
 }
 
 /** Un lecteur encore sur sa vignette n'a pas chargé la vidéo : on presse son propre bouton, comme le ferait la souris. */
@@ -160,7 +166,9 @@ function surveiller(dire: (n: Nouvelle) => void): () => void {
 
 type Reponses = { [M in keyof Questions]: (p: Questions[M][0], s: AbortSignal) => Questions[M][1] | Promise<Questions[M][1]> };
 
-const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
+let recit: (() => void) | undefined;
+/** `fin` s'arrête avec le canal : ce qui écoute le lecteur s'arrête aussi. */
+const reponses = (dire: (n: Nouvelle) => void, fin: AbortSignal): Reponses => ({
   async adresse({ url, lang }, s) {
     const u = new URL(url);
     exiger(u.origin === YOUTUBE, 'Adresse hors de YouTube');
@@ -216,6 +224,10 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
   segment: ({ start, end }) => (reveiller(), lecteur.segment(start, end, () => dire({ event: 'segment-end' }), () => dire({ event: 'segment-cancel' }))),
   stop: () => lecteur.stop(),
   marks: ({ times }) => lecteur.showMarks(times),
+  raconter: () => { recit?.(); recit = raconter(dire); fin.addEventListener('abort', recit); },
+  suivre: (p) => suivre(p, reveiller),
+  marcher: ({ marche }) => marcher(marche),
+  son: ({ muet }, s) => son(muet, s),
 });
 
 /** Répond aux demandes de la page, une par une ou ensemble, et oublie celles qu'elle abandonne. */
@@ -252,10 +264,10 @@ if (window.parent !== window && (!DESSUS || DESSUS === 'null' || DESSUS === DEHO
     const port = e.ports[0];
     arreter?.();
     const dire = (n: Nouvelle) => port.postMessage(n);
-    servir(port, reponses(dire));
-    const temps = lecteur.onTime((time) => dire({ event: 'time', time }));
-    const fin = surveiller(dire);
-    arreter = () => (temps(), fin());
+    const fin = new AbortController();
+    servir(port, reponses(dire, fin.signal));
+    for (const f of [lecteur.onTime((time) => dire({ event: 'time', time })), surveiller(dire), surGeste(dire)]) fin.signal.addEventListener('abort', f);
+    arreter = () => fin.abort();
   });
   annoncer();
 }
