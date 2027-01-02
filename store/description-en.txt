@@ -103,6 +103,9 @@ Many streamers keep their streams on YouTube long after they vanish from Twitch.
 - By playlist, or newest first, on pages that look like Twitch's own. The video opens right there, in YouTube's player.
 - "Latest archives": the ten most recent, at the bottom of the sidebar.
 - A check mark on what you have watched, and your progress through each playlist: "21/24 videos watched".
+- Six tabs: your favorite channels, the latest videos, the playlists, your games, discoveries and your own list. A video you started picks up where you left off.
+- Below the video: save a moment with a note, skip the long breaks, or look for the same scene on another streamer's side to see it from both.
+- A word to watch for, your username for example: a badge tells you when a new archive says it.
 - Repère: search for a word in what is said, and the video starts at the second it is spoken. It reads the captions, so a video without any gives nothing.
 - Each YouTube channel is found on its own; if it is not the right one, paste the right address in "Settings".
 - Optional: without your permission, nothing is requested from YouTube, and a switch in "Settings" lets you change your mind either way.
@@ -110,7 +113,7 @@ Many streamers keep their streams on YouTube long after they vanish from Twitch.
 ➤ 🎛️ ONE PANEL FOR EVERYTHING
 A gear to the right of the sidebar title opens the panel on top of the page, and the extension's icon in the toolbar opens the same one. Opened from the gear it is larger — a toolbar popup is capped by the browser, not by us.
 
-- A twenty-six-chapter guide with drawn examples, readable even with no tab open on the site.
+- A twenty-seven-chapter guide with drawn examples, readable even with no tab open on the site.
 - Your data: the channels you visit most, when you open them hour by hour across the week, your subscriptions.
 - "Export a report": a text to read before you send it, with counts and no lists — neither your channels nor your subscriptions.
 

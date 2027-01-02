@@ -19,7 +19,7 @@ function clientVersion(): string {
 }
 
 export async function innertube(
-  endpoint: 'get_panel' | 'browse' | 'search' | 'navigation/resolve_url',
+  endpoint: 'get_panel' | 'browse' | 'search' | 'navigation/resolve_url' | 'updated_metadata',
   body: Record<string, unknown>,
   lang: string,
   signal?: AbortSignal,

@@ -2607,9 +2607,11 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
        lagon   — la plus visitée de toutes, muette pendant l'absence ;
        iris    — a diffusé, jamais regardée. */
   const VISITES = { falaise: 6, grotte: 5, bruyere: 4, ressac: 3, sillon: 2, dune: 1, lagon: 8 };
-  const contexte = async ({ presenceH = 30, absence = null, options = null, largeur = 1600 } = {}) => {
+  /* `archives` : ce que le module des archives a gardé des lives manqués
+     (4.33.0.33), [chaîne, début du live il y a tant d'heures, de plus]. */
+  const contexte = async ({ presenceH = 30, absence = null, options = null, largeur = 1600, archives = null, acces = 'oui' } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: largeur, height: 1000 } });
-    await ctx.addInitScript(([rayons, presenceH, absence, options, visites]) => {
+    await ctx.addInitScript(([rayons, presenceH, absence, options, visites, archives, acces]) => {
       const n = Date.now(), h = 3600e3;
       // Le stockage, dans chaque onglet mais pas dans ses cadres (4.33.0.5, cf. ouvrirAccueil).
       if (window === window.top) try {
@@ -2624,9 +2626,13 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
           localStorage.setItem('tse:absence', JSON.stringify({ debut: n - absence[0] * h, fin: n - absence[1] * h, ferme: false }));
         }
         if (options) localStorage.setItem('tse:options', JSON.stringify(options));
+        if (archives && !localStorage.getItem('tse:archives:manques')) {
+          localStorage.setItem('tse:archives:acces', acces);
+          localStorage.setItem('tse:archives:manques', JSON.stringify(archives.map(([login, ilYaH, o]) => ({ login, id: `${login}-video`.padEnd(11, '0').slice(0, 11), titre: `Le live de ${login}`, debut: n - ilYaH * h, jour: n - ilYaH * h, ...o }))));
+        }
       } catch { /* stockage refusé */ }
       window.__accueil = { rayons };
-    }, [RAYONS_ACCUEIL, presenceH, absence, options, VISITES]);
+    }, [RAYONS_ACCUEIL, presenceH, absence, options, VISITES, archives, acces]);
     const onglet = async () => {
       const p = await ctx.newPage();
       p.on('pageerror', erreurDePage);
@@ -2711,7 +2717,8 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
                  image: v.querySelector('img:not([hidden])')?.getAttribute('src') || null,
                  flou: v.classList.contains('tse-acc-vignette--avatar'),
                  avatar: c.querySelector('.tse-acc-avatar:not([hidden])')?.getAttribute('src') || null,
-                 clip: vu('.tse-acc-absence-clip'), revoir: a && !a.hidden ? a.getAttribute('href') : null };
+                 clip: vu('.tse-acc-absence-clip'), revoir: a && !a.hidden ? a.getAttribute('href') : null,
+                 archive: ((x) => (x && !x.hidden && x.getClientRects().length ? [x.textContent, x.getAttribute('href'), x.title] : null))(c.querySelector('.tse-acc-absence-archive')) };
       }) : [],
       ordre: [...document.querySelectorAll('#tse-accueil > .tse-acc-rayon')].map((x) => x.dataset.tseRayon),
       rapport: window.tse.accueil.rapport().absence,
@@ -2838,6 +2845,47 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
      b.montre && JSON.stringify(b.lignes.map((x) => x.login)) === JSON.stringify(a.lignes.map((x) => x.login))
      && b.stocke && a.stocke && b.stocke.debut === a.stocke.debut && b.stocke.fin === a.stocke.fin,
      JSON.stringify({ a: a.stocke, b: b.stocke }));
+  /* b') L'ARCHIVE DU LIVE RATÉ (4.33.0.33). Les archives l'ont reconnue : elle
+     arrive dans les deux onglets sans rechargement — ici par l'événement
+     d'archives.js, là par celui du stockage. La plus récente par chaîne, d'un
+     live de cette absence, pas encore ouverte ; une ligne abîmée ne donne
+     pas de lien. */
+  const poser = (p, l, acces = 'oui') => p.evaluate(([l, acces]) => {
+    const n = Date.now();
+    localStorage.setItem('tse:archives:acces', acces);
+    localStorage.setItem('tse:archives:manques', JSON.stringify(l.map(([login, ilYaH, id, o]) => ({ login, id, titre: `Le live ${id}`, debut: n - ilYaH * 3600e3, jour: n - ilYaH * 3600e3, ...o }))));
+    window.dispatchEvent(new Event('tse-archives-manques'));
+  }, [l, acces]);
+  const avecArchive = (v) => Object.fromEntries(v.lignes.filter((x) => x.archive).map((x) => [x.login, x.archive]));
+  const jourFr = (ilYaH) => new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long' }).format(Date.now() - ilYaH * 3600e3).replace(/^1 /, '1er ');
+  // L'écoute de la page arrive après la sienne : ce qu'elle voit est ce que l'événement a peint, pas un réveil venu ensuite.
+  await pb.evaluate(() => window.addEventListener('storage', (e) => {
+    if (e.key === 'tse:archives:manques') window.__arrivees ??= document.querySelectorAll('.tse-acc-absence-archive:not([hidden])').length;
+  }));
+  await poser(pa, [
+    ['falaise', 20, 'falaiseAA01'], ['falaise', 8, 'falaiseAA02', { liste: 'PLfalaise0000001' }],
+    ['grotte', 12, 'grotteAAA01', { liste: 'javascript:x' }],
+    ['bruyere', 12, 'bruyereAA01', { vue: true }], ['ressac', 40, 'ressacAAA01'], ['sillon', 25, '../../pirate'], ['iris', 6, 'irisAAAAA01'],
+  ]);
+  await attendre(pb, () => window.__arrivees !== undefined, 4_000);
+  const arrivees = await pb.evaluate(() => window.__arrivees);
+  const ia = await lire(pa), ib = await lire(pb);
+  ok('b\') l\'archive d\'un live raté arrive : son jour, son titre, sa page — la plus récente de la chaîne, dans les deux onglets, sans rechargement',
+     JSON.stringify(avecArchive(ia)) === JSON.stringify({
+       falaise: [`Archive du ${jourFr(8)}`, '/directory?tse=archives&chaine=falaise&liste=PLfalaise0000001&video=falaiseAA02', 'Le live falaiseAA02'],
+       grotte: [`Archive du ${jourFr(12)}`, '/directory?tse=archives&chaine=grotte&video=grotteAAA01', 'Le live grotteAAA01'] })
+     && JSON.stringify(avecArchive(ib)) === JSON.stringify(avecArchive(ia)) && arrivees === 2 && ia.lignes.length === 5,
+     JSON.stringify({ ici: avecArchive(ia), la: avecArchive(ib), arrivees }));
+  ok('…sans rediffusion sur Twitch, la vignette y mène aussi, sous son titre ; avec une, elle garde la sienne, et « Revoir le dernier » reste',
+     ligne(ia, 'grotte').lien === ligne(ia, 'grotte').archive?.[1] && ligne(ia, 'falaise').lien === `/videos/${ids.falaise[3]}` && ligne(ia, 'falaise').revoir === `/videos/${ids.falaise[3]}`
+     && ligne(ia, 'grotte').titre === 'Le live grotteAAA01' && ligne(ia, 'falaise').titre === 'Archive 4' && ia.rapport.archives === 2, JSON.stringify({ grotte: ligne(ia, 'grotte'), falaise: ligne(ia, 'falaise'), archives: ia.rapport.archives }));
+  await poser(pa, [['falaise', 8, 'falaiseAA02', { vue: true }], ['grotte', 12, 'grotteAAA01']]);
+  const ouverte = avecArchive(await lire(pa));
+  await poser(pa, [['grotte', 12, 'grotteAAA01']], 'non');
+  const eteintes = await lire(pa);
+  ok('…ouverte, elle s\'en va ; les archives éteintes, aucune, et le bandeau reste',
+     JSON.stringify(Object.keys(ouverte)) === '["grotte"]' && !Object.keys(avecArchive(eteintes)).length && eteintes.montre && eteintes.lignes.length === 5 && ligne(eteintes, 'grotte').lien === '/grotte',
+     JSON.stringify({ ouverte, eteintes: avecArchive(eteintes) }));
   await pa.click('.tse-acc-absence-fermer');
   const fa = await lire(pa);
   await attendre(pb, () => document.querySelector('.tse-acc-absence')?.hidden === true, 4_000);
@@ -2918,13 +2966,48 @@ scenario('224. Pendant votre absence — un jour sans Twitch, et ce qu\'ont fait
     const p = await X.onglet();
     await decorEntier(p, async () => { await plateauAccueil(p); await decor(p); });
     const v = await rien(p);
-    ok(titreOk, !v.montre && v.clips === 0 && v.rapport.gardee === attendu.gardee, JSON.stringify({ montre: v.montre, clips: v.clips, rapport: v.rapport }));
+    // Rien à montrer, et rien de raté en chemin : une absence que l'agenda refuserait laisserait une erreur au rapport.
+    const notees = await p.evaluate(() => window.tse.panneau.rapport().erreurs.filter((e) => e.source === 'accueil').map((e) => e.message));
+    ok(titreOk, !v.montre && v.clips === 0 && v.rapport.gardee === attendu.gardee && !notees.length, JSON.stringify({ montre: v.montre, clips: v.clips, rapport: v.rapport, notees }));
     await X.ctx.close();
   };
   await sans('d) vingt heures seulement : pas d\'absence, ni bandeau, ni clips demandés', { presenceH: 20 }, { gardee: false });
   await sans('e) « Pendant votre absence » décoché : ni bandeau, ni clips demandés', { options: { accueilAbsence: false } }, { gardee: true });
   await sans('f) une installation neuve, sans présence connue : pas d\'absence — on ne sait pas depuis quand', { presenceH: null }, { gardee: false });
   await sans('g) une absence finie il y a treize heures : sa garde de douze heures est passée', { presenceH: 1, absence: [40, 13] }, { gardee: false });
+
+  /* i) UNE ARCHIVE PEUT METTRE DES JOURS À ARRIVER (4.33.0.33). Passé douze
+     heures, le bandeau ne revient que pour elle, avec sa seule chaîne. Ouverte,
+     il s'en va ; fermé, il ne revient pas ; au bout d'une semaine non plus. */
+  const I = await contexte({ presenceH: 1, absence: [40, 13], archives: [['grotte', 20], ['bruyere', 30], ['falaise', 8]] });
+  const pi = await I.onglet();
+  await decorEntier(pi, async () => { await plateauAccueil(pi); await decor(pi); });
+  await attendre(pi, () => window.tse.accueil.rapport().absence.montre, 20_000);
+  const i1 = await lire(pi);
+  ok('i) passé douze heures, le bandeau revient pour les seules archives qui viennent d\'arriver, même quand Twitch a oublié le live ; celle d\'un live d\'après le retour n\'en est pas',
+     i1.montre && JSON.stringify(i1.lignes.map((x) => [x.login, x.archive?.[1]])) === '[["grotte","/directory?tse=archives&chaine=grotte&video=grotte-vide"],["bruyere","/directory?tse=archives&chaine=bruyere&video=bruyere-vid"]]'
+     && i1.lignes[0].titre === 'Le live de grotte' && i1.lignes[0].quand === null && i1.lignes[0].nb === null
+     && i1.sous === 'L\'archive d\'un live manqué vient d\'arriver', JSON.stringify({ sous: i1.sous, lignes: i1.lignes }));
+  // Sans archive à montrer, rien n'est relu : la semaine de garde ne coûte rien. Compté d'un seul tenant, sans réveil possible entre les deux.
+  const relu = await pi.evaluate(() => {
+    const l = JSON.parse(localStorage.getItem('tse:archives:manques')), lectures = () => window.tse.accueil.rapport().absence.lectures;
+    localStorage.setItem('tse:archives:manques', JSON.stringify(l.map((x) => ({ ...x, vue: true }))));
+    const avant = lectures();
+    window.dispatchEvent(new Event('tse-archives-manques'));
+    return lectures() - avant;
+  });
+  const i2 = await lire(pi);
+  await pi.evaluate(() => { const l = JSON.parse(localStorage.getItem('tse:archives:manques')); localStorage.setItem('tse:archives:manques', JSON.stringify(l.map((x) => ({ ...x, vue: undefined })))); window.dispatchEvent(new Event('tse-archives-manques')); });
+  const i3 = await lire(pi);
+  if (i3.montre) await pi.click('.tse-acc-absence-fermer');
+  const i4 = await lire(pi);
+  await pi.evaluate(() => window.dispatchEvent(new Event('tse-archives-manques')));
+  const i5 = await lire(pi);
+  ok('…ouverte, le bandeau s\'en va ; fermé d\'un geste, il ne revient pas',
+     !i2.montre && relu === 0 && i3.montre && !i4.montre && !i5.montre && i5.stocke?.ferme === true && !('passee' in i5.stocke), JSON.stringify({ i2: i2.montre, relu, i3: i3.montre, i4: i4.montre, i5: i5.montre, stocke: i5.stocke }));
+  await I.ctx.close();
+  await sans('j) une absence finie depuis plus d\'une semaine : même une archive ne ramène pas le bandeau', { presenceH: 1, absence: [200, 169], archives: [['grotte', 180]] }, { gardee: false });
+  await sans('k) les archives éteintes : rien ne le ramène non plus', { presenceH: 1, absence: [40, 13], archives: [['grotte', 20]], acces: 'non' }, { gardee: false });
 });
 
 scenario('225. Des rayons qui disent pourquoi — la chaîne que vous regardez souvent, sa catégorie habituelle, votre langue, hors de vos suivis', async () => {

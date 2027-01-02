@@ -5,15 +5,16 @@
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { quandVideo } from '../page/donnees';
   import { favoris, type Etagere as Rayon, type Tri } from '../page/favoris.svelte';
-  import { enVue, lien, menuCarte, panne } from '../page/gestes';
+  import { enVue, lien, panne } from '../page/gestes';
   import { vieillir } from '../page/heure.svelte';
   import { Pose } from '../page/pose.svelte';
   import { releve } from '../page/releve.svelte';
+  import { reprises } from '../page/reprises.svelte';
+  import { dureeDite, temps } from '../page/temps.svelte';
   import { normalize } from '@/lib/text/normalize';
-  import { horloge } from '../page/textes';
-  import { vues } from '../page/vues.svelte';
+  import AReprendre from './AReprendre.svelte';
   import Avatar from './Avatar.svelte';
-  import Carte from './Carte.svelte';
+  import CarteVideo from './CarteVideo.svelte';
   import Etagere from './Etagere.svelte';
   import Fantomes from './Fantomes.svelte';
   import Icone from './Icone.svelte';
@@ -46,11 +47,13 @@
   const cherche = $derived(normalize(filtre).trim());
   const garde = (mot: string, ...textes: string[]) => textes.some((x) => normalize(x).includes(mot));
   /** Le nom d'une chaîne la garde entière ; un mot d'un titre, ses seules vidéos qui le portent. */
-  const gardees = (mot: string, toutes: Rayon[]): Rayon[] => (!mot ? toutes : toutes.flatMap((x) => {
-    if (!x.videos || garde(mot, x.streamer!.nom, x.login)) return x.videos ? [x] : [];
-    const videos = x.videos.filter((v) => garde(mot, v.titre));
+  const gardees = (mot: string, toutes: Rayon[]): Rayon[] => (!mot && !temps.minutes ? toutes : toutes.flatMap((x) => {
+    if (!x.videos) return [];
+    const toute = !mot || garde(mot, x.streamer!.nom, x.login);
+    const videos = x.videos.filter((v) => (toute || garde(mot, v.titre)) && temps.tient(v));
     return videos.length ? [{ ...x, videos }] : [];
   }));
+  const commencees = $derived(reprises.liste.filter((f) => temps.tient(f) && (!cherche || garde(cherche, f.titre, f.nom, f.login))));
   /** L'or d'un abonnement est celui de la barre, décor compris, sur toute l'étagère (cf. « .ta-abonnee », content.js) ; chaque chaîne a sa position dans le mouvement, pour qu'elles ne battent pas ensemble. */
   const phase = (login: string) => [...login].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 0) % 12;
   const rayons = $derived(gardees(cherche, pose.vu));
@@ -79,6 +82,8 @@
   <p class="ta-note ta-note--compte" role="status"><span class="ta-anneau" aria-hidden="true"></span><span>{t('lectureListe')}</span></p>
 {/if}
 
+{#if commencees.length}<AReprendre fiches={commencees} ailleurs />{/if}
+
 <div class="ta-favoris" role="presentation" onpointermove={pose.viser}>
   {#each rayons as x (x.login)}
     {const or = $derived(x.abonne && !!x.streamer)}
@@ -97,8 +102,7 @@
       {:else}<div class="ta-etagere-tete ta-fantome-tete" aria-hidden="true"><span></span></div>{/if}
       {#if x.videos}
         <Etagere nom={x.streamer!.nom}>{#each x.videos as v (v.id)}
-          <Carte vers={{ vue: 'lecture', login: x.login, video: v.id }} titre={v.titre} vignette={v.id} streamer={x.streamer!} chaine={x.source!.titre || x.streamer!.nom}
-            haut={v.duree ? horloge(v.duree) : undefined} bas={aLHeure(() => quandVideo(v))} menu={menuCarte(v.id)} vue={vues.est(v.id)} />
+          <CarteVideo streamer={x.streamer!} chaine={x.source!.titre || x.streamer!.nom} video={v} bas={aLHeure(() => quandVideo(v))} />
         {/each}</Etagere>
       {:else}<div class="ta-piste"><Fantomes n={4} /></div>{/if}
     </section>
@@ -113,6 +117,8 @@
 
 {#if vide && cherche && !favoris.occupe}
   <Vide titre={t('videVideos')} texte={t('videTexte')}><button type="button" class="ta-bouton ta-bouton--fort" onclick={prononce}>{t('chercherMot')}</button></Vide>
+{:else if vide && temps.minutes && favoris.fini && favoris.etageres.length}
+  <Vide titre={t('rienTient', { duree: dureeDite(temps.minutes) })}><button type="button" class="ta-bouton" onclick={() => (temps.minutes = 0)}>{t('toutesVideos')}</button></Vide>
 {:else if vide && favoris.fini && !attente}
   {#if favoris.muettes.length}
     <Vide titre={t('illisibles')} texte={panne(favoris.panne ?? 'retry')}><button type="button" class="ta-bouton" onclick={() => favoris.reprendre()}>{t('retry')}</button></Vide>

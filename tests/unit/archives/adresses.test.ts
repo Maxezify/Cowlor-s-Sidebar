@@ -38,23 +38,29 @@ describe('les adresses des pages', () => {
   const routes: Route[] = [
     { vue: 'archives', onglet: 'videos' },
     { vue: 'archives', onglet: 'playlists' },
+    { vue: 'archives', onglet: 'jeux', jeu: '102' },
     { vue: 'chaine', login: 'korbek' },
     { vue: 'chaine', login: 'korbek', liste: 'PLrediffs0123456' },
     { vue: 'lecture', login: 'korbek', liste: 'PLrediffs0123456', video: 'abcdefghijk', t: 754 },
     { vue: 'lecture', video: 'abcdefghijk' },
+    { vue: 'lecture', login: 'korbek', video: 'abcdefghijk', t: 0 },
+    { vue: 'lecture', login: 'korbek', video: 'abcdefghijk', file: true },
   ];
 
   it('se relisent telles qu’on les a écrites', () => {
     for (const r of routes) expect(lireRoute(`https://www.twitch.tv${adresse(r)}`)).toEqual(r);
   });
 
-  it('s’ouvrent sur « Chaînes favorites » ; les deux autres onglets ont la leur', () => {
+  it('s’ouvrent sur « Chaînes favorites » ; les autres onglets ont la leur', () => {
     expect(adresse({ vue: 'archives', onglet: 'favoris' })).toBe('/directory?tse=archives');
     expect(lireRoute('https://www.twitch.tv/directory?tse=archives&onglet=autre')).toEqual({ vue: 'archives', onglet: 'favoris' });
-    for (const onglet of ['videos', 'playlists'] as const) expect(lireRoute(`https://www.twitch.tv${adresse({ vue: 'archives', onglet })}`)).toEqual({ vue: 'archives', onglet });
+    for (const onglet of ['videos', 'playlists', 'jeux', 'decouvrir', 'liste'] as const) expect(lireRoute(`https://www.twitch.tv${adresse({ vue: 'archives', onglet })}`)).toEqual({ vue: 'archives', onglet });
   });
 
   it('ne prennent rien d’autre : ni une page de Twitch, ni un paramètre mal formé', () => {
+    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&onglet=jeux&jeu=102')).toEqual({ vue: 'archives', onglet: 'jeux', jeu: '102' });
+    for (const q of ['onglet=jeux&jeu=<b>', 'onglet=jeux&jeu=']) expect(lireRoute(`https://www.twitch.tv/directory?tse=archives&${q}`)).toEqual({ vue: 'archives', onglet: 'jeux' });
+    expect(lireRoute('https://www.twitch.tv/directory?tse=archives&onglet=videos&jeu=102')).toEqual({ vue: 'archives', onglet: 'videos' });
     expect(lireRoute('https://www.twitch.tv/directory')).toBeUndefined();
     expect(lireRoute('https://www.twitch.tv/korbek?tse=archives')).toBeUndefined();
     expect(lireRoute('https://www.twitch.tv/directory?tse=archives&chaine=<b>&video=court')).toEqual({ vue: 'archives', onglet: 'favoris' });

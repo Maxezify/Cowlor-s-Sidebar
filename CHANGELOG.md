@@ -4,6 +4,49 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.33
+
+### Français
+
+La page « Archives » gagne trois onglets, et la vidéo des boutons que YouTube n'a pas.
+
+- **« Ma liste »** : vos vidéos commencées repartent où vous les aviez laissées, et vous rangez
+  celles que vous gardez pour plus tard.
+- **« Par jeu »** : une rangée par jeu, avec les vidéos de toutes vos chaînes.
+- **« Découvrir »** : ce que vos chaînes ont publié ce jour-là les années passées, et les vidéos
+  où deux d'entre elles jouent ensemble.
+- **« J'ai 45 minutes »** ne garde que ce qui tient dans votre temps, et **« Surprends-moi »** lance
+  une archive que vous n'avez jamais vue.
+- **Sous la vidéo** : gardez un moment avec une note, sautez les longues pauses, ou cherchez la
+  même scène chez un autre streamer, pour voir les deux vidéos côte à côte.
+- **« Pendant votre absence »** propose l'archive d'un live manqué dès qu'elle est en ligne.
+- **« Alerte mot »**, dans les options : un badge quand une nouvelle archive prononce l'un de vos
+  mots, votre pseudo par exemple.
+- **« Mon année »**, dans « Vos données » : le temps passé sur les archives depuis douze mois.
+- « Précédent » ramène bien à la page d'avant, même quand l'extension vient de lire vos abonnements.
+- Le mode d'emploi a un nouveau chapitre, dans les douze langues.
+
+### English
+
+The "Archives" page gets three more tabs, and the video gets buttons YouTube does not have.
+
+- **"My list"**: the videos you started pick up where you left off, and you arrange the ones you
+  are keeping for later.
+- **"By game"**: one row per game, with the videos from all your channels.
+- **"Discover"**: what your channels published on this day in past years, and the videos where two
+  of them play together.
+- **"I have 45 minutes"** only keeps what fits in your time, and **"Surprise me"** starts an archive
+  you have never watched.
+- **Below the video**: save a moment with a note, skip the long breaks, or look for the same scene
+  on another streamer's side, to watch both videos next to each other.
+- **"While you were away"** offers the archive of a stream you missed as soon as it is online.
+- **"Word alert"**, in the options: a badge when a new archive says one of your words, your username
+  for example.
+- **"My year"**, in "Your data": the time spent on archives over the last twelve months.
+- "Back" really returns to the previous page, even when the extension has just read your
+  subscriptions.
+- The user guide has a new chapter, in all twelve languages.
+
 ## 4.33.0.32
 
 ### Français

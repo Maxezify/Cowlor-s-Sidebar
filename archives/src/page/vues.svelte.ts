@@ -1,20 +1,17 @@
-/* Les vidéos déjà vues : une coche, posée quand on a vraiment regardé, ou à la main. Gardées sur cet ordinateur, sans limite de temps. */
+/* Les vidéos déjà vues : une coche, posée quand on a vraiment regardé, ou à la main. */
+import { ecrire as poserTable, lireTable as lire, surAutreOnglet } from './stockage';
+
 const VUES = 'tse:archives:vues';
 /** Ce qui est commencé et pas fini : une rediffusion de huit heures se regarde en plusieurs fois. */
 const REGARDS = 'tse:archives:regards';
 const PLACE = 5000, COMMENCEES = 200;
 /** Entre deux positions du lecteur, au-delà de ce saut on a avancé dans la vidéo : ce n'est pas du temps regardé. */
-const SAUT = 4;
+export const SAUT = 4;
 /** La fin commence là : un générique qu'on ne regarde pas ne doit pas empêcher la coche. */
 const FIN = 0.95, MOITIE = 0.5;
 
 type Plage = [debut: number, fin: number];
-const lire = <T extends object>(cle: string): T => {
-  try { const d = JSON.parse(localStorage.getItem(cle) ?? '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : ({} as T); } catch { return {} as T; }
-};
-const ecrire = (cle: string, t: object, combien: number): void => {
-  try { localStorage.setItem(cle, JSON.stringify(Object.fromEntries(Object.entries(t).slice(-combien)))); } catch { /* stockage plein ou refusé */ }
-};
+const ecrire = (cle: string, t: object, combien: number): boolean => poserTable(cle, Object.fromEntries(Object.entries(t).slice(-combien)));
 /** 0, 1, 2, 7 → [[0, 2], [7, 7]] : des heures de suite tiennent en quelques chiffres. */
 export const enPlages = (minutes: Iterable<number>): Plage[] => {
   const out: Plage[] = [];
@@ -41,7 +38,7 @@ class Vues {
   private avant = -1;
 
   constructor() {
-    window.addEventListener('storage', (e) => { if (e.key === VUES || e.key === null) this.poser(lire(VUES)); });
+    surAutreOnglet([VUES], () => this.poser(lire(VUES)));
   }
   private poser(t: Record<string, number>): void {
     this.table = t;

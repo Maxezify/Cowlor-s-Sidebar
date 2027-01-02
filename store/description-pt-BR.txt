@@ -103,6 +103,9 @@ Muitos streamers guardam suas lives no YouTube bem depois de elas sumirem do Twi
 - Por playlist, ou da mais recente para a mais antiga, em páginas no estilo do Twitch. O vídeo abre ali mesmo, no player do YouTube.
 - «Últimos arquivos»: os dez mais recentes, no fim da barra lateral.
 - Uma marca no que você já viu, e o seu progresso em cada playlist: «21/24 vídeos vistos».
+- Seis abas: seus canais favoritos, os últimos vídeos, as playlists, seus jogos, descobertas e sua própria lista. Um vídeo começado continua de onde você parou.
+- Abaixo do vídeo: salve um momento com uma nota, pule as pausas longas ou procure a mesma cena em outro streamer para vê-la dos dois lados.
+- Uma palavra para vigiar, seu nome de usuário por exemplo: um selo avisa quando um novo arquivo a pronuncia.
 - Repère: procure uma palavra no que é dito, e o vídeo começa no segundo em que ela é pronunciada. Ele lê as legendas: um vídeo sem legendas não dá nada.
 - O canal do YouTube de cada um é encontrado sozinho; se não for o certo, cole o endereço correto em «Configurações».
 - Opcional: sem a sua permissão, nada é pedido ao YouTube, e uma chave em «Configurações» deixa você mudar de ideia nos dois sentidos.
@@ -110,7 +113,7 @@ Muitos streamers guardam suas lives no YouTube bem depois de elas sumirem do Twi
 ➤ 🎛️ UM SÓ PAINEL PARA TUDO
 Uma engrenagem à direita do título da barra lateral abre o painel por cima da página, e o ícone da extensão na barra de ferramentas abre o mesmo. Aberto pela engrenagem, ele é maior — um pop-up da barra de ferramentas é limitado pelo navegador, não por nós.
 
-- Um guia de vinte e seis capítulos com exemplos desenhados, legível mesmo sem nenhuma aba do site aberta.
+- Um guia de vinte e sete capítulos com exemplos desenhados, legível mesmo sem nenhuma aba do site aberta.
 - Seus dados: os canais que você mais visita, a que horas você os abre ao longo da semana, suas inscrições.
 - «Exportar um relatório»: um texto para ler antes de enviar, com contagens e sem listas — nem seus canais, nem suas inscrições.
 

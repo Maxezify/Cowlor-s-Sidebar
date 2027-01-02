@@ -4,6 +4,9 @@ import type { FailureKind } from '@/lib/youtube/errors';
 import { adresse, chemin, type Route } from './route.svelte';
 import { choisir, oublierSources, retirer, type Source } from './sources';
 import type { Chaine } from './etat.svelte';
+import { ouvrirFiche, type Fiche } from './fiches';
+import { plusTard } from './plustard.svelte';
+import { reprises } from './reprises.svelte';
 import { vues } from './vues.svelte';
 import type { Choix } from '../ecrans/Menu.svelte';
 
@@ -22,10 +25,13 @@ export const menuVideo = (video: string, liste?: string): Choix[] => [
   { nom: t('ouvrirYT'), href: surYoutube({ video, liste }), faire: () => {} },
   { nom: t('copierLien'), faire: () => void copier(surYoutube({ video })) },
 ];
-/** Sur une carte : la coche d'abord. */
-export const menuCarte = (video: string, liste?: string): Choix[] => [
-  { nom: t(vues.est(video) ? 'marquerNonVue' : 'marquerVue'), faire: () => vues.marquer(video, !vues.est(video)) },
-  ...menuVideo(video, liste),
+export const lectureDe = (f: Fiche): Extract<Route, { vue: 'lecture' }> => ({ vue: 'lecture', login: f.login, liste: f.liste, video: f.id });
+/** Sur une carte : ce que l'on en fait d'abord, puis les liens. */
+export const menuCarte = (f: Fiche): Choix[] => [
+  { nom: t(plusTard.a(f.id) ? 'plusTardOter' : 'plusTard'), faire: () => plusTard.basculer(f) },
+  ...(reprises.de(f.id) ? [{ nom: t('depuisDebut'), faire: () => { ouvrirFiche(f); chemin.aller({ ...lectureDe(f), t: 0 }); } }] : []),
+  { nom: t(vues.est(f.id) ? 'marquerNonVue' : 'marquerVue'), faire: () => vues.marquer(f.id, !vues.est(f.id)) },
+  ...menuVideo(f.id, f.liste),
 ];
 export const menuListe = (login: string, liste: string, source: Source): Choix[] => [
   { nom: t('ouvrirYT'), href: surYoutube({ liste }), faire: () => {} },

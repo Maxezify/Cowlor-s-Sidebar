@@ -1,7 +1,7 @@
 import { autreOnglet, lireStockage, stockage } from '../../support/navigateur-nu';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { langueDe } from '../../../archives/src/langues/i18n.svelte';
-import { ageDit, avancee, combien, ilYA, ilYACourt, jourDe, nomListe, parJour } from '../../../archives/src/page/textes';
+import { ageDit, avancee, combien, ilYA, ilYACourt, jourDe, jourDit, nomListe, parJour } from '../../../archives/src/page/textes';
 import { decoder, noterBouton, streamers, suit, suivies } from '../../../archives/src/page/twitch';
 
 const MIN = 60_000, H = 3_600_000, J = 86_400_000;
@@ -134,5 +134,13 @@ describe('les fiches Twitch', () => {
   it('une adresse mal encodée ne fait pas perdre la réponse', () => {
     expect(decoder('Andr%E9')).toBe('Andr%E9');
     expect(decoder('Andr%C3%A9')).toBe('André');
+  });
+});
+
+describe('le jour d’un live', () => {
+  it('« 1er janvier », comme on l’écrit en français ; ailleurs, et les autres jours, comme le navigateur', () => {
+    const le = (j: number) => new Date(2027, 0, j, 12).getTime();
+    expect([1, 2, 11, 21, 31].map((j) => jourDit(le(j), 'fr'))).toEqual(['1er janvier', '2 janvier', '11 janvier', '21 janvier', '31 janvier']);
+    expect(jourDit(le(1), 'es')).toBe('1 de enero');
   });
 });

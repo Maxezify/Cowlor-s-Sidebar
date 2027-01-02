@@ -2202,6 +2202,70 @@ changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'i
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
 
+## Les Archives à sa façon : ma liste, par jeu, découvrir, et deux points de vue (v4.33.0.33)
+
+Trois onglets de plus, des boutons sous la vidéo, et de quoi être prévenu. Tout reste comme
+avant sur un point : rien ne quitte l'ordinateur, sinon les lectures de YouTube et de Twitch.
+
+### Trois onglets
+
+- **« Par jeu »** (`archives/src/page/jeux.ts`). YouTube ne donne jamais le jeu d'une vidéo.
+  C'est Twitch qui dit si un morceau du titre est le nom exact d'un jeu ; un nom d'un seul
+  mot, comme « Dreams », demande une seconde preuve. Une rangée dès deux vidéos.
+- **« Découvrir »** : « Ce jour-là », la même date les années passées, et « Duos », les vidéos
+  dont le titre nomme une autre chaîne suivie. Les deux puisent, comme « Par jeu », dans un
+  fonds commun (`fonds.svelte.ts`) : lu une fois, gardé, et complété des seules nouveautés.
+- **« Ma liste »** : les vidéos commencées, celles gardées pour plus tard, dans l'ordre que
+  l'on veut, et les moments gardés.
+
+« J'ai 45 minutes » vaut pour tous les onglets de vidéos ; d'une vidéo commencée, c'est ce qui
+reste qui compte. « Surprends-moi » tire d'abord une chaîne, puis une de ses vidéos : sinon,
+celles qui publient le plus sortiraient toujours.
+
+### Sous la vidéo
+
+- **« Garder ce moment »** recule de cinq secondes : on clique après avoir vu.
+- **« Sauter les pauses »** se fie aux sous-titres de YouTube. Une vidéo où la musique tient
+  plus d'un dixième des lignes n'est pas touchée : rien ne dit qu'on n'y parle pas.
+- **« Chercher ce moment chez… »** (`double.svelte.ts`, `calage.ts`). Deux streamers qui jouent
+  ensemble se parlent : les mêmes paroles passent dans les deux archives. Trois mots de suite,
+  dits une seule fois dans chacune, tombent toujours au même écart quand c'est la même
+  conversation, et n'importe où sinon. La seconde vidéo suit la première, à un quart de
+  seconde près.
+
+  Mesuré sur 82 paires de vraies vidéos, dont la moitié sans rapport : **sept calées, aucune à
+  tort**, et un écart qui ne bouge pas d'une demi-seconde en deux heures. Le reste du temps, la
+  page dit qu'elle n'a pas trouvé, d'où « Chercher » et non « Voir ». La lecture de deux vraies
+  vidéos à la fois n'a pas pu être essayée ici, où les vidéos de YouTube ne passent pas : seul
+  le lecteur factice du banc l'a éprouvée.
+
+### Être prévenu
+
+- **Un live manqué** (`lives.ts`, `manques.svelte.ts`). L'archive met parfois des jours à
+  arriver ; rien ne dit de quel live elle vient. Deux preuves le disent : la date que la chaîne
+  écrit sous sa vidéo, et le jeu que nomme son titre, quand un seul live y a été consacré. Sur
+  147 archives de 17 chaînes, 112 sont reliées, et les deux preuves n'ont jamais été en
+  désaccord. Sans preuve, rien n'est dit. « Pendant votre absence » revient alors pour cette
+  seule chaîne, une semaine durant ; « Découvrir » la propose aussi.
+- **« Alerte mot »** : jusqu'à cinq mots, cherchés dans les nouvelles archives, une toutes les
+  cinq secondes, et un badge sur « Archives ». Une vidéo encore sans sous-titres est relue plus
+  tard, cinq fois en trois jours et demi.
+- **« Mon année »** ouvre « Vos données » : douze mois de lecture, chaîne par chaîne. Compté
+  toutes les trente secondes de vraie lecture ; une pause n'en est pas.
+
+### « Précédent » reculait dans le vide
+
+Pour connaître vos abonnements, l'extension ouvre la page de Twitch dans un cadre invisible.
+Les adresses que ce cadre prend en chemin comptaient dans l'historique de l'onglet :
+« Précédent » reculait là-bas, et rien ne bougeait à l'écran. Le cadre remplace désormais son
+adresse au lieu d'en ajouter une.
+
+Le banc compte désormais 252 scénarios, 2626 assertions sous Chrome, et
+239 scénarios, 2478 assertions sous Firefox. Les scénarios 247 à 253 sont neufs, et chaque
+règle nouvelle est tombée devant la panne qu'elle cherche. Ils installent l'extension dans
+Chromium ; installée dans le vrai Firefox, elle refait les gestes où les deux navigateurs
+peuvent différer : les pauses, le moment gardé, l'alerte et les deux vidéos ensemble.
+
 ## Chaînes favorites : l'or sous toute la rangée (v4.33.0.32)
 
 Le fond doré d'un abonnement s'arrêtait à la ligne du titre. Il va maintenant du titre à
@@ -27861,9 +27925,9 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 245 scénarios, 2543 assertions sous Chrome |
+| `npm test` | le harnais Playwright : 252 scénarios, 2626 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
-| `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2470 assertions |
+| `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2478 assertions |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |
 | `npm run abime` | le banc sur des réponses de Twitch déformées : aucune exception |
 | `npm run reel` | l'extension montée dans un vrai Firefox (`TSE_FIREFOX_REEL`) |
@@ -27940,17 +28004,17 @@ assemblé :
 
 | Fichier | Avant | Après | Commentaires |
 | --- | --- | --- | --- |
-| `content.js` | 2368 Ko | 1114 Ko | 4 907 → **2** |
+| `content.js` | 2368 Ko | 1114 Ko | 4 917 → **2** |
 | `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
 | `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
-| `panneau.js` | 152 Ko | 77 Ko | 217 → **0** |
+| `panneau.js` | 152 Ko | 77 Ko | 221 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 875 Ko | 740 Ko | 1 881 → **3** |
-| `archives-cadre.js` | 25 Ko | 23 Ko | 31 → **0** |
-| `archives-panneau.js` | 11 Ko | 10 Ko | 11 → **0** |
+| `archives.js` | 1119 Ko | 965 Ko | 2 344 → **3** |
+| `archives-cadre.js` | 34 Ko | 30 Ko | 55 → **0** |
+| `archives-panneau.js` | 13 Ko | 12 Ko | 12 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
-| **les dix** | **3623 Ko** | **2072 Ko** | **−43 %** |
+| **les dix** | **3932 Ko** | **2352 Ko** | **−40 %** |
 
 Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
 dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se

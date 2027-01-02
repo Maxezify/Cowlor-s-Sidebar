@@ -103,6 +103,9 @@ Wielu streamerów trzyma swoje transmisje na YouTube długo po tym, jak znikną 
 - Według playlist albo od najnowszych, na stronach w stylu Twitcha. Film otwiera się na miejscu, w odtwarzaczu YouTube.
 - „Najnowsze z archiwum”: dziesięć najświeższych, na dole paska bocznego.
 - Znacznik na tym, co już za tobą, i twoje postępy w każdej playliście: „Obejrzane filmy: 21/24”.
+- Sześć zakładek: ulubione kanały, najnowsze filmy, playlisty, gry, odkrycia i twoja własna lista. Rozpoczęty film rusza tam, gdzie został przerwany.
+- Pod filmem: zapisz moment z notatką, pomiń długie przerwy albo znajdź tę samą scenę u innego streamera i zobacz ją z obu stron.
+- Słowo do pilnowania, na przykład twój nick: znacznik powie ci, gdy padnie w nowym nagraniu.
 - Repère: poszukaj słowa w tym, co zostało powiedziane, a film ruszy od sekundy, w której pada. Czyta napisy: film bez napisów nic nie da.
 - Kanał YouTube każdego streamera znajduje się sam; jeśli to nie ten, wklej właściwy adres w „Ustawienia”.
 - Dobrowolnie: bez twojej zgody YouTube nie jest o nic pytany, a przełącznik w „Ustawienia” pozwala zmienić zdanie w obie strony.
@@ -110,7 +113,7 @@ Wielu streamerów trzyma swoje transmisje na YouTube długo po tym, jak znikną 
 ➤ 🎛️ JEDEN PANEL NA WSZYSTKO
 Kółko zębate na prawo od tytułu paska bocznego otwiera panel nad stroną, a ikona rozszerzenia na pasku narzędzi otwiera ten sam. Otwarty z kółka jest większy — okienko paska narzędzi ogranicza przeglądarka, nie my.
 
-- Przewodnik w dwudziestu sześciu rozdziałach z rysowanymi przykładami, czytelny nawet bez otwartej karty serwisu.
+- Przewodnik w dwudziestu siedmiu rozdziałach z rysowanymi przykładami, czytelny nawet bez otwartej karty serwisu.
 - Twoje dane: kanały, które odwiedzasz najczęściej, o jakich godzinach je otwierasz w ciągu tygodnia, twoje subskrypcje.
 - „Eksportuj raport”: tekst do przeczytania przed wysłaniem, z liczbami i bez list — ani twoich kanałów, ani subskrypcji.
 

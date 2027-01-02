@@ -40,11 +40,11 @@ scenario('69. Panneau — la donnée nue, et le pont qui la porte', async () => 
   });
   await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 2);
 
-  /* ── Les dix sections rendent la forme annoncée ────────────────────────
+  /* ── Les onze sections rendent la forme annoncée ────────────────────────
      Le panneau dessine ses colonnes à partir de `colonnes`, dans cet ordre :
      une section qui rendrait un objet sans cette clé donnerait un tableau
      vide, sans erreur. */
-  const SECTIONS = ['scores', 'subs', 'roster', 'lag', 'bascules',
+  const SECTIONS = ['annee', 'scores', 'subs', 'roster', 'lag', 'bascules',
                     'cycles', 'apercu', 'diagnose', 'global', 'categories'];
   const formes = await page.evaluate((noms) => noms.map((n) => {
     try {
@@ -538,8 +538,8 @@ scenario('70. Panneau — la page rendue, mesurée', async () => {
     items: document.querySelectorAll('.rail-item').length,
     groupes: document.querySelectorAll('.rail-groupe').length,
   }));
-  ok('le rail porte les quinze sections, en six groupes',
-     rail.items === 15 && rail.groupes === 6, JSON.stringify(rail));
+  ok('le rail porte les seize sections, en six groupes',
+     rail.items === 16 && rail.groupes === 6, JSON.stringify(rail));
 
   /* ── LES NOMBRES SUIVENT LA LOCALE DU PANNEAU ──────────────────────────
      376011 doit s'écrire avec un séparateur de milliers français, pas à
@@ -1060,7 +1060,7 @@ scenario('70. Panneau — la page rendue, mesurée', async () => {
   const mesuresPanneau = Object.values(contrastesPanneau).reduce((n, m) => n + m.mesures, 0);
   ok('chaque texte du panneau tient le seuil AA, dans chaque vue et les deux thèmes — dégradés lus arrêt par arrêt ; le mode d\'emploi livré, ses écarts consignés et eux seuls',
      Object.keys(contrastesPanneau).length >= 20 && mesuresPanneau > 500 && echecsPanneau.length === 0
-     && guideMesure.light === 26 && guideMesure.dark === 26 && ecartsConformes,
+     && guideMesure.light === 27 && guideMesure.dark === 27 && ecartsConformes,
      JSON.stringify({ vues: Object.keys(contrastesPanneau).length, mesures: mesuresPanneau, guideMesure, echecs: echecsPanneau.slice(0, 8),
                       ecartsGuide: ecartsConformes ? 'conformes' : ecartsGuide,
                       ecartes: Object.values(contrastesPanneau).reduce((o, m) => { for (const [k, v] of Object.entries(m.ecartes)) o[k] = (o[k] || 0) + v; return o; }, {}) }));
@@ -1627,27 +1627,27 @@ scenario('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait bes
   const charpentes = [];
   for (const loc of LOCALES) {
     const r = releves[loc];
-    const bons = r.chapitres.length === 26
+    const bons = r.chapitres.length === 27
       && r.chapitres.every((c, i) => c.id === `chap-${i + 1}` && c.num.trim() === String(i + 1)
                                      && c.titre.replace(/^\d+/, '').trim().length > 2 && c.corps.trim().length > 40)
-      && r.sommaire.length === 26
+      && r.sommaire.length === 27
       && r.sommaire.every((s, i) => s.href === `#chap-${i + 1}` && s.n.trim() === String(i + 1));
     if (!bons) charpentes.push(`${loc} ${r.chapitres.length} chapitres, ${r.sommaire.length} entrées`);
   }
-  ok('vingt-six chapitres, numérotés et ancrés de 1 à 26, chacun avec un titre et du texte, et le sommaire les suit',
+  ok('vingt-sept chapitres, numérotés et ancrés de 1 à 27, chacun avec un titre et du texte, et le sommaire les suit',
      charpentes.length === 0, charpentes.join(' · '));
   /* LES DOUZE FICHES DU STORE ANNONCENT CE NOMBRE, en toutes lettres. Il y
      était recopié à la main, et rien ne liait la phrase au guide : on le lie
      ici, comme le compte des réglages (117). Le mot change avec le nombre ;
      un chapitre ajouté sans toucher aux fiches fait tomber cette ligne. */
-  const VINGT_SIX = { de: 'sechsundzwanzig Kapiteln', en: 'twenty-six-chapter', es: 'veintiséis capítulos',
-                      es_419: 'veintiséis capítulos', fr: 'vingt-six chapitres', it: 'ventisei capitoli',
-                      ja: '二十六章', pl: 'dwudziestu sześciu rozdziałach', pt_BR: 'vinte e seis capítulos',
-                      pt_PT: 'vinte e seis capítulos', ru: 'двадцати шести глав', zh_CN: '二十六章' };
-  const fichesMuettes = Object.entries(VINGT_SIX).filter(([loc, mot]) => !readFileSync(
+  const VINGT_SEPT = { de: 'siebenundzwanzig Kapiteln', en: 'twenty-seven-chapter', es: 'veintisiete capítulos',
+                       es_419: 'veintisiete capítulos', fr: 'vingt-sept chapitres', it: 'ventisette capitoli',
+                       ja: '二十七章', pl: 'dwudziestu siedmiu rozdziałach', pt_BR: 'vinte e sete capítulos',
+                       pt_PT: 'vinte e sete capítulos', ru: 'двадцати семи глав', zh_CN: '二十七章' };
+  const fichesMuettes = Object.entries(VINGT_SEPT).filter(([loc, mot]) => !readFileSync(
     join(RACINE, 'store', `description-${loc.replace('_', '-')}.txt`), 'utf8').includes(mot)).map(([loc]) => loc);
   ok('…et les douze fiches du Store annoncent ce nombre de chapitres',
-     releves.en.chapitres.length === 26 && Object.keys(VINGT_SIX).length === LOCALES.length
+     releves.en.chapitres.length === 27 && Object.keys(VINGT_SEPT).length === LOCALES.length
      && fichesMuettes.length === 0, fichesMuettes.join(', ') || String(releves.en.chapitres.length));
 
   /* ── 5. AUCUN NOM DE CLÉ, AUCUNE PUCE RECOPIÉE ────────────────────────────
@@ -1745,7 +1745,7 @@ scenario('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait bes
     'optGrpAccueil', 'optValTwitch', 'optValRien', 'navOptions', 'ytTitre', 'ytNom', 'ytAjouter', 'ytOuiAjouter',
     'ytParVous', 'ytParTwitch', 'ytParYoutube', 'ytRetirer', 'ytRelire', 'ytEffacer'];
   /* LES ARCHIVES (4.33.0.27) ont leurs propres tables, hors des fiches : les
-     chapitres 22 à 26 citent les pages « Archives » et Repère, et la même
+     chapitres 22 à 27 citent les pages « Archives » et Repère, et la même
      exigence vaut pour elles. Chaque libellé est cité sans ses variables. */
   const CITES_ARCHIVES = ['archives', 'playlists', 'dernieresVideos', 'dernieresArchives', 'plus', 'moins', 'trierPar',
     'toucheEntree', 'toutLire', 'ouvrirYT', 'marquerVue', 'marquerNonVue', 'retirerCoche', 'partager', 'toutVu',
@@ -1841,7 +1841,7 @@ scenario('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait bes
              texteDedans: cadres.some(c => c.querySelector('.guide-p, .guide-liste')) };
   });
   ok('les maquettes sont masquées à la synthèse vocale, sans rien à cliquer ni à survoler, et ne portent aucun texte du guide',
-     muettes.n === 26 && muettes.nues === 0 && muettes.focusables === 0 && muettes.infobulles === 0
+     muettes.n === 27 && muettes.nues === 0 && muettes.focusables === 0 && muettes.infobulles === 0
      && muettes.texteDedans === false,
      JSON.stringify(muettes));
 
@@ -2117,7 +2117,7 @@ scenario('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait bes
   }));
   ok('une autre section le range et demande la page ; y revenir le repose intact, en haut, sans relire le fichier',
      parti.guide === true && parti.message === true && parti.queries > 0
-     && revenu.guide === true && revenu.chapitres === 26 && revenu.message === false
+     && revenu.guide === true && revenu.chapitres === 27 && revenu.message === false
      && descendu > 0 && revenu.haut === 0 && revenu.demandes === 1,
      JSON.stringify({ descendu, parti, revenu }));
   await page.close();
@@ -2155,7 +2155,7 @@ scenario('96. Le mode d\'emploi — la première vue, et la seule qui n\'ait bes
     demandes: window.__guideDemandes,
   }));
   ok('…et y revenir le redemande, et l\'affiche',
-     repris.guide && repris.chapitres === 26 && !repris.message
+     repris.guide && repris.chapitres === 27 && !repris.message
      && JSON.stringify(repris.demandes) === '["guide/en.json","guide/en.json"]',
      JSON.stringify(repris));
   await pe.close();

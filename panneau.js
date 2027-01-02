@@ -144,6 +144,11 @@ const fmt = {
     const d = s < 60 ? { seconds: s } : { minutes: Math.floor(s / 60), seconds: s % 60 };
     return (s === 0 ? DUREE_NULLE : DUREE).format(d);
   },
+  // Un temps passé : « 12 h et 30 min ».
+  temps: (ms) => {
+    const m = Math.round(ms / 60_000);
+    return m ? DUREE.format({ hours: Math.floor(m / 60), minutes: m % 60 }) : fmt.duree(ms);
+  },
   // Une graduation ronde : « 2 h », « 5 min », dans la langue du panneau.
   dureeRonde: (n, unite) => DUREE.format({ [unite === 'h' ? 'hours' : 'minutes']: n }),
   dureeSec: (s) => (Number.isFinite(s) ? fmt.duree(s * 1000) : '—'),
@@ -189,6 +194,8 @@ const COL = {
   libelle:   { cle: 'colLabel' },
   canonique: { cle: 'colCanonical', f: fmt.texte, classe: () => 'faible' },
   ageSec:    { cle: 'colAge',       f: fmt.dureeSec, num: true },
+  temps:     { cle: 'colWatched',   f: fmt.temps, num: true },
+  finies:    { cle: 'colFinished',  f: fmt.nombre, num: true },
 };
 
 const SECTIONS = [
@@ -241,6 +248,16 @@ const SECTIONS = [
       ['sumOffline',   fmt.nombre(r.horsLigne)],
       ['sumScheduled', fmt.nombre(r.programmees)],
       ['sumLive',      fmt.nombre(r.directs), r.directs ? 'direct' : ''],
+    ] },
+
+  // MON ANNÉE (4.33.0.33) ouvre « Vos données » : c'est un bilan, les autres sont des relevés.
+  { id: 'annee',   groupe: 'grpData',
+    visuel: (p) => dessinAnnee(p),
+    actions: [{ id: 'effacerAnnee', cle: 'btnEffacerAnnee', confirme: 'resetAnnee' }],
+    tuiles: (r) => [
+      ['sumWatched',  fmt.temps(r.temps)],
+      ['sumFinished', fmt.nombre(r.finies)],
+      ['sumChannels', fmt.nombre(r.chaines)],
     ] },
 
   { id: 'scores',  groupe: 'grpData',
@@ -459,6 +476,35 @@ const dessinRythme = (paquet) => {
   for (let p = 0; p <= 4; p++) legende.appendChild(div('rythme-case' + (p ? ' rythme-case--' + p : '')));
   legende.appendChild(div('rythme-legende-mot', T('valMore')));
   hote.appendChild(legende);
+  return hote;
+};
+
+/* ── L'ANNÉE ─────────────────────────────────────────────────────────────────
+   Douze barres, le mois en cours à droite. Chacune dit son mois et son temps à
+   qui ne la voit pas ; la plus longue archive est une phrase, parce qu'un
+   titre ne tient pas dans un cartouche. */
+const MOIS_COURT = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
+const MOIS_LONG = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+const dessinAnnee = ({ mois, longue }) => {
+  const max = Array.isArray(mois) ? Math.max(...mois.map((m) => m.temps)) : 0;
+  if (!(max > 0)) return null;
+  const hote = div('annee');
+  const barres = div('annee-barres');
+  for (const m of mois) {
+    const col = div('annee-mois');
+    col.setAttribute('role', 'img');
+    col.title = `${MOIS_LONG.format(m.debut)} — ${m.temps ? fmt.temps(m.temps) : NOMBRE.format(0)}`;
+    col.setAttribute('aria-label', col.title);
+    const place = div('annee-place');
+    const barre = div('annee-barre');
+    // Une soirée en face d'un mois entier se voit encore.
+    barre.style.height = m.temps ? `max(2px, ${(m.temps / max * 100).toFixed(2)}%)` : '0';
+    place.append(barre);
+    col.append(place, div('annee-nom', MOIS_COURT.format(m.debut)));
+    barres.append(col);
+  }
+  hote.append(barres);
+  if (longue) hote.append(div('annee-longue', T('valAnneeLongue', [longue.titre, longue.nom, fmt.temps(longue.duree * 1000)])));
   return hote;
 };
 

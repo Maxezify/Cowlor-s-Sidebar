@@ -103,6 +103,9 @@ Viele Streamer behalten ihre Streams auf YouTube, lange nachdem sie von Twitch v
 - Nach Playlist oder die neuesten zuerst, auf Seiten im Stil von Twitch. Das Video öffnet sich an Ort und Stelle, im Player von YouTube.
 - „Neueste Archivvideos“: die zehn jüngsten, unten in der Seitenleiste.
 - Ein Häkchen auf dem, was du gesehen hast, und dein Fortschritt in jeder Playlist: „21/24 Videos gesehen“.
+- Sechs Tabs: deine Lieblingskanäle, die neuesten Videos, die Playlists, deine Spiele, Entdeckungen und deine eigene Liste. Ein angefangenes Video läuft dort weiter, wo du aufgehört hast.
+- Unter dem Video: Merk dir einen Moment mit Notiz, überspring lange Pausen oder such dieselbe Szene bei einem anderen Streamer, um sie von beiden Seiten zu sehen.
+- Ein Wort, auf das du wartest, zum Beispiel dein Nutzername: Ein Badge sagt dir, wenn ein neues Archivvideo es ausspricht.
 - Repère: Such ein Wort in dem, was gesagt wird, und das Video startet in der Sekunde, in der es fällt. Es liest die Untertitel: Ein Video ohne Untertitel liefert nichts.
 - Der YouTube-Kanal findet sich von selbst; ist es nicht der richtige, füge die richtige Adresse unter „Einstellungen“ ein.
 - Freiwillig: Ohne deine Zustimmung wird bei YouTube nichts angefragt, und ein Schalter unter „Einstellungen“ lässt dich jederzeit umentscheiden.
@@ -110,7 +113,7 @@ Viele Streamer behalten ihre Streams auf YouTube, lange nachdem sie von Twitch v
 ➤ 🎛️ EIN PANEL FÜR ALLES
 Ein Zahnrad rechts neben dem Titel der Seitenleiste öffnet das Panel über der Seite, und das Symbol der Erweiterung in der Symbolleiste öffnet dasselbe. Vom Zahnrad aus geöffnet ist es größer — ein Symbolleisten-Pop-up wird vom Browser begrenzt, nicht von uns.
 
-- Ein Leitfaden in sechsundzwanzig Kapiteln mit gezeichneten Beispielen, lesbar auch ohne offenen Tab der Seite.
+- Ein Leitfaden in siebenundzwanzig Kapiteln mit gezeichneten Beispielen, lesbar auch ohne offenen Tab der Seite.
 - Deine Daten: die Kanäle, die du am meisten besuchst, wann du sie öffnest, Stunde für Stunde über die Woche, deine Abos.
 - „Bericht exportieren“: ein Text, den du vor dem Senden liest, mit Zahlen und ohne Listen — weder deine Kanäle noch deine Abos.
 
