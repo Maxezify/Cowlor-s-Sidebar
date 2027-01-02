@@ -292,12 +292,11 @@ try {
   const { page, quand } = neuf;
   await aller(page, 'directory?tse=archives&onglet=jeux');
   const jeux = await quand(() => { const l = [...document.querySelectorAll('#tse-archives .ta-rayon--jeu .ta-nom')].map((x) => x.textContent); return l.length === 3 && l.sort(); });
-  ok('« Par jeu » : une rangée par jeu', JSON.stringify(jeux) === JSON.stringify(['Brume', 'Granite Siege', 'Hollow Drift: Echoes']), JSON.stringify({ jeux, e: neuf.erreurs.slice(0, 5) }));
+  ok('« Jeux » : une rangée par jeu', JSON.stringify(jeux) === JSON.stringify(['Brume', 'Granite Siege', 'Hollow Drift: Echoes']), JSON.stringify({ jeux, e: neuf.erreurs.slice(0, 5) }));
 
   await aller(page, 'directory?tse=archives&onglet=decouvrir');
-  const alerte = await quand(() => document.querySelector('#tse-archives .ta-mots .ta-carte h4')?.textContent);
   const duos = await quand(() => { const n = document.querySelectorAll('#tse-archives .ta-decouverte > .ta-grille .ta-carte').length; return n > 1 && n; });
-  ok('« Découvrir » : l\'archive qui dit le mot surveillé, et les duos', alerte === 'le marteau de granite est cassé' && duos > 1, JSON.stringify({ alerte, duos }));
+  ok('« Découvrir » : les duos', duos > 1, JSON.stringify(duos));
 
   await aller(page, 'directory?tse=archives&chaine=aeltris&video=aeltris0001');
   const cadre = (id) => page.frames().find((f) => f.url().includes(`/embed/${id}`));
@@ -322,8 +321,9 @@ try {
   ok('« Chercher ce moment chez… » : la seconde vidéo s\'ouvre au même instant, en silence, et suit un saut de la première', depart?.y.muet === true && !!saut, JSON.stringify({ depart, saut }));
 
   await aller(page, 'directory?tse=archives&onglet=liste');
+  const alerte = await quand(() => document.querySelector('#tse-archives .ta-mots .ta-carte h4')?.textContent);
   const liste = await quand(() => { const r = document.querySelector('#tse-archives .ta-moments .ta-carte h4')?.textContent, c = [...document.querySelectorAll('#tse-archives .ta-carte h4')].map((x) => x.textContent); return r && c.length > 1 && [r, c]; });
-  ok('« Ma liste » : le moment gardé, et la vidéo commencée', liste?.[0] === 'La tour tombe' && liste[1].includes('Brume : ma ville au matin'), JSON.stringify(liste));
+  ok('« Ma liste » : l\'archive qui dit le mot surveillé, le moment gardé, et la vidéo commencée', alerte === 'le marteau de granite est cassé' && liste?.[0] === 'La tour tombe' && liste[1].includes('Brume : ma ville au matin'), JSON.stringify({ alerte, liste }));
   ok('…et aucune erreur', neuf.erreurs.length === 0, neuf.erreurs.slice(0, 8).join(' | '));
 } finally { await neuf.fin(); rmSync(PAQUET, { recursive: true, force: true }); }
 console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'l\'extension installée dans Firefox : OK'}\n`);

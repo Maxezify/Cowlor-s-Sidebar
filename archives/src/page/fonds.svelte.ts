@@ -1,16 +1,16 @@
-/* Le fonds : toutes les archives de vos chaînes, les plus regardées d'abord, jusqu'à mille par liste. « Par jeu » et « Découvrir » y puisent.
-   YouTube n'est lu qu'une fois : ensuite, seules les nouveautés sont redemandées, et le reste est gardé sur cet ordinateur. */
+/* Le fonds : les archives de toutes vos chaînes, les plus regardées d'abord, jusqu'à mille par liste. « Jeux » et « Découvrir » y puisent.
+   YouTube n'est lu qu'une fois : ensuite, seules les nouveautés sont redemandées, et le reste est gardé sur cet ordinateur. Ce qui est gardé se montre aussitôt ; les nouveautés se lisent derrière. */
 import { kindOf } from '@/lib/youtube/errors';
 import type { RawVideo } from '@/lib/youtube/collection';
 import { fourchette, JOUR, situer, type Fourchette } from './calendrier';
 import { finies, listeDe, listeEntiere, ouvrirSource, SHORT, versLaFin, type Video } from './donnees';
-import type { Panne } from './etat.svelte';
+import { PLAFOND, type Panne } from './etat.svelte';
 import { classees } from './favoris.svelte';
-import { garder, relire } from './memoire';
+import { DE_MEMOIRE, garder, relire } from './memoire';
 import { youtube } from './pont';
-import { sourcesConnues, sourcesDe, type Source } from './sources';
+import { sourcesConnues, sourcesDe, sourceSue, type Source } from './sources';
 import { LANGUE } from './textes';
-import { streamers, suit, suivies, type Streamer } from './twitch';
+import { fiches, suit, suivies, type Streamer } from './twitch';
 
 export interface Ancienne extends Video { entre: Fourchette }
 /** Une liste de YouTube, de la plus récente à la plus ancienne. */
@@ -34,8 +34,10 @@ interface Garde { ne: number; lignes: Ligne[]; suite?: string }
 const VIE = 60 * JOUR;
 /** Les playlists d'une chaîne qui n'en montre que quelques-unes ; les vidéos d'une liste ; ce que l'on lit de plus à chaque fois. */
 const LISTES = 6, MAX = 1000, PAGES = 2;
-/** Trois chaînes à la fois : les autres questions de la page passent entre. */
-const LECTURES = 3;
+/** Tant de chaînes à la fois sur YouTube ; et, quand il n'y a qu'à relire ce que garde cet ordinateur, bien plus. */
+const LECTURES = 6, RAPPELS = 24;
+/** Plus loin dans le passé, trois à la fois : ce sont de longues listes. */
+const PROFONDES = 3;
 const MARGE = 30 * JOUR;
 
 const lignesDe = (l: RawVideo[], lu: number): Ligne[] => finies(l).flatMap((v) => {
@@ -55,8 +57,8 @@ export function raccorder(avant: Garde | undefined, tete: Ligne[], suite: string
 
 const CLE = 'fonds:';
 /** Une liste, telle qu'on la connaît : sa tête est relue toutes les six heures. */
-async function lireListe(id: string, liste: string | undefined): Promise<Suite> {
-  const tete = await listeDe(id), monte = versLaFin(tete.videos), g = await relire<Garde>(CLE + id), lu = await relire<unknown>(`liste:${id}`);
+async function lireListe(id: string, liste: string | undefined, age?: number): Promise<Suite> {
+  const tete = await listeDe(id, age), monte = versLaFin(tete.videos), g = await relire<Garde>(CLE + id), lu = await relire<unknown>(`liste:${id}`);
   let v = g?.v;
   if (!v || !lu || g!.le < lu.le) {
     const lignes = lignesDe(tete.videos, lu?.le ?? Date.now());
@@ -93,12 +95,15 @@ async function avancerListe(s: Suite): Promise<Suite> {
 }
 
 /** La première des sources d'une chaîne, et le début de ses listes. */
-async function rayonDe(streamer: Streamer, source: Source): Promise<Rayon> {
+async function rayonDe(streamer: Streamer, source: Source, age?: number): Promise<Rayon> {
   const { login } = streamer;
-  if (source.genre === 'chaine' && !source.partielle) return { login, streamer, source, chaine: source.titre || streamer.nom, suites: [await lireListe(await listeEntiere(source.id), undefined)] };
-  const yt = await ouvrirSource(source);
-  return { login, streamer, source, chaine: yt.titre || streamer.nom, suites: await Promise.all(yt.playlists.slice(0, LISTES).map((p) => lireListe(p.id, p.id))) };
+  if (source.genre === 'chaine' && !source.partielle) return { login, streamer, source, chaine: source.titre || streamer.nom, suites: [await lireListe(await listeEntiere(source.id, age), undefined, age)] };
+  const yt = await ouvrirSource(source, age);
+  return { login, streamer, source, chaine: yt.titre || streamer.nom, suites: await Promise.all(yt.playlists.slice(0, LISTES).map((p) => lireListe(p.id, p.id, age))) };
 }
+/** Rien de neuf : la page garde ce qu'elle montre, tel quel. */
+const pareils = (a: Rayon | undefined, b: Rayon): boolean => !!a && a.chaine === b.chaine && a.suites.length === b.suites.length
+  && a.suites.every((s, i) => { const o = b.suites[i]!; return s.id === o.id && s.reste === o.reste && s.videos.length === o.videos.length && s.videos.every((v, j) => v.id === o.videos[j]!.id && v.titre === o.videos[j]!.titre); });
 /** « Il y a 1 an » en couvre deux : la date probable de la dernière dit quand s'arrêter, avec un mois de marge. */
 const assez = (s: Suite, cible?: number): boolean => !s.reste || (cible !== undefined && (s.videos.at(-1)?.vers ?? 0) < cible - MARGE);
 /** Une seule chaîne, lue jusqu'à cette date ; rien si elle n'a pas d'archives. */
@@ -124,37 +129,35 @@ export async function jourExact(id: string, lire: (texte: string) => number | un
 class Fonds {
   /** Les chaînes lues, dans leur ordre. */
   rayons = $state.raw<Rayon[]>([]);
+  /** Il manque encore des chaînes. Relire celles que l'on connaît déjà n'en manque aucune. */
   occupe = $state(false);
   /** Toutes vos chaînes ont été lues. */
   fini = $state(false);
-  /** Combien ont répondu, avec ou sans archives, et combien on en attend. */
-  lues = $state(0);
-  voulues = $state(0);
   panne = $state<Panne | undefined>();
   muettes = $state.raw<{ login: string; nom: string }[]>([]);
   tour = $state(0);
   private ordre: string[] = [];
-  private voulu = 0;
   private faits = new Map<string, Rayon | undefined>();
+  /** Celles dont on a cherché ce que garde cet ordinateur, puis celles que l'on a relues sur YouTube. */
+  private sues = new Set<string>();
+  private relues = new Set<string>();
   private enVol = new Set<string>();
-  private fiches = new Map<string, Promise<Streamer | undefined>>();
 
   oublier(): void {
     this.tour++;
-    this.voulu = this.lues = this.voulues = 0;
     this.faits.clear();
+    this.sues.clear();
+    this.relues.clear();
     this.enVol.clear();
-    this.fiches.clear();
     this.rayons = this.muettes = [];
     this.ordre = [];
     this.occupe = this.fini = false;
     this.panne = undefined;
     jours = undefined;
   }
-  /** Les `combien` premières chaînes : celles que l'on regarde, celles de ses abonnements, puis les autres. */
-  async voir(combien: number): Promise<void> {
+  /** Toutes les chaînes suivies : celles que l'on regarde, celles de ses abonnements, puis les autres. À rappeler quand la liste s'allonge. */
+  async voir(): Promise<void> {
     const { tour } = this;
-    this.voulu = Math.max(this.voulu, combien);
     const toutes = [...new Set([...classees().map((x) => x.login), ...suivies()])].filter((l) => !this.ordre.includes(l));
     // Celles que l'on sait sans archives ne prennent pas de place.
     const utiles = await Promise.all(toutes.map(async (l) => ((await sourcesConnues(l)) === false ? [] : [l])));
@@ -163,48 +166,49 @@ class Fonds {
     this.avancer();
   }
   reprendre(): void {
-    for (const { login } of this.muettes) { this.fiches.delete(login); this.faits.delete(login); }
+    for (const { login } of this.muettes) { this.relues.delete(login); if (!this.faits.get(login)) this.faits.delete(login); }
     this.muettes = [];
     this.panne = undefined;
     this.avancer();
   }
   private avancer(): void {
-    const ici = this.ordre.filter(suit).slice(0, this.voulu);
-    for (const l of ici) if (this.enVol.size < LECTURES && !this.faits.has(l) && !this.enVol.has(l)) void this.lire(l);
-    this.voulues = ici.length;
-    this.lues = ici.filter((l) => this.faits.has(l)).length;
-    this.rayons = ici.flatMap((l) => this.faits.get(l) ?? []);
-    this.occupe = this.enVol.size > 0;
-    this.fini = !this.occupe && ici.length < this.voulu;
+    const ici = this.ordre.filter(suit).slice(0, PLAFOND);
+    // Ce que l'on sait de toutes, d'abord ; YouTube ensuite.
+    const rappel = ici.some((l) => !this.sues.has(l)), places = rappel ? RAPPELS : LECTURES, faites = rappel ? this.sues : this.relues;
+    for (const l of ici) if (this.enVol.size < places && !faites.has(l) && !this.enVol.has(l)) void this.lire(l, rappel);
+    // Le temps de se souvenir ne dure pas : la page se dessine une fois, avec tout.
+    if (rappel && this.enVol.size) { this.occupe = true; return; }
+    const rayons = ici.flatMap((l) => this.faits.get(l) ?? []);
+    if (rayons.length !== this.rayons.length || rayons.some((r, i) => r !== this.rayons[i])) this.rayons = rayons;
+    this.occupe = ici.some((l) => !this.faits.has(l));
+    this.fini = !this.occupe && !!ici.length;
   }
-  private fiche(login: string): Promise<Streamer | undefined> {
-    if (!this.fiches.has(login)) {
-      // Cinq par demande : les suivantes viennent avec.
-      const lot = this.ordre.slice(this.ordre.indexOf(login)).filter((l) => !this.fiches.has(l)).slice(0, 5), perdues = new Set<string>();
-      const lus = streamers(lot, perdues);
-      for (const l of lot) {
-        const f = lus.then((m) => { if (perdues.has(l)) throw new Error('Twitch'); return m.get(l); });
-        f.catch(() => {});
-        this.fiches.set(l, f);
-      }
-    }
-    return this.fiches.get(login)!;
-  }
-  private async lire(login: string): Promise<void> {
+  /** `rappel` : seulement ce que garde cet ordinateur, sans rien demander à personne. */
+  private async lire(login: string, rappel: boolean): Promise<void> {
     const { tour } = this;
     this.enVol.add(login);
-    let nom = login, rayon: Rayon | undefined;
+    let nom = login, rayon: Rayon | undefined, rate: unknown;
     try {
-      const streamer = await this.fiche(login);
-      nom = streamer?.nom ?? login;
-      const source = streamer && (await sourcesDe(streamer))[0];
-      if (source) rayon = await rayonDe(streamer, source);
-    } catch (e) {
-      if (tour === this.tour && kindOf(e) !== 'missing') { this.panne = kindOf(e); this.muettes = [...this.muettes, { login, nom }]; }
-    }
+      const sue = rappel ? await sourceSue(login) : undefined;
+      if (sue || !rappel) {
+        const streamer = await (await fiches([login])).get(login);
+        nom = streamer?.nom ?? login;
+        const source = streamer && (sue ?? (await sourcesDe(streamer))[0]);
+        if (source) rayon = await rayonDe(streamer, source, rappel ? DE_MEMOIRE : undefined);
+      }
+    } catch (e) { rate = e; }
     if (tour !== this.tour) return;
     this.enVol.delete(login);
-    this.faits.set(login, rayon?.suites.some((s) => s.videos.length) ? rayon : undefined);
+    (rappel ? this.sues : this.relues).add(login);
+    const avant = this.faits.get(login), garni = rayon?.suites.some((s) => s.videos.length);
+    if (rappel) { if (garni) this.faits.set(login, rayon); }
+    else if (rate && kindOf(rate) !== 'missing') {
+      // Muette, une chaîne garde ce que l'on en savait.
+      this.panne = kindOf(rate);
+      this.muettes = [...this.muettes, { login, nom }];
+      this.faits.set(login, avant);
+    } else if (!garni) this.faits.set(login, undefined);
+    else if (!pareils(avant, rayon!)) this.faits.set(login, rayon);
     this.avancer();
   }
 
@@ -229,7 +233,7 @@ class Fonds {
     this.creuse = true;
     const file = this.rayons.filter((r) => r.suites.some((s) => s.reste)).map((r) => r.login);
     const suivant = async (): Promise<void> => { for (let l = file.shift(); l; l = file.shift()) await this.creuser(l).catch((e) => { this.panne = kindOf(e); if (this.panne === 'blocked') file.length = 0; }); };
-    await Promise.all(Array.from({ length: LECTURES }, suivant));
+    await Promise.all(Array.from({ length: PROFONDES }, suivant));
     this.creuse = false;
   }
   creuse = $state(false);

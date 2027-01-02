@@ -4,6 +4,7 @@ import { alerte } from './alerte.svelte';
 import { manques } from './manques.svelte';
 import { acces, barreGardee, CLE_BARRE, PLAFOND, pourLaBarre, type Barre } from './etat.svelte';
 import type { CarteVideo } from './donnees';
+import { ETAGERES, favoris } from './favoris.svelte';
 import { garder, oublier } from './memoire';
 import { adresse, chemin, type Route } from './route.svelte';
 import { sourcesConnues, sourcesDe } from './sources';
@@ -66,10 +67,12 @@ function tenirHaut(): void {
   else mot(haut, t('archives'));
   // Un mot vient d'être prononcé : le clic mène à lui.
   a.addEventListener('click', (e) => chemin.clic(porte())(e));
+  // La souris y va : la page se prépare, et le cadre de YouTube a le temps de s'ouvrir (4.33.0.34).
+  a.addEventListener('pointerenter', () => { if (acces.etat === 'oui' && !alerte.neuves.length) favoris.voir(ETAGERES); });
   boite.after(haut);
   actifHaut(parcourir);
 }
-const porte = (): Route => ({ vue: 'archives', onglet: alerte.neuves.length ? 'decouvrir' : 'favoris' });
+const porte = (): Route => ({ vue: 'archives', onglet: alerte.neuves.length ? 'liste' : 'favoris' });
 function actifHaut(parcourir: HTMLElement): void {
   sonnerHaut();
   const ici = !!chemin.route;
@@ -227,7 +230,9 @@ async function lireBarre(): Promise<void> {
   if (enCours || document.hidden) return;
   enCours = true;
   try {
-    const g = await barreGardee();
+    const ici = tour, g = await barreGardee();
+    // Un choix vient de tomber : ce que l'on relisait ne vaut plus.
+    if (ici !== tour) return;
     if (g && g.le !== lueLe) { lueLe = g.le; cartes = g.v.cartes; peindreBarre(); }
     if ((g && aJour(g)) || !suivies().length) return;
     await navigator.locks.request('tse-archives-barre', { ifAvailable: true }, async (verrou) => {

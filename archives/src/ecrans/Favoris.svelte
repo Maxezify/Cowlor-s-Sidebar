@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { quandVideo } from '../page/donnees';
-  import { favoris, type Etagere as Rayon, type Tri } from '../page/favoris.svelte';
+  import { ETAGERES, favoris, type Etagere as Rayon, type Tri } from '../page/favoris.svelte';
   import { enVue, lien, panne } from '../page/gestes';
   import { vieillir } from '../page/heure.svelte';
   import { Pose } from '../page/pose.svelte';
@@ -21,14 +21,13 @@
   import Vide from './Vide.svelte';
 
   let { filtre = $bindable(), tri }: { filtre: string; tri: Tri } = $props();
-  const PAS = 6;
   $effect(() => {
     const t = tri;
     untrack(() => favoris.trier(t));
   });
   $effect(() => {
     void favoris.tour;
-    untrack(() => favoris.voir(PAS));
+    untrack(() => favoris.voir(ETAGERES));
   });
   // Une chaîne suivie, une visite ou un abonnement de plus : la page les suit.
   $effect(() => {
@@ -76,9 +75,7 @@
   }
 </script>
 
-{#if !cherche && !vide}
-  <p class="ta-note ta-note--compte" role="status">{#if favoris.occupe}<span class="ta-anneau" aria-hidden="true"></span>{/if}<span>{t(tri === 'visites' ? 'favorisOrdre' : 'favorisAbonnements')}</span></p>
-{:else if attente}
+{#if vide && attente}
   <p class="ta-note ta-note--compte" role="status"><span class="ta-anneau" aria-hidden="true"></span><span>{t('lectureListe')}</span></p>
 {/if}
 
@@ -111,7 +108,7 @@
     <section class="ta-rayon" aria-hidden="true"><div class="ta-etagere-tete ta-fantome-tete"><span></span></div><div class="ta-piste"><Fantomes n={4} /></div></section>
   {/if}
 </div>
-{#if !favoris.fini && !cherche}{#key `${favoris.etageres.length} ${favoris.occupe}`}<div class="ta-sonde" {@attach enVue(() => favoris.voir(favoris.etageres.length + PAS))}></div>{/key}{/if}
+{#if !favoris.fini && !cherche}{#key `${favoris.etageres.length} ${favoris.occupe}`}<div class="ta-sonde" {@attach enVue(() => favoris.voir(favoris.etageres.length + ETAGERES))}></div>{/key}{/if}
 
 {#if favoris.fini && !vide && !cherche && favoris.muettes.length}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('muettes', { n: favoris.muettes.length, noms: favoris.muettes.slice(0, 5).map((x) => x.nom).join(', ') + (favoris.muettes.length > 5 ? '…' : '') })} <button type="button" class="ta-lien" onclick={() => favoris.reprendre()}>{t('retry')}</button></span></p>{/if}
 

@@ -1,4 +1,4 @@
-<!-- En tête de « Découvrir » : les nouvelles archives où l'un de vos mots est prononcé, chacune à cet instant. Les mots, eux, se donnent dans les options. -->
+<!-- Dans « Ma liste », dès qu'un mot est donné dans les options : les nouvelles archives où il est prononcé, chacune à cet instant. -->
 <script lang="ts">
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
@@ -26,7 +26,7 @@
 
 <svelte:document onvisibilitychange={() => (cachee = document.hidden)} />
 <section class="ta-decouverte ta-mots">
-  <div class="ta-etagere-tete"><h2>{t('vosMots')}</h2>{#if alerte.mots.length}<p>{enumerer(alerte.mots.map((m) => t('entreGuillemets', { mot: m })))}</p>{/if}</div>
+  <div class="ta-etagere-tete"><h2>{t('vosMots')}</h2><p>{enumerer(alerte.mots.map((m) => t('entreGuillemets', { mot: m })))}</p></div>
   {#if alertes.length}
     <div class="ta-grille">
       {#each alertes.slice(0, page) as a (cle(a))}
@@ -41,6 +41,6 @@
     </div>
     {#if alertes.length > page}<button type="button" class="ta-lien ta-plus-loin" onclick={() => (page += PAGE)}>{t('plus')}</button>{/if}
   {:else if !cherche}
-    <p class="ta-note"><span>{t(alerte.mots.length ? 'motsRien' : 'motsAucun')} <button type="button" class="ta-lien" onclick={options}>{t('motsOptions')}</button></span></p>
+    <p class="ta-note"><span>{t('motsRien')} <button type="button" class="ta-lien" onclick={options}>{t('motsOptions')}</button></span></p>
   {/if}
 </section>

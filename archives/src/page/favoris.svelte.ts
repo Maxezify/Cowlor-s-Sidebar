@@ -3,8 +3,9 @@
 import { kindOf } from '@/lib/youtube/errors';
 import { dernieres, type Video } from './donnees';
 import type { Panne } from './etat.svelte';
+import { DE_MEMOIRE } from './memoire';
 import { sourcesDe, type Source } from './sources';
-import { streamers, suit, type Streamer } from './twitch';
+import { fiches, suit, type Streamer } from './twitch';
 
 const JOUR = 86_400_000;
 const VISITES = 'tse:visits', ABONNEMENTS = 'tse:subs';
@@ -36,7 +37,10 @@ export function classees(tri: Tri = 'visites'): Favorite[] {
 
 /** Une chaîne à sa place. Sans `videos`, elle est en route. */
 export interface Etagere { login: string; abonne: boolean; streamer?: Streamer; source?: Source; videos?: Video[] }
-const LECTURES = 5;
+/** Tant de chaînes à la fois, et tant d'étagères lues d'avance sous les dernières que l'on montre. */
+const LECTURES = 8, AVANCE = 6;
+/** Les étagères d'un premier écran, puis de chaque suivant. */
+export const ETAGERES = 6;
 
 class Favoris {
   etageres = $state.raw<Etagere[]>([]);
@@ -55,7 +59,8 @@ class Favoris {
   /** Lues, et sans rien à montrer : elles laissent leur place à la suivante. */
   private vides = new Set<string>();
   private enVol = new Set<string>();
-  private fiches = new Map<string, Promise<Streamer | undefined>>();
+  /** Relues depuis que la page est ouverte : ce qu'elles montrent n'est plus seulement ce que l'on savait. */
+  private relues = new Set<string>();
 
   oublier(): void {
     this.tour++;
@@ -63,7 +68,7 @@ class Favoris {
     this.places.clear();
     this.vides.clear();
     this.enVol.clear();
-    this.fiches.clear();
+    this.relues.clear();
     this.etageres = this.muettes = [];
     this.occupe = this.fini = false;
     this.panne = undefined;
@@ -78,7 +83,7 @@ class Favoris {
   }
   /** Redemander celles qui n'ont pas répondu. */
   reprendre(): void {
-    for (const { login } of this.muettes) this.fiches.delete(login);
+    for (const { login } of this.muettes) this.relues.delete(login);
     this.muettes = [];
     this.panne = undefined;
     this.avancer();
@@ -89,39 +94,31 @@ class Favoris {
     if (!this.voulu) return;
     const toutes = classees(this.tri);
     this.connues = toutes.length;
-    const restent = toutes.filter(({ login }) => !this.vides.has(login) && !this.muettes.some((x) => x.login === login));
+    // Muette, une chaîne dont on savait déjà quelque chose le garde.
+    const restent = toutes.filter(({ login }) => !this.vides.has(login) && (this.places.get(login)?.videos || !this.muettes.some((x) => x.login === login)));
     const abonnees = new Set(restent.filter((x) => x.abonne).map((x) => x.login));
-    const ici = restent.slice(0, this.voulu).map((x) => x.login);
-    const sansFiche = ici.filter((l) => !this.fiches.has(l));
-    if (sansFiche.length) this.demanderFiches(sansFiche);
-    for (const l of ici) if (this.places.get(l)?.abonne !== abonnees.has(l)) this.places.set(l, { ...this.places.get(l), login: l, abonne: abonnees.has(l) });
-    for (const l of ici) if (this.enVol.size < LECTURES && !this.places.get(l)!.videos && !this.enVol.has(l)) void this.remplir(l);
+    const proches = restent.slice(0, this.voulu + AVANCE).map((x) => x.login), ici = proches.slice(0, this.voulu);
+    for (const l of proches) if (this.places.get(l)?.abonne !== abonnees.has(l)) this.places.set(l, { ...this.places.get(l), login: l, abonne: abonnees.has(l) });
+    for (const l of proches) if (this.enVol.size < LECTURES && !this.relues.has(l) && !this.enVol.has(l)) void this.remplir(l);
     const etageres = ici.map((l) => this.places.get(l)!);
     if (etageres.length !== this.etageres.length || etageres.some((x, i) => x !== this.etageres[i])) this.etageres = etageres;
-    this.occupe = this.enVol.size > 0;
+    this.occupe = etageres.some((x) => !x.videos);
     this.fini = !this.occupe && restent.length <= this.voulu;
   }
-  /** Ensemble : Twitch en rend cinq par demande. */
-  private demanderFiches(logins: string[]): void {
-    const perdues = new Set<string>();
-    const lues = streamers(logins, perdues);
-    for (const l of logins) {
-      const f = lues.then((m) => { if (perdues.has(l)) throw new Error('Twitch'); return m.get(l); });
-      // Une fiche en panne se dit quand on remplit l'étagère, pas ici.
-      f.catch(() => {});
-      this.fiches.set(l, f);
-    }
-  }
+  /** D'abord ce que l'on savait de la chaîne, aussitôt ; puis ce qu'elle a mis en ligne depuis. */
   private async remplir(login: string): Promise<void> {
     const { tour } = this;
     this.enVol.add(login);
     let nom = login, rate: unknown;
-    const poser = (o: Partial<Etagere>) => this.places.set(login, { ...this.places.get(login)!, ...o });
+    const poser = (o: Partial<Etagere>) => { this.places.set(login, { ...this.places.get(login)!, ...o }); this.avancer(); };
     try {
-      const streamer = await this.fiches.get(login);
+      const streamer = await (await fiches([login])).get(login);
       if (tour !== this.tour) return;
-      if (streamer) { nom = streamer.nom; poser({ streamer }); this.avancer(); }
+      if (streamer) { nom = streamer.nom; poser({ streamer }); }
       const source = streamer && (await sourcesDe(streamer))[0];
+      const sues = source ? await dernieres(source, 15, undefined, DE_MEMOIRE).catch(() => []) : [];
+      if (tour !== this.tour) return;
+      if (sues.length) poser({ source, videos: sues });
       const videos = source ? await dernieres(source, 15, (e) => { rate = e; }) : [];
       if (tour !== this.tour) return;
       if (videos.length) { poser({ source, videos }); rate = undefined; }
@@ -129,6 +126,7 @@ class Favoris {
     } catch (e) { rate = e; }
     if (tour !== this.tour) return;
     this.enVol.delete(login);
+    this.relues.add(login);
     if (rate && kindOf(rate) === 'missing') this.vides.add(login);
     else if (rate) { this.panne = kindOf(rate); this.muettes = [...this.muettes, { login, nom }]; }
     this.avancer();

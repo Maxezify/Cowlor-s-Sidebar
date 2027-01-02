@@ -3,7 +3,7 @@
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
   import { fouillerPlusieurs } from '../page/colonne.svelte';
-  import { quandVideo } from '../page/donnees';
+  import { quandVideo, type CarteListe, type CarteVideo as CarteVideoDe } from '../page/donnees';
   import { accueil, PLAFOND } from '../page/etat.svelte';
   import { enVue, menuListe, panne } from '../page/gestes';
   import { vieillir } from '../page/heure.svelte';
@@ -38,30 +38,32 @@
     return () => clearInterval(m);
   });
   const occupe = $derived(onglet === 'videos' ? accueil.occupeVideos : accueil.occupe);
-  const lues = $derived(onglet === 'videos' ? accueil.luesVideos : accueil.lues);
-  /** Où l'on en est, en une ligne : ce que l'on sait des chaînes suivies, ce que l'on en a tiré, et ce qui reste à lire. */
+  /** Le compte de la dernière visite tient jusqu'au prochain : il ne défile pas sous les yeux (4.33.0.34). À la toute première, il dit où l'on en est tant qu'il n'y a rien à regarder. */
   const compte = $derived.by(() => {
     if (!accueil.suivies) return '';
-    if (accueil.cherche) return t('chercheChaines', { fait: accueil.cherchees, n: accueil.suivies });
-    const c = t(accueil.suivies >= PLAFOND && releve.connues > PLAFOND ? 'compteBorne' : 'compteChaines', { n: accueil.suivies, total: releve.connues, m: accueil.trouvees });
-    return occupe && lues < accueil.trouvees ? `${c} · ${t('litArchives', { fait: lues, m: accueil.trouvees })}` : c;
+    const fait = accueil.cherche ? accueil.connues : accueil;
+    // Sinon, sa place est tenue : en arrivant, il ne poussera pas la page.
+    if (!fait) return vide ? t('chercheChaines', { fait: accueil.cherchees, n: accueil.suivies }) : '\u00a0';
+    return t(fait.suivies >= PLAFOND && releve.connues > PLAFOND ? 'compteBorne' : 'compteChaines', { n: fait.suivies, total: releve.connues, m: fait.trouvees });
   });
   /** La barre ne montre qu'une partie des chaînes suivies : la liste entière est en route. */
   const attendListe = $derived(releve.etat === 'cours' || releve.etat === 'attente');
+  const listeIncomplete = $derived(releve.etat === 'partielle' && !accueil.cherche);
   const charge = $derived(attendListe || accueil.cherche || occupe);
-  /** De 0 à 1 : une chaîne compte pour moitié quand on sait où sont ses archives, et entière quand on les a lues — ou qu'elle n'en a pas. Elle n'avance que dans un sens. */
-  const avance = $derived(accueil.suivies ? (2 * accueil.cherchees - Math.max(0, accueil.trouvees - lues)) / (2 * accueil.suivies) : undefined);
 
   /** Combien de cartes la page pose. */
   const lot = $derived(onglet === 'videos' ? accueil.vouluVideos : accueil.voulu);
+  /** Un écran plein : le neuf s'y glisse par bouffées de deux secondes, et non carte par carte. */
+  const CALME = 2000;
+  const cleDe = (c?: CarteListe | CarteVideoDe): string | undefined => c && ('video' in c ? c.video.id : c.playlist.id);
   const pose = new Pose(untrack(() => ({ videos: accueil.videos, cartes: accueil.cartes })));
   const posees = $derived(pose.vu);
   $effect(() => {
     const neuves = { videos: accueil.videos, cartes: accueil.cartes };
     return untrack(() => pose.poser(neuves, (avant, apres) => {
       const [a, b] = onglet === 'videos' ? [avant.videos, apres.videos] : [avant.cartes, apres.cartes];
-      return !!b.length && a.slice(0, lot).some((c, i) => c !== b[i]);
-    }));
+      return !!b.length && a.slice(0, lot).some((c, i) => cleDe(c) !== cleDe(b[i]));
+    }, (onglet === 'videos' ? pose.vu.videos : pose.vu.cartes).length >= 12 ? CALME : undefined));
   });
   const cherche = $derived(normalize(filtre).trim());
   const garde = (mot: string, ...textes: string[]) => !mot || textes.some((x) => normalize(x).includes(mot));
@@ -106,15 +108,14 @@
 </script>
 
 {#if accueil.panne === 'blocked' && !vide}<p class="ta-note" role="status"><Icone nom="note" />{panne(accueil.panne)}</p>{/if}
-{#if !cherche && (compte || attendListe)}
+{#if !cherche && (compte || (attendListe && vide) || listeIncomplete)}
   <p class="ta-note ta-note--compte" role="status">
-    {#if charge}<span class="ta-anneau" aria-hidden="true"></span>{/if}<span>{compte}{#if attendListe}{compte ? ' · ' : ''}{t('lectureListe')}
-    {:else if releve.etat === 'partielle' && !accueil.cherche}<span>· {t(releve.bientot ? 'listeReprend' : 'listeIncomplete')} <button type="button" class="ta-lien" onclick={() => void releve.relever()}>{t(releve.bientot ? 'relireMaintenant' : 'relireSuivies')}</button></span>{/if}</span>
-    {#if charge && avance !== undefined && avance < 1}<progress value={avance} aria-hidden="true"></progress>{/if}
+    {#if vide && charge}<span class="ta-anneau" aria-hidden="true"></span>{/if}<span>{compte}{#if attendListe && vide}{compte ? ' · ' : ''}{t('lectureListe')}
+    {:else if listeIncomplete}<span>{compte ? '· ' : ''}{t(releve.bientot ? 'listeReprend' : 'listeIncomplete')} <button type="button" class="ta-lien" onclick={() => void releve.relever()}>{t(releve.bientot ? 'relireMaintenant' : 'relireSuivies')}</button></span>{/if}</span>
   </p>
 {/if}
 
-<div class="ta-grille" role="presentation" onpointermove={pose.viser}>
+<div class="ta-grille" role="presentation" aria-busy={charge} onpointermove={pose.viser}>
   {#if onglet === 'videos'}
     {#each videos.slice(0, lot) as c (c.video.id)}
       <CarteVideo streamer={c.streamer} chaine={c.source.titre || c.streamer.nom} video={c.video} bas={aLHeure(() => quandVideo(c.video))} niveau={2} />

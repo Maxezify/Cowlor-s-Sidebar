@@ -15,14 +15,14 @@ export class Pose<T> {
   }
   /** La souris bouge sur les cartes. */
   viser = (): void => { this.viseLe = performance.now(); };
-  /** Pose `neuf`, tout de suite ou un peu plus tard s'il déplace ce que la page montre. Rend de quoi y renoncer, quand plus neuf encore arrive. */
-  poser(neuf: T, deplace: (avant: T, apres: T) => boolean): () => void {
+  /** Pose `neuf`, tout de suite ou un peu plus tard s'il déplace ce que la page montre. Rend de quoi y renoncer, quand plus neuf encore arrive. `bouffee` : le temps entre deux déplacements. */
+  poser(neuf: T, deplace: (avant: T, apres: T) => boolean, bouffee = BOUFFEE): () => void {
     let minuteur: ReturnType<typeof setTimeout> | undefined;
     const essayer = (): void => {
       const t = performance.now();
       if (deplace(this.vu, neuf)) {
         this.attendLe ||= t;
-        const reste = Math.max(this.poseLe + BOUFFEE, Math.min(this.viseLe + VISE, this.attendLe + PATIENCE)) - t;
+        const reste = Math.max(this.poseLe + bouffee, Math.min(this.viseLe + VISE, this.attendLe + PATIENCE)) - t;
         if (reste > 0) { minuteur = setTimeout(essayer, reste); return; }
       }
       this.attendLe = 0;
