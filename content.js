@@ -6684,9 +6684,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
        après, pour 13 et 35 sur la même page sans décor. La trace du
        navigateur déclare chaque animation du décor prise par le compositeur
        (cf. scénario 213). */
-    /* LES TÊTES DE « CHAÎNES FAVORITES » PORTENT LE MÊME OR (4.33.0.31). L'onglet des
-       archives pose « .ta-abonnee » sur la tête d'une chaîne dont on est abonné, et
-       construit le même décor : les règles de la barre s'y appliquent telles quelles,
+    /* LES ÉTAGÈRES DE « CHAÎNES FAVORITES » PORTENT LE MÊME OR (4.33.0.31). L'onglet des
+       archives pose « .ta-abonnee » sur l'étagère d'une chaîne dont on est abonné — sur
+       sa seule tête jusqu'à la 4.33.0.32 —, et construit le même décor : les règles de la barre s'y appliquent telles quelles,
        dans les deux thèmes et aux trois crans de l'option. */
     .side-nav-card.tse-sub, .ta-abonnee {
       position: relative;
@@ -6761,6 +6761,13 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       background-image: radial-gradient(78% 210% at 88% 22%, rgba(190, 148, 255, 0.085), transparent 72%);
       animation-name: tse-lueur-nappe-3;
     }
+    /* SOUS UNE ÉTAGÈRE, LES NAPPES AVANCENT PAR PALIERS (4.33.0.32). Le fond y est
+       plus de vingt fois celui d'une carte de la barre : sans carte graphique, trois
+       étagères à l'écran faisaient tomber la page de 61 à 35 images par seconde.
+       Un palier toutes les 42 ms la ramène à 58, et ne se voit pas : mesuré, la
+       teinte bouge d'environ un cran sur 255 de l'un au suivant. Le voile, lui,
+       traverse : il reste continu. */
+    .ta-abonnee > .tse-lueur-deco > span:nth-child(n + 2) { animation-timing-function: steps(90); }
     /* Le balayage traverse dans le premier quart du cycle puis reste hors
        cadre : il passe, il ne clignote pas. Les nappes, elles, dérivent sans
        interruption — et pas au même rythme, sans quoi elles se déplaceraient

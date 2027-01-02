@@ -51,7 +51,7 @@
     const videos = x.videos.filter((v) => garde(mot, v.titre));
     return videos.length ? [{ ...x, videos }] : [];
   }));
-  /** L'or d'un abonnement est celui de la barre, décor compris (cf. « .ta-abonnee », content.js) ; chaque chaîne a sa position dans le mouvement, pour qu'elles ne battent pas ensemble. */
+  /** L'or d'un abonnement est celui de la barre, décor compris, sur toute l'étagère (cf. « .ta-abonnee », content.js) ; chaque chaîne a sa position dans le mouvement, pour qu'elles ne battent pas ensemble. */
   const phase = (login: string) => [...login].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 0) % 12;
   const rayons = $derived(gardees(cherche, pose.vu));
   const vide = $derived(!rayons.length);
@@ -81,10 +81,11 @@
 
 <div class="ta-favoris" role="presentation" onpointermove={pose.viser}>
   {#each rayons as x (x.login)}
-    <section class="ta-rayon" aria-busy={!x.videos}>
+    {const or = $derived(x.abonne && !!x.streamer)}
+    <section class={['ta-rayon', or && 'ta-abonnee']} style:--tse-sub-phase={or ? phase(x.login) : undefined} aria-busy={!x.videos}>
+      {#if or}<span class="tse-deco tse-lueur-deco" aria-hidden="true"><span></span><span></span><span></span><span></span></span>{/if}
       {#if x.streamer}
-        <div class={['ta-etagere-tete ta-etagere-tete--qui', x.abonne && 'ta-abonnee']} style:--tse-sub-phase={x.abonne ? phase(x.login) : undefined}>
-          {#if x.abonne}<span class="tse-deco tse-lueur-deco" aria-hidden="true"><span></span><span></span><span></span><span></span></span>{/if}
+        <div class="ta-etagere-tete ta-etagere-tete--qui">
           <h2><a {...lien({ vue: 'chaine', login: x.login })} title={x.abonne ? t('abonne') : undefined}>
             <span class={['ta-qui-avatar', x.abonne && 'tse-sub-avatar']}><Avatar src={x.streamer.avatar} nom={x.streamer.nom} taille={30} />
               {#if x.abonne}<span class="tse-deco tse-sub-deco" aria-hidden="true"><span class="tse-sub-deco__souffle"><span></span><span></span></span><span class="tse-sub-deco__anneau"><span></span></span></span>{/if}
