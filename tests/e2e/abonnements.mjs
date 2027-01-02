@@ -965,7 +965,7 @@ scenario('53. Abonnements — une seule page par relevé, l\'étiquette est rete
      relevé jusqu'à l'horodatage. */
   const suivre = (page) => page.evaluate(async () => {
     let pic = 0;
-    const t0 = Date.now();
+    const t0 = Date.now(), etapes = history.length;
     while (!localStorage.getItem('tse:substs') && Date.now() - t0 < 20_000) {
       pic = Math.max(pic, [...document.querySelectorAll('iframe')]
         .filter((f) => (f.src || '').includes('/subscriptions')).length);
@@ -975,7 +975,7 @@ scenario('53. Abonnements — une seule page par relevé, l\'étiquette est rete
     return { pic, chargements: window.__subsChargements || 0,
              lus: (r.onglets || []).map((o) => `${o.onglet}:${o.voie}`),
              preuves: [...new Set((r.onglets || []).map((o) => o.preuve).filter(Boolean))],
-             bascule: r.bascule,
+             bascule: r.bascule, etapes: history.length - etapes,
              mem: JSON.parse(localStorage.getItem('tse:subs') || '{}') };
   });
   const COURANTS = 'clovo_mrt,etorvyn,omvaldiane,roivandre,zervane';
@@ -1001,6 +1001,8 @@ scenario('53. Abonnements — une seule page par relevé, l\'étiquette est rete
     ok('…chaque clic prouvé par l\'adresse, et aucune bascule abandonnée',
        vu.preuves.join() === 'adresse' && vu.bascule === '',
        JSON.stringify({ preuves: vu.preuves, bascule: vu.bascule }));
+    // L'historique est celui de l'onglet entier : trois clics dans le cadre caché y laissaient trois étapes, et « Précédent » n'y faisait rien voir (4.33.0.33).
+    ok('…sans laisser une étape dans l\'historique de l\'onglet', vu.etapes === 0, String(vu.etapes));
     /* ET RIEN N'EST PERDU EN ROUTE : les cinq abonnements en cours des trois
        onglets, et pas un expiré de plus — c'est la bascule qu'on éprouve ici,
        celle qui lirait l'onglet d'avant si elle se pressait. */

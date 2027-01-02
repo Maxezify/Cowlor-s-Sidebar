@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Quand vous ouvrez une chaîne, à l'heure locale. Une visite compte une fois par chaîne et par tranche de trois heures : c'est un rythme, pas un temps de visionnage."
   },
+  "navAnnee": {
+    "message": "Mon année"
+  },
+  "descAnnee": {
+    "message": "Les archives YouTube que vous avez regardées ces douze derniers mois. Compté au fil de vos lectures, sur cet ordinateur : rien n'en sort."
+  },
+  "sumWatched": {
+    "message": "d'archives regardées"
+  },
+  "sumFinished": {
+    "message": "vues en entier"
+  },
+  "colWatched": {
+    "message": "Regardé"
+  },
+  "colFinished": {
+    "message": "Vues en entier"
+  },
+  "valAnneeLongue": {
+    "message": "Votre plus longue archive vue en entier : « $1 », de $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Effacer mon année"
+  },
+  "resetAnneeTitle": {
+    "message": "Effacer votre année ?"
+  },
+  "resetAnneeText": {
+    "message": "Le temps regardé, les archives vues en entier et la plus longue repartiront de zéro. Vos vidéos vues, commencées ou gardées ne sont pas touchées."
+  },
   "navDiagnose": {
     "message": "Santé des sélecteurs"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Collez l'adresse de sa chaîne ou d'une playlist. Votre lien passe avant celui trouvé automatiquement."
+  },
+  "ytMotNom": {
+    "message": "Alerte mot"
+  },
+  "ytMotDesc": {
+    "message": "Donnez un mot, votre pseudo par exemple : un badge apparaît sur « Archives » quand une nouvelle archive de vos chaînes suivies le prononce. Les sous-titres de YouTube écrivent parfois un pseudo comme ils l’entendent : ajoutez aussi ces façons de l’écrire."
+  },
+  "ytMotChamp": {
+    "message": "Un mot, un pseudo…"
+  },
+  "ytMotCourt": {
+    "message": "Trois lettres au moins : un mot plus court serait dit partout."
+  },
+  "ytMotDeja": {
+    "message": "Ce mot y est déjà."
+  },
+  "ytMotPlein": {
+    "message": "Cinq mots au plus : retirez-en un pour en ajouter un autre."
+  },
+  "ytMotRetirer": {
+    "message": "Retirer le mot « $1 »"
+  },
+  "ytMotEtat": {
+    "message": "Archives écoutées : $1. En attente de leurs sous-titres : $2."
   },
   "ytVerification": {
     "message": "Vérification…"

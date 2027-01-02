@@ -6,13 +6,13 @@
   import { fouillerChaine, fouillerListe, fouillerPlusieurs } from '../page/colonne.svelte';
   import { estToutes, quandVideo, recentes, type Playlist } from '../page/donnees';
   import type { Chaine, Panne } from '../page/etat.svelte';
-  import { changerSource, enVue, lien, menuCarte, panne, reprendre, surYoutube } from '../page/gestes';
+  import { changerSource, enVue, lien, panne, reprendre, surYoutube } from '../page/gestes';
   import { chemin } from '../page/route.svelte';
-  import { abrege, avancee, combien, horloge, nomListe } from '../page/textes';
+  import { abrege, avancee, combien, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Avancee from './Avancee.svelte';
   import Avatar from './Avatar.svelte';
-  import Carte from './Carte.svelte';
+  import CarteVideo from './CarteVideo.svelte';
   import Champ from './Champ.svelte';
   import Etagere from './Etagere.svelte';
   import Fantomes from './Fantomes.svelte';
@@ -85,8 +85,7 @@
 </script>
 
 {#snippet carte(p: Playlist, v: Playlist['videos'][number])}
-  <Carte vers={{ vue: 'lecture', login: chaine.login, liste: p.id, video: v.id }} titre={v.titre} vignette={v.id} streamer={s!} chaine={yt!.titre}
-    haut={v.duree ? horloge(v.duree) : undefined} bas={quandVideo(v)} menu={menuCarte(v.id, p.id)} vue={vues.est(v.id)} />
+  <CarteVideo streamer={s!} chaine={yt!.titre} video={v} liste={p.id} bas={quandVideo(v)} />
 {/snippet}
 
 {#snippet quand(p: Playlist)}

@@ -5,6 +5,8 @@ import { YoutubeError } from '@/lib/youtube/errors';
 import { innertube } from '@/lib/youtube/innertube';
 import { fetchTranscript } from '@/lib/youtube/transcript';
 import * as lecteur from '@/entrypoints/youtube.content/player';
+import { datesEcrites } from '../page/ecrites';
+import { marcher, raconter, son, suivre, surGeste } from './second';
 import { DEHORS, YOUTUBE, type ChaineLue, type Demande, type Nouvelle, type OngletPlaylists, type Questions, type Reponse } from '../contrat';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- format non documenté */
@@ -120,7 +122,11 @@ async function lireFlux(liste: string, signal: AbortSignal) {
   if (r.status === 404) return [];
   if (r.status === 429 || r.status === 403) throw new YoutubeError('blocked', `Flux : ${r.status}`);
   if (!r.ok) throw new YoutubeError('retry', `Flux : ${r.status}`);
-  return parseFeed(await r.text());
+  const xml = await r.text();
+  const entrees = [...new DOMParser().parseFromString(xml, 'text/xml').getElementsByTagName('entry')];
+  const lire = (e: Element, balise: string) => e.getElementsByTagName(balise)[0]?.textContent ?? '';
+  const ecrites = new Map(entrees.map((e) => [lire(e, 'yt:videoId'), datesEcrites(lire(e, 'media:description'))]));
+  return parseFeed(xml).map((e) => (ecrites.get(e.id)?.length ? { ...e, ecrites: ecrites.get(e.id) } : e));
 }
 
 /** Un lecteur encore sur sa vignette n'a pas chargé la vidéo : on presse son propre bouton, comme le ferait la souris. */
@@ -129,6 +135,16 @@ function reveiller(): void {
   if (v && v.readyState >= 1) return;
   // Les deux générations du lecteur : l'ancienne, puis celle où le bouton est hors de #movie_player.
   document.querySelector<HTMLElement>('#movie_player .ytp-large-play-button, .ytmCuedOverlayPlayButton')?.click();
+}
+
+/** Un mot sur la vidéo, le temps de le lire. */
+function ecrire(mot: string): void {
+  document.querySelector('.tse-dit')?.remove();
+  const dit = document.createElement('div');
+  dit.className = 'tse-dit';
+  dit.textContent = mot;
+  (document.querySelector('#movie_player') ?? document.body).append(dit);
+  setTimeout(() => dit.remove(), 4000);
 }
 
 /** Prévient quand la vidéo est finie, ou quand YouTube refuse de la lire ici. */
@@ -148,9 +164,21 @@ function surveiller(dire: (n: Nouvelle) => void): () => void {
   return () => arret.abort();
 }
 
+/** Où un saut s'arrête. `onTime` espace ses nouvelles : en pause, le dernier de plusieurs sauts rapprochés ne se disait pas. */
+function surSaut(dire: (n: Nouvelle) => void): () => void {
+  const arret = new AbortController();
+  document.addEventListener('seeked', (e) => {
+    const v = lecteur.video();
+    if (v && e.target === v && !lecteur.adShowing()) dire({ event: 'time', time: v.currentTime });
+  }, { capture: true, signal: arret.signal });
+  return () => arret.abort();
+}
+
 type Reponses = { [M in keyof Questions]: (p: Questions[M][0], s: AbortSignal) => Questions[M][1] | Promise<Questions[M][1]> };
 
-const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
+let recit: (() => void) | undefined;
+/** `fin` s'arrête avec le canal : ce qui écoute le lecteur s'arrête aussi. */
+const reponses = (dire: (n: Nouvelle) => void, fin: AbortSignal): Reponses => ({
   async adresse({ url, lang }, s) {
     const u = new URL(url);
     exiger(u.origin === YOUTUBE, 'Adresse hors de YouTube');
@@ -193,15 +221,23 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
     exiger(r.ok, 'Vidéo introuvable');
     return { url: String((await r.json()).author_url ?? '') };
   },
+  async jour({ video, lang }, s) {
+    exiger(RE_VIDEO.test(video), 'Vidéo invalide');
+    return { texte: texte(tous(await innertube('updated_metadata', { videoId: video }, lang, s), 'dateText')[0]) };
+  },
   transcript: ({ videoId, lang }, s) => (exiger(RE_VIDEO.test(videoId), 'Vidéo invalide'), fetchTranscript(videoId, lang, s)),
   async list({ target, lang }, s) {
     const page = await fetchPage(target, lang, s);
     return { ...page, videos: uniques(page.videos) };
   },
-  play: ({ time }) => (reveiller(), lecteur.play(time)),
+  play: ({ time, dit }) => (reveiller(), dit && ecrire(dit), lecteur.play(time)),
   segment: ({ start, end }) => (reveiller(), lecteur.segment(start, end, () => dire({ event: 'segment-end' }), () => dire({ event: 'segment-cancel' }))),
   stop: () => lecteur.stop(),
   marks: ({ times }) => lecteur.showMarks(times),
+  raconter: () => { recit?.(); recit = raconter(dire); fin.addEventListener('abort', recit); },
+  suivre: (p) => suivre(p, reveiller),
+  marcher: ({ marche }) => marcher(marche),
+  son: ({ muet }, s) => son(muet, s),
 });
 
 /** Répond aux demandes de la page, une par une ou ensemble, et oublie celles qu'elle abandonne. */
@@ -238,10 +274,10 @@ if (window.parent !== window && (!DESSUS || DESSUS === 'null' || DESSUS === DEHO
     const port = e.ports[0];
     arreter?.();
     const dire = (n: Nouvelle) => port.postMessage(n);
-    servir(port, reponses(dire));
-    const temps = lecteur.onTime((time) => dire({ event: 'time', time }));
-    const fin = surveiller(dire);
-    arreter = () => (temps(), fin());
+    const fin = new AbortController();
+    servir(port, reponses(dire, fin.signal));
+    for (const f of [lecteur.onTime((time) => dire({ event: 'time', time })), surSaut(dire), surveiller(dire), surGeste(dire)]) fin.signal.addEventListener('abort', f);
+    arreter = () => fin.abort();
   });
   annoncer();
 }

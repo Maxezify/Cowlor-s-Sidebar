@@ -349,17 +349,17 @@ the assembled code:
 
 | File | Before | After | Comments |
 | --- | --- | --- | --- |
-| `content.js` | 2368 KB | 1114 KB | 4,907 → **2** |
+| `content.js` | 2368 KB | 1114 KB | 4,917 → **2** |
 | `cadres.js` | 76 KB | 35 KB | 171 → **0** |
 | `adblock.js` | 126 KB | 101 KB | 301 → **2** |
-| `panneau.js` | 152 KB | 77 KB | 217 → **0** |
+| `panneau.js` | 152 KB | 77 KB | 221 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 875 KB | 740 KB | 1,881 → **3** |
-| `archives-cadre.js` | 25 KB | 23 KB | 31 → **0** |
-| `archives-panneau.js` | 11 KB | 10 KB | 11 → **0** |
+| `archives.js` | 1119 KB | 965 KB | 2,344 → **3** |
+| `archives-cadre.js` | 34 KB | 30 KB | 55 → **0** |
+| `archives-panneau.js` | 13 KB | 12 KB | 12 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
-| **all ten** | **3623 KB** | **2072 KB** | **−43 %** |
+| **all ten** | **3932 KB** | **2352 KB** | **−40 %** |
 
 These figures are **checked against the measurement** on every assembly, here
 as in `README.md` and `store/README.md`. They are not computed, they are
@@ -2520,6 +2520,68 @@ A sub-test that modelled an impossible case — a stream growing younger without
 changing id — was replaced along the way by the ordinary case that was actually
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
+
+## Archives your way: my list, by game, discover, and two points of view (v4.33.0.33)
+
+Three more tabs, buttons below the video, and ways to be told. One thing stays as it was:
+nothing leaves the computer, except for what is read from YouTube and Twitch.
+
+### Three tabs
+
+- **"By game"** (`archives/src/page/jeux.ts`). YouTube never gives a video's game. Twitch is the
+  one that says whether part of a title is the exact name of a game; a one-word name, such as
+  "Dreams", needs a second proof. A game gets its row from two videos on.
+- **"Discover"**: "On this day", the same date in past years, and "Duos", the videos whose title
+  names another followed channel. Like "By game", both draw on a shared collection
+  (`fonds.svelte.ts`): read once, kept, and completed with new videos only.
+- **"My list"**: the videos you started, the ones kept for later, in the order you want, and the
+  saved moments.
+
+"I have 45 minutes" applies to every tab of videos; for a video you started, what is left is
+what counts. "Surprise me" draws a channel first, then one of its videos: otherwise, those who
+publish the most would always come up.
+
+### Below the video
+
+- **"Save this moment"** goes back five seconds: you click after seeing it.
+- **"Skip breaks"** relies on YouTube's captions. A video where music takes up more than a tenth
+  of the lines is left alone: nothing says nobody is talking over it.
+- **"Find this moment on … side"** (`double.svelte.ts`, `calage.ts`). Two streamers who play
+  together talk to each other: the same words are in both archives. Three words in a row, said
+  only once in each, always fall at the same offset when it is the same conversation, and
+  anywhere otherwise. The second video follows the first, within a quarter of a second.
+
+  Measured on 82 pairs of real videos, half of them unrelated: **seven lined up, none wrongly**,
+  and an offset that does not move by half a second in two hours. The rest of the time, the page
+  says it did not find it, hence "Find" and not "Watch". Playing two real videos at once could
+  not be tried here, where YouTube's videos do not get through: only the bench's stand-in player
+  has tested it.
+
+### Being told
+
+- **A stream you missed** (`lives.ts`, `manques.svelte.ts`). The archive sometimes takes days to
+  arrive, and nothing says which stream it comes from. Two proofs do: the date the channel writes
+  under its video, and the game its title names, when a single stream was devoted to it. Out of
+  147 archives from 17 channels, 112 are linked, and the two proofs never disagreed. Without a
+  proof, nothing is said. "While you were away" then comes back for that channel alone, for a
+  week; "Discover" offers it too.
+- **"Word alert"**: up to five words, looked for in new archives, one every five seconds, and a
+  badge on "Archives". A video that has no captions yet is read again later, five times over
+  three and a half days.
+- **"My year"** opens "Your data": twelve months of watching, channel by channel. Counted every
+  thirty seconds of real playback; a pause is not counted.
+
+### "Back" went back into the void
+
+To know your subscriptions, the extension opens Twitch's page in an invisible frame. The
+addresses that frame went through counted in the tab's history: "Back" went back over there, and
+nothing moved on screen. The frame now replaces its address instead of adding one.
+
+The bench now has 252 scenarios, 2626 assertions under Chrome, and
+239 scenarios, 2478 assertions under Firefox. Scenarios 247 to 253 are new, and every new rule
+fell to the breakage it looks for. They install the extension in Chromium; installed in the real
+Firefox, it repeats the gestures where the two browsers may differ: the breaks, the saved
+moment, the alert and the two videos together.
 
 ## Favorite channels: gold under the whole row (v4.33.0.32)
 
@@ -27518,9 +27580,9 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 245 scenarios, 2543 assertions under Chrome |
+| `npm test` | the Playwright harness: 252 scenarios, 2626 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
-| `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2470 assertions |
+| `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2478 assertions |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |
 | `npm run abime` | the bench on distorted Twitch answers: no exception |
 | `npm run reel` | the extension mounted in a real Firefox (`TSE_FIREFOX_REEL`) |

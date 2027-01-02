@@ -31,11 +31,15 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 #tse-archives .ta-onglets a { position: relative; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 2px; font: 500 18px/19.8px var(--font-display); white-space: nowrap; }
 #tse-archives .ta-onglets a:hover { color: var(--color-text-link); }
 #tse-archives .ta-onglets a.ta-actif { color: var(--color-text-tab-active, var(--color-text-link)); }
+/* « Alerte mot » : combien de nouvelles archives prononcent l'un de vos mots. */
+.ta-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--color-background-button-primary-default, #9147ff); font: 600 11px/18px var(--font-base); }
+:is(#tse-archives, #tse-archives-haut[data-ici]) .ta-badge { color: #fff; }
 .ta-onglets a.ta-actif::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: currentColor; }
 
 /* Champs, listes, boutons */
 .ta-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; min-height: 40px; }
 .ta-barre--chaine { justify-content: flex-start; margin-top: 12px; }
+.ta-barre-droite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ta-champ { position: relative; height: 32px; max-width: 100%; }
 .ta-champ > .ta-icone { position: absolute; inset-inline-start: 6px; top: 6px; pointer-events: none; }
 #tse-archives .ta-champ input {
@@ -65,6 +69,7 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 }
 #tse-archives .ta-bouton:hover:not(:disabled) { background: var(--color-background-button-secondary-hover); }
 #tse-archives .ta-bouton--vue .ta-icone { color: var(--color-text-link); }
+#tse-archives .ta-bouton .ta-anneau { width: 14px; height: 14px; }
 #tse-archives .ta-bouton--fort { background: var(--color-background-button-primary-default); color: var(--color-text-button-primary, #fff); }
 #tse-archives .ta-bouton--fort:hover:not(:disabled) { background: var(--color-background-button-primary-hover); }
 #tse-archives .ta-rond { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9000px; }
@@ -108,9 +113,20 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-etiquette { position: absolute; margin: 8px; padding: 0 4px; border-radius: 2px; background: var(--color-background-overlay-alt, rgba(0, 0, 0, .6)); color: #fff; font: 14px/19.6px var(--font-base); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); white-space: nowrap; }
 .ta-etiquette--haut { top: 0; inset-inline-start: 0; }
 .ta-etiquette--vue { top: 0; inset-inline-end: 0; font-weight: 600; background: rgba(0, 0, 0, .8); }
+.ta-etiquette--neuve { background: var(--color-background-button-primary-default, #9147ff); }
+#tse-archives .ta-carte mark { background: none; color: var(--color-text-link); font-weight: 700; }
 .ta-carte--vue .ta-image img { opacity: .5; transition: opacity .15s ease; }
 .ta-carte--vue:is(:hover, :focus-within) .ta-image img { opacity: 1; }
 .ta-etiquette--bas { bottom: 0; inset-inline-end: 0; }
+/* Commencée : la part déjà regardée, au pied de l'image. */
+.ta-avance { position: absolute; inset: auto 0 0; height: 4px; background: rgba(255, 255, 255, .45); }
+.ta-avance i { display: block; height: 100%; background: var(--color-background-button-primary-default, #9147ff); }
+/* « À regarder plus tard » : le signet paraît au survol et au clavier, et reste quand la vidéo est dans la liste. */
+#tse-archives .ta-plus-tard { position: absolute; z-index: 1; bottom: 8px; inset-inline-start: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: rgba(0, 0, 0, .8); color: #fff; opacity: 0; transition: transform .1s ease, opacity .1s ease; }
+#tse-archives .ta-plus-tard[aria-pressed='true'], #tse-archives .ta-plus-tard:focus-visible, .ta-carte:hover .ta-plus-tard { opacity: 1; }
+#tse-archives .ta-plus-tard:hover { background: var(--color-background-button-primary-default, #9147ff); }
+.ta-vue:hover .ta-plus-tard { transform: translate(6px, -6px); }
+@media (hover: none) { #tse-archives .ta-plus-tard { opacity: 1; } }
 .ta-pied { display: flex; gap: 8px; margin-top: 8px; }
 .ta-carte-avatar { flex: 0 0 40px; height: 40px; }
 .ta-avatar { display: block; border-radius: 9000px; object-fit: cover; }
@@ -152,6 +168,8 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-avancee { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-alt-2); white-space: nowrap; }
 .ta-avancee .ta-icone { color: var(--color-text-link); }
 #tse-archives .ta-tout-lire { display: inline-flex; align-items: center; gap: 2px; }
+.ta-plus-tardes .ta-tout-lire, .ta-plus-tardes .ta-etagere-tete > button { align-self: center; }
+#tse-archives .ta-note button.ta-lien { margin-inline-start: 4px; font-weight: 600; text-decoration: underline; }
 .ta-etagere-tete p { flex-basis: 100%; color: var(--color-text-alt-2); }
 /* « Chaînes favorites » (4.33.0.31) : l'avatar et le nom en tête de chaque étagère, et l'or de la barre pour les abonnements (ses règles sont dans content.js),
    sous l'étagère entière depuis la 4.33.0.32. Elle déborde de huit pixels de chaque côté : les cartes restent alignées sur celles des autres onglets. */
@@ -168,6 +186,24 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tse-archives .ta-etagere-tete--qui p { flex-basis: auto; }
 #tse-archives .ta-etagere-tete--qui .ta-tout-lire { margin-inline-start: auto; }
+.ta-jaquette { display: block; flex: none; border-radius: 4px; background: var(--color-background-placeholder); object-fit: cover; }
+.ta-jeu-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; }
+#tse-archives .ta-jeu-tete h2 { font: 600 24px/28px var(--font-display); }
+.ta-jeu-tete p { color: var(--color-text-alt-2); margin-top: 4px; }
+.ta-jeu-tete .ta-bouton { margin-inline-start: auto; }
+.ta-decouverte { margin-top: 24px; }
+#tse-archives .ta-note button.ta-lien { white-space: nowrap; }
+#tse-archives :is(.ta-mots, .ta-manques) + .ta-note--compte { margin-top: 16px; }
+#tse-archives .ta-decouverte > .ta-etagere-tete h2 { font: 600 20px/26px var(--font-display); }
+.ta-annee { margin-top: 14px; }
+#tse-archives .ta-annee h3 { font: 600 16px/22px var(--font-base); }
+.ta-plus-loin { margin-top: 14px; }
+.ta-paires { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+#tse-archives .ta-paires button { height: 30px; padding: 0 12px; border-radius: 15px; background: var(--color-background-button-secondary-default); color: var(--color-text-button-secondary); font: 600 13px/1 var(--font-base); }
+#tse-archives .ta-paires button:hover { background: var(--color-background-button-secondary-hover); }
+#tse-archives .ta-paires button[aria-pressed='true'] { background: var(--color-background-button-primary-default); color: var(--color-text-button-primary); }
+#tse-archives .ta-paires small { font-size: 12px; font-weight: 400; opacity: .85; }
+.ta-avec { margin-inline-start: 4px; }
 .ta-etagere { position: relative; }
 .ta-piste { display: flex; gap: 10px; margin-top: 4px; padding: 6px 6px 14px 0; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
 .ta-piste > * { flex: 0 0 290px; scroll-snap-align: start; }
@@ -176,6 +212,15 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 #tse-archives .ta-fleche:hover { background: var(--color-background-alt-2); }
 .ta-fleche--gauche { inset-inline-start: 0; }
 .ta-fleche--droite { inset-inline-end: 0; }
+
+/* « Ma liste » (4.33.0.33) : une carte se glisse sur une autre, et un trait dit de quel côté elle ira. */
+.ta-plus-tardes .ta-grille { margin-top: 16px !important; }
+.ta-plus-tardes .ta-grille > li { position: relative; min-width: 0; }
+.ta-plus-tardes .ta-porte { opacity: .4; }
+.ta-plus-tardes .ta-cible::before { content: ''; position: absolute; inset: 0 auto 0 -7px; width: 4px; border-radius: 2px; background: var(--color-background-button-primary-default, #9147ff); }
+.ta-plus-tardes .ta-cible--apres::before { inset: 0 -7px 0 auto; }
+/* Dit à voix haute, sans rien montrer. */
+#tse-archives .ta-dit, .ta-invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Écrans vides */
 .ta-vide { display: grid; justify-items: center; gap: 8px; max-width: 560px; margin: 64px auto; text-align: center; }
@@ -194,8 +239,33 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 /* Lecture */
 .ta-lecteur { aspect-ratio: 16 / 9; width: 100%; max-height: calc(100vh - 230px); background: #000; }
 .ta-lecteur iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Deux points de vue, côte à côte, puis l'un sous l'autre quand la place manque. */
+.ta-lecteur--deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 2px; aspect-ratio: auto; max-height: none; }
+.ta-lecteur--deux > * { aspect-ratio: 16 / 9; min-width: 0; }
+.ta-lecteur--deux > iframe { height: auto; }
+.ta-second { position: relative; }
+.ta-second--dehors iframe { visibility: hidden; }
+.ta-double { padding: 10px 12px; border-radius: 8px; background: var(--color-background-alt); }
+#tse-archives .ta-double > span { font-weight: 600; }
+#tse-archives .ta-double [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-background-button-primary-default, #9147ff); }
+.ta-double .ta-gestes-etat { flex: 1 1 auto; }
+#tse-archives .ta-second p { position: absolute; inset: 0; display: grid; place-content: center; padding: 20px; color: #efeff1; text-align: center; text-wrap: balance; }
 .ta-infos { padding: 20px; border-top: 1px solid var(--color-border-base); }
-.ta-infos .ta-note { padding: 0 0 12px; }
+#tse-archives .ta-infos .ta-note { padding: 0 0 12px; }
+/* Garder un moment, sauter les pauses */
+.ta-gestes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.ta-gestes-etat { display: flex; align-items: center; gap: 8px; color: var(--color-text-alt-2); }
+#tse-archives .ta-gestes-etat .ta-lien { font-weight: 600; text-decoration: underline; }
+.ta-moments-ici { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 16px; }
+.ta-moments-ici li { max-width: 100%; }
+.ta-moments-ici ul { display: flex; flex-wrap: wrap; gap: 6px; }
+#tse-archives .ta-moments-ici li button { display: flex; align-items: center; gap: 6px; max-width: min(260px, 100%); height: 26px; padding: 0 10px; border-radius: 6px; background: var(--color-background-tag-default); font-size: 13px; }
+#tse-archives .ta-moments-ici li button:hover { background: var(--color-background-button-secondary-hover); }
+#tse-archives .ta-moments-ici li button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-background-button-primary-default, #9147ff); }
+.ta-moments-ici li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--color-background-alt); }
+#tse-archives .ta-moment p { margin-inline-end: 4px; font-weight: 600; }
+#tse-archives .ta-moment input { flex: 1 1 200px; min-width: 0; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--color-background-input); box-shadow: inset 0 0 0 1px var(--color-border-input); color: var(--color-text-base); font: 14px/19.6px var(--font-base); }
 .ta-infos-tete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .ta-infos-texte { flex: 1 1 320px; min-width: 0; }
 #tse-archives .ta-date { display: flex; align-items: stretch; gap: 8px; font-weight: 600; min-height: 19.6px; }
@@ -269,6 +339,8 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 
 /* Les portes */
 #tse-archives-haut { margin-inline-start: 20px; }
+#tse-archives-haut .ta-sonne { position: relative; }
+#tse-archives-haut .ta-badge { position: absolute; inset-block-start: -4px; inset-inline-start: calc(100% + 2px); }
 #tse-archives-haut[data-ici='false'] * { color: var(--color-text-base); }
 #tse-archives-haut[data-ici='false']:hover *, #tse-archives-haut[data-ici='true'] * { color: var(--color-text-link); }
 a[data-tse-repos], a[data-tse-repos] * { color: var(--color-text-base) !important; }
@@ -282,11 +354,15 @@ a[data-tse-repos], a[data-tse-repos] * { color: var(--color-text-base) !importan
 .ta-barre-laterale .ta-avatar { flex: none; grid-row: 1 / 3; width: 30px; height: 30px; }
 .ta-bl-carte b { font: 600 14px/15.4px var(--font-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 3px; margin-bottom: -3px; }
 .ta-bl-carte small { grid-column: 2 / -1; font: 14px/19.6px var(--font-base); color: var(--color-text-alt-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Un de vos mots y est prononcé : la bulle, au coin de l'avatar, se voit aussi dans la barre repliée. */
+.ta-bl-carte { position: relative; }
+.ta-bl-mot { position: absolute; inset-block-start: 4px; inset-inline-start: 26px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-background-button-primary-default, #9147ff); color: #fff; box-shadow: 0 0 0 2px var(--color-background-alt, #1f1f23); }
 .ta-bl-quand .ta-icone { vertical-align: -2px; margin-inline-end: 2px; }
 .ta-bl-quand { font-size: 12px; line-height: 15.4px; color: var(--color-text-link); white-space: nowrap; }
 .ta-barre-laterale .ta-bl-plus { margin: 4px 8px 8px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 12px/18px var(--font-base); color: var(--color-text-link); }
 .ta-barre-laterale .ta-bl-plus:hover { text-decoration: underline; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale :is(.ta-bl-carte b, .ta-bl-carte small, .ta-bl-quand, .ta-bl-titre span, .ta-bl-plus, .ta-bl-carte:nth-of-type(n + 11)) { display: none; }
+:is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-bl-mot { inset-inline-start: 28px; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale .ta-bl-titre { justify-content: center; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale .ta-bl-carte { grid-template-columns: 30px; justify-content: center; height: 38px; padding: 4px 0; }
 

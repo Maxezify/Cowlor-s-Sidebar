@@ -1,5 +1,7 @@
 import { t } from '../langues/i18n.svelte';
 import { el } from './dom';
+import { alerte } from './alerte.svelte';
+import { manques } from './manques.svelte';
 import { acces, barreGardee, CLE_BARRE, PLAFOND, pourLaBarre, type Barre } from './etat.svelte';
 import type { CarteVideo } from './donnees';
 import { garder, oublier } from './memoire';
@@ -15,6 +17,7 @@ import { listeVod, streamers, noterBarre, noterBouton, suit, suivies } from './t
 
 const n = (balise: string, a: Record<string, string>): SVGElement => { const e = document.createElementNS('http://www.w3.org/2000/svg', balise) as SVGElement; for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
 const COCHE = (): SVGElement => { const s = n('svg', { class: 'ta-icone', width: '14', height: '14', viewBox: '0 0 24 24', fill: 'currentColor', role: 'img', 'aria-label': `${t('vue')},` }); s.append(n('path', { d: TRACES.coche })); return s; };
+const PAROLE = (): SVGElement => { const s = n('svg', { class: 'ta-icone', width: '11', height: '11', viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': 'true' }); s.append(n('path', { d: TRACES.parole })); return s; };
 const YT = (): SVGElement => {
   const s = n('svg', { class: 'ta-yt', width: '16', height: '11', viewBox: '0 0 16 11', 'aria-hidden': 'true' });
   s.append(n('rect', { width: '16', height: '11', rx: '3', fill: '#f03' }), n('path', { d: 'M6.4 3.1v4.8l4.1-2.4z', fill: '#fff' }));
@@ -61,16 +64,30 @@ function tenirHaut(): void {
   // En fenêtre étroite, « Parcourir » n'est plus qu'une icône : le mot « Archives » n'y tiendrait pas.
   if (!boite.textContent!.trim()) { a.replaceChildren(YT()); a.title = t('archives'); }
   else mot(haut, t('archives'));
-  a.setAttribute('aria-label', t('archives'));
-  lier(a, { vue: 'archives', onglet: 'favoris' });
+  // Un mot vient d'être prononcé : le clic mène à lui.
+  a.addEventListener('click', (e) => chemin.clic(porte())(e));
   boite.after(haut);
   actifHaut(parcourir);
 }
+const porte = (): Route => ({ vue: 'archives', onglet: alerte.neuves.length ? 'decouvrir' : 'favoris' });
 function actifHaut(parcourir: HTMLElement): void {
+  sonnerHaut();
   const ici = !!chemin.route;
   if (haut!.dataset.ici === String(ici)) return;
   haut!.dataset.ici = String(ici);
   parcourir.toggleAttribute('data-tse-repos', ici);
+}
+
+/** Le badge d'« Alerte mot » : combien de nouvelles archives prononcent l'un de vos mots. */
+function sonnerHaut(): void {
+  const n = new Set(alerte.neuves.map((a) => a.id)).size, a = haut!.matches('a') ? (haut as HTMLAnchorElement) : haut!.querySelector('a')!;
+  const nom = n ? t('archivesAlertes', { n }) : t('archives');
+  if (a.getAttribute('aria-label') === nom && a.getAttribute('href') === adresse(porte())) return;
+  a.setAttribute('aria-label', nom);
+  a.href = adresse(porte());
+  a.querySelector('.ta-badge')?.remove();
+  a.classList.toggle('ta-sonne', n > 0);
+  if (n) { const b = el('span', 'ta-badge', n > 9 ? '9+' : String(n)); b.setAttribute('aria-hidden', 'true'); a.append(b); }
 }
 
 /* ── L'onglet « Archives » d'une page de chaîne ── */
@@ -152,6 +169,8 @@ let enCours = false;
 let tour = 0;
 // Une coche posée pendant la lecture, ou dans un autre onglet, se voit aussitôt ici.
 vues.quand(() => { if (barre) peindreBarre(); });
+// Un mot entendu, ou son badge vu : la barre et le bouton du haut le disent ensemble.
+alerte.quand(() => { if (barre) peindreBarre(); if (haut?.isConnected) sonnerHaut(); });
 
 /** Ne touche qu'à ce qui a changé : ce que l'on est en train de cliquer reste en place, et le clavier garde sa carte. */
 function accorder(hote: HTMLElement, neufs: HTMLElement[]): void {
@@ -178,11 +197,13 @@ function peindreBarre(): void {
     const vue = vues.est(c.video.id);
     // Une vidéo que le streamer n'a rangée nulle part garde son titre.
     const ou = c.playlist && nomListe(c.playlist);
-    a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ''}${ilYA(c.video.le!)}${vue ? ` · ${t('dejaVue')}` : ''}`;
+    const mots = alerte.de(c.video.id), motsDits = mots.map((mot) => t('motDit', { mot })).join('\n');
+    a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ''}${ilYA(c.video.le!)}${vue ? ` · ${t('dejaVue')}` : ''}${mots.length ? `\n${motsDits}` : ''}`;
     const img = el('img', 'ta-avatar');
     Object.assign(img, { src: c.streamer.avatar, alt: '', width: 30, height: 30, loading: 'lazy', decoding: 'async' });
     img.addEventListener('error', () => { const l = el('span', 'ta-avatar ta-avatar--lettre', c.streamer.nom.slice(0, 1).toUpperCase()); img.replaceWith(l); });
     a.append(img, el('b', '', c.streamer.nom), el('time', 'ta-bl-quand', ...(vue ? [COCHE()] : []), ilYACourt(c.video.le!)), el('small', '', ou || c.video.titre));
+    if (mots.length) { const b = el('span', 'ta-bl-mot', PAROLE(), el('span', 'ta-invisible', motsDits)); a.append(b); }
     neufs.push(a);
   }
   if (siennes.length > DIX) {
@@ -212,7 +233,7 @@ async function lireBarre(): Promise<void> {
     await navigator.locks.request('tse-archives-barre', { ifAvailable: true }, async (verrou) => {
       if (!verrou) return;
       const debut = tour;
-      const neuve = await pourLaBarre(PLUS, cartes, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } });
+      const neuve = await pourLaBarre(PLUS, cartes, (c) => { if (debut === tour) { cartes = c; peindreBarre(); } }, Math.min(alerte.depuis(g?.le), manques.depuis(g?.le)));
       if (debut !== tour) return;
       // Aucune chaîne n'a répondu : ce qu'elle montrait vaut mieux que rien.
       if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;
@@ -251,6 +272,8 @@ export const entrees = {
       noterBarre();
       // La section de la barre a besoin de la liste entière, elle aussi, même si l'on n'ouvre jamais la page Archives.
       releve.veiller(true);
+      alerte.tenir(cartes);
+      manques.tenir(cartes);
       // La liste des chaînes suivies s'allonge dans les premières secondes : la barre le voit sans attendre la minute suivante.
       if (s % 5 === 0) void lireBarre();
     }

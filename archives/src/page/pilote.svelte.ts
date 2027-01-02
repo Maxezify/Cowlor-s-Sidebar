@@ -18,10 +18,14 @@ class Pilote {
   surFin: () => void = () => {};
   /** Chaque position de la lecture normale ; les passages que Repère fait écouter n'en sont pas. */
   surTemps: (t: number) => void = () => {};
+  /** Une seconde vidéo se règle sur celle-ci : tout ce que fait ce lecteur, et le moment où il est prêt à le dire. */
+  second?: { etat: (e: Extract<Nouvelle, { event: 'etat' }>) => void; pret: () => void };
   /** YouTube a refusé de lire cette vidéo hors de son site. */
   refus = $state(false);
   /** La vidéo a commencé : le son existe, on peut sauter. */
   demarre = $state(false);
+  /** Où en est le lecteur, même pendant un extrait. */
+  temps = 0;
 
   private colonne?: Colonne;
   private page: PageContext = { kind: 'other' };
@@ -47,10 +51,12 @@ class Pilote {
   tenir(cadre: HTMLIFrameElement): () => void {
     this.pont?.fermer();
     this.refus = this.demarre = false;
+    this.temps = 0;
     const pont = new Pont(cadre, (n) => this.recevoir(n), () => {
       if (this.reperes) void pont.demander('marks', { times: this.reperes }).catch(() => {});
       this.derniere?.();
       this.derniere = undefined;
+      this.second?.pret();
     });
     this.pont = pont;
     return () => {
@@ -66,14 +72,20 @@ class Pilote {
       // La vidéo tourne : un avertissement passé, ou des repères demandés trop tôt, se rattrapent ici.
       if (!this.demarre && this.reperes) void this.pont?.demander('marks', { times: this.reperes }).catch(() => {});
       this.demarre = true;
+      this.temps = n.time;
       this.refus = false;
       if (!this.extrait) this.surTemps(n.time);
       this.colonne?.temps(n.time);
-    } else if (n.event === 'fin') { if (!this.extrait) this.surFin(); }
+    } else if (n.event === 'etat') this.second?.etat(n);
+    else if (n.event === 'fin') { if (!this.extrait) this.surFin(); }
     else if (n.event === 'refus') this.refus = true;
-    else { this.extrait = false; this.colonne?.extrait(n.event); }
+    else if (n.event !== 'geste') { this.extrait = false; this.colonne?.extrait(n.event); }
   }
 
+  /** Ce que le double point de vue demande au premier lecteur. */
+  regler<M extends 'raconter' | 'marcher' | 'son'>(methode: M, p: Questions[M][0]): void {
+    if (this.pont?.pret) void this.pont.demander(methode, p).catch(() => {});
+  }
   commander<M extends 'play' | 'segment' | 'stop' | 'marks'>(methode: M, p: Questions[M][0]): void {
     if (methode === 'marks') this.reperes = (p as { times: number[] }).times;
     else this.extrait = methode === 'segment';

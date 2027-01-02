@@ -103,6 +103,9 @@ Beaucoup de streamers gardent leurs directs sur YouTube bien après leur dispari
 - Par playlist, ou de la plus récente à la plus ancienne, dans des pages au style de Twitch. La vidéo s'ouvre sur place, dans le lecteur de YouTube.
 - « Les dernières archives » : les dix plus récentes, en bas de la barre latérale.
 - Une coche sur ce que vous avez vu, et votre avancée dans chaque playlist : « 21/24 vidéos vues ».
+- Six onglets : vos chaînes favorites, les dernières vidéos, les playlists, vos jeux, des découvertes et votre liste. Une vidéo commencée reprend où vous l'aviez laissée.
+- Sous la vidéo : gardez un moment avec une note, sautez les longues pauses, ou cherchez la même scène chez un autre streamer pour la voir des deux côtés.
+- Un mot à surveiller, votre pseudo par exemple : un badge vous prévient quand une nouvelle archive le prononce.
 - Repère : cherchez un mot dans ce qui est dit, et la vidéo démarre à la seconde où il est prononcé. Il lit les sous-titres : une vidéo qui n'en a pas ne donne rien.
 - La chaîne YouTube de chacun se retrouve toute seule ; si ce n'est pas la bonne, collez la bonne adresse dans « Réglages ».
 - Facultatif : sans votre accord, rien n'est demandé à YouTube, et un interrupteur dans « Réglages » vous laisse changer d'avis dans les deux sens.
@@ -110,7 +113,7 @@ Beaucoup de streamers gardent leurs directs sur YouTube bien après leur dispari
 ➤ 🎛️ UN SEUL PANNEAU POUR TOUT
 Une roue à droite du titre de la barre latérale ouvre le panneau par-dessus la page, et l'icône de l'extension dans la barre d'outils ouvre le même. Ouvert depuis la roue, il est plus grand — une fenêtre de barre d'outils est bornée par le navigateur, pas par nous.
 
-- Un guide en vingt-six chapitres, avec des exemples dessinés, lisible même sans onglet ouvert sur le site.
+- Un guide en vingt-sept chapitres, avec des exemples dessinés, lisible même sans onglet ouvert sur le site.
 - Vos données : les chaînes que vous visitez le plus, à quelles heures vous les ouvrez au fil de la semaine, vos abonnements.
 - « Exporter un rapport » : un texte à relire avant de l'envoyer, avec des comptes et aucune liste — ni vos chaînes, ni vos abonnements.
 

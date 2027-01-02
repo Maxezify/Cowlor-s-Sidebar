@@ -103,6 +103,9 @@ Muchos streamers conservan sus directos en YouTube mucho después de que desapar
 - Por lista, o de la más reciente a la más antigua, en páginas con el estilo de Twitch. El vídeo se abre ahí mismo, en el reproductor de YouTube.
 - «Últimos archivos»: los diez más recientes, al final de la barra lateral.
 - Una marca en lo que ya has visto, y tu avance en cada lista: «21/24 vídeos vistos».
+- Seis pestañas: tus canales favoritos, los últimos vídeos, las listas, tus juegos, descubrimientos y tu propia lista. Un vídeo empezado sigue donde lo dejaste.
+- Debajo del vídeo: guarda un momento con una nota, salta las pausas largas o busca la misma escena en otro streamer para verla desde los dos lados.
+- Una palabra que vigilar, por ejemplo tu nombre de usuario: un aviso te lo dice cuando un nuevo archivo la pronuncia.
 - Repère: busca una palabra en lo que se dice, y el vídeo empieza en el segundo en que se pronuncia. Lee los subtítulos: un vídeo que no tiene no da nada.
 - El canal de YouTube de cada uno se encuentra solo; si no es el correcto, pega la dirección buena en «Ajustes».
 - Opcional: sin tu permiso no se pide nada a YouTube, y un interruptor en «Ajustes» te deja cambiar de opinión en ambos sentidos.
@@ -110,7 +113,7 @@ Muchos streamers conservan sus directos en YouTube mucho después de que desapar
 ➤ 🎛️ UN SOLO PANEL PARA TODO
 Una rueda a la derecha del título de la barra lateral abre el panel sobre la página, y el icono de la extensión en la barra de herramientas abre el mismo. Abierto desde la rueda es más grande — una ventana emergente de la barra de herramientas la limita el navegador, no nosotros.
 
-- Una guía de veintiséis capítulos con ejemplos dibujados, legible incluso sin ninguna pestaña del sitio abierta.
+- Una guía de veintisiete capítulos con ejemplos dibujados, legible incluso sin ninguna pestaña del sitio abierta.
 - Tus datos: los canales que más visitas, a qué horas los abres a lo largo de la semana, tus suscripciones.
 - «Exportar un informe»: un texto para leer antes de enviarlo, con recuentos y sin listas — ni tus canales ni tus suscripciones.
 

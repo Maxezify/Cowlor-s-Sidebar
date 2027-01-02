@@ -724,8 +724,8 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
                violations: window.__violations || null };
     });
     const guideIncruste = panneau ? await guideDans(panneau) : null;
-    ok('le mode d\'emploi se charge et se construit dans le vrai cadre incrusté : vingt-six chapitres, sa feuille, ses tracés',
-       !!guideIncruste && guideIncruste.visible && guideIncruste.chapitres === 26 && guideIncruste.feuille === '8px'
+    ok('le mode d\'emploi se charge et se construit dans le vrai cadre incrusté : vingt-sept chapitres, sa feuille, ses tracés',
+       !!guideIncruste && guideIncruste.visible && guideIncruste.chapitres === 27 && guideIncruste.feuille === '8px'
        && guideIncruste.svg && guideIncruste.message === null,
        JSON.stringify(guideIncruste));
     const recu = panneau ? await panneau.evaluate(async () => {
@@ -770,7 +770,7 @@ scenario('211. L\'extension réelle — chargée par Chromium : quels fichiers d
     await popup.goto(`chrome-extension://${new URL(panneau.url()).host}/panneau.html`);
     const guidePopup = await guideDans(popup);
     ok('…et dans la popup, sous la même politique, sans une violation ni une erreur',
-       guidePopup.visible && guidePopup.chapitres === 26 && guidePopup.feuille === '8px' && guidePopup.svg
+       guidePopup.visible && guidePopup.chapitres === 27 && guidePopup.feuille === '8px' && guidePopup.svg
        && guidePopup.message === null && Array.isArray(guidePopup.violations) && guidePopup.violations.length === 0
        && erreursPopup.length === 0,
        JSON.stringify({ guidePopup, erreursPopup }));

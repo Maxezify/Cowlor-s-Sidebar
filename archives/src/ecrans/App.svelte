@@ -38,7 +38,7 @@
     pilote.ouvrir = (video, t, liste) => {
       const ici = chemin.route;
       const o = colonne.origines.get(video);
-      const vers: Route = { vue: 'lecture', login: o?.login ?? colonne.login, liste: liste && !liste.startsWith('ens') ? liste : (o?.liste ?? (ici?.vue === 'lecture' ? ici.liste : undefined)), video, t: t || undefined };
+      const vers: Route = { vue: 'lecture', login: o?.login ?? colonne.login, liste: liste && !liste.startsWith('ens') ? liste : (o?.liste ?? (ici?.vue === 'lecture' ? ici.liste : undefined)), video, t, file: (ici?.vue === 'lecture' && ici.video === video && ici.file) || undefined };
       chemin.aller(vers);
     };
   });
@@ -99,7 +99,7 @@
       {:else}
         <!-- Une erreur d'affichage se dit : elle ne laisse jamais la page sur ses emplacements gris. -->
         <svelte:boundary onerror={(e) => console.error('Archives', e)}>
-          {#if route.vue === 'archives'}<Archives onglet={route.onglet} />
+          {#if route.vue === 'archives'}<Archives onglet={route.onglet} jeu={route.jeu} />
           {:else if route.vue === 'chaine'}{#if chaine}{#key chaine}<Chaine {chaine} liste={route.liste} />{/key}{/if}
           {:else}<Lecture {route} {chaine} />{/if}
           {#snippet failed(_, recommencer)}<Vide titre={t('pageRatee')} texte={t('imprevu')}><button type="button" class="ta-bouton" onclick={recommencer}>{t('retry')}</button></Vide>{/snippet}

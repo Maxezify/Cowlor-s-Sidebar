@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Kiedy otwierasz kanał, czas lokalny. Wizyta liczy się raz na kanał w oknie trzech godzin: to rytm, a nie czas oglądania."
   },
+  "navAnnee": {
+    "message": "Mój rok"
+  },
+  "descAnnee": {
+    "message": "Archiwa YouTube obejrzane w ciągu ostatnich dwunastu miesięcy. Liczone podczas oglądania, na tym komputerze: nic go nie opuszcza."
+  },
+  "sumWatched": {
+    "message": "obejrzanych archiwów"
+  },
+  "sumFinished": {
+    "message": "obejrzane do końca"
+  },
+  "colWatched": {
+    "message": "Obejrzano"
+  },
+  "colFinished": {
+    "message": "Do końca"
+  },
+  "valAnneeLongue": {
+    "message": "Najdłuższe archiwum obejrzane do końca: „$1”, $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Wyczyść mój rok"
+  },
+  "resetAnneeTitle": {
+    "message": "Wyczyścić Twój rok?"
+  },
+  "resetAnneeText": {
+    "message": "Czas oglądania, archiwa obejrzane do końca i najdłuższe z nich zaczną się od zera. Obejrzane, rozpoczęte i zapisane filmy pozostaną bez zmian."
+  },
   "navDiagnose": {
     "message": "Kondycja selektorów"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Wklej adres kanału lub playlisty. Twój link ma pierwszeństwo przed znalezionym automatycznie."
+  },
+  "ytMotNom": {
+    "message": "Alert na słowo"
+  },
+  "ytMotDesc": {
+    "message": "Podaj słowo, na przykład swój nick: przy „Archiwum” pojawi się znaczek, gdy padnie w nowym filmie z archiwum obserwowanych kanałów. Napisy YouTube zapisują czasem nick tak, jak go słyszą: dodaj też te zapisy."
+  },
+  "ytMotChamp": {
+    "message": "Słowo, nick…"
+  },
+  "ytMotCourt": {
+    "message": "Co najmniej trzy litery: krótsze słowo padałoby wszędzie."
+  },
+  "ytMotDeja": {
+    "message": "To słowo już tu jest."
+  },
+  "ytMotPlein": {
+    "message": "Najwyżej pięć słów: usuń jedno, aby dodać inne."
+  },
+  "ytMotRetirer": {
+    "message": "Usuń słowo „$1”"
+  },
+  "ytMotEtat": {
+    "message": "Sprawdzone filmy: $1. Czekają na napisy: $2."
   },
   "ytVerification": {
     "message": "Sprawdzanie…"

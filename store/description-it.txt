@@ -103,6 +103,9 @@ Molti streamer conservano le loro dirette su YouTube ben dopo la loro scomparsa 
 - Per playlist, o dalla più recente alla più vecchia, in pagine nello stile di Twitch. Il video si apre sul posto, nel lettore di YouTube.
 - «Ultimi archivi»: i dieci più recenti, in fondo alla barra laterale.
 - Un segno di spunta su ciò che hai visto, e i tuoi progressi in ogni playlist: «21/24 video visti».
+- Sei schede: i tuoi canali preferiti, gli ultimi video, le playlist, i tuoi giochi, le scoperte e la tua lista. Un video iniziato riprende da dove lo avevi lasciato.
+- Sotto il video: salva un momento con una nota, salta le pause lunghe, o cerca la stessa scena da un altro streamer per vederla da entrambi i lati.
+- Una parola da seguire, per esempio il tuo nome utente: un badge ti avvisa quando un nuovo archivio la pronuncia.
 - Repère: cerca una parola in ciò che viene detto, e il video parte dal secondo in cui viene pronunciata. Legge i sottotitoli: un video che non ne ha non dà nulla.
 - Il canale YouTube di ciascuno si trova da solo; se non è quello giusto, incolla l'indirizzo corretto in «Impostazioni».
 - Facoltativo: senza il tuo permesso non viene chiesto nulla a YouTube, e un interruttore in «Impostazioni» ti lascia cambiare idea nei due sensi.
@@ -110,7 +113,7 @@ Molti streamer conservano le loro dirette su YouTube ben dopo la loro scomparsa 
 ➤ 🎛️ UN SOLO PANNELLO PER TUTTO
 Una rotella a destra del titolo della barra laterale apre il pannello sopra la pagina, e l'icona dell'estensione nella barra degli strumenti apre lo stesso. Aperto dalla rotella è più grande — un popup della barra degli strumenti è limitato dal browser, non da noi.
 
-- Una guida in ventisei capitoli con esempi disegnati, leggibile anche senza nessuna scheda del sito aperta.
+- Una guida in ventisette capitoli con esempi disegnati, leggibile anche senza nessuna scheda del sito aperta.
 - I tuoi dati: i canali che visiti di più, a che ore li apri nell'arco della settimana, i tuoi abbonamenti.
 - «Esporta un report»: un testo da rileggere prima di inviarlo, con conteggi e senza elenchi — né i tuoi canali, né i tuoi abbonamenti.
 
