@@ -1,6 +1,12 @@
 # Cowlor's Sidebar for Twitch
 
-Version 3.57.0 · Extension Chrome (Manifest V3) · 🇬🇧 [English version](README.en.md)
+Version 3.57.0 · Extension **Firefox** (Manifest V3) · 🇬🇧 [English version](README.en.md)
+
+> **Branche Firefox.** Ce dépôt a deux lignes de publication. `claude/chrome`
+> porte la version Chrome / Chromium ; cette branche porte la version Firefox.
+> Le **seul** fichier du produit qui diffère entre les deux est `manifest.json`
+> — `content.js`, `cadres.js` et `adblock.js` sont identiques octet pour
+> octet, et un vérificateur le garantit (cf. « [Le portage Firefox](#le-portage-firefox-v3553) »).
 
 Extension qui enrichit la sidebar des chaînes suivies de Twitch : durée de
 stream en direct, badge collaboration, masquage des Hype Trains et des bandeaux
@@ -52,29 +58,28 @@ détectés automatiquement.
 
 ## Installation
 
-L'extension est publiée sur le **Chrome Web Store** : ouvrez sa fiche
+L'extension est publiée sur **addons.mozilla.org** : ouvrez sa fiche
 (recherchez « Cowlor's Sidebar for Twitch »), cliquez sur **Ajouter à
-Chrome**, puis rechargez un onglet `https://www.twitch.tv/` — la sidebar est
+Firefox**, puis rechargez un onglet `https://www.twitch.tv/` — la sidebar est
 enrichie automatiquement. Les mises à jour sont alors gérées par le navigateur.
 
-### Installation manuelle (mode développeur)
+### Installation manuelle (temporaire)
 
-Vous pouvez aussi l'installer à la main, à partir du dossier
+Vous pouvez aussi la charger à la main, à partir du dossier
 `cowlors-sidebar-for-twitch` (ou du `.zip` décompressé) — utile pour tester une
 version de développement :
 
-1. Ouvrez votre navigateur sur la page des extensions :
-   - Chrome : `chrome://extensions`
-   - Edge : `edge://extensions`
-   - Brave : `brave://extensions`
-   - (équivalent pour Opera, Vivaldi, Arc…)
-2. Activez le **Mode développeur** (interrupteur en haut à droite).
-3. Cliquez sur **Charger l'extension non empaquetée**.
-4. Sélectionnez le dossier `cowlors-sidebar-for-twitch` (celui qui contient
-   `manifest.json`). Si vous êtes parti du `.zip`, décompressez-le d'abord et
-   pointez vers le dossier décompressé, **pas** vers le `.zip` lui-même.
-5. Ouvrez (ou rechargez) un onglet `https://www.twitch.tv/`. La sidebar est
+1. Ouvrez `about:debugging#/runtime/this-firefox`.
+2. Cliquez sur **Charger un module temporaire…**.
+3. Sélectionnez le **`manifest.json`** du dossier (et non le dossier lui-même :
+   c'est la différence avec Chrome, qui attend le dossier). Si vous êtes parti
+   du `.zip`, décompressez-le d'abord.
+4. Ouvrez (ou rechargez) un onglet `https://www.twitch.tv/`. La sidebar est
    enrichie automatiquement.
+
+Un module chargé ainsi est **temporaire** : Firefox l'oublie à la fermeture.
+Pour une installation qui survit au redémarrage, il faut un paquet signé — donc
+passer par AMO.
 
 Aucune permission n'est demandée à l'installation : l'extension n'agit que sur
 les pages `twitch.tv` et `player.twitch.tv`, et ne communique avec aucun serveur
@@ -88,18 +93,436 @@ qui sort tient en une page : [PRIVACY.md](PRIVACY.md).
 
 ## Compatibilité
 
-- **Chrome 150 ou supérieur** (et tout navigateur Chromium récent : Edge, Brave,
-  Opera, Vivaldi, Arc). Un plancher choisi (4.33.0.14), déclaré par le
-  manifeste (`minimum_chrome_version`) : le code s'appuie sans repli sur ce
-  que Chrome 150 connaît — Temporal, `<dialog>`, `moveBefore()`,
-  `hidden="until-found"`, le `<select>` personnalisable, Trusted Types. Il
-  était à 119 (`Promise.withResolvers`, 4.33.0.10).
-- **L'édition Firefox** (branches `claude/firefox-*`) : **Firefox 150 ou
-  supérieur**, le même plancher, choisi lui aussi (4.33.0.14). Le contrôle du
-  paquet l'exige de son manifeste ; ce que Firefox 150 n'a pas — le
+- **Firefox 150 ou supérieur.** Un plancher choisi (4.33.0.14), déclaré par le
+  manifeste (`strict_min_version`) et exigé par le contrôle du paquet : le code
+  s'appuie sans repli sur ce que Firefox 150 connaît — Temporal (139),
+  `<dialog>`, `moveBefore()` (144), les commandes `command="close"` (144),
+  `hidden="until-found"` (148), Trusted Types (148). Ce qu'il n'a pas — le
   `<select>` personnalisable — y prend un repli qui en garde l'aspect : un
   `<select>` ordinaire, sous le bouton et la liste de l'extension, drapeaux
-  compris (4.33.0.15).
+  compris (4.33.0.15). Jusque-là, le plancher
+  était **déduit** de deux clés du manifeste, la plus récente commandant :
+
+  | Ce qu'on déclare | Depuis |
+  | --- | --- |
+  | `"world": "MAIN"` dans `content_scripts` | Firefox **128** |
+  | `browser_specific_settings.gecko.data_collection_permissions` | Firefox **140** |
+
+  D'où 140, jusqu'à la 4.33.0.13. Les deux clés restent couvertes.
+- **Firefox pour Android 150 ou supérieur** (`gecko_android`), le même
+  plancher : `web-features` y date chacune de ces fonctions de la même version
+  que sur ordinateur. Il était à 142, la clé de collecte de données y étant
+  arrivée deux versions plus tard. À noter que la sidebar des chaînes suivies
+  n'existe pas sur le Twitch mobile : la compatibilité y est déclarée par
+  cohérence, pas par utilité.
+- Pour **Chrome, Edge, Brave, Opera, Vivaldi, Arc**, voir la branche
+  `claude/chrome` : même code, manifeste sans le bloc `browser_specific_settings`.
+
+---
+
+## Le portage Firefox (v3.55.3)
+
+### Ce qui change, et c'est peu
+
+**Un seul fichier du produit diffère : `manifest.json`.** `content.js` et
+`adblock.js` sont identiques octet pour octet entre les deux branches, et le
+bloc `content_scripts` est identique lui aussi — un vérificateur le compare à
+une constante et échoue s'il diverge (`npm run addon`). C'est la promesse du
+portage, et elle est tenue par une machine plutôt que par une intention.
+
+Cette étroitesse n'est pas un coup de chance : l'extension **n'appelle aucune
+API d'extension**. Ni `chrome.*`, ni `browser.*`, ni `runtime`, ni `storage`,
+ni arrière-plan, ni popup, ni page d'options, ni la moindre permission. Elle
+n'est qu'un content script. Il n'y a donc rien à traduire d'un dialecte à
+l'autre — le portage se réduit au manifeste.
+
+Ce que le manifeste gagne :
+
+```json
+"browser_specific_settings": {
+  "gecko": {
+    "id": "cowlors-sidebar@maxezify.github.io",
+    "strict_min_version": "150.0",
+    "data_collection_permissions": { "required": ["none"], "optional": ["websiteContent"] }
+  },
+  "gecko_android": { "strict_min_version": "150.0" }
+}
+```
+
+- **L'identifiant est obligatoire en MV3** : AMO n'en attribue plus. Sans lui,
+  la soumission est refusée — c'était la seule *erreur* du manifeste Chrome
+  passé au linter de Mozilla.
+- **`data_collection_permissions` est obligatoire** pour toute nouvelle
+  extension depuis le **3 novembre 2025**. Rien n'est exigé (`"none"`) : sans les
+  archives, l'extension ne parle qu'à Twitch, le site où elle vit. Depuis la
+  4.33.0.28, `websiteContent` est **facultatif** : les archives donnent à YouTube les
+  noms des chaînes suivies et les adresses lues sur leurs pages. La 4.33.0.27 disait
+  `"none"` seul, et c'était incomplet. Firefox pose la question en une fois, avec
+  l'accès à youtube.com, et laisse retirer chacun des deux accords : l'un sans
+  l'autre, les archives s'éteignent.
+
+### Quatre API que Chrome a et que Firefox n'a pas
+
+Le code n'a pas eu à changer, mais il fallait établir qu'il **dégrade
+correctement**. Quatre appels sont concernés, tous gardés :
+
+| API | Firefox | Ce que fait le code sans elle |
+| --- | --- | --- |
+| `location.ancestorOrigins` | absente avant ~148 | les ponts d'aperçu et de sonde retombent sur les deux origines déclarées au manifeste pour viser leur `postMessage` ; leurs gardes, comme celle de l'anti-pub, sur le seul nom de l'iframe (depuis la 4.24.0.1) |
+| `requestVideoFrameCallback` | depuis 132 (donc présente au plancher) | la course à trois signaux se joue sur les deux restants — `playing` et `readyState` |
+| `PerformanceObserver`, type `longtask` | absent | la sonde de la salle ne compte pas les tâches longues : sa ligne `tachesLongues` vaut `null` (depuis la 4.24.0.3) |
+| `webkitVideoDecodedByteCount` | absente (propre à Chromium) | la sonde ne mesure pas le débit de ses lecteurs : `debitKbps` vaut `null` (depuis la 4.24.0.4) |
+
+La première est **la** divergence du portage. Si son repli était cassé,
+l'aperçu ne se dévoilerait jamais sous Firefox, et rien dans le code ne le
+dirait : le pont resterait simplement muet.
+
+### Ce qui est vérifié, et par quoi
+
+Il faut être précis, parce que la différence compte.
+
+**Vérifié.** Le manifeste passe l'`addons-linter` de Mozilla — celui-là même
+qu'AMO applique à la soumission — avec **zéro erreur**. Le scénario 61 du banc
+rejoue le comportement de Firefox : `requestVideoFrameCallback` est réellement
+retirée de la page, et la lecture d'`ancestorOrigins` est neutralisée à la
+construction sur des copies (`content.firefox.test.js`, et depuis la 4.24.0.1
+`adblock.firefox.test.js`), parce qu'elle ne peut
+pas l'être autrement — la propriété est `[LegacyUnforgeable]`, propre et non
+configurable. Mesuré, pas supposé : `delete location.ancestorOrigins` rend
+`false`, la version « prototype » rend `true` **sans rien retirer**, et
+redéfinir lève un `TypeError`. La première écriture de ce scénario croyait la
+supprimer et ne supprimait rien ; ses assertions étaient vertes et ne testaient
+personne. C'est une garde sur le décor lui-même qui l'a dit.
+
+**Vérifié sur un vrai Firefox — le point qui restait ouvert est clos.**
+L'environnement de développement ne peut pas lancer Firefox : sa politique
+réseau bloque le téléchargement du binaire de Playwright, et tout le banc
+tourne donc sous Chromium, y compris les scénarios qui simulent Firefox.
+Restait ce qu'aucune simulation ne donne : l'injection en monde `MAIN` à
+`document_start` arrive-t-elle avant les scripts de Twitch dans le moteur de
+Mozilla ? La documentation dit que oui — *« les content scripts à
+`document_start` s'exécutent toujours avant les scripts de la page »*
+([bug 1388429](https://bugzilla.mozilla.org/show_bug.cgi?id=1388429)) — mais une
+documentation n'est pas une mesure.
+
+La mesure a été faite, sur Firefox, avec la procédure ci-dessous. Relevé :
+
+| Contrôle | Résultat |
+| --- | --- |
+| monde `MAIN` — `window.tse` visible depuis la console de la page | ✅ `object` |
+| CSS de l'extension posé | ✅ |
+| démarrage allé au bout — `history.pushState` enveloppé | ✅ |
+| **`adblock.js` a capté le `fetch` NATIF dans l'iframe du lecteur** | ✅ `true` |
+
+La dernière ligne est celle qui tranche : la valeur captée avant remplacement
+est le `fetch` natif, donc **personne ne l'avait enveloppée avant nous**.
+`document_start` en monde `MAIN` se comporte sous Gecko comme sous Chromium.
+
+**Ce qui reste appuyé sur le banc, et non sur Firefox.** Le comportement
+fonctionnel — aperçus, levage de l'interstitielle, tris, filtres — reste prouvé
+sous Chromium, plus le scénario 61 qui rejoue les manques de Firefox. Le risque
+de plateforme est levé ; le risque de rendu ne l'est que par transitivité.
+
+### Comment vérifier `document_start` sous Firefox
+
+Chargez l'extension via `about:debugging#/runtime/this-firefox` → **Charger un
+module temporaire…** → le `manifest.json`. Firefox n'injecte **pas** dans les
+onglets déjà ouverts : ouvrez `https://www.twitch.tv/` *après*, ou rechargez.
+
+#### 1. Le script tourne-t-il, et dans le bon monde ?
+
+Console (**F12**), puis :
+
+```js
+(() => {
+  const s = document.getElementById('tse-css');
+  const natif = (f) => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)); }
+                         catch { return false; } };
+  const out = [];
+  const dit = (c, ok, d) => out.push({ contrôle: c, verdict: ok ? '✅' : '❌', détail: String(d) });
+  dit('1. monde MAIN — window.tse visible depuis la page',
+      window.tse != null && typeof window.tse === 'object', typeof window.tse);
+  dit('2. le CSS de l\'extension est posé', !!s, s ? 'oui' : 'absent');
+  dit('3. le démarrage est allé au bout — history.pushState enveloppé',
+      !natif(history.pushState), natif(history.pushState) ? 'natif' : 'enveloppé');
+  console.table(out);
+  return out;
+})();
+```
+
+Les trois doivent être verts. Le contrôle 1 est celui qui prouve le monde
+`MAIN` : en monde isolé, `window.tse` serait invisible depuis la console de la
+page. Ils ne disent en revanche **rien** du moment de l'injection.
+
+#### 2. L'ordre : pourquoi le DOM ne peut pas y répondre
+
+Une version antérieure de cette page proposait de regarder **où** le
+`<style id="tse-css">` avait atterri : premier enfant de son conteneur, avant
+tout `<script>`. Sur une page statique, la mesure est juste et discrimine
+proprement — vérifié sous Chromium en ne faisant varier que le `run_at`.
+
+Sur le vrai Twitch, elle ne vaut rien, et le relevé le montre : le `<style>` y
+est le **76ᵉ** enfant de `<head>`. Twitch réécrit son `<head>` en continu
+pendant le démarrage de son SPA — préchargements, feuilles de style de
+composants, morceaux de bundle — et une partie de ces nœuds est insérée **en
+tête**, ce qui repousse le nôtre. La position observée est donc celle
+d'aujourd'hui, pas celle de l'injection. Elle ne prouve ni la précocité ni le
+retard.
+
+Sur un moteur donné le conteneur diffère d'ailleurs, sans que ce soit un
+défaut : Chromium n'a créé que `documentElement` quand il injecte, là où Gecko
+a déjà monté un squelette complet. Mozilla le documente : *« le parseur met en
+place le squelette DOM initial avant de débloquer les scripts et de laisser
+l'événement `document-element-inserted` se déclencher, de sorte que plus que le
+seul élément document existe au moment où il est émis »*
+([bug 1333990](https://bugzilla.mozilla.org/show_bug.cgi?id=1333990)).
+
+#### 3. L'ordre : la seule mesure qui tienne
+
+Il faut un fait **capté au moment de l'injection**, que la page ne puisse pas
+réécrire ensuite. Le blocage de pub en fournit un : `adblock.js` capture
+`window.fetch` avant de le remplacer, et garde la valeur captée. Si elle est
+**native**, personne ne l'avait enveloppée avant nous — la course est gagnée, et
+c'est précisément la garantie que `document_start` doit offrir.
+
+`adblock.js` ne travaille que dans l'iframe d'aperçu : il se retire du stream
+principal, et, depuis la 4.24.0.1, de tout lecteur qui ne porte pas le nom
+`tse-apercu`. Or l'iframe d'aperçu meurt dès qu'on quitte la carte du survol,
+donc avant d'avoir pu changer de contexte dans les outils. On s'en fabrique donc
+une, qui reste, et qui porte ce nom. Sur `https://www.twitch.tv/`, dans la
+console :
+
+```js
+const f = document.createElement('iframe');
+f.id = 'tse-sonde-manuelle';   // pas « tse-sonde » : c'est la boîte de tse.sonde (4.24.0.3)
+f.name = 'tse-apercu';   // sans ce nom, adblock.js se retire (4.24.0.1)
+f.src = 'https://player.twitch.tv/?channel=twitch&parent=www.twitch.tv&muted=true';
+f.style.cssText = 'position:fixed;bottom:0;right:0;width:400px;height:225px;z-index:99999';
+document.body.appendChild(f);
+```
+
+Puis, **dans la barre d'outils des outils de développement, le sélecteur de
+contexte** — l'icône en forme de cadre, à droite ; si elle n'apparaît pas, elle
+est dans le menu de débordement `»`. Choisissez l'entrée `player.twitch.tv`. La
+console travaille désormais dans l'iframe. Tapez :
+
+```js
+/\[native code\]/.test(String(window.__vaft2RealFetch))   // → true attendu
+```
+
+- **`true`** → `adblock.js` a capté le `fetch` natif : il est passé avant tout
+  script de la page. `document_start` est confirmé, et le portage est bon.
+- **`false`** → quelqu'un avait déjà enveloppé `fetch` : nous sommes passés
+  après.
+- **`undefined`** → soit la console est restée sur la frame du haut (`adblock.js`
+  s'y retire volontairement), soit la sonde ne porte pas le nom `tse-apercu`,
+  soit le content script n'a pas été injecté dans l'iframe.
+
+Pour finir, revenez au contexte de la page et retirez la sonde :
+
+```js
+document.getElementById('tse-sonde-manuelle').remove();
+```
+
+Enfin, **surveillez les erreurs de la console au chargement**. Un canari précis :
+`detectLanguage()` lit `document.documentElement.lang` sans garde. Si Gecko
+injectait plus tôt encore que Chromium — avant même `documentElement` — l'erreur
+serait `can't access property "lang", document.documentElement is null`, et elle
+serait bruyante. Son absence est donc une information.
+
+### Le paquet, et les avertissements qui restent
+
+Le premier envoi à AMO a rendu **17 avertissements**, là où le contrôle local
+n'en montrait que 12. L'écart n'était pas un hasard : le `.zip` contenait **tout
+le dépôt** — `promo.mjs`, `promo-marquee.mjs`, le harnais `tests/run.mjs` et sa
+page `tests/support/page.html` à scripts en ligne — et le validateur jugeait cinq
+fichiers qui ne s'exécutent jamais chez personne.
+
+Le contrôle local, lui, passait `--ignore-files` au linter : il validait un
+paquet **hypothétique**, celui qu'on aurait aimé envoyer. C'est le genre de
+vérification qui rassure sans rien garantir.
+
+`npm run addon` assemble donc maintenant le paquet dans `dist/paquet/` à partir
+d'une **liste blanche** — `manifest.json`, `content.js`, `adblock.js`, `icons/`,
+`_locales/` — puis passe le linter sur **le paquet**, sans exclusion. Une liste
+noire (« ignore ceci, ignore cela ») aurait recréé le défaut au premier fichier
+ajouté : ce qu'on oublie d'exclure part. La liste blanche a le défaut inverse,
+qui est le bon : ce qu'on oublie d'inclure **manque**, et un contrôle le voit —
+chaque fichier que le manifeste nomme doit être présent, et rien ne doit venir
+d'ailleurs que de la liste. `npm run package` en fait le `.zip` à soumettre.
+
+### Le paquet part sans ses commentaires (v3.59)
+
+Ce dépôt commente beaucoup, et c'est voulu : la moitié de ce qu'on sait de ce
+produit est écrite dans ses marges. Mais cette moitié-là vit **ici**, dans un
+dépôt public — elle n'a pas à voyager dans chaque installation ni à traverser
+la file de revue. `npm run addon` retire donc les commentaires du code
+assemblé :
+
+| Fichier | Avant | Après | Commentaires |
+| --- | --- | --- | --- |
+| `content.js` | 2368 Ko | 1114 Ko | 4 917 → **2** |
+| `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
+| `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
+| `panneau.js` | 152 Ko | 77 Ko | 221 → **0** |
+| `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
+| `background.js` | 14 Ko | 5 Ko | 33 → **0** |
+| `archives.js` | 1119 Ko | 965 Ko | 2 344 → **3** |
+| `archives-cadre.js` | 34 Ko | 30 Ko | 53 → **0** |
+| `archives-panneau.js` | 13 Ko | 12 Ko | 12 → **0** |
+| `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
+| **les dix** | **3932 Ko** | **2352 Ko** | **−40 %** |
+
+Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
+dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se
+recopient — et un nombre recopié se périme sans bruit : la fiche du Store a
+annoncé un paquet de 391 Ko pendant deux versions, c'est-à-dire le gain du
+JavaScript **seul**, alors que le CSS était dégraissé lui aussi. `npm run
+addon` relit donc les trois documents et compare ce qu'ils annoncent à ce
+qu'il vient de peser, à 3 % près : assez large pour la croissance ordinaire
+d'une version, trop étroit pour une phrase qui décrit le produit d'avant.
+
+**Le retrait ne concerne QUE le paquet.** Il porte sur la copie assemblée dans
+`dist/paquet/`, jamais sur les fichiers du dépôt : `content.js` garde TOUS ses
+commentaires sur les branches de développement, et `npm run addon` relit les
+sources après l'assemblage pour le constater — une ligne d'écriture qui
+viserait la racine au lieu du paquet ferait échouer le contrôle. Les branches
+`claude/firefox-prod` et `claude/chrome-prod`, elles, sont l'artefact : elles
+n'existent que pour être téléchargées et soumises.
+
+Ce que le paquet ne devient **pas** : minifié, ni obscurci. Les noms, les
+retours à la ligne et l'indentation sont ceux du dépôt, ligne pour ligne — la
+promesse « code source entièrement lisible » des douze fiches reste vraie au
+mot près.
+
+**Les mentions légales restent**, et ce n'est pas une politesse : `adblock.js`
+est du code tiers sous licence MIT, laquelle exige que sa notice accompagne
+« toute copie ou portion substantielle du logiciel » ; les drapeaux et le globe
+de `content.js` viennent d'OpenMoji, sous CC BY-SA 4.0, qui exige
+l'attribution. Les retirer aurait été une infraction, pas un gain de place.
+Tout commentaire portant `Copyright`, `Licence` ou `License` est donc conservé
+tel quel — ce sont exactement les quatre qui restent.
+
+#### Deux garde-fous, et ils ne prouvent pas la même chose
+
+Un découpage naïf casserait le fichier en silence, et il n'y a pas de silence
+plus complet qu'une extension qui ne démarre plus chez l'utilisateur. La
+séquence `//` apparaît dans chaque URL du fichier ; un début de bloc peut vivre
+dans une chaîne. Le découpage est donc fait par **acorn**, jamais par une
+expression régulière.
+
+1. **Le flux de jetons**, vérifié à chaque assemblage : les deux textes doivent
+   rendre les mêmes jetons, mêmes valeurs, même ordre. Rien d'autre qu'un
+   commentaire ne peut alors être parti.
+2. **L'exécution**, parce que le premier ne suffit pas. L'insertion automatique
+   de points-virgules ne se voit **pas** dans un flux de jetons : `return`
+   suivi d'un bloc multiligne puis de `5` rend `undefined`, et les mêmes jetons
+   sans le saut de ligne rendent `5`. Un commentaire de bloc contenant un saut
+   de ligne est donc remplacé par un saut de ligne, et le scénario 66 fait
+   tourner six extraits-pièges avant et après pour le vérifier.
+
+#### Le CSS n'est pas du JavaScript
+
+La feuille de style vit dans un littéral de gabarit — `const CSS = \`…\`` — et
+pour acorn c'est une **chaîne**. Ses 77 commentaires ne sont donc pas des
+commentaires JavaScript, et la première passe ne les voit pas. Une seconde
+passe les retire, et elle a ses propres pièges :
+
+- une séquence `/*` dans une chaîne CSS (`content: "/*"`) n'ouvre rien ;
+- un commentaire **collé à un jeton des deux côtés** ne peut pas être retiré
+  sans changer la règle : `foo/*x*/bar` vaut deux identifiants et deviendrait
+  `foobar`, un seul ; le remplacer par une espace ne sauve rien non plus, car
+  dans un sélecteur `.a/*x*/.b` vaut `.a.b` et l'espace en ferait `.a .b`.
+  Aucun des deux remplacements n'est juste partout, donc on ne retire que les
+  commentaires dont **au moins un côté est déjà une espace** — les 77 le sont ;
+- un commentaire qui déborderait sur une interpolation `${…}` est laissé
+  intact, faute de pouvoir décider.
+
+La passe est **ciblée par le nom de la variable**. Balayer tous les littéraux
+de gabarit abîmerait le jour où l'un d'eux porterait du SVG ou du HTML
+contenant `/*` — là ce n'est pas un commentaire, et le retirer changerait ce
+qui s'affiche. Un seul littéral du fichier contient cette séquence aujourd'hui,
+et c'est bien le CSS.
+
+**La preuve, elle, ne se fait pas dans Node** : c'est le navigateur qui lit ce
+CSS, donc c'est lui qu'on interroge. Le banc prend la feuille que l'extension a
+réellement injectée — interpolations résolues comprises —, la dégraisse, fait
+parser les deux par Chromium et compare son modèle objet : **139 règles, même
+ordre, mêmes déclarations**.
+
+Cette comparaison a d'abord échoué, et l'échec valait la peine : Chromium
+**normalise** ce qu'il ressert — `#fff` devient `rgb(255, 255, 255)`, les
+raccourcis sont éclatés — **sauf les valeurs contenant un `var()`**, qu'il rend
+telles qu'on les a écrites, commentaire au milieu compris. Une règle du fichier
+en porte un dans son `background`. Les règles sont donc comparées après retrait
+des commentaires des deux côtés — ce qui ne coûte rien, puisque le seul cas
+vraiment dangereux (un commentaire retiré entre deux jetons d'une valeur) tombe
+précisément là où Chromium normalise, donc reste visible.
+
+Enfin, `npm run prod` — qui publie les branches PROD READY — rejoue le **banc
+complet sur le fichier tel qu'il part**, sans commentaires. Une publication est
+rare ; les cinq minutes que ça coûte sont le meilleur marché du dépôt.
+`npm run test-livre` fait la même chose à la demande.
+
+#### Ce que ça change à la soumission
+
+Le fichier envoyé n'est plus, octet pour octet, celui du dépôt : c'est un
+fichier **produit** par une étape de construction. AMO demande alors de
+pouvoir remonter à la source, et c'est immédiat ici — le dépôt est public, la
+branche de développement porte `content.js` commenté, et `tests/outils/degraisser.mjs`
+est la seule transformation appliquée. Rien n'est minifié ni obscurci, donc la
+règle qui compte vraiment pour la revue (« code lisible ») n'est pas touchée.
+Si le formulaire réclame une archive des sources, c'est la branche
+`claude/firefox` — ou `claude/chrome` — qu'il faut lui donner.
+
+### Le rendu ne construit plus de balisage (v3.56.0)
+
+Les douze avertissements restants portaient tous sur le même code —
+`UNSAFE_VAR_ASSIGNMENT` — sur les écritures `innerHTML`, `insertAdjacentHTML` et
+`outerHTML` du rendu. Ils sont à zéro.
+
+Le linter n'accepte que du balisage **statique** : un littéral passe, une
+variable non — même une constante qui ne contient qu'un littéral, ce qui a été
+mesuré et ferme la porte à toute ruse. La seule sortie honnête était donc de
+construire le DOM plutôt que d'assembler des chaînes.
+
+Ce n'est pas une correction de sûreté : l'échappement était en place, et les
+douze sites avaient été relus un par un. C'est une correction de **fragilité**.
+La sûreté tenait à ce qu'aucun appel n'oublie `escapeHtml`, et aucune relecture
+ne garantit ça pour l'avenir. Désormais les valeurs venues de Twitch — noms de
+chaînes, catégories, titres, marques — passent par `textContent` ou
+`setAttribute`, qui ne peuvent rien interpréter.
+
+**`escapeHtml` a disparu du fichier faute d'appelant.** C'est la preuve la plus
+courte que la conversion est complète : il n'y a plus d'échappement à oublier.
+
+Trois choses ont bougé :
+
+- **`badgeHtml` rend un nœud** (`badgeNoeud`), et les six sites de badges
+  insèrent par `replaceWith`, `prepend`, `before`, `appendChild`.
+- **Le HTML est sorti des tables de locale.** `uiBadgeCostreamOf` rendait
+  `Co-stream de <strong>${nom}</strong>` ; elle rend maintenant du texte pur où
+  la place du nom est marquée par un `\u0000`, et le rendu y insère un
+  `<strong>` construit en DOM. Vingt fonctions, cinq langues — **pas un mot des
+  libellés n'a changé**, seul le balisage en est sorti.
+- **`noeudStatique` est la seule porte qui reste vers un analyseur HTML**, et
+  elle est réservée au balisage écrit dans `content.js` : icônes SVG, drapeaux,
+  ossatures. L'addons-linter ne surveille pas `DOMParser` — y faire passer une
+  donnée externe ferait taire son avertissement sans rien corriger, ce qui
+  serait pire que l'avertissement. La règle est écrite dans le code, à côté de
+  la fonction.
+
+Le banc ne couvrait ni le contenu de ces badges ni cette propriété : la refonte
+aurait pu perdre le `<strong>` des noms sans rien casser de visible. Le scénario
+62 le vérifie désormais sur les deux chemins par lesquels du texte de Twitch
+atteint le DOM — le nom d'un invité squad et une catégorie — avec la même
+charge : `<img src=x onerror="…">`. Elle s'affiche en toutes lettres, aucune
+balise n'est créée, rien ne s'exécute. La mutation qui remet un `innerHTML` à
+l'un des deux endroits le fait tomber.
+
+Le compte reste tenu par un **cliquet** : `content.js` a droit à zéro
+avertissement, comme tous les autres fichiers. Le premier qui apparaît fait
+échouer `npm run addon`.
 
 ---
 
@@ -1329,6 +1752,7 @@ le `#18181b` du popup, et le contraste est mesuré texte contre ce composé.
 | `--hype` | `rgba(255, 105, 5, .25)` | `#522c16` | `#ffb380` | 24° | 6,94:1 |
 | `--sub` | `rgba(255, 201, 102, .22)` | `#4b3f2c` | `#ffd591` | 37° | 7,43:1 |
 | `--exsub` | `rgba(255, 201, 102, .10)` | `#2f2a23` | `#c9b48c` | 39° | 7,06:1 |
+| `--switch` | `rgba(120, 215, 60, .24)` | `#2f4623` | `#a8e86b` | 91° | 7,15:1 |
 | `--sponsor` | `rgba(0, 184, 90, .22)` | `#133b29` | `#6bdb9d` | 147° | 7,25:1 |
 | `--costream` | `rgba(31, 105, 255, .25)` | `#1a2c54` | `#7fb3ff` | 216° | 6,38:1 |
 | `--squad` | `rgba(145, 71, 255, .25)` | `#362454` | `#d1b3ff` | 264° | 7,56:1 |
@@ -1497,7 +1921,6 @@ déjà de lui-même : la requête reste anonyme, sans jeton, sans cookie.
 Une catégorie que Twitch ne traduit pas — la plupart des titres de jeux —
 renvoie un `displayName` égal au nom canonique, et s'affiche donc exactement
 comme avant.
-
 
 #### Vérifier ce que Twitch rend, langue par langue
 
@@ -1773,6 +2196,37 @@ console — et seulement dans la langue oubliée, que l'auteur ne parle pas.
 `npm run parity` relève donc les clés que le panneau demande et refuse celles
 qui manquent, celles qui ne servent plus, et les messages vides.
 
+
+### Deux tables de traduction, et elles ne se croisent jamais
+
+La barre latérale et la console sont servies par les **dix blocs `STRINGS`** de
+`content.js` ; le panneau est servi par les **douze `_locales/`**, via
+`chrome.i18n`. La couche de données ne transporte donc que des **noms de
+champs**, jamais des libellés : c'est le panneau qui traduit. Faire transiter un
+intitulé de l'une vers l'autre aurait créé une troisième table, désynchronisée
+le jour de sa première modification.
+
+`chrome.i18n.getMessage()` d'une clé inconnue **ne lève pas** : elle rend la
+chaîne vide. Un libellé oublié donne donc un bouton vide, sans erreur, sans
+console — et seulement dans la langue oubliée, que l'auteur ne parle pas.
+`npm run parity` relève donc les clés que le panneau demande et refuse celles
+qui manquent, celles qui ne servent plus, et les messages vides.
+
+### Deux tables de traduction, et elles ne se croisent jamais
+
+La barre latérale et la console sont servies par les **dix blocs `STRINGS`** de
+`content.js` ; le panneau est servi par les **douze `_locales/`**, via
+`chrome.i18n`. La couche de données ne transporte donc que des **noms de
+champs**, jamais des libellés : c'est le panneau qui traduit. Faire transiter un
+intitulé de l'une vers l'autre aurait créé une troisième table, désynchronisée
+le jour de sa première modification.
+
+`chrome.i18n.getMessage()` d'une clé inconnue **ne lève pas** : elle rend la
+chaîne vide. Un libellé oublié donne donc un bouton vide, sans erreur, sans
+console — et seulement dans la langue oubliée, que l'auteur ne parle pas.
+`npm run parity` relève donc les clés que le panneau demande et refuse celles
+qui manquent, celles qui ne servent plus, et les messages vides.
+
 ### Ce que l'audit Chrome/Firefox a trouvé (v3.69)
 
 Le banc n'avait jamais tourné que sur Chromium, alors que le produit est publié
@@ -1820,6 +2274,7 @@ pour acquis. **Deux provocations sont les plus susceptibles de demander un
 ajustement à la première passe** : la redirection servie par le harnais au
 scénario 75, qui donne une origine opaque sous Blink, et la sortie de fenêtre du
 scénario 76, dont l'ordre des événements de souris n'est pas garanti identique.
+
 
 ### Le délai d'intention du survol (v3.95)
 
@@ -1928,7 +2383,6 @@ coûtent une ligne chacun et la quatrième forme, elle, existe — mais aucune
 assertion ne prétendra les éprouver. Le même relevé montre que l'assertion « une
 carte détachée puis rattachée ne referme pas l'aperçu » du scénario 76 ne touche
 rien non plus.
-
 ## Le mode d'emploi (v3.98, remplacé en v4.33.0.16)
 
 > Depuis la 4.33.0.16, le mode d'emploi est le guide livré tel quel, en
@@ -17233,6 +17687,7 @@ Le bloc `SALLE MULTISTREAM / MULTISTREAM ROOM` gagne :
 | la barre du haut porte-t-elle `top-nav-container`, et à quel niveau ? | `empilement.voie` et `empilement.barre` |
 | ses menus passent-ils enfin devant la salle ? | l'œil |
 | le son tient-il à l'arrivée, et en combien d'essais ? | `sonTenu`, `sonEssais`, l'`ordre` de la tuile |
+| **sous Firefox**, plus strict sur le son qui démarre sans geste dans le document, la relance suffit-elle ? | les mêmes lignes, dans un rapport pris sous Firefox |
 | un duo en Chat partagé est-il reconnu, et un duo sans l'est-il comme distinct ? | `chatPartage`, `chatsCompares` |
 | « Parcourir » est-il léger sous la salle ? | le gestionnaire de tâches du navigateur |
 
@@ -17573,6 +18028,7 @@ pas. La phrase dit maintenant les deux.
 | le bouton lecture du lecteur porte-t-il `player-play-pause-button` ? | la ligne `ordre` d'une tuile après une pause d'onglet caché : `bouton` ou `video` |
 | le lecteur de la page accepte-t-il d'être mis en pause par son élément vidéo ? | `repauses` |
 | les vignettes du banc s'affichent-elles ? | l'œil |
+| **sous Firefox**, le son se rend-il à une tuile ? La phase 0 n'a mesuré P4 que sous Chromium, et Firefox est plus strict sur le son qui démarre sans geste dans le document | la ligne `ordre` de la tuile : `son · bouton · ok`, ou `pause`, ou `sans-effet` |
 
 ### Ce que le banc mesure
 
@@ -17852,10 +18308,10 @@ lecteurs le sont par `tse-sonde`.
    pour twitch.tv le temps de la sonde. Un bloqueur change ce que P3 mesure.
 3. Ouvrir la sonde, attendre, cliquer « Son / Sound » sur deux lecteurs, comme
    avant.
-4. **Au gestionnaire de tâches du navigateur** (Maj + Échap), relever la ligne
-   de l'onglet et celle du processus GPU, sonde ouverte, puis trente secondes
-   après `tse.sonde.fermer()`. La différence est le coût de la sonde. Le
-   gestionnaire de Windows mélange tous les onglets.
+4. **Au gestionnaire de tâches du navigateur** (`about:processes` sous
+   Firefox), relever la ligne de l'onglet et celle du processus GPU, sonde
+   ouverte, puis trente secondes après `tse.sonde.fermer()`. La différence est
+   le coût de la sonde. Le gestionnaire de Windows mélange tous les onglets.
 5. **Pour P5**, sans nouvelle sonde : ouvrir une des chaînes sondées avec le
    même compte, et lire le solde de points **tout de suite**. S'il vaut encore
    0, la salle ne fait pas gagner de points ; s'il vaut 10 ou plus, elle en fait
@@ -23066,13 +23522,6 @@ Sept assertions neuves, quatre mutants, aucun survivant :
 | la rotation non coupée en mouvement réduit | « la rotation au survol part avec lui » |
 | la croix rentrée dans le cadre | « sa croix est à cheval sur le coin haut-droit » |
 
-> **UNE DE CES ASSERTIONS A DÛ ÊTRE REFAITE, et l'erreur est instructive.** La
-> première exigeait que la bulle dépasse le bord droit de `#side-nav` — or le
-> décor de test n'a pas la feuille de Twitch : sa barre prend TOUTE la page,
-> donc une carte de 330 px ne dépassait rien. Relevé : `depasse: -934`. Elle ne
-> mesurait pas le produit, elle mesurait le décor. Le scénario pose désormais
-> la largeur réelle — deux cent quarante pixels — le temps de la mesure.
-
 ## Deux retours de terrain sur la roue, et ce que le décor de test taisait (v4.12.1)
 
 ### 1. La roue n'était pas collée au titre
@@ -27665,7 +28114,15 @@ exactement ce qu'il consomme.
   l'extension (OK / cassé / non applicable) et renvoie le rapport brut. Un
   auto-diagnostic tourne aussi en arrière-plan et avertit dans la console
   (`console.warn`) si Twitch change son markup et qu'un sélecteur critique ne
-  correspond plus — utile pour diagnostiquer une éventuelle panne.
+  correspond plus — utile pour diagnostiquer une éventuelle panne. Cet
+  avertissement **nomme la sonde fautive**, et pas seulement « des sélecteurs » :
+  la page « Erreurs » du navigateur ne retient que le `console.warn`, jamais le
+  tableau imprimé juste après, et un rapport d'utilisateur ne disait donc rien
+  d'exploitable.
+- `tse.diagnose.auto()` — rejoue le contrôle **périodique**, celui qui porte sa
+  mémoire : il n'avertit qu'une fois par incident et se réarme quand tout est
+  redevenu vert. Utile pour reprovoquer l'alerte sans attendre le prochain tour
+  d'entretien. `tse.diagnose()`, lui, ne fait qu'imprimer et ne change rien.
 - `tse.lag()` — **mesure le retard de Twitch** sur les passages en direct :
   combien de temps s'écoule entre le démarrage d'un stream et l'apparition de
   sa carte dans la sidebar (cf. section suivante).
@@ -27913,7 +28370,6 @@ la vérifier, et ne sont jamais empaquetés.
 npm install                        # eslint + vitest + playwright + web-ext + react (le décor du 201)
 npx playwright install chromium    # une fois
 npm run check                      # lint + règles + parité + fiches + paquet + archives + banc en parallèle
-npm run package                    # le .zip à soumettre
 ```
 
 Des vérifications indépendantes :
@@ -27923,7 +28379,7 @@ Des vérifications indépendantes :
 | `npm run lint` | les fichiers JavaScript écrits à la main, le banc et l'outillage — no-undef, `require-atomic-updates`, expressions linéaires, etc. |
 | `npm run unit` | les règles jugées sans navigateur : celles de Repère, et celles des archives |
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
-| `npm run addon` | le paquet : assemblé depuis une liste blanche, complet, et rien de plus |
+| `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
 | `npm test` | le harnais Playwright : 252 scénarios, 2625 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
@@ -27940,6 +28396,35 @@ taille de mémoire finit toujours par l'annoncer fausse — cette ligne disait
 deux pages d'écart. Le compte des scénarios était faux lui aussi, pour une
 raison qu'aucune relecture n'attrape : la numérotation **saute le 52**, si
 bien qu'on lisait la plus haute étiquette au lieu de compter les blocs.
+
+`npm run addon` mérite un mot : ses six assertions de manifeste sont celles que le
+linter ne peut pas connaître, parce qu'elles appartiennent à ce dépôt — la
+version suit `package.json`, le plancher Firefox reste cohérent avec la clé la
+plus récente du manifeste, et le bloc `content_scripts` est **mot pour mot**
+celui de la branche Chrome. Un manifeste peut être parfaitement recevable par
+AMO et avoir silencieusement divergé de l'autre branche ; le linter n'y verrait
+rien.
+
+**Le harnais fait tourner l'extension pour de vrai**, dans Chromium, contre un
+faux Twitch : `tests/support/page.html` reproduit le DOM réel de la barre latérale
+(relevé sur le site, y compris ses pièges — le titre de section vit *à
+l'intérieur* du bouton de tri, la rangée des stories vit *à côté* de
+`#side-nav`, la racine CSS est à 62,5 %) et sert un stub de `gql.twitch.tv`
+piloté par des fixtures. Plusieurs scénarios vont plus loin et servent la page
+sous `https://www.twitch.tv` par interception réseau : sans une origine réelle,
+un `postMessage` vers l'iframe du lecteur n'a nulle part où arriver.
+
+`tests/outils/build.mjs` ne transforme qu'une chose : les constantes de temps
+(`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divisées d'un
+facteur constant pour que plusieurs cycles tiennent dans un test. Les
+*rapports* entre elles sont conservés — c'est eux, et non les valeurs absolues,
+qui décident du comportement. La logique éprouvée est celle du dépôt, ligne
+pour ligne.
+
+Le stub reproduit aussi les défauts mesurés de l'API, parce qu'un harnais trop
+gentil laisse passer les bugs : `games` arrive classé mais `streams` ne l'est
+pas, une chaîne peut manquer d'une réponse à l'autre (échantillonnage), et la
+langue de diffusion d'un stream est indépendante des étiquettes qu'il affiche.
 
 ### Où est quoi, dans `tests/`
 
@@ -27993,207 +28478,6 @@ appliqué à une copie de l'arbre, jamais au dépôt ; une construction ratée o
 un banc qui plante avant qu'une assertion tombe donnent ERREUR, pas un
 verdict ; une assertion tombée, puis un plantage : PRIS, et le plantage est
 noté.
-
-### Le paquet part sans ses commentaires (v3.59)
-
-Ce dépôt commente beaucoup, et c'est voulu : la moitié de ce qu'on sait de ce
-produit est écrite dans ses marges. Mais cette moitié-là vit **ici**, dans un
-dépôt public — elle n'a pas à voyager dans chaque installation ni à traverser
-la file de revue. `npm run addon` retire donc les commentaires du code
-assemblé :
-
-| Fichier | Avant | Après | Commentaires |
-| --- | --- | --- | --- |
-| `content.js` | 2368 Ko | 1114 Ko | 4 917 → **2** |
-| `cadres.js` | 76 Ko | 35 Ko | 171 → **0** |
-| `adblock.js` | 126 Ko | 101 Ko | 301 → **2** |
-| `panneau.js` | 152 Ko | 77 Ko | 221 → **0** |
-| `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
-| `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 1119 Ko | 965 Ko | 2 344 → **3** |
-| `archives-cadre.js` | 34 Ko | 30 Ko | 53 → **0** |
-| `archives-panneau.js` | 13 Ko | 12 Ko | 12 → **0** |
-| `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
-| **les dix** | **3932 Ko** | **2352 Ko** | **−40 %** |
-
-Ces chiffres sont **confrontés à la mesure** à chaque assemblage, ici comme
-dans `README.en.md` et `store/README.md`. Ils ne se calculent pas, ils se
-recopient — et un nombre recopié se périme sans bruit : la fiche du Store a
-annoncé un paquet de 391 Ko pendant deux versions, c'est-à-dire le gain du
-JavaScript **seul**, alors que le CSS était dégraissé lui aussi. `npm run
-addon` relit donc les trois documents et compare ce qu'ils annoncent à ce
-qu'il vient de peser, à 3 % près : assez large pour la croissance ordinaire
-d'une version, trop étroit pour une phrase qui décrit le produit d'avant.
-
-**Le retrait ne concerne QUE le paquet.** Il porte sur la copie assemblée dans
-`dist/paquet/`, jamais sur les fichiers du dépôt : `content.js` garde TOUS ses
-commentaires sur les branches de développement, et `npm run addon` relit les
-sources après l'assemblage pour le constater — une ligne d'écriture qui
-viserait la racine au lieu du paquet ferait échouer le contrôle. Les branches
-`claude/firefox-prod` et `claude/chrome-prod`, elles, sont l'artefact : elles
-n'existent que pour être téléchargées et soumises.
-
-Ce que le paquet ne devient **pas** : minifié, ni obscurci. Les noms, les
-retours à la ligne et l'indentation sont ceux du dépôt, ligne pour ligne — la
-promesse « code source entièrement lisible » des douze fiches reste vraie au
-mot près.
-
-**Les mentions légales restent**, et ce n'est pas une politesse : `adblock.js`
-est du code tiers sous licence MIT, laquelle exige que sa notice accompagne
-« toute copie ou portion substantielle du logiciel » ; les drapeaux et le globe
-de `content.js` viennent d'OpenMoji, sous CC BY-SA 4.0, qui exige
-l'attribution. Les retirer aurait été une infraction, pas un gain de place.
-Tout commentaire portant `Copyright`, `Licence` ou `License` est donc conservé
-tel quel — ce sont exactement les quatre qui restent.
-
-#### Deux garde-fous, et ils ne prouvent pas la même chose
-
-Un découpage naïf casserait le fichier en silence, et il n'y a pas de silence
-plus complet qu'une extension qui ne démarre plus chez l'utilisateur. La
-séquence `//` apparaît dans chaque URL du fichier ; un début de bloc peut vivre
-dans une chaîne. Le découpage est donc fait par **acorn**, jamais par une
-expression régulière.
-
-1. **Le flux de jetons**, vérifié à chaque assemblage : les deux textes doivent
-   rendre les mêmes jetons, mêmes valeurs, même ordre. Rien d'autre qu'un
-   commentaire ne peut alors être parti.
-2. **L'exécution**, parce que le premier ne suffit pas. L'insertion automatique
-   de points-virgules ne se voit **pas** dans un flux de jetons : `return`
-   suivi d'un bloc multiligne puis de `5` rend `undefined`, et les mêmes jetons
-   sans le saut de ligne rendent `5`. Un commentaire de bloc contenant un saut
-   de ligne est donc remplacé par un saut de ligne, et le scénario 66 fait
-   tourner six extraits-pièges avant et après pour le vérifier.
-
-#### Le CSS n'est pas du JavaScript
-
-La feuille de style vit dans un littéral de gabarit — `const CSS = \`…\`` — et
-pour acorn c'est une **chaîne**. Ses 77 commentaires ne sont donc pas des
-commentaires JavaScript, et la première passe ne les voit pas. Une seconde
-passe les retire, et elle a ses propres pièges :
-
-- une séquence `/*` dans une chaîne CSS (`content: "/*"`) n'ouvre rien ;
-- un commentaire **collé à un jeton des deux côtés** ne peut pas être retiré
-  sans changer la règle : `foo/*x*/bar` vaut deux identifiants et deviendrait
-  `foobar`, un seul ; le remplacer par une espace ne sauve rien non plus, car
-  dans un sélecteur `.a/*x*/.b` vaut `.a.b` et l'espace en ferait `.a .b`.
-  Aucun des deux remplacements n'est juste partout, donc on ne retire que les
-  commentaires dont **au moins un côté est déjà une espace** — les 77 le sont ;
-- un commentaire qui déborderait sur une interpolation `${…}` est laissé
-  intact, faute de pouvoir décider.
-
-La passe est **ciblée par le nom de la variable**. Balayer tous les littéraux
-de gabarit abîmerait le jour où l'un d'eux porterait du SVG ou du HTML
-contenant `/*` — là ce n'est pas un commentaire, et le retirer changerait ce
-qui s'affiche. Un seul littéral du fichier contient cette séquence aujourd'hui,
-et c'est bien le CSS.
-
-**La preuve, elle, ne se fait pas dans Node** : c'est le navigateur qui lit ce
-CSS, donc c'est lui qu'on interroge. Le banc prend la feuille que l'extension a
-réellement injectée — interpolations résolues comprises —, la dégraisse, fait
-parser les deux par Chromium et compare son modèle objet : **139 règles, même
-ordre, mêmes déclarations**.
-
-Cette comparaison a d'abord échoué, et l'échec valait la peine : Chromium
-**normalise** ce qu'il ressert — `#fff` devient `rgb(255, 255, 255)`, les
-raccourcis sont éclatés — **sauf les valeurs contenant un `var()`**, qu'il rend
-telles qu'on les a écrites, commentaire au milieu compris. Une règle du fichier
-en porte un dans son `background`. Les règles sont donc comparées après retrait
-des commentaires des deux côtés — ce qui ne coûte rien, puisque le seul cas
-vraiment dangereux (un commentaire retiré entre deux jetons d'une valeur) tombe
-précisément là où Chromium normalise, donc reste visible.
-
-Enfin, `npm run prod` — qui publie les branches PROD READY — rejoue le **banc
-complet sur le fichier tel qu'il part**, sans commentaires. Une publication est
-rare ; les cinq minutes que ça coûte sont le meilleur marché du dépôt.
-`npm run test-livre` fait la même chose à la demande.
-
-#### Ce que ça change à la soumission
-
-Le fichier envoyé n'est plus, octet pour octet, celui du dépôt : c'est un
-fichier **produit** par une étape de construction. AMO demande alors de
-pouvoir remonter à la source, et c'est immédiat ici — le dépôt est public, la
-branche de développement porte `content.js` commenté, et `tests/outils/degraisser.mjs`
-est la seule transformation appliquée. Rien n'est minifié ni obscurci, donc la
-règle qui compte vraiment pour la revue (« code lisible ») n'est pas touchée.
-Si le formulaire réclame une archive des sources, c'est la branche
-`claude/firefox` — ou `claude/chrome` — qu'il faut lui donner.
-
-### Le rendu ne construit plus de balisage (v3.56.0)
-
-Le validateur d'add-ons de Mozilla — lancé sur la branche `claude/firefox`, qui
-partage ce `content.js` — signalait douze écritures `innerHTML`,
-`insertAdjacentHTML` et `outerHTML` dans le rendu. Elles sont à zéro.
-
-Ce n'était pas une correction de sûreté : l'échappement était en place, et les
-douze sites avaient été relus un par un. C'est une correction de **fragilité**.
-La sûreté tenait à ce qu'aucun appel n'oublie `escapeHtml`, et aucune relecture
-ne garantit ça pour l'avenir. Les valeurs venues de Twitch — noms de chaînes,
-catégories, titres, marques — passent désormais par `textContent` ou
-`setAttribute`, qui ne peuvent rien interpréter.
-
-**`escapeHtml` a disparu du fichier faute d'appelant.** C'est la preuve la plus
-courte que la conversion est complète : il n'y a plus d'échappement à oublier.
-
-Le HTML est également sorti des cinq tables de locale. `uiBadgeCostreamOf`
-rendait `Co-stream de <strong>${nom}</strong>` ; elle rend maintenant du texte
-pur où la place du nom est marquée par un `\u0000`, et le rendu y insère un
-`<strong>` construit en DOM. Vingt fonctions, cinq langues — **pas un mot des
-libellés n'a changé**, seul le balisage en est sorti.
-
-`noeudStatique` est la seule porte qui reste vers un analyseur HTML, réservée au
-balisage écrit dans `content.js` : icônes SVG, drapeaux, ossatures. La règle est
-écrite dans le code, à côté de la fonction.
-
-Le scénario 62 vérifie la propriété sur les deux chemins par lesquels du texte
-de Twitch atteint le DOM — le nom d'un invité squad et une catégorie — avec la
-charge `<img src=x onerror="…">`. La mutation qui remet un `innerHTML` à l'un
-des deux endroits ne se contente pas de faire échouer le test : elle **exécute**
-le `onerror`. C'est ce que l'ancien rendu risquait à chaque oubli.
-
-
-### Ce qui part dans le paquet
-
-`npm run addon` assemble `dist/paquet/` à partir d'une **liste blanche** —
-`manifest.json`, `content.js`, `adblock.js`, `icons/`, `_locales/` — puis
-vérifie que tout ce que le manifeste nomme est présent, que rien ne vient
-d'ailleurs, et que les sept locales ont chacune leur `messages.json`.
-`npm run package` en fait le `.zip`.
-
-La liste blanche n'est pas un détail d'ergonomie. Un `.zip` fabriqué à la main
-depuis le dépôt emporte l'outillage — `promo*.mjs`, `tests/` et sa page à
-scripts en ligne — soit un demi-mégaoctet de code qui ne s'exécute chez
-personne, et que les validateurs de magasin analysent quand même. Le portage
-Firefox l'a découvert à ses dépens : cinq avertissements sur sept, à la
-première soumission, venaient de fichiers de test. Une liste noire aurait
-recréé le défaut au premier fichier ajouté ; une liste blanche a le défaut
-inverse, qui est le bon — ce qu'on oublie d'inclure manque, et le contrôle
-le voit.
-
-Le même fichier `tests/outils/addon.mjs` sert sur la branche `claude/firefox`, où il
-ajoute les contrôles propres à AMO et appelle l'`addons-linter` de Mozilla. Il
-lit le manifeste qu'il trouve : deux copies auraient divergé, celle-ci ne le
-peut pas.
-
-**Le harnais fait tourner l'extension pour de vrai**, dans Chromium, contre un
-faux Twitch : `tests/support/page.html` reproduit le DOM réel de la barre latérale
-(relevé sur le site, y compris ses pièges — le titre de section vit *à
-l'intérieur* du bouton de tri, la rangée des stories vit *à côté* de
-`#side-nav`, la racine CSS est à 62,5 %) et sert un stub de `gql.twitch.tv`
-piloté par des fixtures. Plusieurs scénarios vont plus loin et servent la page
-sous `https://www.twitch.tv` par interception réseau : sans une origine réelle,
-un `postMessage` vers l'iframe du lecteur n'a nulle part où arriver.
-
-`tests/outils/build.mjs` ne transforme qu'une chose : les constantes de temps
-(`LIVE_TTL`, `GLOBAL_STRUCT_TICK`, `GLOBAL_FULL_WALK_MS`…), divisées d'un
-facteur constant pour que plusieurs cycles tiennent dans un test. Les
-*rapports* entre elles sont conservés — c'est eux, et non les valeurs absolues,
-qui décident du comportement. La logique éprouvée est celle du dépôt, ligne
-pour ligne.
-
-Le stub reproduit aussi les défauts mesurés de l'API, parce qu'un harnais trop
-gentil laisse passer les bugs : `games` arrive classé mais `streams` ne l'est
-pas, une chaîne peut manquer d'une réponse à l'autre (échantillonnage), et la
-langue de diffusion d'un stream est indépendante des étiquettes qu'il affiche.
 
 ### Captures pour le Chrome Web Store
 
