@@ -2,10 +2,10 @@ import { kindOf, YoutubeError } from '@/lib/youtube/errors';
 import { YOUTUBE } from '../contrat';
 import { debutOnglet, directsDe, fluxDe, listeDe, misesEnLigne, ongletDe } from './donnees';
 import { lireAvec, oublier, relire } from './memoire';
-import { youtube } from './pont';
+import { calme, youtube } from './pont';
 import { partagee, plat, ressemble } from './sienne';
 import { LANGUE } from './textes';
-import { decoder, ditVod, listeVod, nonOfficielle, RE_VOD, type Streamer } from './twitch';
+import { decoder, ditVod, listeVod, nonOfficielle, RE_VOD, fiches, type Streamer } from './twitch';
 
 export interface Source {
   genre: 'chaine' | 'playlist';
@@ -280,24 +280,69 @@ async function trouver(s: Streamer): Promise<{ sources: Source[]; manque?: unkno
 
 /** Le « 8 » : une chaîne de rediffusions qui ne cite que la principale était écartée ; ce qui avait été gardé avant ne vaut plus. */
 const CLE_TROUVEES = 'sources8:';
+const duree = (l: Source[] | undefined): number => (l?.some((x) => x.doute) ? DOUTE : DEMI_JOUR);
+/** Cherche, et garde. `vieux` : ce que l'on savait vaut encore tant qu'il n'a pas cet âge. */
+const chercher = (s: Streamer, vieux: number): Promise<Source[]> => lireAvec(CLE_TROUVEES + s.login, vieux, async () => {
+  const { sources, manque } = await trouver(s);
+  if (!manque) return sources;
+  // En panne, ce que l'on a déjà se montre quand même ; sans rien, on ne conclut pas.
+  if (!sources.length) throw manque;
+  return sources.map((x) => ({ ...x, doute: true }));
+});
+
+/*
+ * REVÉRIFIER DERRIÈRE (4.33.0.34). Où un streamer range ses lives change une fois par an, et le vérifier prend plusieurs demandes : toute la page attendait, deux fois par jour, une réponse qu'elle avait déjà.
+ * Ce que l'on savait sert donc tout de suite, et se revérifie quand la page n'a plus rien à demander. Si la chaîne montrée n'est plus la même, les pages le savent, et repartent de la bonne.
+ */
+const aRevoir = new Map<string, Streamer>();
+let revoit = false;
+/** Deux chaînes à la fois. */
+const DERRIERE = 2;
+let surChange: (logins: string[]) => void = () => {};
+export const quandChange = (f: (logins: string[]) => void): void => { surChange = f; };
+async function revoir(): Promise<void> {
+  if (revoit) return;
+  revoit = true;
+  const change: string[] = [];
+  // Un seul onglet revérifie ; les autres reliront ce qu'il a gardé.
+  await navigator.locks.request('tse-archives-sources', { ifAvailable: true }, async (verrou) => {
+    if (!verrou) return aRevoir.clear();
+    await Promise.all(Array.from({ length: DERRIERE }, async () => {
+      for (let [x] = aRevoir; x; [x] = aRevoir) {
+        const [login, s] = x;
+        aRevoir.delete(login);
+        await calme();
+        const avant = await sourceSue(login);
+        try {
+          // Ses liens ont pu changer sur sa page Twitch : c'est d'eux que l'on part.
+          const fiche = (await (await fiches([login], true)).get(login)) ?? s;
+          const g = await relire<Source[]>(CLE_TROUVEES + login, true);
+          await chercher(fiche, duree(g?.v));
+          if (!meme(avant, await sourceSue(login))) change.push(login);
+        } catch { /* YouTube ou Twitch muets : ce que l'on savait tient jusqu'à la prochaine fois */ }
+      }
+    }));
+  }).catch(() => {});
+  revoit = false;
+  if (change.length) surChange(change);
+}
+
+/** Celle que l'on montrerait, d'après ce qui est déjà su. Une page gardée d'une visite à l'autre ne vaut que si elle en vient toujours. */
+export const sourceSue = async (login: string): Promise<Source | undefined> => ordonnees(lireChoix()[login], siennes(login, (await dejaTrouvees(login)) ?? []))[0];
+export const meme = (a: Source | undefined, b: Source | undefined): boolean => a?.id === b?.id && !a?.partielle === !b?.partielle;
+
+const siennes = (login: string, auto: Source[]): Source[] => {
+  const c = lireChoix()[login] ?? {};
+  return [...(c.vous ? [c.vous] : []), ...auto.filter((x) => !c.non?.includes(x.id) && x.id !== c.vous?.id)];
+};
 /** Les sources connues d'un streamer. La première est celle que l'on montre. */
 export async function sourcesDe(s: Streamer): Promise<Source[]> {
   const c = lireChoix()[s.login] ?? {};
-  let auto: Source[] = [];
-  try {
-    const avant = await dejaTrouvees(s.login);
-    auto = await lireAvec(CLE_TROUVEES + s.login, avant?.some((x) => x.doute) ? DOUTE : DEMI_JOUR, async () => {
-      const { sources, manque } = await trouver(s);
-      if (!manque) return sources;
-      // En panne, ce que l'on a déjà se montre quand même ; sans rien, on ne conclut pas.
-      if (!sources.length) throw manque;
-      return sources.map((x) => ({ ...x, doute: true }));
-    });
-  } catch (e) {
-    if (!c.vous) throw e;
-  }
-  auto = auto.filter((x) => !c.non?.includes(x.id) && x.id !== c.vous?.id);
-  return ordonnees(c, [...(c.vous ? [c.vous] : []), ...auto]);
+  const g = await relire<Source[]>(CLE_TROUVEES + s.login);
+  let auto: Source[] = g?.v ?? [];
+  if (g) { if (Date.now() - g.le >= duree(g.v)) { aRevoir.set(s.login, s); void revoir(); } }
+  else try { auto = await chercher(s, DEMI_JOUR); } catch (e) { if (!c.vous) throw e; }
+  return ordonnees(c, siennes(s.login, auto));
 }
 /** La première est celle que l'on montre, sur les pages comme dans les options. */
 export function ordonnees(c: Choix | undefined, sources: Source[]): Source[] {

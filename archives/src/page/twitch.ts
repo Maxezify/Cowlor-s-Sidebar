@@ -116,35 +116,49 @@ export async function enLive(login: string): Promise<boolean> {
 const PAR_LOT = 5, LOTS = 6;
 /** Le « 2 » : ce qui avait été gardé par trente a perdu des liens. */
 const FICHE = 'twitch2:';
-/** Les fiches Twitch de ces chaînes, gardées un jour. Une chaîne introuvable n'y est pas ; celles que Twitch n'a pas su rendre vont dans `perdues`. */
+/** `null` : Twitch ne connaît pas cette chaîne. `undefined` : il n'a pas su la rendre. */
+type Reponse = Streamer | null | undefined;
+/** La barre et la page demandent souvent les mêmes, au même instant : une seule demande par chaîne, et six envois à la fois pour tout le monde. */
+const enRoute = new Map<string, Promise<Reponse>>();
+const file: { login: string; rendre: (s: Reponse) => void }[] = [];
+let envois = 0;
+const demanderFiche = (login: string): Promise<Reponse> => {
+  let p = enRoute.get(login);
+  if (!p) {
+    p = new Promise<Reponse>((rendre) => { if (file.push({ login, rendre }) === 1) queueMicrotask(envoyer); }).finally(() => enRoute.delete(login));
+    enRoute.set(login, p);
+  }
+  return p;
+};
+const envoyer = (): void => { while (envois < LOTS && file.length) { envois++; void parLot(file.splice(0, PAR_LOT)).finally(() => { envois--; envoyer(); }); } };
+async function parLot(lot: typeof file): Promise<void> {
+  const logins = lot.map((x) => x.login);
+  // Un paquet manqué, c'est cinq chaînes de moins : il a droit à un second essai.
+  const lus = await demander(logins).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => demander(logins))).catch(() => undefined);
+  for (const { login, rendre } of lot) {
+    const s = lus?.get(login) ?? (lus?.entiere ? null : undefined);
+    if (s !== undefined) void garder(FICHE + login, s);
+    rendre(s);
+  }
+}
+/**
+ * La fiche Twitch de chacune de ces chaînes, dès qu'elle est là ; rien pour une chaîne introuvable, une erreur si Twitch n'a pas su la rendre. Gardée un jour.
+ * Plus vieille, elle sert quand même et se redemande derrière : un nom ou une image changent rarement (4.33.0.34). `exactes` : on attend la neuve.
+ */
+export async function fiches(logins: string[], exactes = false): Promise<Map<string, Promise<Streamer | undefined>>> {
+  const gardees = await Promise.all([...new Set(logins)].filter((l) => RE_LOGIN.test(l)).map(async (l) => [l, await relire<Streamer | null>(FICHE + l)] as const));
+  return new Map(gardees.map(([l, g]) => {
+    const p = g && Date.now() - g.le < JOUR ? Promise.resolve(g.v) : demanderFiche(l).then((s) => s ?? (s === null ? null : g?.v));
+    const f = (g?.v && !exactes ? Promise.resolve(g.v) : p).then((s) => { if (s === undefined) throw new Error('Twitch'); return s ?? undefined; });
+    // Une fiche en panne se dit à qui l'attend, pas ici.
+    f.catch(() => {});
+    return [l, f];
+  }));
+}
+/** Les mêmes, toutes ensemble. Une chaîne introuvable n'y est pas ; celles que Twitch n'a pas su rendre vont dans `perdues`. */
 export async function streamers(logins: string[], perdues?: Set<string>): Promise<Map<string, Streamer>> {
   const out = new Map<string, Streamer>();
-  const manque: string[] = [];
-  const vieux = new Map<string, Streamer>();
-  await Promise.all([...new Set(logins)].filter((l) => RE_LOGIN.test(l)).map(async (l) => {
-    const g = await relire<Streamer | null>(FICHE + l);
-    if (g && Date.now() - g.le < JOUR) { if (g.v) out.set(l, g.v); return; }
-    if (g?.v) vieux.set(l, g.v);
-    manque.push(l);
-  }));
-  const lots: string[][] = [];
-  for (let i = 0; i < manque.length; i += PAR_LOT) lots.push(manque.slice(i, i + PAR_LOT));
-  const suite = lots[Symbol.iterator]();
-  await Promise.all(Array.from({ length: LOTS }, async () => { for (const lot of suite) {
-    try {
-      // Un paquet manqué, c'est cinq chaînes de moins : il a droit à un second essai.
-      const lus = await demander(lot).catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => demander(lot)));
-      for (const l of lot) {
-        const s = lus.get(l);
-        if (s) out.set(l, s);
-        if (s || lus.entiere) void garder(FICHE + l, s ?? null);
-        else if (vieux.has(l)) out.set(l, vieux.get(l)!);
-        else perdues?.add(l);
-      }
-    } catch {
-      for (const l of lot) if (vieux.has(l)) out.set(l, vieux.get(l)!); else perdues?.add(l);
-    }
-  } }));
+  for (const [l, f] of await fiches(logins)) { const s = await f.catch(() => void perdues?.add(l)); if (s) out.set(l, s); }
   return out;
 }
 

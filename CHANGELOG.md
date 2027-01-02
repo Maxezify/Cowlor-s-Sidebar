@@ -4,6 +4,38 @@ Une section par version, dans les deux langues : c'est elle que la release
 GitHub publie (`.github/workflows/release.yml`). Le détail — les mesures, les
 essais, ce qui a été écarté — est dans [README.md](README.md).
 
+## 4.33.0.34
+
+### Français
+
+La page « Archives » ne fait plus attendre.
+
+- **Ce que l'on a déjà vu s'affiche tout de suite**, et les nouvelles vidéos s'y ajoutent sans rien
+  déplacer. Au retour le lendemain, « Dernières vidéos » est là en un dixième de seconde.
+- **La première visite va plus vite** : dix demandes à YouTube partent ensemble, et les onglets
+  suivants se préparent pendant que vous regardez le premier.
+- **« Par jeu » s'appelle « Jeux »**, et compte toutes vos chaînes qui ont des archives.
+- **« Duos » : un bouton par duo**, sans limite, le plus fréquent d'abord. Tapez un nom pour n'en
+  garder que les siens.
+- **« Vos mots » passe dans « Ma liste »**, et n'apparaît que si vous surveillez un mot.
+- La phrase sous le champ de « Chaînes favorites » est partie.
+- Une page ouverte au moment où la liste de vos chaînes change ne remet plus l'ancienne.
+
+### English
+
+The "Archives" page no longer keeps you waiting.
+
+- **What you have already seen shows right away**, and new videos join it without moving anything.
+  When you come back the next day, "Latest videos" is there in a tenth of a second.
+- **The first visit is faster**: ten requests to YouTube leave together, and the next tabs get ready
+  while you look at the first one.
+- **"By game" is now "Games"**, and counts all your channels that have archives.
+- **"Duos": one button per duo**, with no limit, the most frequent first. Type a name to keep only
+  theirs.
+- **"Your words" moves to "My list"**, and only appears if you watch for a word.
+- The sentence below the field of "Favorite channels" is gone.
+- A page open at the moment your channel list changes no longer puts the old one back.
+
 ## 4.33.0.33
 
 ### Français

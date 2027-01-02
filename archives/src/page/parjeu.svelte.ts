@@ -1,4 +1,4 @@
-/* L'onglet « Par jeu » : ce que Twitch nous a appris des noms de jeux, et la même chose pour la page d'une vidéo. */
+/* L'onglet « Jeux » : ce que Twitch nous a appris des noms de jeux, et la même chose pour la page d'une vidéo. */
 import { tirees, type Rayon } from './fonds.svelte';
 import { aDemander, apprendre, jouesSurTwitch, ludotheque, oublierJeux, rangees, type Jeu, type Ludotheque, type Rangee } from './jeux';
 import { relire } from './memoire';
@@ -29,9 +29,9 @@ class ParJeu {
       while (this.attend) {
         const l: Rayon[] = this.attend;
         this.attend = undefined;
-        const [, joues] = await Promise.all([apprendre(aDemander(l.flatMap((r) => tirees(r).map((t) => t.video.titre)))), jouesSurTwitch(l.map((r) => r.login))]);
+        const [appris, joues] = await Promise.all([apprendre(aDemander(l.flatMap((r) => tirees(r).map((t) => t.video.titre)))), jouesSurTwitch(l.map((r) => r.login))]);
         this.joues = { ...joues };
-        this.ludo = await ludotheque();
+        if (appris) this.ludo = await ludotheque();
         this.panne = false;
       }
     } catch { this.panne = true; } finally { this.occupe = false; }

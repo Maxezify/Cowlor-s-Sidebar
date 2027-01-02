@@ -18,6 +18,9 @@ export const lireStockage = (k: string): unknown => JSON.parse(tenu.get(k) ?? 'n
 vi.stubGlobal('localStorage', stockage);
 vi.stubGlobal('location', { href: 'https://www.twitch.tv/directory', assign: () => {} });
 vi.stubGlobal('window', globalThis);
+/** Ce qui se fait sous un verrou, derrière la page : `Promise.all(verrous)` attend que ce soit fini. Un seul onglet : il est toujours libre. */
+export const verrous: Promise<unknown>[] = [];
+vi.stubGlobal('navigator', { ...globalThis.navigator, language: globalThis.navigator?.language ?? 'fr', locks: { request: (_nom: string, _options: unknown, faire: (verrou: object) => Promise<unknown>) => { const p = faire({}); verrous.push(p); return p; } } });
 const ecoutes = new EventTarget();
 // Une page rouverte à chaque test : les écoutes des précédentes restent, sans gêner.
 setMaxListeners(0, ecoutes);

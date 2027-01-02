@@ -29,13 +29,16 @@ const table = async (): Promise<Connus> => (connus ??= (await relire<Connus>(CLE
 
 /** Tout effacer, dans les options, vaut aussi pour cette page. */
 export const oublierJeux = (): void => { connus = undefined; };
-/** Demande à Twitch ce qu'il ne nous a pas encore dit. Une panne laisse ces noms sans réponse : on les redemandera. */
-export async function apprendre(noms: Map<string, string>): Promise<void> {
+/** Quatre envois à la fois. */
+const ENSEMBLE = 4;
+/** Demande à Twitch ce qu'il ne nous a pas encore dit, et dit s'il y avait quelque chose à apprendre. Une panne laisse ces noms sans réponse : on les redemandera. */
+export async function apprendre(noms: Map<string, string>): Promise<boolean> {
   const t = await table(), jour = aujourdhui();
   const manque = [...noms].filter(([cle]) => !t[cle] || jour - t[cle]![0] > MOIS);
   const envois: [string, string][][] = [];
   for (let i = 0; i < manque.length; i += PAR_DEMANDE * DEMANDES) envois.push(manque.slice(i, i + PAR_DEMANDE * DEMANDES));
-  for (const envoi of envois) {
+  const suite = envois[Symbol.iterator]();
+  await Promise.all(Array.from({ length: ENSEMBLE }, async () => { for (const envoi of suite) {
     const lots: [string, string][][] = [];
     for (let i = 0; i < envoi.length; i += PAR_DEMANDE) lots.push(envoi.slice(i, i + PAR_DEMANDE));
     const lus = await gql(lots.map((lot) => ({
@@ -46,8 +49,9 @@ export async function apprendre(noms: Map<string, string>): Promise<void> {
       const d = lus[i] as Record<string, Brut | null> | undefined;
       if (d && `a${j}` in d) t[cle] = [jour, jeuDe(d[`a${j}`])];
     }
-    await garder(CLE, t);
-  }
+  } }));
+  if (manque.length) await garder(CLE, t);
+  return manque.length > 0;
 }
 /** Les jeux auxquels ces chaînes ont joué sur Twitch, d'après leurs derniers directs. Twitch les efface après quelques semaines : ce que l'on a su d'eux, on le garde. */
 type Joues = Record<string, [jour: number, jeux: string[]]>;
@@ -55,11 +59,12 @@ const JOUES = 'joues';
 interface Directs { users?: ({ login: string; videos: { edges: { node: { game: { id: string } | null } | null }[] } | null } | null)[] }
 export async function jouesSurTwitch(logins: string[]): Promise<Joues> {
   const t = (await relire<Joues>(JOUES))?.v ?? {}, jour = aujourdhui(), manque = logins.filter((l) => t[l]?.[0] !== jour);
-  for (let i = 0; i < manque.length; i += 10) {
-    const [d] = await gql([{ query: 'query TseArchivesJoues($l:[String!]){users(logins:$l){login videos(first:30,type:ARCHIVE,sort:TIME){edges{node{game{id}}}}}}', variables: { l: manque.slice(i, i + 10) } }]);
+  const lots = Array.from({ length: Math.ceil(manque.length / 10) }, (_, i) => manque.slice(i * 10, i * 10 + 10)), suite = lots[Symbol.iterator]();
+  await Promise.all(Array.from({ length: ENSEMBLE }, async () => { for (const l of suite) {
+    const [d] = await gql([{ query: 'query TseArchivesJoues($l:[String!]){users(logins:$l){login videos(first:30,type:ARCHIVE,sort:TIME){edges{node{game{id}}}}}}', variables: { l } }]);
     for (const u of (d as Directs | undefined)?.users ?? [])
       if (u) t[u.login] = [jour, [...new Set([...(t[u.login]?.[1] ?? []), ...(u.videos?.edges ?? []).flatMap((e) => e.node?.game?.id ?? [])])]];
-  }
+  } }));
   if (manque.length) await garder(JOUES, t);
   return t;
 }
@@ -100,12 +105,17 @@ export class Ludotheque {
 export const ludotheque = async (): Promise<Ludotheque> => new Ludotheque(await table());
 
 export interface Rangee { jeu: Jeu; cartes: Tiree[]; chaines: number }
+/** Les jeux d'une chaîne ne changent qu'avec elle, ou avec ce que l'on sait des jeux : treize mille titres ne se relisent pas à chaque chaîne qui arrive. */
+const deChaine = new WeakMap<Rayon, { ludo: Ludotheque; joues?: string[]; jeux: [Jeu, Tiree][] }>();
+function jeuxDe(r: Rayon, ludo: Ludotheque, joues: string[] | undefined): [Jeu, Tiree][] {
+  let g = deChaine.get(r);
+  if (g?.ludo !== ludo || g.joues !== joues) deChaine.set(r, (g = { ludo, joues, jeux: tirees(r).flatMap((t): [Jeu, Tiree][] => { const jeu = ludo.de(t.video.titre, joues); return jeu ? [[jeu, t]] : []; }) }));
+  return g.jeux;
+}
 /** Une rangée par jeu, toutes chaînes confondues, la vidéo la plus récente d'abord. */
 export function rangees(rayons: Rayon[], ludo: Ludotheque, joues: Joues): Rangee[] {
   const par = new Map<string, Rangee>();
-  for (const r of rayons) for (const t of tirees(r)) {
-    const jeu = ludo.de(t.video.titre, joues[r.login]?.[1]);
-    if (!jeu) continue;
+  for (const r of rayons) for (const [jeu, t] of jeuxDe(r, ludo, joues[r.login]?.[1])) {
     const rangee = par.get(jeu.id) ?? { jeu, cartes: [], chaines: 0 };
     rangee.cartes.push(t);
     par.set(jeu.id, rangee);

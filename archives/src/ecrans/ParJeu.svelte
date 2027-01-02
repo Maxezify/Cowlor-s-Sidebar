@@ -1,4 +1,4 @@
-<!-- L'onglet « Par jeu » : une rangée par jeu, toutes chaînes confondues ; et la page d'un jeu, avec toutes ses vidéos. -->
+<!-- L'onglet « Jeux » : une rangée par jeu, toutes chaînes confondues ; et la page d'un jeu, avec toutes ses vidéos. -->
 <script lang="ts">
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
@@ -10,6 +10,7 @@
   import { vieillir } from '../page/heure.svelte';
   import type { Rangee } from '../page/jeux';
   import { parJeu } from '../page/parjeu.svelte';
+  import { Pose } from '../page/pose.svelte';
   import { releve } from '../page/releve.svelte';
   import { dureeDite, temps } from '../page/temps.svelte';
   import { compare } from '../page/textes';
@@ -21,17 +22,24 @@
   import Vide from './Vide.svelte';
 
   let { jeu, filtre = $bindable(), tri }: { /** Un seul jeu, par son identifiant. */ jeu?: string; filtre: string; tri: 'recent' | 'nombre' | 'nom' } = $props();
-  const CHAINES = 16, RANGEES = 8, PAGE = 24, PAR_RANGEE = 15;
+  const RANGEES = 8, PAGE = 24, PAR_RANGEE = 15;
+  /** Les rangées se réordonnent toutes les deux secondes au plus. */
+  const POSE = 2000;
   const aLHeure = vieillir();
   let lot = $state(RANGEES), page = $state(PAGE);
-  $effect(() => { void fonds.tour; untrack(() => void fonds.voir(CHAINES)); });
+  $effect(() => { void fonds.tour; untrack(() => void fonds.voir()); });
   // La liste des chaînes suivies s'allonge pendant qu'on regarde.
-  $effect(() => { const m = setInterval(() => { releve.veiller(); if (!fonds.occupe && fonds.rayons.length < CHAINES) void fonds.voir(CHAINES); }, 2000); return () => clearInterval(m); });
+  $effect(() => { const m = setInterval(() => { releve.veiller(); if (!fonds.occupe) void fonds.voir(); }, 2000); return () => clearInterval(m); });
   $effect(() => { const l = fonds.rayons; untrack(() => { if (l.length) void parJeu.reconnaitre(l); }); });
 
   const cherche = $derived(normalize(filtre).trim());
   const dit = (c: Tiree) => [c.video.titre, c.rayon.streamer.nom, c.rayon.login].some((x) => normalize(x).includes(cherche));
-  const toutes = $derived(parJeu.rangees(fonds.rayons));
+  const pose = new Pose<Rangee[]>([]);
+  $effect(() => {
+    const neuves = parJeu.rangees(fonds.rayons);
+    return untrack(() => pose.poser(neuves, (avant, apres) => (jeu ? !!avant.length : avant.slice(0, lot).some((r, i) => r.jeu.id !== apres[i]?.jeu.id)), POSE));
+  });
+  const toutes = $derived(pose.vu);
   /** Le nom du jeu garde toute sa rangée ; sinon, seules les vidéos qui portent le mot. */
   const tamiser = (r: Rangee): Rangee => ({ ...r, cartes: r.cartes.filter((c) => temps.tient(c.video) && (!cherche || normalize(r.jeu.nom).includes(cherche) || dit(c))) });
   const rangs = $derived.by(() => {
@@ -44,18 +52,16 @@
   const cartes = $derived(seul ? tamiser(seul).cartes : []);
   const nom = $derived(jeu ? (seul?.jeu.nom ?? parJeu.nomme(jeu)?.nom ?? '') : '');
   const occupe = $derived(fonds.occupe || parJeu.occupe);
-  const fini = $derived(fonds.fini && !occupe);
+  const fini = $derived(fonds.fini && !parJeu.occupe);
   const vide = $derived(jeu ? !cartes.length : !rangs.length);
   const reste = $derived(jeu ? cartes.length > page : rangs.length > lot);
-  const plus = () => {
-    if (reste) { if (jeu) page += PAGE; else lot += RANGEES; } else if (!occupe) void fonds.voir(fonds.voulues + CHAINES);
-  };
+  const plus = () => { if (jeu) page += PAGE; else lot += RANGEES; };
 
   /** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche. */
   export function prononce(): void {
     const mot = filtre.trim();
     if (!mot) return;
-    const sous = nom || t('parJeu');
+    const sous = nom || t('jeux');
     const l = (vide ? (jeu ? (seul?.cartes ?? []) : toutes.flatMap((r) => r.cartes)) : jeu ? cartes : rangs.slice(0, lot).flatMap((r) => r.cartes)).map((c) => ({ login: c.rayon.login, video: c.video }));
     fouillerPlusieurs({ titre: sous, videos: () => l }, mot);
     if (vide) filtre = '';
@@ -66,7 +72,7 @@
   <CarteVideo streamer={c.rayon.streamer} chaine={c.rayon.chaine} video={c.video} liste={c.liste} bas={aLHeure(() => quandVideo(c.video))} {niveau} />
 {/snippet}
 
-<LigneFonds occupe={parJeu.occupe} />
+<LigneFonds />
 {#if parJeu.panne && !parJeu.occupe}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('jeuMuet')} <button type="button" class="ta-lien" onclick={() => void parJeu.reconnaitre(fonds.rayons)}>{t('retry')}</button></span></p>{/if}
 
 {#if jeu}
@@ -75,12 +81,12 @@
     <div><h2>{nom || '…'}</h2>{#if seul}<p>{t('jeuCompte', { n: cartes.length, m: seul.chaines })}</p>{/if}</div>
     <a class="ta-bouton" {...lien({ vue: 'archives', onglet: 'jeux' })}><Icone nom="gauche" />{t('tousJeux')}</a>
   </div>
-  <div class="ta-grille">
+  <div class="ta-grille" role="presentation" aria-busy={occupe} onpointermove={pose.viser}>
     {#each cartes.slice(0, page) as c (c.video.id)}{@render carte(c, 3)}{/each}
-    {#if !fini && !cherche}<Fantomes n={vide ? 6 : 3} />{/if}
+    {#if vide && !fini && !cherche}<Fantomes n={6} />{/if}
   </div>
 {:else}
-  <div class="ta-favoris">
+  <div class="ta-favoris" role="presentation" aria-busy={occupe} onpointermove={pose.viser}>
     {#each rangs.slice(0, lot) as r (r.jeu.id)}
       {const ou = $derived(lien({ vue: 'archives', onglet: 'jeux', jeu: r.jeu.id }))}
       <section class="ta-rayon ta-rayon--jeu">
@@ -97,7 +103,7 @@
     {/if}
   </div>
 {/if}
-{#if reste || (!fonds.fini && !cherche)}{#key `${lot} ${page} ${fonds.voulues} ${occupe}`}<div class="ta-sonde" {@attach enVue(plus)}></div>{/key}{/if}
+{#if reste}{#key `${lot} ${page}`}<div class="ta-sonde" {@attach enVue(plus)}></div>{/key}{/if}
 
 {#if vide && cherche && !occupe}
   <Vide titre={t('videVideos')} texte={t('videTexte')}><button type="button" class="ta-bouton ta-bouton--fort" onclick={prononce}>{t('chercherMot')}</button></Vide>
