@@ -707,6 +707,21 @@
 		arret.signal.addEventListener("abort", () => clearInterval(guet));
 		return () => arret.abort();
 	}
+	/** Où un saut s'arrête. `onTime` espace ses nouvelles : en pause, le dernier de plusieurs sauts rapprochés ne se disait pas. */
+	function surSaut(dire) {
+		const arret = new AbortController();
+		document.addEventListener("seeked", (e) => {
+			const v = video();
+			if (v && e.target === v && !adShowing()) dire({
+				event: "time",
+				time: v.currentTime
+			});
+		}, {
+			capture: true,
+			signal: arret.signal
+		});
+		return () => arret.abort();
+	}
 	var recit;
 	/** `fin` s'arrête avec le canal : ce qui écoute le lecteur s'arrête aussi. */
 	var reponses = (dire, fin) => ({
@@ -852,6 +867,7 @@
 					event: "time",
 					time
 				})),
+				surSaut(dire),
 				surveiller(dire),
 				surGeste(dire)
 			]) fin.signal.addEventListener("abort", f);

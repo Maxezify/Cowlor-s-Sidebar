@@ -303,14 +303,14 @@ try {
   const cadre = (id) => page.frames().find((f) => f.url().includes(`/embed/${id}`));
   const lu = (id) => cadre(id).evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, pause: v.paused, muet: v.muted }; });
   await jusqua(async () => (await lu('aeltris0001')).t > 0);
-  await cadre('aeltris0001').evaluate(() => { const v = document.querySelector('video'); v.currentTime = 60; v.muted = false; });
-  // La page l'apprend du lecteur, un instant après : on la laisse jouer un peu.
+  // Le faux lecteur va six fois trop vite : à l'allure vraie, deux secondes de lecture en sont deux.
+  await cadre('aeltris0001').evaluate(() => { const v = document.querySelector('video'); v.playbackRate = 1; v.currentTime = 60; v.muted = false; });
   await jusqua(async () => (await lu('aeltris0001')).t >= 62);
   await clic(quand, T.momentGarder);
   await quand(() => document.activeElement?.closest('.ta-moment') !== null);
   await page.keyboard.type('La tour tombe');
   const moment = await quand(() => { const m = JSON.parse(localStorage.getItem('tse:archives:moments') ?? '[]')[0]; return m?.note === 'La tour tombe' && m; });
-  ok('« Garder ce moment » : cinq secondes plus tôt, et la note s\'écrit sans un clic de plus', moment?.t >= 55 && moment.t < 64, JSON.stringify(moment));
+  ok('« Garder ce moment » : cinq secondes plus tôt, et la note s\'écrit sans un clic de plus', moment?.t >= 55 && moment.t < 62, JSON.stringify(moment));
 
   await clic(quand, T.doubleVoir.replaceAll('{nom}', 'Marbek'));
   await quand(() => !!document.querySelector('.ta-second iframe'));

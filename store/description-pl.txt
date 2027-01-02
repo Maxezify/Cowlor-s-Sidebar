@@ -57,7 +57,7 @@ Kursor „▶” na tym pasku otwiera co-stream obok siebie, bez opuszczania str
 
 - Mówi, co otworzy: „Oglądaj 3 naraz”. Uczestnicy, których nie obserwujesz, pojawiają się na jego końcu: najedź na nich, aby ich dodać, albo otwórz cały co-stream przez Shift+klik.
 - Kliknięcie kafelka daje mu dźwięk — klawisze od 1 do 6 też — a czat podąża za dźwiękiem.
-- Transmisje same wyrównują się do wspólnego dźwięku, po mniej więcej minucie słuchania (od Firefoksa 150).
+- Transmisje same wyrównują się do wspólnego dźwięku, po mniej więcej minucie słuchania.
 - Najwyżej sześć transmisji na ekranie; pozostałe czekają pod spodem, a kliknięcie je wprowadza.
 - Nic ukrytego: sala nie daje punktów kanału, a reklamy lecą w niej jak wszędzie.
 
@@ -154,7 +154,7 @@ Rozszerzenie mówi językiem twojego interfejsu, w każdym napisie, odznace i po
 - 🌐 …i angielski dla wszystkich pozostałych języków.
 
 ➤ 🚀 NA START
-1. Kliknij „Dodaj do Firefoksa”.
+1. Kliknij „Dodaj do Chrome”.
 2. Odśwież stronę.
 
 To wszystko. Kółko zębate obok tytułu paska bocznego otwiera przewodnik, kiedy tylko chcesz.

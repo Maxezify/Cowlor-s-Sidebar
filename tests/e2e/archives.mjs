@@ -1096,6 +1096,17 @@ scenario('249. Garder un moment d\'une vidéo, avec sa note et son lien ; sauter
     const [h] = await gardes();
     ok('« −5 s » le fait commencer plus tôt, et le rejoue de là', h.t === g.t - 5 && h.note === g.note && plusTot >= h.t - 0.5 && plusTot < g.t && await p.locator('#tse-archives .ta-moments-ici li').count() === 1, JSON.stringify({ plusTot, h }));
 
+    // En pause, deux coups de flèche rapprochés : le lecteur ne dit sa position que toutes les quatre dixièmes de seconde, et le second saut passait inaperçu.
+    await cadre().evaluate(async () => { const v = document.querySelector('video'); v.pause(); await new Promise((r) => { setTimeout(r, 700); });
+      for (const t of [150, 160]) { v.currentTime = t; await new Promise((r) => { v.addEventListener('seeked', r, { once: true }); }); } });
+    await wait(p, 600);
+    await bouton(T.momentGarder).click();
+    await quand(p, () => JSON.parse(localStorage.getItem('tse:archives:moments')).length === 2);
+    const enPause = (await gardes()).map((x) => x.t).filter((t) => t !== h.t);
+    ok('en pause, après deux sauts rapprochés, c\'est bien le dernier que l\'on garde', JSON.stringify(enPause) === '[155]', JSON.stringify(enPause));
+    await p.locator('#tse-archives .ta-moment').getByRole('button', { name: T.momentOter }).click();
+    await quand(p, () => JSON.parse(localStorage.getItem('tse:archives:moments')).length === 1);
+
     await aller('&onglet=liste');
     await p.waitForSelector('#tse-archives .ta-moments .ta-carte');
     const carte = await p.evaluate(() => { const c = document.querySelector('#tse-archives .ta-moments .ta-carte'); return [c.querySelector('.ta-etiquette--haut')?.textContent, c.querySelector('h4').textContent, ...[...c.querySelectorAll('.ta-texte p')].map((x) => x.textContent.trim())]; });

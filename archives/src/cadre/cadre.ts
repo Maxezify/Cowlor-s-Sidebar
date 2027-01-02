@@ -164,6 +164,16 @@ function surveiller(dire: (n: Nouvelle) => void): () => void {
   return () => arret.abort();
 }
 
+/** Où un saut s'arrête. `onTime` espace ses nouvelles : en pause, le dernier de plusieurs sauts rapprochés ne se disait pas. */
+function surSaut(dire: (n: Nouvelle) => void): () => void {
+  const arret = new AbortController();
+  document.addEventListener('seeked', (e) => {
+    const v = lecteur.video();
+    if (v && e.target === v && !lecteur.adShowing()) dire({ event: 'time', time: v.currentTime });
+  }, { capture: true, signal: arret.signal });
+  return () => arret.abort();
+}
+
 type Reponses = { [M in keyof Questions]: (p: Questions[M][0], s: AbortSignal) => Questions[M][1] | Promise<Questions[M][1]> };
 
 let recit: (() => void) | undefined;
@@ -266,7 +276,7 @@ if (window.parent !== window && (!DESSUS || DESSUS === 'null' || DESSUS === DEHO
     const dire = (n: Nouvelle) => port.postMessage(n);
     const fin = new AbortController();
     servir(port, reponses(dire, fin.signal));
-    for (const f of [lecteur.onTime((time) => dire({ event: 'time', time })), surveiller(dire), surGeste(dire)]) fin.signal.addEventListener('abort', f);
+    for (const f of [lecteur.onTime((time) => dire({ event: 'time', time })), surSaut(dire), surveiller(dire), surGeste(dire)]) fin.signal.addEventListener('abort', f);
     arreter = () => fin.abort();
   });
   annoncer();
