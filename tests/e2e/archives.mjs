@@ -808,7 +808,8 @@ scenario('247. « Ma liste » — reprendre où l\'on en était, garder pour plu
     const aller = (q) => p.goto(`https://www.twitch.tv/directory?tse=archives${q}`);
     const reprendre = () => p.evaluate(() => [...document.querySelectorAll('#tse-archives .ta-reprendre .ta-carte')].map((c) => [c.querySelector('h4').textContent.trim(), c.querySelector('.ta-etiquette--bas')?.textContent, Math.round(parseFloat(c.querySelector('.ta-avance i')?.style.width)), c.querySelector('.ta-carte-titre').getAttribute('aria-label')]));
     await aller('');
-    await quand(p, () => document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon').length === 2);
+    // Le nom, et pas l'étagère : pendant le chargement, elle est là sans lui.
+    await quand(p, () => document.querySelectorAll('#tse-archives .ta-favoris > .ta-rayon .ta-nom').length === 2);
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-reprendre .ta-carte').length === 2, null, 5_000);
     const tete = await reprendre(), premiere = await p.evaluate(() => { const r = document.querySelector('#tse-archives .ta-reprendre'), f = document.querySelector('#tse-archives .ta-favoris .ta-nom'); return !!(r.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
     ok('« À reprendre » est en tête des chaînes favorites : la dernière regardée d\'abord, ce qu\'il en reste, sa barre ; rien d\'une chaîne que l\'on ne suit pas',
