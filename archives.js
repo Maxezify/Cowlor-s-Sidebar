@@ -67,6 +67,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		};
 	}
 
+	function to_array(value, n) {
+		if (Array.isArray(value)) return value;
+		if (n === void 0) return Array.from(value);
+		if (!(Symbol.iterator in Object(value))) {
+			const length = Math.min(
+				n,
+
+				value.length
+			);
+			return Array.from({ length }, (_, i) =>   value[i]);
+		}
+
+		const array = [];
+		  for (const element of value) {
+			array.push(element);
+			if (array.length === n) break;
+		}
+		return array;
+	}
+
 	var MANAGED_EFFECT = 1 << 24;
 	var DIRTY = 2048;
 	var MAYBE_DIRTY = 4096;
@@ -1923,6 +1943,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var $window;
 
+	var $document;
+
 	var is_firefox;
 
 	var first_child_getter = invalid_bundler_config;
@@ -1932,6 +1954,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function init_operations() {
 		if ($window !== void 0) return;
 		$window = window;
+		$document = document;
 		var element_prototype = Element.prototype;
 		var node_prototype = Node.prototype;
 		var text_prototype = Text.prototype;
@@ -5953,6 +5976,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "In derselben Playlist",
 			toutAfficher: "Alle anzeigen",
 			copierLien: "Link kopieren",
+			maListe: "Meine Liste",
+			aReprendre: "Weiterschauen",
+			reste: "noch {duree}",
+			repriseOter: "Aus „Weiterschauen“ entfernen",
+			plusTard: "Später ansehen",
+			plusTardDe: "Später ansehen: {titre}",
+			plusTardOter: "Aus „Später ansehen“ entfernen",
+			depuisDebut: "Von Anfang an",
+			titreCommence: "{titre}, zu {n} % gesehen",
+			repriseA: "Die Wiedergabe geht bei {t} weiter, wo du aufgehört hast.",
+			jai: "Ich habe",
+			jaiTout: "alle Zeit der Welt",
+			jaiAide: "Nur Videos zeigen, die in diese Zeit passen. Bei einem angefangenen Video zählt nur der Rest.",
+			rienTient: "Kein Video passt in {duree}",
+			surprends: "Überrasch mich",
+			surprendsAide: "Startet ein Archivvideo, das du noch nie gesehen hast, zufällig aus deinen gefolgten Kanälen.",
+			surpriseRien: "Diesmal wurde kein ungesehenes Archivvideo gefunden. Versuch es noch einmal: Dann werden andere Kanäle gezogen.",
+			surpriseRienEn: "Diesmal wurde kein ungesehenes Archivvideo unter {duree} gefunden. Versuch es noch einmal oder nimm dir mehr Zeit.",
+			surpriseAutre: "Ein anderes",
+			momentGarder: "Moment merken",
+			momentAide: "Merkt sich, was gerade passiert ist, auf Wunsch mit Notiz. Zu finden in „Meine Liste“.",
+			momentGarde: "Moment bei {t} gemerkt",
+			momentTot: "Früher beginnen",
+			momentTard: "Später beginnen",
+			momentNote: "Eine Notiz, wenn du magst",
+			momentOter: "Moment entfernen",
+			momentsGardes: "Gemerkte Momente",
+			vosMots: "Deine Wörter",
+			livesManques: "Verpasste Streams",
+			livesManquesTexte: "Sie liefen, während du weg warst, und ihr Archiv ist online.",
+			liveDu: "Stream vom {jour}",
+			manqueOter: "Aus dieser Liste entfernen",
+			entreGuillemets: "„{mot}“",
+			motsRien: "Bisher sagt sie kein neues Archivvideo. Sobald es so weit ist, erscheint ein Hinweis bei „Archiv“.",
+			motsAucun: "Gib in den Optionen ein Wort ein, zum Beispiel deinen Namen: Bei „Archiv“ erscheint ein Hinweis, sobald ein neues Archivvideo deiner gefolgten Kanäle es sagt.",
+			motsOptions: "Optionen öffnen",
+			motPassages: "Alle Stellen ({n})",
+			motOter: "Hinweis entfernen",
+			motDit: "Hier wird „{mot}“ gesagt",
+			nouveau: "Neu",
+			alertesN: "{n} {n|neues Archivvideo sagt|neue Archivvideos sagen} eines deiner Wörter",
+			archivesAlertes: "Archiv, {n} {n|neues Archivvideo sagt|neue Archivvideos sagen} eines deiner Wörter",
+			pausesSauter: "Pausen überspringen",
+			pausesAide: "Wenn länger als eine halbe Minute niemand spricht, springt die Wiedergabe zur nächsten Stimme. Das gilt für alle Videos.",
+			pausesCompte: "{n} {n|Pause|Pausen} zum Überspringen in diesem Video, insgesamt {duree}.",
+			pausesAucune: "Keine lange Pause in diesem Video.",
+			pausesMusique: "Hier läuft viel Musik: Es wird nichts übersprungen.",
+			pausesMuette: "Dieses Video hat keine Untertitel: Die Pausen lassen sich nicht finden.",
+			pausesPanne: "Die Untertitel konnten nicht gelesen werden.",
+			doubleVoir: "Diesen Moment bei {nom} suchen",
+			doubleAide: "Wenn ein Archivvideo von {nom} dieselbe Szene zeigt, läuft es neben diesem, auf die Sekunde genau.",
+			doubleCherche: "Suche im Archiv von {nom}…",
+			doubleAbsent: "Kein Archivvideo von {nom} zeigt diesen Moment.",
+			doubleMuette: "Ohne Untertitel in diesem Video lässt sich derselbe Moment anderswo nicht finden.",
+			doubleNom: "Zwei Blickwinkel",
+			doubleSon: "Ton von",
+			doubleCale: "Beide Videos laufen gemeinsam.",
+			doubleDehors: "Diese Stelle ist nicht im Archivvideo von {nom}.",
+			doubleRefus: "YouTube lässt das Video von {nom} hier nicht abspielen.",
+			doubleOuvrir: "Archivvideo von {nom} öffnen",
+			doubleFermer: "Zurück zu einem Video",
+			pausePassee: "Pause übersprungen: {duree}",
+			pauseRevenir: "Zurück",
+			listeOrdre: "Zieh eine Karte, um sie zu verschieben, oder nutze ihr Menü „…“.",
+			placerTete: "Ganz nach vorn",
+			placerAvant: "Einen Platz nach vorn",
+			placerApres: "Einen Platz nach hinten",
+			placeListe: "{titre}: {i} von {n}",
+			oterVues: "Gesehene Videos entfernen",
+			suiteListe: "Als Nächstes in deiner Liste",
+			listeVide: "Deine Liste ist leer",
+			listeVideTexte: "Ein angefangenes Video kommt von selbst hierher und geht da weiter, wo du aufgehört hast. Um eines beiseitezulegen, fahr über seine Karte und klick auf das Lesezeichen. Auch die Momente, die du dir in einem Video merkst, landen hier.",
+			parJeu: "Nach Spiel",
+			decouvrir: "Entdecken",
+			fondsCompte: "Aus den Archiven von {n} {n|Kanal|Kanälen}, die meistgesehenen zuerst.",
+			fondsLoin: "Weiter in die Vergangenheit",
+			fondsLoinAide: "Liest bis zu zweihundert ältere Videos pro Kanal",
+			jeuCompte: "{n} {n|Video|Videos} · {m} {m|Kanal|Kanäle}",
+			tousJeux: "Alle Spiele",
+			triJeu: "Name des Spiels",
+			jeuMuet: "Twitch hat nicht geantwortet: Einige Spiele können fehlen.",
+			jeuxRien: "Kein Spiel erkannt",
+			jeuxRienTexte: "Ein Spiel bekommt seine Reihe, sobald zwei Videos seinen Namen im Titel tragen.",
+			jeuVideos: "Alle Videos zu {jeu}",
+			ceJour: "An diesem Tag",
+			ceJourTexte: "Was deine Kanäle in früheren Jahren rund um den {jour} veröffentlicht haben.",
+			jourRien: "Rund um dieses Datum ist in den gelesenen Archiven nichts.",
+			jourPlus: "Frühere Jahre ansehen",
+			duos: "Duos",
+			duosTexte: "Videos, deren Titel einen anderen Kanal nennt, dem du folgst.",
+			duosRien: "Kein Titel nennt einen anderen Kanal, dem du folgst.",
+			duosTous: "Alle",
+			avec: "mit {noms}",
 			pasSaChaine: "Das ist nicht der richtige Kanal",
 			partenaire: "Verifizierter Partner",
 			pasDAutre: "YouTube findet keinen weiteren.",
@@ -6199,6 +6315,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "In the same playlist",
 			toutAfficher: "View all",
 			copierLien: "Copy link",
+			maListe: "My list",
+			aReprendre: "Continue watching",
+			reste: "{duree} left",
+			repriseOter: "Remove from “Continue watching”",
+			plusTard: "Watch later",
+			plusTardDe: "Watch later: {titre}",
+			plusTardOter: "Remove from “Watch later”",
+			depuisDebut: "From the beginning",
+			titreCommence: "{titre}, {n}% watched",
+			repriseA: "Playback resumes at {t}, where you left off.",
+			jai: "I have",
+			jaiTout: "plenty of time",
+			jaiAide: "Keep only the videos that fit in this time. For one you have started, only what is left counts.",
+			rienTient: "No video fits in {duree}",
+			surprends: "Surprise me",
+			surprendsAide: "Plays an archive you have never seen, picked at random from the channels you follow.",
+			surpriseRien: "No unseen archive was found this time. Try again: other channels will be drawn.",
+			surpriseRienEn: "No unseen archive under {duree} was found this time. Try again, or allow more time.",
+			surpriseAutre: "Another one",
+			momentGarder: "Save this moment",
+			momentAide: "Saves what just happened, with a note if you like. Find it again in “My list”.",
+			momentGarde: "Moment saved at {t}",
+			momentTot: "Start earlier",
+			momentTard: "Start later",
+			momentNote: "A note, if you like",
+			momentOter: "Remove this moment",
+			momentsGardes: "Saved moments",
+			vosMots: "Your words",
+			livesManques: "Streams you missed",
+			livesManquesTexte: "They happened while you were away, and their archive is online.",
+			liveDu: "Stream of {jour}",
+			manqueOter: "Remove from this list",
+			entreGuillemets: "“{mot}”",
+			motsRien: "No new archive says them so far. A badge will appear on “Archives” as soon as one does.",
+			motsAucun: "Give a word in the options, your username for example: a badge appears on “Archives” when a new archive from your followed channels says it.",
+			motsOptions: "Open the options",
+			motPassages: "All mentions ({n})",
+			motOter: "Remove this alert",
+			motDit: "“{mot}” is said in it",
+			nouveau: "New",
+			alertesN: "{n} new {n|archive says|archives say} one of your words",
+			archivesAlertes: "Archives, {n} new {n|archive says|archives say} one of your words",
+			pausesSauter: "Skip breaks",
+			pausesAide: "When nobody speaks for more than half a minute, playback moves on to the next voice. This applies to every video.",
+			pausesCompte: "{n} {n|break|breaks} to skip in this video, {duree} in all.",
+			pausesAucune: "No long break in this video.",
+			pausesMusique: "Lots of music here: nothing is skipped.",
+			pausesMuette: "This video has no captions, so its breaks cannot be found.",
+			pausesPanne: "The captions could not be read.",
+			doubleVoir: "Find this moment on {nom}’s side",
+			doubleAide: "If one of {nom}’s archives shows the same scene, it plays next to this one, at the same second.",
+			doubleCherche: "Searching {nom}’s archives…",
+			doubleAbsent: "None of {nom}’s archives shows this moment.",
+			doubleMuette: "Without captions on this video, the same moment cannot be found elsewhere.",
+			doubleNom: "Two points of view",
+			doubleSon: "Sound from",
+			doubleCale: "Both videos play together.",
+			doubleDehors: "This part is not in {nom}’s archive.",
+			doubleRefus: "YouTube does not let {nom}’s video play here.",
+			doubleOuvrir: "Open {nom}’s archive",
+			doubleFermer: "Back to one video",
+			pausePassee: "Break skipped: {duree}",
+			pauseRevenir: "Go back",
+			listeOrdre: "Drag a card to move it, or use its “…” menu.",
+			placerTete: "Move to the top",
+			placerAvant: "Move one place earlier",
+			placerApres: "Move one place later",
+			placeListe: "{titre}: {i} of {n}",
+			oterVues: "Remove watched videos",
+			suiteListe: "Next in your list",
+			listeVide: "Your list is empty",
+			listeVideTexte: "A video you have started comes here by itself, and resumes where you left it. To set one aside, hover over its card and click the bookmark. The moments you save during a video come here too.",
+			parJeu: "By game",
+			decouvrir: "Discover",
+			fondsCompte: "From the archives of {n} {n|channel|channels}, the ones you watch most first.",
+			fondsLoin: "Go further back in time",
+			fondsLoinAide: "Reads up to two hundred older videos per channel",
+			jeuCompte: "{n} {n|video|videos} · {m} {m|channel|channels}",
+			tousJeux: "All games",
+			triJeu: "Game name",
+			jeuMuet: "Twitch did not answer: some games may be missing.",
+			jeuxRien: "No game recognized",
+			jeuxRienTexte: "A game gets its row as soon as two videos have its name in their title.",
+			jeuVideos: "All {jeu} videos",
+			ceJour: "On this day",
+			ceJourTexte: "What your channels put online around {jour} in past years.",
+			jourRien: "Nothing around this date in the archives read.",
+			jourPlus: "See earlier years",
+			duos: "Duos",
+			duosTexte: "Videos whose title names another channel you follow.",
+			duosRien: "No title names another channel you follow.",
+			duosTous: "All",
+			avec: "with {noms}",
 			pasSaChaine: "This isn’t their channel",
 			partenaire: "Verified partner",
 			pasDAutre: "YouTube finds no other one.",
@@ -6445,6 +6654,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "En la misma lista",
 			toutAfficher: "Ver todo",
 			copierLien: "Copiar el enlace",
+			maListe: "Mi lista",
+			aReprendre: "Seguir viendo",
+			reste: "quedan {duree}",
+			repriseOter: "Quitar de «Seguir viendo»",
+			plusTard: "Ver más tarde",
+			plusTardDe: "Ver más tarde: {titre}",
+			plusTardOter: "Quitar de «Ver más tarde»",
+			depuisDebut: "Desde el principio",
+			titreCommence: "{titre}, visto al {n} %",
+			repriseA: "La reproducción sigue en {t}, donde la dejaste.",
+			jai: "Tengo",
+			jaiTout: "todo el tiempo",
+			jaiAide: "Mostrar solo los vídeos que caben en ese tiempo. De uno ya empezado, cuenta lo que queda por ver.",
+			rienTient: "Ningún vídeo cabe en {duree}",
+			surprends: "Sorpréndeme",
+			surprendsAide: "Reproduce una repetición que nunca has visto, al azar entre los canales que sigues.",
+			surpriseRien: "Esta vez no se ha encontrado ninguna repetición sin ver. Prueba otra vez: saldrán otros canales.",
+			surpriseRienEn: "Esta vez no se ha encontrado ninguna repetición sin ver de menos de {duree}. Prueba otra vez o elige más tiempo.",
+			surpriseAutre: "Otra",
+			momentGarder: "Guardar este momento",
+			momentAide: "Guarda lo que acaba de pasar, con una nota si quieres. Lo encontrarás en «Mi lista».",
+			momentGarde: "Momento guardado en {t}",
+			momentTot: "Empezar antes",
+			momentTard: "Empezar después",
+			momentNote: "Una nota, si quieres",
+			momentOter: "Quitar este momento",
+			momentsGardes: "Momentos guardados",
+			vosMots: "Tus palabras",
+			livesManques: "Directos que te perdiste",
+			livesManquesTexte: "Ocurrieron en tu ausencia, y su archivo ya está en línea.",
+			liveDu: "Directo del {jour}",
+			manqueOter: "Quitar de esta lista",
+			entreGuillemets: "«{mot}»",
+			motsRien: "Por ahora ningún archivo nuevo las pronuncia. Aparecerá un aviso en «Archivo» en cuanto ocurra.",
+			motsAucun: "Escribe una palabra en las opciones, tu apodo por ejemplo: aparece un aviso en «Archivo» cuando un archivo nuevo de tus canales seguidos la pronuncia.",
+			motsOptions: "Abrir las opciones",
+			motPassages: "Todos los momentos ({n})",
+			motOter: "Quitar este aviso",
+			motDit: "Se pronuncia «{mot}»",
+			nouveau: "Nuevo",
+			alertesN: "{n} {n|archivo nuevo dice|archivos nuevos dicen} una de tus palabras",
+			archivesAlertes: "Archivo, {n} {n|archivo nuevo dice|archivos nuevos dicen} una de tus palabras",
+			pausesSauter: "Saltar las pausas",
+			pausesAide: "Cuando nadie habla durante más de medio minuto, la reproducción pasa a la siguiente voz. Vale para todos los vídeos.",
+			pausesCompte: "{n} {n|pausa|pausas} para saltar en este vídeo, {duree} en total.",
+			pausesAucune: "Ninguna pausa larga en este vídeo.",
+			pausesMusique: "Aquí hay mucha música: no se salta nada.",
+			pausesMuette: "Este vídeo no tiene subtítulos: no se pueden encontrar las pausas.",
+			pausesPanne: "No se pudieron leer los subtítulos.",
+			doubleVoir: "Buscar este momento en {nom}",
+			doubleAide: "Si un archivo de {nom} muestra la misma escena, se reproduce junto a este, en el mismo segundo.",
+			doubleCherche: "Buscando en los archivos de {nom}…",
+			doubleAbsent: "Ningún archivo de {nom} muestra este momento.",
+			doubleMuette: "Sin subtítulos en este vídeo, no se puede encontrar el mismo momento en otro.",
+			doubleNom: "Dos puntos de vista",
+			doubleSon: "Sonido de",
+			doubleCale: "Los dos vídeos avanzan juntos.",
+			doubleDehors: "Esta parte no está en el archivo de {nom}.",
+			doubleRefus: "YouTube no permite reproducir aquí el vídeo de {nom}.",
+			doubleOuvrir: "Abrir el archivo de {nom}",
+			doubleFermer: "Volver a un solo vídeo",
+			pausePassee: "Pausa saltada: {duree}",
+			pauseRevenir: "Volver",
+			listeOrdre: "Arrastra una tarjeta para cambiarla de sitio, o usa su menú «…».",
+			placerTete: "Poner al principio",
+			placerAvant: "Adelantar un puesto",
+			placerApres: "Atrasar un puesto",
+			placeListe: "{titre}: {i} de {n}",
+			oterVues: "Quitar los vídeos vistos",
+			suiteListe: "Lo siguiente en tu lista",
+			listeVide: "Tu lista está vacía",
+			listeVideTexte: "Un vídeo empezado llega aquí solo y sigue donde lo dejaste. Para apartar uno, pasa el ratón por su tarjeta y haz clic en el marcador. Los momentos que guardas durante un vídeo también llegan aquí.",
+			parJeu: "Por juego",
+			decouvrir: "Descubrir",
+			fondsCompte: "A partir de los archivos de {n} {n|canal|canales}, primero los que más ves.",
+			fondsLoin: "Ir más atrás en el tiempo",
+			fondsLoinAide: "Lee hasta doscientos vídeos más antiguos por canal",
+			jeuCompte: "{n} {n|vídeo|vídeos} · {m} {m|canal|canales}",
+			tousJeux: "Todos los juegos",
+			triJeu: "Nombre del juego",
+			jeuMuet: "Twitch no ha respondido: pueden faltar juegos.",
+			jeuxRien: "Ningún juego reconocido",
+			jeuxRienTexte: "Un juego tiene su fila en cuanto dos vídeos llevan su nombre en el título.",
+			jeuVideos: "Todos los vídeos de {jeu}",
+			ceJour: "Tal día como hoy",
+			ceJourTexte: "Lo que tus canales publicaron en torno al {jour} en años anteriores.",
+			jourRien: "Nada en torno a esta fecha en los archivos leídos.",
+			jourPlus: "Ver los años anteriores",
+			duos: "Dúos",
+			duosTexte: "Los vídeos cuyo título nombra a otro canal que sigues.",
+			duosRien: "Ningún título nombra a otro canal que sigues.",
+			duosTous: "Todos",
+			avec: "con {noms}",
 			pasSaChaine: "No es su canal",
 			partenaire: "Partner verificado",
 			pasDAutre: "YouTube no encuentra ningún otro.",
@@ -6691,6 +6993,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "En la misma lista",
 			toutAfficher: "Ver todo",
 			copierLien: "Copiar el enlace",
+			maListe: "Mi lista",
+			aReprendre: "Seguir viendo",
+			reste: "quedan {duree}",
+			repriseOter: "Quitar de “Seguir viendo”",
+			plusTard: "Ver más tarde",
+			plusTardDe: "Ver más tarde: {titre}",
+			plusTardOter: "Quitar de “Ver más tarde”",
+			depuisDebut: "Desde el principio",
+			titreCommence: "{titre}, visto al {n} %",
+			repriseA: "La reproducción sigue en {t}, donde la dejaste.",
+			jai: "Tengo",
+			jaiTout: "todo el tiempo",
+			jaiAide: "Mostrar solo los videos que caben en ese tiempo. De uno ya empezado, cuenta lo que queda por ver.",
+			rienTient: "Ningún video cabe en {duree}",
+			surprends: "Sorpréndeme",
+			surprendsAide: "Reproduce una repetición que nunca viste, al azar entre los canales que sigues.",
+			surpriseRien: "Esta vez no se encontró ninguna repetición sin ver. Prueba otra vez: saldrán otros canales.",
+			surpriseRienEn: "Esta vez no se encontró ninguna repetición sin ver de menos de {duree}. Prueba otra vez o elige más tiempo.",
+			surpriseAutre: "Otra",
+			momentGarder: "Guardar este momento",
+			momentAide: "Guarda lo que acaba de pasar, con una nota si quieres. Lo encontrarás en “Mi lista”.",
+			momentGarde: "Momento guardado en {t}",
+			momentTot: "Empezar antes",
+			momentTard: "Empezar después",
+			momentNote: "Una nota, si quieres",
+			momentOter: "Quitar este momento",
+			momentsGardes: "Momentos guardados",
+			vosMots: "Tus palabras",
+			livesManques: "Directos que te perdiste",
+			livesManquesTexte: "Ocurrieron en tu ausencia, y su archivo ya está en línea.",
+			liveDu: "Directo del {jour}",
+			manqueOter: "Quitar de esta lista",
+			entreGuillemets: "«{mot}»",
+			motsRien: "Por ahora ningún archivo nuevo las pronuncia. Aparecerá un aviso en «Archivo» en cuanto ocurra.",
+			motsAucun: "Escribe una palabra en las opciones, tu apodo por ejemplo: aparece un aviso en «Archivo» cuando un archivo nuevo de tus canales seguidos la pronuncia.",
+			motsOptions: "Abrir las opciones",
+			motPassages: "Todos los momentos ({n})",
+			motOter: "Quitar este aviso",
+			motDit: "Se pronuncia «{mot}»",
+			nouveau: "Nuevo",
+			alertesN: "{n} {n|archivo nuevo dice|archivos nuevos dicen} una de tus palabras",
+			archivesAlertes: "Archivo, {n} {n|archivo nuevo dice|archivos nuevos dicen} una de tus palabras",
+			pausesSauter: "Saltar las pausas",
+			pausesAide: "Cuando nadie habla durante más de medio minuto, la reproducción pasa a la siguiente voz. Vale para todos los videos.",
+			pausesCompte: "{n} {n|pausa|pausas} para saltar en este video, {duree} en total.",
+			pausesAucune: "Ninguna pausa larga en este video.",
+			pausesMusique: "Aquí hay mucha música: no se salta nada.",
+			pausesMuette: "Este video no tiene subtítulos: no se pueden encontrar las pausas.",
+			pausesPanne: "No se pudieron leer los subtítulos.",
+			doubleVoir: "Buscar este momento en {nom}",
+			doubleAide: "Si un archivo de {nom} muestra la misma escena, se reproduce junto a este, en el mismo segundo.",
+			doubleCherche: "Buscando en los archivos de {nom}…",
+			doubleAbsent: "Ningún archivo de {nom} muestra este momento.",
+			doubleMuette: "Sin subtítulos en este video, no se puede encontrar el mismo momento en otro.",
+			doubleNom: "Dos puntos de vista",
+			doubleSon: "Sonido de",
+			doubleCale: "Los dos videos avanzan juntos.",
+			doubleDehors: "Esta parte no está en el archivo de {nom}.",
+			doubleRefus: "YouTube no permite reproducir aquí el video de {nom}.",
+			doubleOuvrir: "Abrir el archivo de {nom}",
+			doubleFermer: "Volver a un solo video",
+			pausePassee: "Pausa saltada: {duree}",
+			pauseRevenir: "Volver",
+			listeOrdre: "Arrastra una tarjeta para cambiarla de lugar, o usa su menú “…”.",
+			placerTete: "Poner al principio",
+			placerAvant: "Adelantar un puesto",
+			placerApres: "Atrasar un puesto",
+			placeListe: "{titre}: {i} de {n}",
+			oterVues: "Quitar los videos vistos",
+			suiteListe: "Lo siguiente en tu lista",
+			listeVide: "Tu lista está vacía",
+			listeVideTexte: "Un video empezado llega aquí solo y sigue donde lo dejaste. Para apartar uno, pasa el mouse por su tarjeta y haz clic en el marcador. Los momentos que guardas durante un video también llegan aquí.",
+			parJeu: "Por juego",
+			decouvrir: "Descubrir",
+			fondsCompte: "A partir de los archivos de {n} {n|canal|canales}, primero los que más ves.",
+			fondsLoin: "Ir más atrás en el tiempo",
+			fondsLoinAide: "Lee hasta doscientos videos más antiguos por canal",
+			jeuCompte: "{n} {n|video|videos} · {m} {m|canal|canales}",
+			tousJeux: "Todos los juegos",
+			triJeu: "Nombre del juego",
+			jeuMuet: "Twitch no respondió: pueden faltar juegos.",
+			jeuxRien: "Ningún juego reconocido",
+			jeuxRienTexte: "Un juego tiene su fila en cuanto dos videos llevan su nombre en el título.",
+			jeuVideos: "Todos los videos de {jeu}",
+			ceJour: "Un día como hoy",
+			ceJourTexte: "Lo que tus canales publicaron cerca del {jour} en años anteriores.",
+			jourRien: "Nada cerca de esta fecha en los archivos leídos.",
+			jourPlus: "Ver los años anteriores",
+			duos: "Dúos",
+			duosTexte: "Los videos cuyo título nombra a otro canal que sigues.",
+			duosRien: "Ningún título nombra a otro canal que sigues.",
+			duosTous: "Todos",
+			avec: "con {noms}",
 			pasSaChaine: "No es su canal",
 			partenaire: "Partner verificado",
 			pasDAutre: "YouTube no encuentra ningún otro.",
@@ -6937,6 +7332,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "Dans la même playlist",
 			toutAfficher: "Tout afficher",
 			copierLien: "Copier le lien",
+			maListe: "Ma liste",
+			aReprendre: "À reprendre",
+			reste: "reste {duree}",
+			repriseOter: "Retirer de « À reprendre »",
+			plusTard: "À regarder plus tard",
+			plusTardDe: "À regarder plus tard : {titre}",
+			plusTardOter: "Retirer de « À regarder plus tard »",
+			depuisDebut: "Depuis le début",
+			titreCommence: "{titre}, regardée à {n} %",
+			repriseA: "La lecture reprend à {t}, là où vous en étiez.",
+			jai: "J’ai",
+			jaiTout: "tout mon temps",
+			jaiAide: "Garder seulement les vidéos qui tiennent dans ce temps. D’une vidéo commencée, c’est ce qui reste à voir qui compte.",
+			rienTient: "Aucune vidéo ne tient en {duree}",
+			surprends: "Surprends-moi",
+			surprendsAide: "Lance une archive que vous n’avez jamais vue, au hasard parmi vos chaînes suivies.",
+			surpriseRien: "Aucune archive jamais vue n’a été trouvée cette fois. Réessayez : d’autres chaînes seront tirées au sort.",
+			surpriseRienEn: "Aucune archive jamais vue de moins de {duree} n’a été trouvée cette fois. Réessayez, ou prenez plus de temps.",
+			surpriseAutre: "Une autre",
+			momentGarder: "Garder ce moment",
+			momentAide: "Garde ce qui vient de se passer, avec une note si vous voulez. À retrouver dans « Ma liste ».",
+			momentGarde: "Moment gardé à {t}",
+			momentTot: "Commencer plus tôt",
+			momentTard: "Commencer plus tard",
+			momentNote: "Une note, si vous voulez",
+			momentOter: "Retirer ce moment",
+			momentsGardes: "Moments gardés",
+			vosMots: "Vos mots",
+			livesManques: "Vos lives manqués",
+			livesManquesTexte: "Ils ont eu lieu en votre absence, et leur archive est en ligne.",
+			liveDu: "Live du {jour}",
+			manqueOter: "Retirer de cette liste",
+			entreGuillemets: "« {mot} »",
+			motsRien: "Aucune nouvelle archive ne les prononce pour l’instant. Un badge apparaîtra sur « Archives » dès que ce sera le cas.",
+			motsAucun: "Donnez un mot dans les options, votre pseudo par exemple : un badge apparaît sur « Archives » quand une nouvelle archive de vos chaînes suivies le prononce.",
+			motsOptions: "Ouvrir les options",
+			motPassages: "Tous les passages ({n})",
+			motOter: "Retirer cette alerte",
+			motDit: "On y prononce « {mot} »",
+			nouveau: "Nouveau",
+			alertesN: "{n} {n|nouvelle archive dit|nouvelles archives disent} l’un de vos mots",
+			archivesAlertes: "Archives, {n} {n|nouvelle archive dit|nouvelles archives disent} l’un de vos mots",
+			pausesSauter: "Sauter les pauses",
+			pausesAide: "Quand personne ne parle pendant plus d’une demi-minute, la lecture passe à la voix suivante. Ce choix vaut pour toutes les vidéos.",
+			pausesCompte: "{n} {n|pause|pauses} à sauter dans cette vidéo, {duree} en tout.",
+			pausesAucune: "Aucune longue pause dans cette vidéo.",
+			pausesMusique: "Beaucoup de musique ici : rien n’est sauté.",
+			pausesMuette: "Pas de sous-titres sur cette vidéo : les pauses ne peuvent pas être repérées.",
+			pausesPanne: "Les sous-titres n’ont pas pu être lus.",
+			doubleVoir: "Chercher ce moment chez {nom}",
+			doubleAide: "Si une archive de {nom} montre la même scène, elle passe à côté de celle-ci, à la même seconde.",
+			doubleCherche: "Recherche dans les archives de {nom}…",
+			doubleAbsent: "Aucune archive de {nom} ne montre ce moment.",
+			doubleMuette: "Sans sous-titres sur cette vidéo, rien ne permet de retrouver le même moment ailleurs.",
+			doubleNom: "Deux points de vue",
+			doubleSon: "Son de",
+			doubleCale: "Les deux vidéos avancent ensemble.",
+			doubleDehors: "Ce passage n’est pas dans l’archive de {nom}.",
+			doubleRefus: "YouTube ne laisse pas lire la vidéo de {nom} ici.",
+			doubleOuvrir: "Ouvrir l’archive de {nom}",
+			doubleFermer: "Revenir à une vidéo",
+			pausePassee: "Pause de {duree} passée",
+			pauseRevenir: "Revenir",
+			listeOrdre: "Glissez une carte pour la changer de place, ou passez par son menu « … ».",
+			placerTete: "Mettre en premier",
+			placerAvant: "Avancer d’une place",
+			placerApres: "Reculer d’une place",
+			placeListe: "{titre} : {i} sur {n}",
+			oterVues: "Retirer les vidéos vues",
+			suiteListe: "Ensuite, dans votre liste",
+			listeVide: "Votre liste est vide",
+			listeVideTexte: "Une vidéo commencée vient ici d’elle-même, et repart où vous l’avez laissée. Pour en mettre une de côté, survolez sa carte et cliquez sur le signet. Les moments que vous gardez pendant une vidéo viennent ici aussi.",
+			parJeu: "Par jeu",
+			decouvrir: "Découvrir",
+			fondsCompte: "D’après les archives de {n} {n|chaîne|chaînes}, les plus regardées d’abord.",
+			fondsLoin: "Remonter plus loin dans le passé",
+			fondsLoinAide: "Lit jusqu’à deux cents vidéos plus anciennes par chaîne",
+			jeuCompte: "{n} {n|vidéo|vidéos} · {m} {m|chaîne|chaînes}",
+			tousJeux: "Tous les jeux",
+			triJeu: "Nom du jeu",
+			jeuMuet: "Twitch n’a pas répondu : des jeux peuvent manquer.",
+			jeuxRien: "Aucun jeu reconnu",
+			jeuxRienTexte: "Un jeu a sa rangée dès que deux vidéos portent son nom dans leur titre.",
+			jeuVideos: "Toutes les vidéos de {jeu}",
+			ceJour: "Ce jour-là",
+			ceJourTexte: "Ce que vos chaînes ont mis en ligne autour du {jour}, les années passées.",
+			jourRien: "Rien autour de cette date dans les archives lues.",
+			jourPlus: "Voir les années d’avant",
+			duos: "Duos",
+			duosTexte: "Les vidéos dont le titre nomme une autre de vos chaînes suivies.",
+			duosRien: "Aucun titre ne nomme une autre de vos chaînes suivies.",
+			duosTous: "Tous",
+			avec: "avec {noms}",
 			pasSaChaine: "Ce n’est pas sa chaîne",
 			partenaire: "Partenaire vérifié",
 			pasDAutre: "YouTube n’en trouve pas d’autre.",
@@ -7183,6 +7671,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "Nella stessa playlist",
 			toutAfficher: "Mostra tutto",
 			copierLien: "Copia il link",
+			maListe: "La mia lista",
+			aReprendre: "Continua a guardare",
+			reste: "restano {duree}",
+			repriseOter: "Rimuovi da “Continua a guardare”",
+			plusTard: "Guarda più tardi",
+			plusTardDe: "Guarda più tardi: {titre}",
+			plusTardOter: "Rimuovi da “Guarda più tardi”",
+			depuisDebut: "Dall’inizio",
+			titreCommence: "{titre}, visto al {n}%",
+			repriseA: "La riproduzione riprende da {t}, da dove avevi interrotto.",
+			jai: "Ho",
+			jaiTout: "tutto il tempo",
+			jaiAide: "Mostra solo i video che stanno in questo tempo. Di un video iniziato conta quel che resta da vedere.",
+			rienTient: "Nessun video sta in {duree}",
+			surprends: "Sorprendimi",
+			surprendsAide: "Avvia una replica che non hai mai visto, a caso tra i canali che segui.",
+			surpriseRien: "Questa volta non è stata trovata nessuna replica mai vista. Riprova: usciranno altri canali.",
+			surpriseRienEn: "Questa volta non è stata trovata nessuna replica mai vista sotto {duree}. Riprova, o scegli più tempo.",
+			surpriseAutre: "Un’altra",
+			momentGarder: "Salva questo momento",
+			momentAide: "Salva quello che è appena successo, con una nota se vuoi. Lo ritrovi in “La mia lista”.",
+			momentGarde: "Momento salvato a {t}",
+			momentTot: "Inizia prima",
+			momentTard: "Inizia dopo",
+			momentNote: "Una nota, se vuoi",
+			momentOter: "Rimuovi questo momento",
+			momentsGardes: "Momenti salvati",
+			vosMots: "Le tue parole",
+			livesManques: "Live che hai perso",
+			livesManquesTexte: "Si sono svolte in tua assenza, e il loro archivio è online.",
+			liveDu: "Live del {jour}",
+			manqueOter: "Rimuovi da questo elenco",
+			entreGuillemets: "«{mot}»",
+			motsRien: "Per ora nessun nuovo archivio le pronuncia. Quando succederà, apparirà un badge su «Archivio».",
+			motsAucun: "Scrivi una parola nelle opzioni, per esempio il tuo nickname: un badge appare su «Archivio» quando un nuovo archivio dei canali che segui la pronuncia.",
+			motsOptions: "Apri le opzioni",
+			motPassages: "Tutti i passaggi ({n})",
+			motOter: "Rimuovi questo avviso",
+			motDit: "Vi si pronuncia «{mot}»",
+			nouveau: "Nuovo",
+			alertesN: "{n} {n|nuovo archivio dice|nuovi archivi dicono} una delle tue parole",
+			archivesAlertes: "Archivio, {n} {n|nuovo archivio dice|nuovi archivi dicono} una delle tue parole",
+			pausesSauter: "Salta le pause",
+			pausesAide: "Quando nessuno parla per più di mezzo minuto, la riproduzione passa alla voce successiva. Vale per tutti i video.",
+			pausesCompte: "{n} {n|pausa|pause} da saltare in questo video, {duree} in tutto.",
+			pausesAucune: "Nessuna pausa lunga in questo video.",
+			pausesMusique: "Qui c’è molta musica: non si salta nulla.",
+			pausesMuette: "Questo video non ha sottotitoli: impossibile trovare le pause.",
+			pausesPanne: "Impossibile leggere i sottotitoli.",
+			doubleVoir: "Cerca questo momento da {nom}",
+			doubleAide: "Se un archivio di {nom} mostra la stessa scena, viene riprodotto accanto a questo, allo stesso secondo.",
+			doubleCherche: "Ricerca negli archivi di {nom}…",
+			doubleAbsent: "Nessun archivio di {nom} mostra questo momento.",
+			doubleMuette: "Senza sottotitoli in questo video, non si può ritrovare lo stesso momento altrove.",
+			doubleNom: "Due punti di vista",
+			doubleSon: "Audio di",
+			doubleCale: "I due video avanzano insieme.",
+			doubleDehors: "Questa parte non c’è nell’archivio di {nom}.",
+			doubleRefus: "YouTube non permette di riprodurre qui il video di {nom}.",
+			doubleOuvrir: "Apri l’archivio di {nom}",
+			doubleFermer: "Torna a un solo video",
+			pausePassee: "Pausa saltata: {duree}",
+			pauseRevenir: "Torna indietro",
+			listeOrdre: "Trascina una scheda per spostarla, o usa il suo menu “…”.",
+			placerTete: "Metti per primo",
+			placerAvant: "Avanti di un posto",
+			placerApres: "Indietro di un posto",
+			placeListe: "{titre}: {i} di {n}",
+			oterVues: "Rimuovi i video già visti",
+			suiteListe: "A seguire, nella tua lista",
+			listeVide: "La tua lista è vuota",
+			listeVideTexte: "Un video iniziato arriva qui da solo e riparte da dove l’hai lasciato. Per metterne uno da parte, passa il mouse sulla sua scheda e fai clic sul segnalibro. Anche i momenti che salvi durante un video arrivano qui.",
+			parJeu: "Per gioco",
+			decouvrir: "Scopri",
+			fondsCompte: "Dagli archivi di {n} {n|canale|canali}, prima quelli che guardi di più.",
+			fondsLoin: "Vai più indietro nel tempo",
+			fondsLoinAide: "Legge fino a duecento video meno recenti per canale",
+			jeuCompte: "{n} video · {m} {m|canale|canali}",
+			tousJeux: "Tutti i giochi",
+			triJeu: "Nome del gioco",
+			jeuMuet: "Twitch non ha risposto: alcuni giochi potrebbero mancare.",
+			jeuxRien: "Nessun gioco riconosciuto",
+			jeuxRienTexte: "Un gioco ha la sua fila non appena due video ne riportano il nome nel titolo.",
+			jeuVideos: "Tutti i video di {jeu}",
+			ceJour: "Accadde oggi",
+			ceJourTexte: "Quello che i tuoi canali hanno pubblicato intorno al {jour} negli anni passati.",
+			jourRien: "Niente intorno a questa data negli archivi letti.",
+			jourPlus: "Vedi gli anni precedenti",
+			duos: "Duo",
+			duosTexte: "I video il cui titolo cita un altro canale che segui.",
+			duosRien: "Nessun titolo cita un altro canale che segui.",
+			duosTous: "Tutti",
+			avec: "con {noms}",
 			pasSaChaine: "Non è il suo canale",
 			partenaire: "Partner verificato",
 			pasDAutre: "YouTube non ne trova altri.",
@@ -7429,6 +8010,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "同じ再生リスト内",
 			toutAfficher: "すべて表示",
 			copierLien: "リンクをコピー",
+			maListe: "マイリスト",
+			aReprendre: "続きを見る",
+			reste: "残り {duree}",
+			repriseOter: "「続きを見る」から削除",
+			plusTard: "後で見る",
+			plusTardDe: "後で見る：{titre}",
+			plusTardOter: "「後で見る」から削除",
+			depuisDebut: "最初から",
+			titreCommence: "{titre}、{n}% 視聴済み",
+			repriseA: "前回の続き {t} から再生します。",
+			jai: "使える時間",
+			jaiTout: "いくらでも",
+			jaiAide: "この時間に収まる動画だけを表示します。途中まで見た動画は、残り時間で判断します。",
+			rienTient: "{duree}に収まる動画はありません",
+			surprends: "おまかせ再生",
+			surprendsAide: "フォロー中のチャンネルから、まだ見ていないアーカイブをランダムに再生します。",
+			surpriseRien: "今回は未視聴のアーカイブが見つかりませんでした。もう一度試すと、別のチャンネルが選ばれます。",
+			surpriseRienEn: "今回は{duree}以内の未視聴アーカイブが見つかりませんでした。もう一度試すか、時間を増やしてください。",
+			surpriseAutre: "別の動画",
+			momentGarder: "この場面を保存",
+			momentAide: "今の場面を保存します。メモも付けられます。「マイリスト」からいつでも見られます。",
+			momentGarde: "{t} の場面を保存しました",
+			momentTot: "開始を早める",
+			momentTard: "開始を遅らせる",
+			momentNote: "メモ（任意）",
+			momentOter: "この場面を削除",
+			momentsGardes: "保存した場面",
+			vosMots: "あなたの言葉",
+			livesManques: "見逃した配信",
+			livesManquesTexte: "あなたの不在中に行われた配信のアーカイブが公開されました。",
+			liveDu: "{jour}の配信",
+			manqueOter: "このリストから削除",
+			entreGuillemets: "「{mot}」",
+			motsRien: "今のところ、新しいアーカイブでは話されていません。話されると「アーカイブ」にバッジが付きます。",
+			motsAucun: "オプションで言葉（たとえばあなたのユーザー名）を登録すると、フォロー中のチャンネルの新しいアーカイブでその言葉が話されたとき、「アーカイブ」にバッジが付きます。",
+			motsOptions: "オプションを開く",
+			motPassages: "すべての該当箇所（{n}）",
+			motOter: "この通知を削除",
+			motDit: "「{mot}」と話されています",
+			nouveau: "新着",
+			alertesN: "新しいアーカイブ {n} 本であなたの言葉が話されています",
+			archivesAlertes: "アーカイブ、新しいアーカイブ {n} 本であなたの言葉が話されています",
+			pausesSauter: "無言の時間をスキップ",
+			pausesAide: "30 秒以上だれも話していないとき、次の声まで進みます。すべての動画に適用されます。",
+			pausesCompte: "この動画でスキップする部分：{n} か所、合計 {duree}。",
+			pausesAucune: "この動画には、長い無言の時間はありません。",
+			pausesMusique: "音楽の多い動画のため、スキップしません。",
+			pausesMuette: "この動画には字幕がないため、無言の時間を見つけられません。",
+			pausesPanne: "字幕を読み込めませんでした。",
+			doubleVoir: "{nom} 側の同じ場面を探す",
+			doubleAide: "{nom} のアーカイブに同じ場面があれば、この動画の横で、秒単位で合わせて再生します。",
+			doubleCherche: "{nom} のアーカイブを探しています…",
+			doubleAbsent: "この場面が映っている {nom} のアーカイブはありません。",
+			doubleMuette: "この動画には字幕がないため、ほかの動画で同じ場面を探せません。",
+			doubleNom: "2 つの視点",
+			doubleSon: "音声",
+			doubleCale: "2 つの動画は同時に進みます。",
+			doubleDehors: "この部分は {nom} のアーカイブにありません。",
+			doubleRefus: "YouTube の制限により、{nom} の動画はここでは再生できません。",
+			doubleOuvrir: "{nom} のアーカイブを開く",
+			doubleFermer: "1 つの動画に戻る",
+			pausePassee: "{duree} スキップしました",
+			pauseRevenir: "戻る",
+			listeOrdre: "カードをドラッグするか、「…」メニューで並べ替えられます。",
+			placerTete: "先頭へ移動",
+			placerAvant: "1つ前へ",
+			placerApres: "1つ後ろへ",
+			placeListe: "{titre}：{n} 件中 {i} 番目",
+			oterVues: "視聴済みの動画を削除",
+			suiteListe: "マイリストの次の動画",
+			listeVide: "マイリストは空です",
+			listeVideTexte: "途中まで見た動画は自動でここに入り、続きから再生されます。動画を取っておくには、カードにカーソルを合わせてしおりをクリックします。動画の途中で保存した場面もここに入ります。",
+			parJeu: "ゲーム別",
+			decouvrir: "見つける",
+			fondsCompte: "{n} チャンネルのアーカイブから、よく見るチャンネルを優先して読み込んでいます。",
+			fondsLoin: "さらに過去へさかのぼる",
+			fondsLoinAide: "1チャンネルにつき最大200本の古い動画を読み込みます",
+			jeuCompte: "{n} 本の動画 · {m} チャンネル",
+			tousJeux: "すべてのゲーム",
+			triJeu: "ゲーム名",
+			jeuMuet: "Twitch から応答がありませんでした。一部のゲームが表示されない場合があります。",
+			jeuxRien: "認識できたゲームはありません",
+			jeuxRienTexte: "タイトルにゲーム名が入った動画が2本あると、そのゲームの列ができます。",
+			jeuVideos: "{jeu} の動画をすべて見る",
+			ceJour: "過去のこの日",
+			ceJourTexte: "過去の年の {jour} 前後に、フォロー中のチャンネルが公開した動画です。",
+			jourRien: "読み込んだアーカイブには、この日付の前後の動画がありません。",
+			jourPlus: "さらに前の年を見る",
+			duos: "コラボ",
+			duosTexte: "フォロー中の別のチャンネル名がタイトルに入っている動画です。",
+			duosRien: "フォロー中の別のチャンネル名が入ったタイトルはありません。",
+			duosTous: "すべて",
+			avec: "{noms} と共演",
 			pasSaChaine: "このチャンネルではない",
 			partenaire: "認証済みパートナー",
 			pasDAutre: "YouTube でほかに見つかりません。",
@@ -7675,6 +8349,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "W tej samej playliście",
 			toutAfficher: "Pokaż wszystko",
 			copierLien: "Kopiuj link",
+			maListe: "Moja lista",
+			aReprendre: "Kontynuuj oglądanie",
+			reste: "zostało {duree}",
+			repriseOter: "Usuń z „Kontynuuj oglądanie”",
+			plusTard: "Do obejrzenia później",
+			plusTardDe: "Do obejrzenia później: {titre}",
+			plusTardOter: "Usuń z „Do obejrzenia później”",
+			depuisDebut: "Od początku",
+			titreCommence: "{titre}, obejrzane w {n}%",
+			repriseA: "Odtwarzanie rusza od {t}, od ostatnio oglądanego miejsca.",
+			jai: "Mam",
+			jaiTout: "dużo czasu",
+			jaiAide: "Pokazuje tylko filmy, które mieszczą się w tym czasie. W rozpoczętym filmie liczy się to, co zostało.",
+			rienTient: "Żaden film nie mieści się w {duree}",
+			surprends: "Zaskocz mnie",
+			surprendsAide: "Odtwarza losową, nieobejrzaną powtórkę z obserwowanych kanałów.",
+			surpriseRien: "Tym razem nie znaleziono nieobejrzanej powtórki. Spróbuj ponownie: wylosowane zostaną inne kanały.",
+			surpriseRienEn: "Tym razem nie znaleziono nieobejrzanej powtórki krótszej niż {duree}. Spróbuj ponownie albo wybierz więcej czasu.",
+			surpriseAutre: "Inna",
+			momentGarder: "Zapisz ten moment",
+			momentAide: "Zapisuje to, co przed chwilą się wydarzyło, w razie potrzeby z notatką. Znajdziesz to na karcie „Moja lista”.",
+			momentGarde: "Zapisano moment: {t}",
+			momentTot: "Zacznij wcześniej",
+			momentTard: "Zacznij później",
+			momentNote: "Notatka (opcjonalnie)",
+			momentOter: "Usuń ten moment",
+			momentsGardes: "Zapisane momenty",
+			vosMots: "Twoje słowa",
+			livesManques: "Przegapione streamy",
+			livesManquesTexte: "Odbyły się pod twoją nieobecność, a ich archiwum jest już w sieci.",
+			liveDu: "Stream z {jour}",
+			manqueOter: "Usuń z tej listy",
+			entreGuillemets: "„{mot}”",
+			motsRien: "Na razie w żadnym nowym filmie z archiwum nie padają. Gdy to się stanie, przy „Archiwum” pojawi się znaczek.",
+			motsAucun: "Podaj słowo w opcjach, na przykład swój nick: przy „Archiwum” pojawi się znaczek, gdy padnie w nowym filmie z archiwum obserwowanych kanałów.",
+			motsOptions: "Otwórz opcje",
+			motPassages: "Wszystkie fragmenty ({n})",
+			motOter: "Usuń to powiadomienie",
+			motDit: "Pada tu słowo „{mot}”",
+			nouveau: "Nowe",
+			alertesN: "Nowe filmy z Twoim słowem: {n}",
+			archivesAlertes: "Archiwum, nowe filmy z Twoim słowem: {n}",
+			pausesSauter: "Pomijaj przerwy",
+			pausesAide: "Gdy przez ponad pół minuty nikt nic nie mówi, odtwarzanie przechodzi do następnej wypowiedzi. Dotyczy wszystkich filmów.",
+			pausesCompte: "Przerwy do pominięcia w tym filmie: {n}, łącznie {duree}.",
+			pausesAucune: "W tym filmie nie ma długich przerw.",
+			pausesMusique: "Jest tu dużo muzyki: nic nie jest pomijane.",
+			pausesMuette: "Ten film nie ma napisów: nie da się znaleźć przerw.",
+			pausesPanne: "Nie udało się odczytać napisów.",
+			doubleVoir: "Znajdź ten moment u {nom}",
+			doubleAide: "Jeśli nagranie z archiwum {nom} pokazuje tę samą scenę, odtwarza się obok tego, co do sekundy.",
+			doubleCherche: "Szukanie w archiwum {nom}…",
+			doubleAbsent: "Żadne nagranie z archiwum {nom} nie pokazuje tego momentu.",
+			doubleMuette: "Bez napisów w tym filmie nie da się znaleźć tego samego momentu gdzie indziej.",
+			doubleNom: "Dwa punkty widzenia",
+			doubleSon: "Dźwięk",
+			doubleCale: "Oba filmy odtwarzają się razem.",
+			doubleDehors: "Tego fragmentu nie ma w nagraniu {nom}.",
+			doubleRefus: "YouTube nie pozwala odtworzyć tutaj filmu {nom}.",
+			doubleOuvrir: "Otwórz nagranie {nom}",
+			doubleFermer: "Wróć do jednego filmu",
+			pausePassee: "Pominięto przerwę: {duree}",
+			pauseRevenir: "Wróć",
+			listeOrdre: "Przeciągnij kartę, aby zmienić jej miejsce, albo użyj jej menu „…”.",
+			placerTete: "Przenieś na początek",
+			placerAvant: "O jedno miejsce wcześniej",
+			placerApres: "O jedno miejsce później",
+			placeListe: "{titre}: {i} z {n}",
+			oterVues: "Usuń obejrzane filmy",
+			suiteListe: "Następne na twojej liście",
+			listeVide: "Twoja lista jest pusta",
+			listeVideTexte: "Rozpoczęty film trafia tu sam i rusza od miejsca, w którym go przerwano. Aby odłożyć film, najedź na jego kartę i kliknij zakładkę. Trafiają tu też momenty zapisane w trakcie filmu.",
+			parJeu: "Według gry",
+			decouvrir: "Odkrywaj",
+			fondsCompte: "Z archiwów {n} {n|kanału|kanałów|kanałów}, zaczynając od najczęściej oglądanych.",
+			fondsLoin: "Cofnij się dalej w czasie",
+			fondsLoinAide: "Wczytuje do dwustu starszych filmów na kanał",
+			jeuCompte: "{n} {n|film|filmy|filmów} · {m} {m|kanał|kanały|kanałów}",
+			tousJeux: "Wszystkie gry",
+			triJeu: "Nazwa gry",
+			jeuMuet: "Twitch nie odpowiedział: może brakować niektórych gier.",
+			jeuxRien: "Nie rozpoznano żadnej gry",
+			jeuxRienTexte: "Gra dostaje swój rząd, gdy dwa filmy mają jej nazwę w tytule.",
+			jeuVideos: "Wszystkie filmy z gry {jeu}",
+			ceJour: "Tego dnia",
+			ceJourTexte: "Co twoje kanały opublikowały w poprzednich latach w okolicach dnia {jour}.",
+			jourRien: "W wczytanych archiwach nie ma nic z okolic tej daty.",
+			jourPlus: "Zobacz wcześniejsze lata",
+			duos: "Duety",
+			duosTexte: "Filmy, których tytuł wymienia inny kanał, który obserwujesz.",
+			duosRien: "Żaden tytuł nie wymienia innego obserwowanego kanału.",
+			duosTous: "Wszystkie",
+			avec: "razem z {noms}",
 			pasSaChaine: "To nie ten kanał",
 			partenaire: "Zweryfikowany partner",
 			pasDAutre: "YouTube nie znajduje innego.",
@@ -7921,6 +8688,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "Na mesma playlist",
 			toutAfficher: "Ver tudo",
 			copierLien: "Copiar o link",
+			maListe: "Minha lista",
+			aReprendre: "Continuar assistindo",
+			reste: "faltam {duree}",
+			repriseOter: "Remover de “Continuar assistindo”",
+			plusTard: "Assistir mais tarde",
+			plusTardDe: "Assistir mais tarde: {titre}",
+			plusTardOter: "Remover de “Assistir mais tarde”",
+			depuisDebut: "Desde o início",
+			titreCommence: "{titre}, {n}% visto",
+			repriseA: "A reprodução continua em {t}, onde você parou.",
+			jai: "Tenho",
+			jaiTout: "todo o tempo",
+			jaiAide: "Mostrar só os vídeos que cabem nesse tempo. De um vídeo já começado, conta o que falta ver.",
+			rienTient: "Nenhum vídeo cabe em {duree}",
+			surprends: "Me surpreenda",
+			surprendsAide: "Toca uma gravação que você nunca viu, ao acaso entre os canais que segue.",
+			surpriseRien: "Desta vez não foi encontrada nenhuma gravação nunca vista. Tente de novo: outros canais serão sorteados.",
+			surpriseRienEn: "Desta vez não foi encontrada nenhuma gravação nunca vista com menos de {duree}. Tente de novo ou escolha mais tempo.",
+			surpriseAutre: "Outra",
+			momentGarder: "Salvar este momento",
+			momentAide: "Salva o que acabou de acontecer, com uma nota se quiser. Fica em “Minha lista”.",
+			momentGarde: "Momento salvo em {t}",
+			momentTot: "Começar antes",
+			momentTard: "Começar depois",
+			momentNote: "Uma nota, se quiser",
+			momentOter: "Remover este momento",
+			momentsGardes: "Momentos salvos",
+			vosMots: "Suas palavras",
+			livesManques: "Lives que você perdeu",
+			livesManquesTexte: "Aconteceram na sua ausência, e o arquivo já está no ar.",
+			liveDu: "Live de {jour}",
+			manqueOter: "Remover desta lista",
+			entreGuillemets: "“{mot}”",
+			motsRien: "Por enquanto, nenhum arquivo novo as menciona. Quando isso acontecer, um aviso vai aparecer em “Arquivo”.",
+			motsAucun: "Escreva uma palavra nas opções, seu apelido por exemplo: um aviso aparece em “Arquivo” quando um arquivo novo dos canais que você segue a menciona.",
+			motsOptions: "Abrir as opções",
+			motPassages: "Todos os trechos ({n})",
+			motOter: "Remover este aviso",
+			motDit: "Mencionam “{mot}”",
+			nouveau: "Novo",
+			alertesN: "{n} {n|arquivo novo menciona|arquivos novos mencionam} uma das suas palavras",
+			archivesAlertes: "Arquivo, {n} {n|arquivo novo menciona|arquivos novos mencionam} uma das suas palavras",
+			pausesSauter: "Pular as pausas",
+			pausesAide: "Quando ninguém fala por mais de meio minuto, a reprodução passa para a próxima voz. Vale para todos os vídeos.",
+			pausesCompte: "{n} {n|pausa|pausas} para pular neste vídeo, {duree} no total.",
+			pausesAucune: "Nenhuma pausa longa neste vídeo.",
+			pausesMusique: "Há muita música aqui: nada é pulado.",
+			pausesMuette: "Este vídeo não tem legendas: não dá para encontrar as pausas.",
+			pausesPanne: "Não foi possível ler as legendas.",
+			doubleVoir: "Procurar este momento em {nom}",
+			doubleAide: "Se um arquivo de {nom} mostra a mesma cena, ele passa ao lado deste, no mesmo segundo.",
+			doubleCherche: "Procurando nos arquivos de {nom}…",
+			doubleAbsent: "Nenhum arquivo de {nom} mostra este momento.",
+			doubleMuette: "Sem legendas neste vídeo, não dá para encontrar o mesmo momento em outro.",
+			doubleNom: "Dois pontos de vista",
+			doubleSon: "Som de",
+			doubleCale: "Os dois vídeos avançam juntos.",
+			doubleDehors: "Esta parte não está no arquivo de {nom}.",
+			doubleRefus: "O YouTube não permite reproduzir o vídeo de {nom} aqui.",
+			doubleOuvrir: "Abrir o arquivo de {nom}",
+			doubleFermer: "Voltar a um só vídeo",
+			pausePassee: "Pausa pulada: {duree}",
+			pauseRevenir: "Voltar",
+			listeOrdre: "Arraste um cartão para mudá-lo de lugar, ou use o menu “…” dele.",
+			placerTete: "Colocar em primeiro",
+			placerAvant: "Adiantar uma posição",
+			placerApres: "Recuar uma posição",
+			placeListe: "{titre}: {i} de {n}",
+			oterVues: "Remover os vídeos vistos",
+			suiteListe: "A seguir, na sua lista",
+			listeVide: "Sua lista está vazia",
+			listeVideTexte: "Um vídeo começado vem para cá sozinho e continua de onde você parou. Para guardar um, passe o mouse no cartão dele e clique no marcador. Os momentos que você salva durante um vídeo também vêm para cá.",
+			parJeu: "Por jogo",
+			decouvrir: "Descobrir",
+			fondsCompte: "Com base nos arquivos de {n} {n|canal|canais}, primeiro os que você mais assiste.",
+			fondsLoin: "Voltar mais no tempo",
+			fondsLoinAide: "Lê até duzentos vídeos mais antigos por canal",
+			jeuCompte: "{n} {n|vídeo|vídeos} · {m} {m|canal|canais}",
+			tousJeux: "Todos os jogos",
+			triJeu: "Nome do jogo",
+			jeuMuet: "O Twitch não respondeu: alguns jogos podem estar faltando.",
+			jeuxRien: "Nenhum jogo reconhecido",
+			jeuxRienTexte: "Um jogo ganha a sua fileira assim que dois vídeos trazem o nome dele no título.",
+			jeuVideos: "Todos os vídeos de {jeu}",
+			ceJour: "Neste dia",
+			ceJourTexte: "O que os seus canais publicaram por volta de {jour} em anos anteriores.",
+			jourRien: "Nada por volta desta data nos arquivos lidos.",
+			jourPlus: "Ver os anos anteriores",
+			duos: "Duplas",
+			duosTexte: "Os vídeos cujo título cita outro canal que você segue.",
+			duosRien: "Nenhum título cita outro canal que você segue.",
+			duosTous: "Todas",
+			avec: "com {noms}",
 			pasSaChaine: "Não é o canal certo",
 			partenaire: "Parceiro verificado",
 			pasDAutre: "O YouTube não encontra outro.",
@@ -8167,6 +9027,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "Na mesma playlist",
 			toutAfficher: "Ver tudo",
 			copierLien: "Copiar a ligação",
+			maListe: "A minha lista",
+			aReprendre: "Continuar a ver",
+			reste: "faltam {duree}",
+			repriseOter: "Remover de “Continuar a ver”",
+			plusTard: "Ver mais tarde",
+			plusTardDe: "Ver mais tarde: {titre}",
+			plusTardOter: "Remover de “Ver mais tarde”",
+			depuisDebut: "Desde o início",
+			titreCommence: "{titre}, {n}% visto",
+			repriseA: "A reprodução continua em {t}, onde ficou.",
+			jai: "Tenho",
+			jaiTout: "todo o tempo",
+			jaiAide: "Mostrar só os vídeos que cabem nesse tempo. De um vídeo já começado, conta o que falta ver.",
+			rienTient: "Nenhum vídeo cabe em {duree}",
+			surprends: "Surpreenda-me",
+			surprendsAide: "Reproduz uma gravação que nunca viu, ao acaso entre os canais que segue.",
+			surpriseRien: "Desta vez não foi encontrada nenhuma gravação nunca vista. Tente de novo: outros canais serão sorteados.",
+			surpriseRienEn: "Desta vez não foi encontrada nenhuma gravação nunca vista com menos de {duree}. Tente de novo ou escolha mais tempo.",
+			surpriseAutre: "Outra",
+			momentGarder: "Guardar este momento",
+			momentAide: "Guarda o que acabou de acontecer, com uma nota se quiser. Fica em “A minha lista”.",
+			momentGarde: "Momento guardado em {t}",
+			momentTot: "Começar antes",
+			momentTard: "Começar depois",
+			momentNote: "Uma nota, se quiser",
+			momentOter: "Remover este momento",
+			momentsGardes: "Momentos guardados",
+			vosMots: "As tuas palavras",
+			livesManques: "Lives que perdeste",
+			livesManquesTexte: "Aconteceram na tua ausência, e o arquivo já está disponível.",
+			liveDu: "Live de {jour}",
+			manqueOter: "Remover desta lista",
+			entreGuillemets: "“{mot}”",
+			motsRien: "Por agora, nenhum arquivo novo as menciona. Quando isso acontecer, aparece um aviso em “Arquivo”.",
+			motsAucun: "Escreve uma palavra nas opções, a tua alcunha por exemplo: aparece um aviso em “Arquivo” quando um arquivo novo dos canais que segues a menciona.",
+			motsOptions: "Abrir as opções",
+			motPassages: "Todos os trechos ({n})",
+			motOter: "Remover este aviso",
+			motDit: "Mencionam “{mot}”",
+			nouveau: "Novo",
+			alertesN: "{n} {n|arquivo novo menciona|arquivos novos mencionam} uma das tuas palavras",
+			archivesAlertes: "Arquivo, {n} {n|arquivo novo menciona|arquivos novos mencionam} uma das tuas palavras",
+			pausesSauter: "Saltar as pausas",
+			pausesAide: "Quando ninguém fala durante mais de meio minuto, a reprodução passa à voz seguinte. Vale para todos os vídeos.",
+			pausesCompte: "{n} {n|pausa|pausas} para saltar neste vídeo, {duree} no total.",
+			pausesAucune: "Nenhuma pausa longa neste vídeo.",
+			pausesMusique: "Há muita música aqui: nada é saltado.",
+			pausesMuette: "Este vídeo não tem legendas: não é possível encontrar as pausas.",
+			pausesPanne: "Não foi possível ler as legendas.",
+			doubleVoir: "Procurar este momento em {nom}",
+			doubleAide: "Se um arquivo de {nom} mostrar a mesma cena, passa ao lado deste, no mesmo segundo.",
+			doubleCherche: "A procurar nos arquivos de {nom}…",
+			doubleAbsent: "Nenhum arquivo de {nom} mostra este momento.",
+			doubleMuette: "Sem legendas neste vídeo, não é possível encontrar o mesmo momento noutro.",
+			doubleNom: "Dois pontos de vista",
+			doubleSon: "Som de",
+			doubleCale: "Os dois vídeos avançam juntos.",
+			doubleDehors: "Esta parte não está no arquivo de {nom}.",
+			doubleRefus: "O YouTube não permite reproduzir aqui o vídeo de {nom}.",
+			doubleOuvrir: "Abrir o arquivo de {nom}",
+			doubleFermer: "Voltar a um só vídeo",
+			pausePassee: "Pausa saltada: {duree}",
+			pauseRevenir: "Voltar",
+			listeOrdre: "Arraste um cartão para o mudar de sítio, ou use o menu “…” dele.",
+			placerTete: "Colocar em primeiro",
+			placerAvant: "Adiantar uma posição",
+			placerApres: "Recuar uma posição",
+			placeListe: "{titre}: {i} de {n}",
+			oterVues: "Remover os vídeos vistos",
+			suiteListe: "A seguir, na sua lista",
+			listeVide: "A sua lista está vazia",
+			listeVideTexte: "Um vídeo começado vem para aqui sozinho e continua de onde ficou. Para guardar um, passe o rato no cartão dele e clique no marcador. Os momentos que guarda durante um vídeo também vêm para aqui.",
+			parJeu: "Por jogo",
+			decouvrir: "Descobrir",
+			fondsCompte: "Com base nos arquivos de {n} {n|canal|canais}, primeiro os que mais vês.",
+			fondsLoin: "Recuar mais no tempo",
+			fondsLoinAide: "Lê até duzentos vídeos mais antigos por canal",
+			jeuCompte: "{n} {n|vídeo|vídeos} · {m} {m|canal|canais}",
+			tousJeux: "Todos os jogos",
+			triJeu: "Nome do jogo",
+			jeuMuet: "O Twitch não respondeu: podem faltar alguns jogos.",
+			jeuxRien: "Nenhum jogo reconhecido",
+			jeuxRienTexte: "Um jogo ganha a sua fila assim que dois vídeos têm o nome dele no título.",
+			jeuVideos: "Todos os vídeos de {jeu}",
+			ceJour: "Neste dia",
+			ceJourTexte: "O que os teus canais publicaram por volta de {jour} em anos anteriores.",
+			jourRien: "Nada por volta desta data nos arquivos lidos.",
+			jourPlus: "Ver os anos anteriores",
+			duos: "Duplas",
+			duosTexte: "Os vídeos cujo título refere outro canal que segues.",
+			duosRien: "Nenhum título refere outro canal que segues.",
+			duosTous: "Todas",
+			avec: "com {noms}",
 			pasSaChaine: "Não é o canal certo",
 			partenaire: "Parceiro verificado",
 			pasDAutre: "O YouTube não encontra outro.",
@@ -8413,6 +9366,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "В том же плейлисте",
 			toutAfficher: "Показать все",
 			copierLien: "Копировать ссылку",
+			maListe: "Мой список",
+			aReprendre: "Продолжить просмотр",
+			reste: "осталось {duree}",
+			repriseOter: "Убрать из «Продолжить просмотр»",
+			plusTard: "Посмотреть позже",
+			plusTardDe: "Посмотреть позже: {titre}",
+			plusTardOter: "Убрать из «Посмотреть позже»",
+			depuisDebut: "С начала",
+			titreCommence: "{titre}, просмотрено {n} %",
+			repriseA: "Воспроизведение продолжится с {t}, где вы остановились.",
+			jai: "У меня есть",
+			jaiTout: "сколько угодно времени",
+			jaiAide: "Показать только видео, которые укладываются в это время. У начатого видео считается оставшаяся часть.",
+			rienTient: "Ни одно видео не укладывается в {duree}",
+			surprends: "Удиви меня",
+			surprendsAide: "Запускает запись, которую вы ещё не видели, случайно из отслеживаемых каналов.",
+			surpriseRien: "На этот раз непросмотренных записей не нашлось. Попробуйте ещё раз: выпадут другие каналы.",
+			surpriseRienEn: "На этот раз не нашлось непросмотренной записи короче {duree}. Попробуйте ещё раз или выберите больше времени.",
+			surpriseAutre: "Другую",
+			momentGarder: "Сохранить момент",
+			momentAide: "Сохраняет то, что только что произошло, с заметкой при желании. Всё это — на вкладке «Мой список».",
+			momentGarde: "Момент сохранён: {t}",
+			momentTot: "Начать раньше",
+			momentTard: "Начать позже",
+			momentNote: "Заметка, если хотите",
+			momentOter: "Удалить момент",
+			momentsGardes: "Сохранённые моменты",
+			vosMots: "Ваши слова",
+			livesManques: "Пропущенные стримы",
+			livesManquesTexte: "Они прошли в ваше отсутствие, и их архив уже доступен.",
+			liveDu: "Стрим {jour}",
+			manqueOter: "Убрать из этого списка",
+			entreGuillemets: "«{mot}»",
+			motsRien: "Пока ни в одной новой записи их не произнесли. Как только это случится, у кнопки «Архив» появится значок.",
+			motsAucun: "Укажите слово в настройках, например свой ник: у кнопки «Архив» появится значок, когда его произнесут в новой записи отслеживаемых каналов.",
+			motsOptions: "Открыть настройки",
+			motPassages: "Все фрагменты ({n})",
+			motOter: "Убрать это оповещение",
+			motDit: "Здесь произносят «{mot}»",
+			nouveau: "Новое",
+			alertesN: "Новых записей с вашим словом: {n}",
+			archivesAlertes: "Архив, новых записей с вашим словом: {n}",
+			pausesSauter: "Пропускать паузы",
+			pausesAide: "Если больше полуминуты никто не говорит, воспроизведение переходит к следующей реплике. Действует для всех видео.",
+			pausesCompte: "Пауз для пропуска в этом видео: {n}, всего {duree}.",
+			pausesAucune: "В этом видео нет долгих пауз.",
+			pausesMusique: "Здесь много музыки: ничего не пропускается.",
+			pausesMuette: "У этого видео нет субтитров: паузы найти нельзя.",
+			pausesPanne: "Не удалось прочитать субтитры.",
+			doubleVoir: "Найти этот момент у {nom}",
+			doubleAide: "Если в архиве {nom} есть та же сцена, она идёт рядом с этой, секунда в секунду.",
+			doubleCherche: "Поиск в архиве {nom}…",
+			doubleAbsent: "Ни в одном архиве {nom} нет этого момента.",
+			doubleMuette: "Без субтитров в этом видео тот же момент в другом не найти.",
+			doubleNom: "Две точки зрения",
+			doubleSon: "Звук",
+			doubleCale: "Оба видео идут вместе.",
+			doubleDehors: "Этого фрагмента нет в архиве {nom}.",
+			doubleRefus: "YouTube не позволяет воспроизвести видео {nom} здесь.",
+			doubleOuvrir: "Открыть архив {nom}",
+			doubleFermer: "Вернуться к одному видео",
+			pausePassee: "Пауза пропущена: {duree}",
+			pauseRevenir: "Вернуться",
+			listeOrdre: "Перетащите карточку, чтобы переместить её, или откройте её меню «…».",
+			placerTete: "Поставить первым",
+			placerAvant: "На место раньше",
+			placerApres: "На место позже",
+			placeListe: "{titre}: {i} из {n}",
+			oterVues: "Убрать просмотренные видео",
+			suiteListe: "Далее в вашем списке",
+			listeVide: "Ваш список пуст",
+			listeVideTexte: "Начатое видео попадает сюда само и продолжается с того места, где вы остановились. Чтобы отложить видео, наведите курсор на карточку и нажмите на закладку. Сюда же попадают моменты, которые вы сохраняете во время просмотра.",
+			parJeu: "По играм",
+			decouvrir: "Обзор",
+			fondsCompte: "По архивам {n} {n|канала|каналов|каналов}, сначала те, что вы смотрите чаще.",
+			fondsLoin: "Заглянуть дальше в прошлое",
+			fondsLoinAide: "Читает до двухсот более старых видео на канал",
+			jeuCompte: "{n} видео · {m} {m|канал|канала|каналов}",
+			tousJeux: "Все игры",
+			triJeu: "По названию игры",
+			jeuMuet: "Twitch не ответил: некоторых игр может не хватать.",
+			jeuxRien: "Ни одна игра не распознана",
+			jeuxRienTexte: "У игры появляется свой ряд, как только её название есть в заголовках двух видео.",
+			jeuVideos: "Все видео по игре {jeu}",
+			ceJour: "В этот день",
+			ceJourTexte: "Что ваши каналы публиковали в прошлые годы около {jour}.",
+			jourRien: "В прочитанных архивах нет ничего около этой даты.",
+			jourPlus: "Показать более ранние годы",
+			duos: "Дуэты",
+			duosTexte: "Видео, в названии которых упомянут другой отслеживаемый вами канал.",
+			duosRien: "Ни в одном названии нет другого отслеживаемого вами канала.",
+			duosTous: "Все",
+			avec: "вместе с {noms}",
 			pasSaChaine: "Это не тот канал",
 			partenaire: "Подтверждённый партнёр",
 			pasDAutre: "YouTube не находит другого.",
@@ -8659,6 +9705,99 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			memePlaylist: "同一播放列表",
 			toutAfficher: "显示全部",
 			copierLien: "复制链接",
+			maListe: "我的列表",
+			aReprendre: "继续观看",
+			reste: "剩余 {duree}",
+			repriseOter: "从“继续观看”中移除",
+			plusTard: "稍后观看",
+			plusTardDe: "稍后观看：{titre}",
+			plusTardOter: "从“稍后观看”中移除",
+			depuisDebut: "从头播放",
+			titreCommence: "{titre}，已看 {n}%",
+			repriseA: "从上次停下的 {t} 继续播放。",
+			jai: "我有",
+			jaiTout: "充足的时间",
+			jaiAide: "只显示能在这段时间内看完的视频。已开始的视频只计算剩余部分。",
+			rienTient: "没有能在 {duree} 内看完的视频",
+			surprends: "随便看看",
+			surprendsAide: "从你关注的频道中随机播放一个你没看过的存档。",
+			surpriseRien: "这次没有找到没看过的存档。再试一次，会抽到其他频道。",
+			surpriseRienEn: "这次没有找到 {duree} 以内没看过的存档。再试一次，或选择更长的时间。",
+			surpriseAutre: "换一个",
+			momentGarder: "保存这一刻",
+			momentAide: "保存刚刚发生的内容，还可以加上备注。可在“我的列表”中找到。",
+			momentGarde: "已保存 {t} 处的时刻",
+			momentTot: "提前开始",
+			momentTard: "推迟开始",
+			momentNote: "备注（可选）",
+			momentOter: "移除这一刻",
+			momentsGardes: "保存的时刻",
+			vosMots: "你的词",
+			livesManques: "你错过的直播",
+			livesManquesTexte: "它们在你离开期间进行，存档已经上线。",
+			liveDu: "{jour}的直播",
+			manqueOter: "从此列表中移除",
+			entreGuillemets: "“{mot}”",
+			motsRien: "目前还没有新存档提到它们。一旦提到，“存档”上会出现标记。",
+			motsAucun: "在选项中填写一个词，例如你的昵称：当你关注的频道有新存档提到它时，“存档”上会出现标记。",
+			motsOptions: "打开选项",
+			motPassages: "所有片段（{n}）",
+			motOter: "移除此提醒",
+			motDit: "其中提到“{mot}”",
+			nouveau: "新",
+			alertesN: "{n} 个新存档提到了你的词",
+			archivesAlertes: "存档，{n} 个新存档提到了你的词",
+			pausesSauter: "跳过空档",
+			pausesAide: "超过半分钟没有人说话时，会直接跳到下一段话。对所有视频都有效。",
+			pausesCompte: "此视频中可跳过 {n} 处空档，共 {duree}。",
+			pausesAucune: "此视频没有较长的空档。",
+			pausesMusique: "这里音乐较多：不会跳过任何内容。",
+			pausesMuette: "此视频没有字幕，无法找到空档。",
+			pausesPanne: "无法读取字幕。",
+			doubleVoir: "在 {nom} 那边找这一刻",
+			doubleAide: "如果 {nom} 的存档里有同一场景，它会在旁边同步播放，精确到秒。",
+			doubleCherche: "正在 {nom} 的存档里查找…",
+			doubleAbsent: "{nom} 的存档里没有这一刻。",
+			doubleMuette: "这个视频没有字幕，无法在别处找到同一刻。",
+			doubleNom: "双视角",
+			doubleSon: "声音",
+			doubleCale: "两个视频同步播放。",
+			doubleDehors: "{nom} 的存档里没有这一段。",
+			doubleRefus: "YouTube 不允许在这里播放 {nom} 的视频。",
+			doubleOuvrir: "打开 {nom} 的存档",
+			doubleFermer: "回到单个视频",
+			pausePassee: "已跳过 {duree}",
+			pauseRevenir: "返回",
+			listeOrdre: "拖动卡片即可调整顺序，也可以使用它的“…”菜单。",
+			placerTete: "移到最前",
+			placerAvant: "前移一位",
+			placerApres: "后移一位",
+			placeListe: "{titre}：第 {i} 个，共 {n} 个",
+			oterVues: "移除已看视频",
+			suiteListe: "列表中的下一个",
+			listeVide: "你的列表是空的",
+			listeVideTexte: "已开始的视频会自动出现在这里，并从你停下的地方继续。要收藏视频，请将鼠标移到卡片上并点击书签。观看视频时保存的时刻也会出现在这里。",
+			parJeu: "按游戏",
+			decouvrir: "发现",
+			fondsCompte: "根据 {n} 个频道的存档，优先读取你最常观看的频道。",
+			fondsLoin: "继续往更早的时间找",
+			fondsLoinAide: "每个频道最多再读取 200 个更早的视频",
+			jeuCompte: "{n} 个视频 · {m} 个频道",
+			tousJeux: "所有游戏",
+			triJeu: "游戏名称",
+			jeuMuet: "Twitch 没有响应：可能缺少部分游戏。",
+			jeuxRien: "未识别到游戏",
+			jeuxRienTexte: "只要有两个视频的标题包含某个游戏的名称，该游戏就会有自己的一行。",
+			jeuVideos: "{jeu} 的所有视频",
+			ceJour: "那年今日",
+			ceJourTexte: "往年 {jour}前后，你的频道发布的视频。",
+			jourRien: "已读取的存档中没有这个日期前后的视频。",
+			jourPlus: "查看更早的年份",
+			duos: "双人合作",
+			duosTexte: "标题中提到你关注的另一个频道的视频。",
+			duosRien: "没有标题提到你关注的其他频道。",
+			duosTous: "全部",
+			avec: "与 {noms} 合作",
 			pasSaChaine: "这不是其频道",
 			partenaire: "认证合作伙伴",
 			pasDAutre: "YouTube 找不到其他频道。",
@@ -8814,14 +9953,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		["Canais seguidos", "pt_BR"],
 		["Canais que segues", "pt_PT"]
 	];
-	function lire$4() {
+	function lire$7() {
 		const page = globalThis.document;
 		const declaree = langueDe(page?.documentElement.lang);
 		const vue = page && LIBELLES.find(([t]) => page.querySelector(`[aria-label="${t}"]`))?.[1];
 		if (vue === "es" && declaree?.startsWith("es")) return declaree;
 		return vue ?? declaree ?? "en";
 	}
-	var depart = lire$4();
+	var depart = lire$7();
 	var courante =   state(proxy(depart));
 	var langue = () => get(courante);
 
@@ -8830,7 +9969,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var uiLang = depart === "fr" ? "fr" : "en";
 
 	function actualiser() {
-		const l = lire$4();
+		const l = lire$7();
 		if (l === get(courante)) return false;
 		set(courante, l, true);
 		uiLang = l === "fr" ? "fr" : "en";
@@ -9152,7 +10291,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 	}));
 
-	var VIE = 2592e6;
+	var VIE$1 = 2592e6;
 	var ouverture;
 	var base = () => ouverture ??= openDB("tse-archives", 1, {
 		upgrade(d) {
@@ -9177,7 +10316,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		if (m && !partout) return m;
 		try {
 			const g = await (await base()).get("reponses", cle);
-			if (!g || Date.now() - g.le > VIE || m && m.le >= g.le) return m;
+			if (!g || Date.now() - g.le > VIE$1 || m && m.le >= g.le) return m;
 			vive.set(cle, g);
 			return g;
 		} catch {
@@ -9217,7 +10356,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		try {
 			if (!await existe("tse-archives")) return;
 			const tx = (await base()).transaction("reponses", "readwrite");
-			let c = await tx.store.index("le").openCursor(IDBKeyRange.upperBound(Date.now() - VIE));
+			let c = await tx.store.index("le").openCursor(IDBKeyRange.upperBound(Date.now() - VIE$1));
 			while (c) {
 				await c.delete();
 				c = await c.continue();
@@ -9248,27 +10387,27 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var YOUTUBE = "https://www.youtube.com";
 
-	var CLE$3 = "tse:archives:journal";
-	var REPOS = "tse:archives:repos";
-	var lire$3 = (cle) => {
+	var CLE$10 = "tse:archives:journal";
+	var REPOS$2 = "tse:archives:repos";
+	var lire$6 = (cle) => {
 		try {
 			return localStorage.getItem(cle);
 		} catch {
 			return null;
 		}
 	};
-	var ecrire$1 = (cle, v) => {
+	var ecrire$2 = (cle, v) => {
 		try {
 			localStorage.setItem(cle, v);
 		} catch {}
 	};
-	var aujourdhui = () => {
+	var aujourdhui$1 = () => {
 		const d =   new Date();
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	};
 	var lireJournal = () => {
 		try {
-			return JSON.parse(lire$3(CLE$3) ?? "{}") ?? {};
+			return JSON.parse(lire$6(CLE$10) ?? "{}") ?? {};
 		} catch {
 			return {};
 		}
@@ -9282,7 +10421,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var verser = () => {
 		minuteur = 0;
 		const j = lireJournal();
-		const jour = aujourdhui();
+		const jour = aujourdhui$1();
 		const a = j[jour] ?? {
 			ok: 0,
 			echec: 0,
@@ -9298,7 +10437,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			echec: 0,
 			refus: 0
 		};
-		ecrire$1(CLE$3, JSON.stringify(Object.fromEntries(Object.entries(j).sort().slice(-14))));
+		ecrire$2(CLE$10, JSON.stringify(Object.fromEntries(Object.entries(j).sort().slice(-14))));
 	};
 	var oublierJournal = () => {
 		enAttente = {
@@ -9307,7 +10446,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			refus: 0
 		};
 		try {
-			localStorage.removeItem(CLE$3);
+			localStorage.removeItem(CLE$10);
 		} catch {}
 	};
 	var noterDemande = (quoi) => {
@@ -9316,8 +10455,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	};
 
 	var PAUSE = 6e5;
-	var reposer = () => ecrire$1(REPOS, String(Date.now() + PAUSE));
-	var reposJusqua = () => Number(lire$3(REPOS)) || 0;
+	var reposer = () => ecrire$2(REPOS$2, String(Date.now() + PAUSE));
+	var reposJusqua = () => Number(lire$6(REPOS$2)) || 0;
 
 	var muet = () => new YoutubeError("offline", "YouTube ne répond pas");
 
@@ -9476,10 +10615,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		cache = void 0;
 	};
 
-	var PLACES = 5;
+	var PLACES$1 = 5;
 	var occupees = 0;
 	var file = [];
-	var prendre = () => occupees < PLACES ? (occupees++, Promise.resolve()) : new Promise((r) => file.push(r));
+	var prendre = () => occupees < PLACES$1 ? (occupees++, Promise.resolve()) : new Promise((r) => file.push(r));
 	var rendre = () => {
 		const s = file.shift();
 		if (s) s();
@@ -9572,7 +10711,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		return [...out];
 	}
 
-	var MIN = 6e4, H$1 = 36e5, J = 864e5;
+	var MIN$2 = 6e4, H$3 = 36e5, J = 864e5;
 	var faits =   new Map();
 	var relatif = (l, o = {}) => {
 		const cle = `${l} ${o.style} ${o.numeric}`;
@@ -9580,8 +10719,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		return faits.get(cle);
 	};
 	var decouper = (age) => {
-		if (age < H$1) return [Math.max(1, Math.floor(age / MIN)), "minute"];
-		if (age < J) return [Math.floor(age / H$1), "hour"];
+		if (age < H$3) return [Math.max(1, Math.floor(age / MIN$2)), "minute"];
+		if (age < J) return [Math.floor(age / H$3), "hour"];
 		if (age < 30 * J) return [Math.floor(age / J), "day"];
 		if (age < 365 * J) return [Math.floor(age / (30.44 * J)), "month"];
 		return [Math.floor(age / (365.25 * J)) || 1, "year"];
@@ -9592,7 +10731,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		return relatif(l).format(-n, u);
 	};
 
-	var UNITES = [
+	var UNITES$1 = [
 		[/^sec/, "second"],
 		[/^min/, "minute"],
 		[/^h/, "hour"],
@@ -9603,7 +10742,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	];
 	var ageDit = (texte, l = langue()) => {
 		const m = texte.toLowerCase().match(/(\d+)\s+(sec|min|heure|hour|jour|day|sem|week|mois|month|an|year)/);
-		const u = m && UNITES.find(([r]) => r.test(m[2]));
+		const u = m && UNITES$1.find(([r]) => r.test(m[2]));
 		return u ? relatif(l).format(-Number(m[1]), u[1]) : texte;
 	};
 
@@ -9611,6 +10750,23 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const [n, u] = decouper(Math.max(0, Date.now() - le));
 		return relatif(l, { style: "short" }).format(-n, u).replace(".", "");
 	};
+
+	var ilYAAns = (n, l = langue()) => {
+		const d = relatif(l).format(-n, "year");
+		return d.charAt(0).toLocaleUpperCase(etiquette(l)) + d.slice(1);
+	};
+
+	var jourDit = (le, l = langue()) => new Intl.DateTimeFormat(etiquette(l), {
+		day: "numeric",
+		month: "long"
+	}).format(le).replace(l === "fr" ? /^1 / : /^$/, "1er ");
+	var dateDite = (le, l = langue()) => new Intl.DateTimeFormat(etiquette(l), {
+		day: "numeric",
+		month: "short",
+		year: "numeric"
+	}).format(le);
+
+	var enumerer = (noms, l = langue()) => new Intl.ListFormat(etiquette(l)).format(noms);
 	var debutDuJour = (t = Date.now()) => {
 		const d = new Date(t);
 		d.setHours(0, 0, 0, 0);
@@ -9680,6 +10836,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}) : "";
 
 	var nomListe = (p) => p.id.startsWith("UULV") ? t("directs") : p.id.startsWith("UU") ? t("toutesVideos") : p.titre;
+
+	var tempsDit = (secondes, l = langue()) => {
+		const dire = (n, unit) => new Intl.NumberFormat(etiquette(l), {
+			style: "unit",
+			unit,
+			unitDisplay: "short"
+		}).format(n);
+		const s = Math.round(secondes), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = h ? 0 : s % 60;
+		return [
+			h && dire(h, "hour"),
+			m && dire(m, "minute"),
+			(r || !(h || m)) && dire(r, "second")
+		].filter(Boolean).join(" ");
+	};
 
 	var horloge = (s) => {
 		const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = Math.floor(s % 60);
@@ -9759,7 +10929,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			liens: [...liens.values()].slice(0, 12)
 		};
 	};
-	var JOUR$3 = 864e5;
+
+	async function gql(demandes) {
+		const r = await fetch("https://gql.twitch.tv/gql", {
+			method: "POST",
+			credentials: "omit",
+			headers: {
+				"Client-ID": CLIENT,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(demandes)
+		});
+		if (!r.ok) throw new Error(`Twitch : ${r.status}`);
+		const d = await r.json();
+		return Array.isArray(d) ? d.map((x) => x?.data ?? void 0) : [];
+	}
+	var JOUR$8 = 864e5;
 
 	async function demander$1(logins) {
 		const r = await fetch("https://gql.twitch.tv/gql", {
@@ -9805,7 +10990,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const vieux =   new Map();
 		await Promise.all([...new Set(logins)].filter((l) => RE_LOGIN.test(l)).map(async (l) => {
 			const g = await relire(FICHE + l);
-			if (g && Date.now() - g.le < JOUR$3) {
+			if (g && Date.now() - g.le < JOUR$8) {
 				if (g.v) out.set(l, g.v);
 				return;
 			}
@@ -9885,13 +11070,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		} catch {}
 	}
 
-	var H = 36e5;
-	var JOUR$2 = 24 * H;
-	var SIX = 6 * H;
+	var H$2 = 36e5;
+	var JOUR$7 = 24 * H$2;
+	var SIX = 6 * H$2;
 	var DEMI$1 = 18e5;
-
-	var SHORT = 180;
-	var quandVideo = (v, l) => v.le ? ilYA(v.le, l) : v.age ? ageDit(v.age, l) : "";
+	var quandVideo = (v, l) => v.le || v.vers ? ilYA(v.le ?? v.vers, l) : v.age ? ageDit(v.age, l) : "";
 
 	var avis = { ancien: (_) => {} };
 	var surAncienne = (le) => avis.ancien(le);
@@ -9934,7 +11117,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var rythme = (f) => {
 		const age = Date.now() - Math.max(0, ...f.map((e) => e.publishedAt));
-		return age < 14 * JOUR$2 ? DEMI$1 : age < 60 * JOUR$2 ? 3 * H : SIX;
+		return age < 14 * JOUR$7 ? DEMI$1 : age < 60 * JOUR$7 ? 3 * H$2 : SIX;
 	};
 	var fluxListe = async (liste) => {
 		const g = await relire(`flux:${liste}`);
@@ -9947,17 +11130,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	async function datesDe(liste, de) {
 		const flux = await Promise.all([de.id ? fluxDe(de.id).catch(() => []) : [], de.partielle ? fluxListe(liste).catch(() => []) : []]);
-		return new Map(flux.flat().map((e) => [e.id, e.publishedAt]));
+		return new Map(flux.flat().map((e) => [e.id, e]));
 	}
 
 	var finies = (l) => l.some((v) => v.duration) ? l.filter((v) => v.duration) : l;
-	var enVideo = (v, dates) => ({
-		id: v.id,
-		titre: v.title,
-		duree: v.duration,
-		le: dates.get(v.id),
-		age: v.age
-	});
+	var enVideo = (v, dates) => {
+		const e = dates.get(v.id);
+		return {
+			id: v.id,
+			titre: v.title,
+			duree: v.duration,
+			le: e?.publishedAt,
+			age: v.age,
+			ecrites: e?.ecrites
+		};
+	};
 	var agePresume = (v, maintenant) => {
 		if (v.le) return maintenant - v.le;
 		const a = v.age ? parseAge(v.age) : void 0;
@@ -9968,13 +11155,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const maintenant = Date.now();
 		const derniere = videos.reduce((a, b) => agePresume(b, maintenant) < agePresume(a, maintenant) ? b : a);
 		const jour = jourDe(maj);
-		const exacte = derniere.le && (jour === void 0 || derniere.le > jour - JOUR$2 && derniere.le < jour + 2 * JOUR$2) ? derniere.le : void 0;
+		const exacte = derniere.le && (jour === void 0 || derniere.le > jour - JOUR$7 && derniere.le < jour + 2 * JOUR$7) ? derniere.le : void 0;
 		return {
 			derniere,
 			exacte: exacte !== void 0,
 			tri: exacte ?? jour ?? 0,
 			quand: exacte ? (l) => ilYA(exacte, l) : jour !== void 0 ? (l) => parJour(jour, l) : void 0,
-			sure: jour === void 0 || agePresume(derniere, maintenant) < maintenant - jour + 3 * JOUR$2
+			sure: jour === void 0 || agePresume(derniere, maintenant) < maintenant - jour + 3 * JOUR$7
 		};
 	}
 
@@ -9982,8 +11169,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const [liste, dates] = await Promise.all([listeDe(p.id), datesDe(p.id, de)]);
 		const toutes = finies(liste.videos).map((v) => enVideo(v, dates));
 		const melee = /^UU(?!L[FV])/.test(p.id);
-		const videos = melee ? toutes.filter((v) => v.duree === void 0 || v.duree > SHORT) : toutes;
-		if (!videos.length || videos.every((v) => v.duree !== void 0 && v.duree <= SHORT)) return void 0;
+		const videos = melee ? toutes.filter((v) => v.duree === void 0 || v.duree > 180) : toutes;
+		if (!videos.length || videos.every((v) => v.duree !== void 0 && v.duree <= 180)) return void 0;
 		const { sure, ...date } = dater(videos, liste.maj);
 		const out = {
 			id: p.id,
@@ -10026,7 +11213,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const dates = await datesDe(p.id, de);
 		const connus = new Set(p.videos.map((v) => v.id));
 		const videos = [...p.videos];
-		for (const v of finies(lu.videos)) if (!connus.has(v.id) && !(p.id.startsWith("UU") && v.duration <= SHORT)) {
+		for (const v of finies(lu.videos)) if (!connus.has(v.id) && !(p.id.startsWith("UU") && v.duration <= 180)) {
 			connus.add(v.id);
 			videos.push(enVideo(v, dates));
 		}
@@ -10086,7 +11273,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			id: p.id,
 			videos: (await listeDe(p.id).catch(() => void 0))?.videos
 		})));
-		const creuses = new Set(tetes.filter(({ videos }) => videos && !videos.some((v) => v.duration === void 0 || v.duration > SHORT)).map((t) => t.id));
+		const creuses = new Set(tetes.filter(({ videos }) => videos && !videos.some((v) => v.duration === void 0 || v.duration > 180)).map((t) => t.id));
 		const playlists = promises.filter((p) => !creuses.has(p.id));
 		const rangees = new Set(tetes.flatMap((t) => t.videos?.map((v) => v.id) ?? []));
 		const orphelines = (flux) => flux.slice(0, 5).filter((e) => !rangees.has(e.id)).length;
@@ -10097,7 +11284,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			id: await listeEntiere(s.id),
 			titre: ""
 		});
-		else if (directs.length && (s.partielle || playlists.length) && orphelines(directs) * 2 > Math.min(5, directs.length)) (!s.partielle && Date.now() - directs[0].publishedAt > 90 * JOUR$2 ? enQueue : enTete).push({
+		else if (directs.length && (s.partielle || playlists.length) && orphelines(directs) * 2 > Math.min(5, directs.length)) (!s.partielle && Date.now() - directs[0].publishedAt > 90 * JOUR$7 ? enQueue : enTete).push({
 			id: `UULV${s.id.slice(2)}`,
 			titre: ""
 		});
@@ -10132,7 +11319,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		if (s.genre === "chaine" && !s.partielle) return dernieresDeChaine(s.id, combien, manque);
 		const yt = await ouvrirSource(s);
 		const out =   new Map();
-		for (const p of await Promise.all(yt.playlists.slice(0, 3).map((l) => detail(l, yt)))) for (const v of p?.videos ?? []) if (v.le && v.le <= Date.now() && (v.duree ?? 0) > SHORT) out.set(v.id, v);
+		for (const p of await Promise.all(yt.playlists.slice(0, 3).map((l) => detail(l, yt)))) for (const v of p?.videos ?? []) if (v.le && v.le <= Date.now() && (v.duree ?? 0) > 180) out.set(v.id, v);
 		return [...out.values()].sort((a, b) => b.le - a.le).slice(0, combien);
 	}
 
@@ -10155,15 +11342,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		} catch (e) {
 			manque(e);
 		}
-		return tete.filter((e) => (durees[e.id] ?? 0) > SHORT).slice(0, combien).map((e) => ({
+		return tete.filter((e) => (durees[e.id] ?? 0) > 180).slice(0, combien).map((e) => ({
 			id: e.id,
 			titre: e.title,
 			le: e.publishedAt,
-			duree: durees[e.id]
+			duree: durees[e.id],
+			ecrites: e.ecrites
 		}));
 	}
 
-	async function rangees(s, videos, parmi) {
+	async function rangees$1(s, videos, parmi) {
 		if (s.genre === "playlist") {
 			const { playlists: [p] } = await ouvrirSource(s);
 			return new Map(videos.map((v) => [v.id, p]));
@@ -10175,7 +11363,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		for (const p of playlists.slice(0, 8)) {
 			const l = await listeDe(p.id, vieux).catch(() => void 0);
 			if (!l) continue;
-			const jour = jourDe(l.maj), immobile = jour !== void 0 && jour + 2 * JOUR$2 < le;
+			const jour = jourDe(l.maj), immobile = jour !== void 0 && jour + 2 * JOUR$7 < le;
 			const noter = (lues) => {
 				for (const v of videos) if (!ou.has(v.id) && lues.some((x) => x.id === v.id)) ou.set(v.id, p);
 				return ou.size === videos.length;
@@ -10197,6 +11385,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		surFin = () => {};
 
 		surTemps = () => {};
+
+		second;
 		#refus =   state(false);
 		get refus() {
 			return get(this.#refus);
@@ -10211,6 +11401,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		set demarre(value) {
 			set(this.#demarre, value, true);
 		}
+		temps = 0;
 		colonne;
 		page = { kind: "other" };
 		pont;
@@ -10231,10 +11422,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		tenir(cadre) {
 			this.pont?.fermer();
 			this.refus = this.demarre = false;
+			this.temps = 0;
 			const pont = new Pont(cadre, (n) => this.recevoir(n), () => {
 				if (this.reperes) pont.demander("marks", { times: this.reperes }).catch(() => {});
 				this.derniere?.();
 				this.derniere = void 0;
+				this.second?.pret();
 			});
 			this.pont = pont;
 			return () => {
@@ -10248,16 +11441,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if (n.event === "time") {
 				if (!this.demarre && this.reperes) this.pont?.demander("marks", { times: this.reperes }).catch(() => {});
 				this.demarre = true;
+				this.temps = n.time;
 				this.refus = false;
 				if (!this.extrait) this.surTemps(n.time);
 				this.colonne?.temps(n.time);
-			} else if (n.event === "fin") {
+			} else if (n.event === "etat") this.second?.etat(n);
+			else if (n.event === "fin") {
 				if (!this.extrait) this.surFin();
 			} else if (n.event === "refus") this.refus = true;
-			else {
+			else if (n.event !== "geste") {
 				this.extrait = false;
 				this.colonne?.extrait(n.event);
 			}
+		}
+
+		regler(methode, p) {
+			if (this.pont?.pret) this.pont.demander(methode, p).catch(() => {});
 		}
 		commander(methode, p) {
 			if (methode === "marks") this.reperes = p.times;
@@ -10446,11 +11645,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 	}
 
-	var plat = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+	var plat$1 = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 	var COMMUNS = /(?:live|direct)?stream(?:er|ing|s)?|lives?|vods?|replays?|rediff?(?:usion)?s?|twitch|youtube|gaming|games?|offici[ae]l(?:le)?|channel|cha[iî]ne|archives?/g;
 	var utile = (t) => {
-		const entier = plat(t);
+		const entier = plat$1(t);
 		const reste = entier.replace(COMMUNS, "");
 		return reste.length > 2 ? reste : entier;
 	};
@@ -10468,10 +11667,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var RE_CHAINE = /^UC[\w-]{22}$/;
 	var RE_LISTE = /^[A-Z]{2}[\w-]{8,60}$/;
-	var CLE$2 = "tse:archives:liens";
+	var CLE$9 = "tse:archives:liens";
 	var lireChoix = () => {
 		try {
-			return JSON.parse(localStorage.getItem(CLE$2) ?? "{}") ?? {};
+			return JSON.parse(localStorage.getItem(CLE$9) ?? "{}") ?? {};
 		} catch {
 			return {};
 		}
@@ -10481,7 +11680,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var quandChoix = (f) => {
 		prevenir$1 = (login) => f(login, true);
 		window.addEventListener("storage", (e) => {
-			if (e.key !== CLE$2) return;
+			if (e.key !== CLE$9) return;
 			const lire = (s) => {
 				try {
 					return JSON.parse(s ?? "{}") ?? {};
@@ -10499,7 +11698,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		if (c.vous || c.non?.length || c.choix) t[login] = c;
 		else delete t[login];
 		try {
-			localStorage.setItem(CLE$2, JSON.stringify(t));
+			localStorage.setItem(CLE$9, JSON.stringify(t));
 		} catch {}
 		prevenir$1(login);
 	};
@@ -10567,17 +11766,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			url: `${YOUTUBE}/${nom}`
 		};
 	}
-	var MOIS = 2592e6;
+	var MOIS$1 = 2592e6;
 
 	async function resoudre(tape) {
 		if (tape.genre !== "video" && tape.genre !== "demander") return tape;
 		try {
 			if (tape.genre === "video") {
-				const { url } = await lireAvec(`auteur:${tape.id}`, MOIS, () => youtube("auteur", { video: tape.id }));
+				const { url } = await lireAvec(`auteur:${tape.id}`, MOIS$1, () => youtube("auteur", { video: tape.id }));
 				const c = lireAdresse(url);
 				return c && c.genre !== "video" ? resoudre(c) : void 0;
 			}
-			const r = await lireAvec(`adresse:${tape.url.toLowerCase()}`, MOIS, () => youtube("adresse", {
+			const r = await lireAvec(`adresse:${tape.url.toLowerCase()}`, MOIS$1, () => youtube("adresse", {
 				url: tape.url,
 				lang: uiLang
 			}));
@@ -10639,7 +11838,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 
 	var estSienne = async (s, x) => x.genre === "playlist" || x.vod && !x.dite || ressemble(s, x.titre, x.pseudo) || (await renvoisDe(x.id)).twitch.includes(s.login);
-	var renvoisDe = (chaine) => lireAvec(`renvois:${chaine}`, 7 * JOUR$1, () => youtube("renvois", {
+	var renvoisDe = (chaine) => lireAvec(`renvois:${chaine}`, 7 * JOUR$6, () => youtube("renvois", {
 		chaine,
 		lang: uiLang
 	}));
@@ -10665,7 +11864,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			q: `${s.nom} VOD`,
 			lang: uiLang
 		})).filter((c) => !connues.has(c.id) && parle(c) && !nonOfficielle(`${c.titre} ${c.pseudo ?? ""} ${c.description ?? ""}`)).slice(0, 3);
-		const noms = [s.login, s.nom].map(plat).filter(Boolean);
+		const noms = [s.login, s.nom].map(plat$1).filter(Boolean);
 		const siennes = [];
 		for (const c of candidates) {
 			const r = await youtube("renvois", {
@@ -10685,7 +11884,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					vod: true,
 					dite: !RE_VOD.test(`${c.titre} ${c.pseudo ?? ""}`)
 				},
-				nommee: noms.some((n) => plat(c.titre).includes(n) || plat(c.pseudo ?? "").includes(n)),
+				nommee: noms.some((n) => plat$1(c.titre).includes(n) || plat$1(c.pseudo ?? "").includes(n)),
 				le: flux[0].publishedAt
 			});
 		}
@@ -10694,14 +11893,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			nommee
 		}));
 	}
-	var JOUR$1 = 864e5;
+	var JOUR$6 = 864e5;
 
-	var ARRETEE = 90 * JOUR$1, VIVANTE = 30 * JOUR$1;
-	var recente = (flux, depuis) => flux.some((e) => Date.now() - e.publishedAt < depuis);
+	var ARRETEE = 90 * JOUR$6, VIVANTE = 30 * JOUR$6;
+	var recente$1 = (flux, depuis) => flux.some((e) => Date.now() - e.publishedAt < depuis);
 
 	async function lives(chaine) {
-		if (recente(await misesEnLigne(chaine), VIVANTE)) {
-			const durees = await lireAvec(`lives:${chaine}`, 7 * JOUR$1, async () => {
+		if (recente$1(await misesEnLigne(chaine), VIVANTE)) {
+			const durees = await lireAvec(`lives:${chaine}`, 7 * JOUR$6, async () => {
 				const { videos } = await youtube("list", {
 					target: { listId: `UULF${chaine.slice(2)}` },
 					lang: uiLang
@@ -10710,7 +11909,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			});
 			if (durees.length >= 8 && durees[Math.floor(durees.length / 4)] >= 3600 && durees[Math.floor(durees.length / 2)] >= 7200) return "entiers";
 		}
-		return recente(await directsDe(chaine), VIVANTE) ? "directs" : void 0;
+		return recente$1(await directsDe(chaine), VIVANTE) ? "directs" : void 0;
 	}
 
 	async function trouver(s) {
@@ -10750,10 +11949,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				chaine: p.id,
 				lang: uiLang
 			})).catch((e) => (rater(e), []));
-			const mots = [s.login, s.nom].map(plat).filter((x) => x.length >= 3);
+			const mots = [s.login, s.nom].map(plat$1).filter((x) => x.length >= 3);
 			for (const c of citees) {
 				const nom = `${c.titre} ${decoder(c.url.replace(`${YOUTUBE}/`, ""))}`;
-				if (!RE_VOD.test(nom) || !mots.some((m) => plat(nom).includes(m))) continue;
+				if (!RE_VOD.test(nom) || !mots.some((m) => plat$1(nom).includes(m))) continue;
 				const t = lireAdresse(c.url);
 				const r = t && t.genre !== "video" ? await resoudre(t).catch(rater) : void 0;
 				if (r && !out.has(r.id)) out.set(r.id, {
@@ -10779,7 +11978,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			else out.delete(x.id);
 		}
 		const faites = [...out.values()].filter((x) => x.vod);
-		if (faites.every((x) => x.genre === "chaine") && !(await Promise.all(faites.map((x) => fluxDe(x.id)))).some((f) => recente(f, ARRETEE))) await Promise.all([...out.values()].filter((y) => !y.vod && y.genre === "chaine" && y.origine === "twitch").map(async (x) => {
+		if (faites.every((x) => x.genre === "chaine") && !(await Promise.all(faites.map((x) => fluxDe(x.id)))).some((f) => recente$1(f, ARRETEE))) await Promise.all([...out.values()].filter((y) => !y.vod && y.genre === "chaine" && y.origine === "twitch").map(async (x) => {
 			const l = await lives(x.id);
 			if (l === "entiers" || l && faites.length) out.set(x.id, {
 				...x,
@@ -10859,7 +12058,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 	};
 	var acces = new Acces();
-	async function fiche(login) {
+	async function fiche$1(login) {
 		const streamer = (await streamers([login])).get(login);
 		return {
 			streamer,
@@ -10867,7 +12066,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		};
 	}
 
-	function borner(f, p) {
+	function borner$1(f, p) {
 		if (!f.reste.length) return -1e400;
 		if (!p) return f.borne;
 		const dedans = new Set(p.videos.map((v) => v.id));
@@ -10882,7 +12081,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var DE_FRONT = 8;
 
-	var LECTURES$1 = 5;
+	var LECTURES$2 = 5;
 
 	function choisir(connues, neuves, enVol) {
 		const libre = (f) => !enVol.has(f);
@@ -11175,7 +12374,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				for (const p of await Promise.all(f.reste.splice(0, Math.max(1, 3 - f.dates.length)).map((l) => lirePlaylist(l, f.chaineYT)))) {
 					if (p) f.garnie = true;
 					poser(p);
-					f.borne = borner(f, p);
+					f.borne = borner$1(f, p);
 				}
 				if (f.reste.length) return;
 				f.borne = -1e400;
@@ -11208,7 +12407,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					const [cartes, n] = this.visibles(this.toutes, (c) => c.playlist.id, (c) => c.playlist.tri, limite, this.voulu, etabli);
 					this.voulu = n;
 					if (!memes(cartes, this.cartes)) this.cartes = cartes;
-					for (let f; enVol.size < LECTURES$1 && (f = choisir(utiles, neuves, enVol));) {
+					for (let f; enVol.size < LECTURES$2 && (f = choisir(utiles, neuves, enVol));) {
 						const file = f;
 						enVol.set(file, file.borne === 1e400);
 						this.avancer(file, tour).then(() => {
@@ -11263,7 +12462,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					const [videos, n] = this.visibles(this.toutesVideos, (c) => c.video.id, (c) => c.video.le, limite, this.vouluVideos, etabli);
 					this.vouluVideos = n;
 					if (!memes(videos, this.videos)) this.videos = videos;
-					for (let f; enVol.size < LECTURES$1 && (f = choisir(utiles, neuves, enVol));) {
+					for (let f; enVol.size < LECTURES$2 && (f = choisir(utiles, neuves, enVol));) {
 						const file = f;
 						enVol.set(file, file.tete === void 0);
 						this.lireVideos(file, tour).then(() => {
@@ -11393,7 +12592,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			this.panne = void 0;
 			this.occupe = false;
 			try {
-				const { streamer, sources } = await fiche(this.login);
+				const { streamer, sources } = await fiche$1(this.login);
 				if (tour !== this.tour) return;
 				this.streamer = streamer;
 				this.sources = sources;
@@ -11478,7 +12677,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		async rangee(video) {
 			const yt = this.yt;
 			const le = yt.id ? (await fluxDe(yt.id).catch(() => [])).find((e) => e.id === video)?.publishedAt : void 0;
-			if (le) return (await rangees(this.source, [{
+			if (le) return (await rangees$1(this.source, [{
 				id: video,
 				titre: "",
 				le
@@ -11514,7 +12713,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		300
 	];
 
-	async function pourLaBarre(combien, avant, montrer) {
+	async function pourLaBarre(combien, avant, montrer, depuis = 1e400) {
 		const chaines = suivies().slice(0, 600);
 		const perdues =   new Set();
 		const gens = await streamers(chaines, perdues);
@@ -11525,24 +12724,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			const parSource =   new Map();
 			for (const { source, video } of cartes) if (!ou.has(video.id)) parSource.set(source, [...parSource.get(source) ?? [], video]);
 			await parcourir([...parSource], async ([s, videos]) => {
-				for (const [id, p] of await rangees(s, videos).catch(() => [])) ou.set(id, p);
+				for (const [id, p] of await rangees$1(s, videos).catch(() => [])) ou.set(id, p);
 			});
 			return cartes.map((c) => ({
 				...c,
 				playlist: ou.get(c.video.id)
 			}));
 		};
-		const tirer = async () => {
+		const tirer = async (depuis = 1e400) => {
 			const out = [];
 			for (const t of tetes.toSorted((a, b) => b.t - a.t)) {
-				if (out.length >= combien && out.sort((a, b) => b.video.le - a.video.le)[combien - 1].video.le >= t.t) break;
+				if (out.length >= combien && out.sort((a, b) => b.video.le - a.video.le)[combien - 1].video.le >= t.t && t.t < depuis) break;
 				for (const video of await dernieres(t.source, 5, () => manquees++).catch(() => (manquees++, []))) if (!out.some((c) => c.video.id === video.id)) out.push({
 					streamer: t.streamer,
 					source: t.source,
 					video
 				});
 			}
-			return ranger(out.sort((a, b) => b.video.le - a.video.le).slice(0, combien));
+			out.sort((a, b) => b.video.le - a.video.le);
+			return [...await ranger(out.slice(0, combien)), ...out.slice(combien).filter((c) => c.video.le > depuis)];
 		};
 		const connues = new Set((await Promise.all([...gens.values()].map(async (x) => await dejaTrouvees(x.login) ? x : void 0))).filter((x) => x !== void 0));
 		let faites = 0;
@@ -11563,7 +12763,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			});
 		});
 		return {
-			cartes: await tirer(),
+			cartes: await tirer(depuis),
 			chaines,
 			manquees
 		};
@@ -11603,9 +12803,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		await tx.done;
 	}
 
-	var JOUR = 864e5;
-	var VISITES = "tse:visits", ABONNEMENTS$1 = "tse:subs";
-	var lire$2 = (cle) => {
+	var JOUR$5 = 864e5;
+	var VISITES$1 = "tse:visits", ABONNEMENTS$1 = "tse:subs";
+	var lire$5 = (cle) => {
 		try {
 			return Object.entries(JSON.parse(localStorage.getItem(cle) ?? "{}") ?? {});
 		} catch {
@@ -11613,17 +12813,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 	};
 
-	var score = (visites, t = Date.now()) => (Array.isArray(visites) ? visites : []).map(Number).filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => b - a).slice(0, 20).reduce((s, v) => s + 2 ** (-Math.max(0, t - v) / (7 * JOUR)), 0);
+	var score = (visites, t = Date.now()) => (Array.isArray(visites) ? visites : []).map(Number).filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => b - a).slice(0, 20).reduce((s, v) => s + 2 ** (-Math.max(0, t - v) / (7 * JOUR$5)), 0);
 	var jour = (t) => new Date(t).setHours(0, 0, 0, 0);
 
 	var abonne = (v) => {
-		if (!Array.isArray(v) || !v[0] || !(Date.now() - Number(v[1]) < 120 * JOUR)) return false;
+		if (!Array.isArray(v) || !v[0] || !(Date.now() - Number(v[1]) < 120 * JOUR$5)) return false;
 		const fin = Number(v[5]);
 		return !(fin > 0 && (v[6] || v[4] === "gifts") && jour(fin) < jour(Date.now()));
 	};
 
 	function classees(tri = "visites") {
-		const visites = new Map(lire$2(VISITES)), abonnements = new Map(lire$2(ABONNEMENTS$1).filter(([, v]) => abonne(v)));
+		const visites = new Map(lire$5(VISITES$1)), abonnements = new Map(lire$5(ABONNEMENTS$1).filter(([, v]) => abonne(v)));
 		return [...  new Set([...visites.keys(), ...abonnements.keys()])].filter(suit).map((login) => ({
 			login,
 			score: score(visites.get(login)),
@@ -11631,7 +12831,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			mois: Number(abonnements.get(login)?.[2]) || 0
 		})).filter((x) => x.score > 0 || x.abonne).sort((a, b) => (tri === "abonnements" ? Number(b.abonne) - Number(a.abonne) : 0) || b.score - a.score || b.mois - a.mois || (a.login < b.login ? -1 : 1));
 	}
-	var LECTURES = 5;
+	var LECTURES$1 = 5;
 	var Favoris$1 = class {
 		#etageres =   state([]);
 		get etageres() {
@@ -11729,7 +12929,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				login: l,
 				abonne: abonnees.has(l)
 			});
-			for (const l of ici) if (this.enVol.size < LECTURES && !this.places.get(l).videos && !this.enVol.has(l)) this.remplir(l);
+			for (const l of ici) if (this.enVol.size < LECTURES$1 && !this.places.get(l).videos && !this.enVol.has(l)) this.remplir(l);
 			const etageres = ici.map((l) => this.places.get(l));
 			if (etageres.length !== this.etageres.length || etageres.some((x, i) => x !== this.etageres[i])) this.etageres = etageres;
 			this.occupe = this.enVol.size > 0;
@@ -11794,6 +12994,805 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	};
 	var favoris = new Favoris$1();
 
+	var JOUR$4 = 864e5;
+	var UNITES = [
+		[/^sec/, JOUR$4 / 86400],
+		[/^min/, JOUR$4 / 1440],
+		[/^(heure|hour)/, JOUR$4 / 24],
+		[/^(jour|day)/, JOUR$4],
+		[/^(sem|week)/, 7 * JOUR$4]
+	];
+
+	function fourchette(age, lu) {
+		const m = age.toLowerCase().match(/(\d+)\s+(sec|min|heure|hour|jour|day|sem|week|mois|month|an|year)/);
+		if (!m) return void 0;
+		const n = Number(m[1]), u = UNITES.find(([r]) => r.test(m[2]))?.[1];
+		const [jeune, vieux] = u ? [n * u, (n + 1) * u] : /^mo/.test(m[2]) ? [30 * n * JOUR$4, 30.5 * (n + 1) * JOUR$4] : [365 * n * JOUR$4, 365.25 * (n + 1) * JOUR$4];
+		const marge = u && u < 864e5 ? 0 : JOUR$4;
+		return [lu - vieux - marge, lu - jeune + marge];
+	}
+	var borner = (x, [de, a]) => Math.min(a, Math.max(de, x));
+
+	function situer(l, exactes =   new Map()) {
+		const reperes = [];
+		l.forEach((v, i) => {
+			const sure = v.le ?? exactes.get(v.id), avant = l[i - 1]?.entre;
+			if (avant && avant[0] !== v.entre[0] && avant[0] > v.entre[0]) reperes.push([i - .5, (Math.max(avant[0], v.entre[0]) + Math.min(avant[1], v.entre[1])) / 2]);
+			if (sure !== void 0) reperes.push([i, sure]);
+		});
+		const premier = l[0], dernier = l.at(-1);
+		if (!premier || !dernier) return [];
+		if (!reperes.length || reperes[0][0] > 0) reperes.unshift([-.5, premier.entre[1]]);
+		const [pa, ta] = reperes[0], [pz, tz] = reperes.at(-1), reste = l.length - .5 - pz;
+		if (reste > 0) reperes.push([l.length - .5, Math.max(dernier.entre[0], pz > pa ? tz - (ta - tz) / (pz - pa) * reste : dernier.entre[0])]);
+		let k = 0;
+		return l.map((v, i) => {
+			const sure = v.le ?? exactes.get(v.id);
+			if (sure !== void 0) return sure;
+			while (k < reperes.length - 2 && reperes[k + 1][0] <= i) k++;
+			const [p, t] = reperes[k], [q, u] = reperes[k + 1] ?? reperes[k];
+			return borner(q > p ? t + (u - t) * (i - p) / (q - p) : t, v.entre);
+		});
+	}
+
+	async function autourDe(l, cible, dater) {
+		const tard = cible + 3 * JOUR$4, tot = cible - 3 * JOUR$4;
+		const exactes =   new Map(), muettes =   new Set(), out = [];
+		let lo = -1, hi = l.length;
+		while (lo + 1 < hi && l[lo + 1].entre[0] > tard) lo++;
+		while (hi - 1 > lo && l[hi - 1].entre[1] < tot) hi--;
+		for (let n = 0; n < 8; n++) {
+			const vers = situer(l, exactes);
+			let i = -1;
+			for (let j = lo + 1; j < hi; j++) if (!muettes.has(j) && !exactes.has(l[j].id) && (i < 0 || Math.abs(vers[j] - cible) < Math.abs(vers[i] - cible))) i = j;
+			if (i < 0) break;
+			const jour = await dater(l[i].id);
+			if (jour === void 0) {
+				muettes.add(i);
+				continue;
+			}
+			exactes.set(l[i].id, jour);
+			if (jour > tard) lo = i;
+			else if (jour < tot) hi = i;
+			else out.push({
+				video: l[i],
+				jour
+			});
+		}
+		return out;
+	}
+
+	var ilYaNAns = (n, t = Date.now()) => {
+		const d = new Date(t);
+		return new Date(d.getFullYear() - n, d.getMonth(), d.getDate()).getTime();
+	};
+
+	function tirees(rayon) {
+		const vues =   new Map();
+		for (const s of rayon.suites) for (const video of s.videos) if (!vues.has(video.id)) vues.set(video.id, {
+			rayon,
+			video,
+			liste: s.liste
+		});
+		return [...vues.values()];
+	}
+	var parDate = (a, b) => b.video.vers - a.video.vers;
+
+	var VIE = 60 * JOUR$4;
+
+	var LISTES = 6, MAX = 1e3, PAGES = 2;
+
+	var LECTURES = 3;
+	var MARGE$2 = 30 * JOUR$4;
+	var lignesDe = (l, lu) => finies(l).flatMap((v) => {
+		const f = v.age ? fourchette(v.age, lu) : void 0;
+		return f && (v.duration ?? 0) > 180 ? [[
+			v.id,
+			v.title,
+			v.duration,
+			...f
+		]] : [];
+	});
+
+	function raccorder(avant, tete, suite, t = Date.now()) {
+		if (!avant || t - avant.ne > VIE || !suite) return {
+			ne: t,
+			lignes: tete,
+			suite
+		};
+		const connues = new Map(avant.lignes.map((l) => [l[0], l])), ici = new Set(tete.map((l) => l[0]));
+		const commune = avant.lignes.findLastIndex((l) => ici.has(l[0]));
+		if (commune < 0) return {
+			ne: t,
+			lignes: tete,
+			suite
+		};
+		const serrer = (l) => {
+			const o = connues.get(l[0]);
+			const de = Math.max(l[3], o?.[3] ?? 0), a = Math.min(l[4], o?.[4] ?? 1e400);
+			return de < a ? [
+				l[0],
+				l[1],
+				l[2],
+				de,
+				a
+			] : l;
+		};
+		return {
+			ne: avant.ne,
+			lignes: [...tete.map(serrer), ...avant.lignes.slice(commune + 1).filter((l) => !ici.has(l[0]))],
+			suite: avant.suite
+		};
+	}
+	var CLE$8 = "fonds:";
+
+	async function lireListe$1(id, liste) {
+		const tete = await listeDe(id), monte = versLaFin(tete.videos), g = await relire(CLE$8 + id), lu = await relire(`liste:${id}`);
+		let v = g?.v;
+		if (!v || !lu || g.le < lu.le) {
+			const lignes = lignesDe(tete.videos, lu?.le ?? Date.now());
+			v = raccorder(monte ? void 0 : g?.v, lignes, tete.continuation);
+			await garder(CLE$8 + id, v);
+		}
+		let s = enSuite(id, liste, v);
+		for (let n = 0; monte && s.reste && n < MAX / 100; n++) s = await avancerListe(s);
+		return s;
+	}
+	function enSuite(id, liste, g) {
+		const l = g.lignes.map(([id, titre, duree, de, a]) => ({
+			id,
+			titre,
+			duree,
+			entre: [de, a]
+		}));
+		const milieu = (v) => v ? v.entre[0] + v.entre[1] : 0;
+		const videos = milieu(l[0]) < milieu(l.at(-1)) ? l.toReversed() : l;
+		const vers = situer(videos);
+		return {
+			id,
+			liste,
+			videos: videos.map((v, i) => ({
+				...v,
+				vers: vers[i]
+			})),
+			reste: !!g.suite && l.length < MAX
+		};
+	}
+
+	async function avancerListe(s) {
+		const g = (await relire(CLE$8 + s.id))?.v;
+		if (!g?.suite) return {
+			...s,
+			reste: false
+		};
+		const lignes = [...g.lignes], connues = new Set(lignes.map((l) => l[0]));
+		let { suite } = g;
+		for (let n = 0; suite && n < PAGES; n++) {
+			const p = await youtube("list", {
+				target: { continuation: suite },
+				lang: uiLang
+			});
+			lignes.push(...lignesDe(p.videos, Date.now()).filter((l) => !connues.has(l[0]) && connues.add(l[0])));
+			suite = p.continuation;
+		}
+		const v = {
+			...g,
+			lignes,
+			suite
+		};
+		await garder(CLE$8 + s.id, v);
+		return enSuite(s.id, s.liste, v);
+	}
+
+	async function rayonDe(streamer, source) {
+		const { login } = streamer;
+		if (source.genre === "chaine" && !source.partielle) return {
+			login,
+			streamer,
+			source,
+			chaine: source.titre || streamer.nom,
+			suites: [await lireListe$1(await listeEntiere(source.id), void 0)]
+		};
+		const yt = await ouvrirSource(source);
+		return {
+			login,
+			streamer,
+			source,
+			chaine: yt.titre || streamer.nom,
+			suites: await Promise.all(yt.playlists.slice(0, LISTES).map((p) => lireListe$1(p.id, p.id)))
+		};
+	}
+
+	var assez = (s, cible) => !s.reste || cible !== void 0 && (s.videos.at(-1)?.vers ?? 0) < cible - MARGE$2;
+
+	async function rayonJusqua(streamer, cible, signal) {
+		const source = (await sourcesDe(streamer))[0];
+		if (!source) return void 0;
+		const r = await rayonDe(streamer, source);
+		return {
+			...r,
+			suites: await Promise.all(r.suites.map(async (suite) => {
+				for (let n = 0; n < MAX / 100 && !assez(suite, cible); n++) {
+					signal.throwIfAborted();
+					suite = await avancerListe(suite);
+				}
+				return suite;
+			}))
+		};
+	}
+
+	var JOURS = "jours";
+	var jours;
+	async function jourExact(id, lire) {
+		const connus = await (jours ??= relire(JOURS).then((g) => g?.v ?? {}));
+		if (connus[id] !== void 0) return connus[id];
+		const jour = lire((await youtube("jour", {
+			video: id,
+			lang: uiLang
+		}).catch((e) => {
+			if (kindOf(e) === "missing") return { texte: "" };
+			throw e;
+		})).texte);
+		if (jour !== void 0) {
+			connus[id] = jour;
+			await garder(JOURS, connus);
+		}
+		return jour;
+	}
+	var Fonds = class {
+		#rayons =   state([]);
+		get rayons() {
+			return get(this.#rayons);
+		}
+		set rayons(value) {
+			set(this.#rayons, value);
+		}
+		#occupe =   state(false);
+		get occupe() {
+			return get(this.#occupe);
+		}
+		set occupe(value) {
+			set(this.#occupe, value, true);
+		}
+		#fini =   state(false);
+		get fini() {
+			return get(this.#fini);
+		}
+		set fini(value) {
+			set(this.#fini, value, true);
+		}
+		#lues =   state(0);
+		get lues() {
+			return get(this.#lues);
+		}
+		set lues(value) {
+			set(this.#lues, value, true);
+		}
+		#voulues =   state(0);
+		get voulues() {
+			return get(this.#voulues);
+		}
+		set voulues(value) {
+			set(this.#voulues, value, true);
+		}
+		#panne =   state();
+		get panne() {
+			return get(this.#panne);
+		}
+		set panne(value) {
+			set(this.#panne, value, true);
+		}
+		#muettes =   state([]);
+		get muettes() {
+			return get(this.#muettes);
+		}
+		set muettes(value) {
+			set(this.#muettes, value);
+		}
+		#tour =   state(0);
+		get tour() {
+			return get(this.#tour);
+		}
+		set tour(value) {
+			set(this.#tour, value, true);
+		}
+		ordre = [];
+		voulu = 0;
+		faits =   new Map();
+		enVol =   new Set();
+		fiches =   new Map();
+		oublier() {
+			this.tour++;
+			this.voulu = this.lues = this.voulues = 0;
+			this.faits.clear();
+			this.enVol.clear();
+			this.fiches.clear();
+			this.rayons = this.muettes = [];
+			this.ordre = [];
+			this.occupe = this.fini = false;
+			this.panne = void 0;
+			jours = void 0;
+		}
+
+		async voir(combien) {
+			const { tour } = this;
+			this.voulu = Math.max(this.voulu, combien);
+			const toutes = [...  new Set([...classees().map((x) => x.login), ...suivies()])].filter((l) => !this.ordre.includes(l));
+			const utiles = await Promise.all(toutes.map(async (l) => await sourcesConnues(l) === false ? [] : [l]));
+			if (tour !== this.tour) return;
+			this.ordre.push(...utiles.flat().filter((l) => !this.ordre.includes(l)));
+			this.avancer();
+		}
+		reprendre() {
+			for (const { login } of this.muettes) {
+				this.fiches.delete(login);
+				this.faits.delete(login);
+			}
+			this.muettes = [];
+			this.panne = void 0;
+			this.avancer();
+		}
+		avancer() {
+			const ici = this.ordre.filter(suit).slice(0, this.voulu);
+			for (const l of ici) if (this.enVol.size < LECTURES && !this.faits.has(l) && !this.enVol.has(l)) this.lire(l);
+			this.voulues = ici.length;
+			this.lues = ici.filter((l) => this.faits.has(l)).length;
+			this.rayons = ici.flatMap((l) => this.faits.get(l) ?? []);
+			this.occupe = this.enVol.size > 0;
+			this.fini = !this.occupe && ici.length < this.voulu;
+		}
+		fiche(login) {
+			if (!this.fiches.has(login)) {
+				const lot = this.ordre.slice(this.ordre.indexOf(login)).filter((l) => !this.fiches.has(l)).slice(0, 5), perdues =   new Set();
+				const lus = streamers(lot, perdues);
+				for (const l of lot) {
+					const f = lus.then((m) => {
+						if (perdues.has(l)) throw new Error("Twitch");
+						return m.get(l);
+					});
+					f.catch(() => {});
+					this.fiches.set(l, f);
+				}
+			}
+			return this.fiches.get(login);
+		}
+		async lire(login) {
+			const { tour } = this;
+			this.enVol.add(login);
+			let nom = login, rayon;
+			try {
+				const streamer = await this.fiche(login);
+				nom = streamer?.nom ?? login;
+				const source = streamer && (await sourcesDe(streamer))[0];
+				if (source) rayon = await rayonDe(streamer, source);
+			} catch (e) {
+				if (tour === this.tour && kindOf(e) !== "missing") {
+					this.panne = kindOf(e);
+					this.muettes = [...this.muettes, {
+						login,
+						nom
+					}];
+				}
+			}
+			if (tour !== this.tour) return;
+			this.enVol.delete(login);
+			this.faits.set(login, rayon?.suites.some((s) => s.videos.length) ? rayon : void 0);
+			this.avancer();
+		}
+
+		async creuser(login, cible) {
+			const { tour } = this;
+			for (let n = 0; n < MAX / 100; n++) {
+				const r = this.faits.get(login);
+				if (!r || r.suites.every((s) => assez(s, cible))) return r;
+				const suites = await Promise.all(r.suites.map((s) => assez(s, cible) ? s : avancerListe(s)));
+				if (tour !== this.tour) return void 0;
+				this.faits.set(login, {
+					...r,
+					suites
+				});
+				this.avancer();
+				if (cible === void 0) break;
+			}
+			return this.faits.get(login);
+		}
+		#plusLoin =   user_derived(() => this.rayons.some((r) => r.suites.some((s) => s.reste)));
+		get plusLoin() {
+			return get(this.#plusLoin);
+		}
+		set plusLoin(value) {
+			set(this.#plusLoin, value);
+		}
+		async approfondir() {
+			if (this.creuse) return;
+			this.creuse = true;
+			const file = this.rayons.filter((r) => r.suites.some((s) => s.reste)).map((r) => r.login);
+			const suivant = async () => {
+				for (let l = file.shift(); l; l = file.shift()) await this.creuser(l).catch((e) => {
+					this.panne = kindOf(e);
+					if (this.panne === "blocked") file.length = 0;
+				});
+			};
+			await Promise.all(Array.from({ length: LECTURES }, suivant));
+			this.creuse = false;
+		}
+		#creuse =   state(false);
+		get creuse() {
+			return get(this.#creuse);
+		}
+		set creuse(value) {
+			set(this.#creuse, value, true);
+		}
+	};
+	var fonds = new Fonds();
+
+	var plat = (x) => words(normalize(x)).join(" ");
+
+	var AVEC = /(?<![\p{L}\p{N}])(?:ft\.?|feat\.?|featuring|avec|with|w\/|con|mit|com|z)(?=[\s@])\s*([^)\]|•–—]*?)(?=\s[-–—]\s|[)\]|•–—]|\/\/|$)/giu;
+	var COUPES = /\s[-–—]\s|[•|()[\]]|\/\/|\s?:\s|[!?]+(?:\s|$)|\s\/\s/;
+	var NUMERO = /(?:^|\s)(?:partie|part|pt|[ée]pisode|[ée]p|jour|day|tag|folge|saison|season|acte|act|chapitre|chapter|d[ée]?but|fin)\.?\s*[\divx]+(?:\s.*)?$/iu;
+
+	var decoupes =   new Map();
+	function morceaux(titre) {
+		const deja = decoupes.get(titre);
+		if (deja) return deja;
+		const out =   new Map();
+		for (const brut of [...titre.replace(AVEC, " ").split(COUPES), ...titre.split(COUPES)]) {
+			const x = brut.replace(NUMERO, "").replace(/#\s?\d+.*$/, "").replace(/#(?=\p{L})/gu, "").replace(/[^\p{L}\p{N}\s:'’.&+-]/gu, " ").replace(/\s+/g, " ").replace(/^[\s:.'’&+-]+|[\s:'’&+-]+$/g, "");
+			const cle = plat(x);
+			if (cle.length > 2 && x.length <= 45 && cle.split(" ").length <= 7 && !/^\d+$/.test(cle) && !out.has(cle)) out.set(cle, x);
+		}
+		const l = [...out.values()];
+		decoupes.set(titre, l);
+		return l;
+	}
+
+	var colle = (x) => plat(x).replaceAll(" ", "");
+	function annuaire(chaines) {
+		const noms =   new Map(), surs =   new Set(), double =   new Set();
+		const poser = (ecrit, login, sur) => {
+			const c = colle(ecrit);
+			if (c.length < 3) return;
+			if (noms.has(c) && noms.get(c) !== login) double.add(c);
+			noms.set(c, login);
+			if (sur) surs.add(c);
+		};
+		for (const { login, nom } of chaines) {
+			const sur = (x) => x.length > 5 && /[\d_]|\p{Ll}\p{Lu}/u.test(x);
+			poser(nom, login, sur(nom));
+			poser(login, login, sur(nom) || sur(login));
+			const court = login.replace(/[\d_]+$/, "");
+			if (court !== login && court.length > 4) poser(court, login, false);
+		}
+		for (const c of double) {
+			noms.delete(c);
+			surs.delete(c);
+		}
+		return {
+			noms,
+			surs
+		};
+	}
+
+	function invites(titre, moi, a) {
+		const out =   new Set();
+		const voir = (c, sur = false) => {
+			const l = a.noms.get(c);
+			if (l && l !== moi && (!sur || a.surs.has(c))) out.add(l);
+			return !!l;
+		};
+		for (const [, nom] of titre.matchAll(/@([\p{L}\p{N}_.-]{3,30})/gu)) voir(colle(nom));
+		for (const [, qui] of titre.matchAll(AVEC)) for (const groupe of qui.split(/[,+&/]|\s(?:et|and|und|y|e|i|x)\s/iu)) {
+			const m = words(normalize(groupe));
+			for (let i = 0; i < Math.min(m.length, 6); i++) for (const n of [
+				4,
+				3,
+				2,
+				1
+			]) if (i + n <= m.length && voir(m.slice(i, i + n).join(""))) {
+				i += n - 1;
+				break;
+			}
+		}
+		for (const m of titre.match(/[\p{L}\p{N}_]+/gu) ?? []) voir(colle(m), true);
+		return [...out];
+	}
+
+	var ENSEMBLE = 2;
+	var CeJour = class {
+		#annees =   state([]);
+		get annees() {
+			return get(this.#annees);
+		}
+		set annees(value) {
+			set(this.#annees, value);
+		}
+		jusqua = 0;
+		faits =   new Set();
+		ratees =   new Set();
+		enVol =   new Map();
+		tour = 0;
+		oublier() {
+			this.tour++;
+			this.jusqua = 0;
+			this.faits.clear();
+			this.ratees.clear();
+			this.enVol.clear();
+			this.annees = [];
+		}
+
+		voir(n) {
+			this.jusqua = Math.min(10, Math.max(this.jusqua, n));
+			this.avancer();
+		}
+		reprendre() {
+			this.ratees.clear();
+			this.avancer();
+		}
+		avancer() {
+			const annees = Array.from({ length: this.jusqua }, (_, i) => i + 1);
+			const reste = annees.flatMap((n) => fonds.rayons.map((r) => [
+				n,
+				r.login,
+				`${n} ${r.login}`
+			])).filter(([, , cle]) => !this.faits.has(cle) && !this.ratees.has(cle));
+			for (const [n, login, cle] of reste) if (this.enVol.size < ENSEMBLE && !this.enVol.has(cle) && ![...this.enVol.keys()].some((k) => k.endsWith(` ${login}`))) this.chercher(n, login, cle);
+			this.annees = annees.map((n) => this.annees[n - 1] ?? {
+				n,
+				cible: ilYaNAns(n),
+				souvenirs: [],
+				cherche: true
+			}).map((a) => {
+				const cherche = fonds.occupe || reste.some(([n]) => n === a.n);
+				return a.cherche === cherche ? a : {
+					...a,
+					cherche
+				};
+			});
+		}
+		async chercher(n, login, cle) {
+			const { tour } = this, cible = ilYaNAns(n);
+			this.enVol.set(cle, n);
+			try {
+				const r = await fonds.creuser(login, cible - 3 * JOUR$4);
+				const trouvees = [];
+				for (const s of r?.suites ?? []) for (const { video, jour } of await autourDe(s.videos, cible, (id) => jourExact(id, jourDe))) if (!trouvees.some((x) => x.video.id === video.id)) trouvees.push({
+					rayon: r,
+					video: {
+						...video,
+						vers: jour
+					},
+					liste: s.liste,
+					jour
+				});
+				if (tour !== this.tour) return;
+				this.faits.add(cle);
+				if (trouvees.length) this.annees = this.annees.map((a) => a.n === n ? {
+					...a,
+					souvenirs: [...a.souvenirs, ...trouvees].sort((x, y) => Math.abs(x.jour - cible) - Math.abs(y.jour - cible))
+				} : a);
+			} catch (e) {
+				if (tour !== this.tour) return;
+				this.ratees.add(cle);
+				fonds.panne = kindOf(e);
+			}
+			this.enVol.delete(cle);
+			this.avancer();
+		}
+	};
+	var ceJour = new CeJour();
+
+	function duos(rayons, noms) {
+		const a = annuaire(noms);
+		return rayons.flatMap((r) => tirees(r).flatMap((t) => {
+			const avec = invites(t.video.titre, r.login, a);
+			return avec.length ? [{
+				...t,
+				avec
+			}] : [];
+		})).sort(parDate);
+	}
+
+	var JOUR$3 = 864e5, MOIS = 30;
+	var aujourdhui = () => Math.floor(Date.now() / JOUR$3),
+
+	PAR_DEMANDE = 15;
+
+	var SUIVI = 2e4, CELEBRE = 1e6;
+
+	var PAS_DES_JEUX =   new Set([
+		"499973",
+		"66082",
+		"27284",
+		"515467",
+		"499634",
+		"29452",
+		"1717826546",
+		"498592"
+	]);
+
+	var jeuDe = (g) => !g?.id || PAS_DES_JEUX.has(g.id) || g.tags?.some((t) => /^(irl|creative)$/i.test(t.tagName)) ? 0 : {
+		id: g.id,
+		nom: g.displayName || g.name,
+		suivi: g.followersCount ?? 0,
+		image: /^https:\/\/static-cdn\.jtvnw\.net\/ttv-boxart\//.test(g.boxArtURL ?? "") ? g.boxArtURL : ""
+	};
+	var CLE$7 = "jeux";
+	var connus;
+	var table = async () => connus ??= (await relire(CLE$7))?.v ?? {};
+
+	var oublierJeux = () => {
+		connus = void 0;
+	};
+
+	async function apprendre(noms) {
+		const t = await table(), jour = aujourdhui();
+		const manque = [...noms].filter(([cle]) => !t[cle] || jour - t[cle][0] > MOIS);
+		const envois = [];
+		for (let i = 0; i < manque.length; i += 150) envois.push(manque.slice(i, i + 150));
+		for (const envoi of envois) {
+			const lots = [];
+			for (let i = 0; i < envoi.length; i += PAR_DEMANDE) lots.push(envoi.slice(i, i + PAR_DEMANDE));
+			const lus = await gql(lots.map((lot) => ({
+				query: `query TseArchivesJeux(${lot.map((_, j) => `$a${j}:String!`).join()}){${lot.map((_, j) => `a${j}:game(name:$a${j}){id name displayName followersCount boxArtURL(width:144,height:192) tags(tagType:CONTENT){tagName}}`).join(" ")}}`,
+				variables: Object.fromEntries(lot.map(([, nom], j) => [`a${j}`, nom]))
+			})));
+			for (const [i, lot] of lots.entries()) for (const [j, [cle]] of lot.entries()) {
+				const d = lus[i];
+				if (d && `a${j}` in d) t[cle] = [jour, jeuDe(d[`a${j}`])];
+			}
+			await garder(CLE$7, t);
+		}
+	}
+	var JOUES = "joues";
+	async function jouesSurTwitch(logins) {
+		const t = (await relire(JOUES))?.v ?? {}, jour = aujourdhui(), manque = logins.filter((l) => t[l]?.[0] !== jour);
+		for (let i = 0; i < manque.length; i += 10) {
+			const [d] = await gql([{
+				query: "query TseArchivesJoues($l:[String!]){users(logins:$l){login videos(first:30,type:ARCHIVE,sort:TIME){edges{node{game{id}}}}}}",
+				variables: { l: manque.slice(i, i + 10) }
+			}]);
+			for (const u of d?.users ?? []) if (u) t[u.login] = [jour, [...  new Set([...t[u.login]?.[1] ?? [], ...(u.videos?.edges ?? []).flatMap((e) => e.node?.game?.id ?? [])])]];
+		}
+		if (manque.length) await garder(JOUES, t);
+		return t;
+	}
+
+	function aDemander(titres) {
+		const vus =   new Map(), ecrits =   new Map();
+		for (const titre of titres) for (const m of morceaux(titre)) {
+			const cle = plat(m);
+			vus.set(cle, (vus.get(cle) ?? 0) + 1);
+			if (!ecrits.has(cle)) ecrits.set(cle, m);
+		}
+		return new Map([...ecrits].filter(([cle]) => vus.get(cle) > 1));
+	}
+
+	var Ludotheque = class Ludotheque {
+		parNom =   new Map();
+
+		partout = [];
+		constructor(connus) {
+			for (const [cle, [, jeu]] of Object.entries(connus)) if (jeu) this.parNom.set(cle, jeu);
+			for (const [cle, jeu] of this.parNom) if (cle === plat(jeu.nom) && (cle.includes(" ") ? cle.length > 7 : cle.length > 5 && jeu.suivi >= CELEBRE)) this.partout.push([` ${cle} `, jeu]);
+			this.partout.sort((a, b) => b[0].length - a[0].length);
+		}
+
+		static douteux = (cle, jeu) => jeu.suivi < SUIVI && (!cle.includes(" ") || !plat(jeu.nom).startsWith(cle));
+
+		nomme = (id) => [...this.parNom.values()].find((j) => j.id === id);
+
+		de(titre, joues = []) {
+			const trouves = morceaux(titre).flatMap((m) => {
+				const cle = plat(m), jeu = this.parNom.get(cle);
+				return jeu && (!Ludotheque.douteux(cle, jeu) || joues.includes(jeu.id)) ? [jeu] : [];
+			});
+			if (trouves.length) return trouves.reduce((a, b) => b.suivi > a.suivi ? b : a);
+			const t = ` ${plat(titre)} `;
+			return this.partout.find(([nom]) => t.includes(nom))?.[1];
+		}
+	};
+	var ludotheque = async () => new Ludotheque(await table());
+
+	function rangees(rayons, ludo, joues) {
+		const par =   new Map();
+		for (const r of rayons) for (const t of tirees(r)) {
+			const jeu = ludo.de(t.video.titre, joues[r.login]?.[1]);
+			if (!jeu) continue;
+			const rangee = par.get(jeu.id) ?? {
+				jeu,
+				cartes: [],
+				chaines: 0
+			};
+			rangee.cartes.push(t);
+			par.set(jeu.id, rangee);
+		}
+		for (const x of par.values()) {
+			x.cartes.sort(parDate);
+			x.chaines = new Set(x.cartes.map((c) => c.rayon.login)).size;
+		}
+		return [...par.values()].sort((a, b) => parDate(a.cartes[0], b.cartes[0]));
+	}
+
+	var ParJeu$1 = class {
+		#ludo =   state();
+		get ludo() {
+			return get(this.#ludo);
+		}
+		set ludo(value) {
+			set(this.#ludo, value);
+		}
+		#joues =   state({});
+		get joues() {
+			return get(this.#joues);
+		}
+		set joues(value) {
+			set(this.#joues, value);
+		}
+		#occupe =   state(false);
+		get occupe() {
+			return get(this.#occupe);
+		}
+		set occupe(value) {
+			set(this.#occupe, value, true);
+		}
+		#panne =   state(false);
+		get panne() {
+			return get(this.#panne);
+		}
+		set panne(value) {
+			set(this.#panne, value, true);
+		}
+		attend;
+		oublier() {
+			oublierJeux();
+			this.ludo = void 0;
+			this.joues = {};
+			this.panne = false;
+		}
+
+		async charger() {
+			if (this.ludo) return;
+			const [ludo, joues] = [await ludotheque(), (await relire("joues"))?.v ?? {}];
+			this.ludo ??= ludo;
+			this.joues = joues;
+		}
+
+		async reconnaitre(rayons) {
+			this.attend = rayons;
+			if (this.occupe) return;
+			this.occupe = true;
+			try {
+				await this.charger();
+				while (this.attend) {
+					const l = this.attend;
+					this.attend = void 0;
+					const [, joues] = await Promise.all([apprendre(aDemander(l.flatMap((r) => tirees(r).map((t) => t.video.titre)))), jouesSurTwitch(l.map((r) => r.login))]);
+					this.joues = { ...joues };
+					this.ludo = await ludotheque();
+					this.panne = false;
+				}
+			} catch {
+				this.panne = true;
+			} finally {
+				this.occupe = false;
+			}
+		}
+		rangees = (rayons) => this.ludo ? rangees(rayons, this.ludo, this.joues) : [];
+
+		de = (titre, login) => titre ? this.ludo?.de(titre, login ? this.joues[login]?.[1] : void 0) : void 0;
+		nomme = (id) => this.ludo?.nomme(id);
+	};
+	var parJeu = new ParJeu$1();
+
+	var ONGLETS = [
+		"favoris",
+		"videos",
+		"playlists",
+		"jeux",
+		"decouvrir",
+		"liste"
+	];
 	var RE = {
 		login: /^[a-z0-9_]{1,25}$/,
 		liste: /^[A-Z]{2}[\w-]{8,60}$/,
@@ -11806,35 +13805,39 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			const v = u.searchParams.get(k);
 			return v && re.test(v) ? v : void 0;
 		};
-		const login = p("chaine", RE.login), liste = p("liste", RE.liste), video = p("video", RE.video);
+		const login = p("chaine", RE.login), liste = p("liste", RE.liste), video = p("video", RE.video), t = p("t", /^\d{1,6}$/);
 		if (video) return {
 			vue: "lecture",
 			login,
 			liste,
 			video,
-			t: Number(p("t", /^\d{1,6}$/)) || void 0
+			t: t ? Number(t) : void 0,
+			file: u.searchParams.get("suite") === "liste" || void 0
 		};
 		if (login) return {
 			vue: "chaine",
 			login,
 			liste
 		};
-		const onglet = u.searchParams.get("onglet");
+		const onglet = ONGLETS.find((o) => o === u.searchParams.get("onglet")) ?? "favoris", jeu = onglet === "jeux" ? p("jeu", /^\d{1,12}$/) : void 0;
 		return {
 			vue: "archives",
-			onglet: onglet === "playlists" || onglet === "videos" ? onglet : "favoris"
+			onglet,
+			...jeu && { jeu }
 		};
 	}
 	function adresse(r) {
 		const q = new URLSearchParams({ tse: "archives" });
 		if (r.vue === "archives" && r.onglet !== "favoris") q.set("onglet", r.onglet);
+		if (r.vue === "archives" && r.jeu) q.set("jeu", r.jeu);
 		if (r.vue !== "archives") {
 			if (r.login) q.set("chaine", r.login);
 			if (r.liste) q.set("liste", r.liste);
 		}
 		if (r.vue === "lecture") {
 			q.set("video", r.video);
-			if (r.t) q.set("t", String(r.t));
+			if (r.t !== void 0) q.set("t", String(r.t));
+			if (r.file) q.set("suite", "liste");
 		}
 		return `/directory?${q}`;
 	}
@@ -11874,25 +13877,86 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	};
 	var chemin = new Chemin();
 
-	var VUES = "tse:archives:vues";
-	var REGARDS = "tse:archives:regards";
-	var PLACE = 5e3, COMMENCEES = 200;
-	var SAUT = 4;
-	var FIN = .95, MOITIE = .5;
-	var lire$1 = (cle) => {
+	function ficheDe(s, chaine, v, liste) {
+		const age = v.le || !v.age ? void 0 : parseAge(v.age);
+		return {
+			id: v.id,
+			titre: v.titre,
+			duree: v.duree,
+			le: v.le ?? v.vers ?? (age && Math.round(Date.now() - (age.from + age.to) / 2)),
+			login: s.login,
+			nom: s.nom,
+			avatar: s.avatar,
+			chaine,
+			liste
+		};
+	}
+	var streamerDe = (f) => ({
+		login: f.login,
+		nom: f.nom,
+		avatar: f.avatar,
+		partenaire: false,
+		liens: []
+	});
+	var texte = (x) => typeof x === "string";
+	var nombre$2 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
+
+	function fiche(x) {
+		const f = x;
+		if (!f || !texte(f.id) || !/^[\w-]{11}$/.test(f.id) || !texte(f.titre) || !texte(f.login) || !/^[a-z0-9_]{1,25}$/.test(f.login)) return void 0;
+		return {
+			id: f.id,
+			titre: f.titre,
+			login: f.login,
+			nom: texte(f.nom) ? f.nom : f.login,
+			avatar: texte(f.avatar) && /^https:\/\/static-cdn\.jtvnw\.net\//.test(f.avatar) ? f.avatar : "",
+			chaine: texte(f.chaine) ? f.chaine : "",
+			duree: nombre$2(f.duree) ? f.duree : void 0,
+			le: nombre$2(f.le) ? f.le : void 0,
+			liste: texte(f.liste) && /^[A-Z]{2}[\w-]{8,60}$/.test(f.liste) ? f.liste : void 0
+		};
+	}
+
+	var ouvertes =   new Map();
+	var ouvrirFiche = (f) => void ouvertes.set(f.id, f);
+	var ficheOuverte = (id) => ouvertes.get(id);
+
+	var lire$4 = (cle) => {
 		try {
-			const d = JSON.parse(localStorage.getItem(cle) ?? "{}");
-			return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+			return JSON.parse(localStorage.getItem(cle) ?? "null");
 		} catch {
-			return {};
+			return null;
 		}
 	};
-	var ecrire = (cle, t, combien) => {
-		try {
-			localStorage.setItem(cle, JSON.stringify(Object.fromEntries(Object.entries(t).slice(-combien))));
-		} catch {}
+	var lireTable = (cle) => {
+		const d = lire$4(cle);
+		return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+	};
+	var lireListe = (cle) => {
+		const d = lire$4(cle);
+		return Array.isArray(d) ? d : [];
 	};
 
+	var ecrire$1 = (cle, v) => {
+		try {
+			localStorage.setItem(cle, JSON.stringify(v));
+			return true;
+		} catch {
+			return false;
+		}
+	};
+
+	var surAutreOnglet = (cles, f) => {
+		window.addEventListener("storage", (e) => {
+			if (e.key === null || cles.includes(e.key)) f();
+		});
+	};
+
+	var VUES = "tse:archives:vues";
+	var REGARDS = "tse:archives:regards";
+	var PLACE$3 = 5e3, COMMENCEES = 200;
+	var FIN = .95, MOITIE = .5;
+	var ecrire = (cle, t, combien) => ecrire$1(cle, Object.fromEntries(Object.entries(t).slice(-combien)));
 	var enPlages = (minutes) => {
 		const out = [];
 		for (const m of [...minutes].sort((a, b) => a - b)) {
@@ -11910,7 +13974,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		return out;
 	};
 	var Vues = class {
-		#table =   state(lire$1(VUES));
+		#table =   state(lireTable(VUES));
 		get table() {
 			return get(this.#table);
 		}
@@ -11922,9 +13986,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		minutes =   new Set();
 		avant = -1;
 		constructor() {
-			window.addEventListener("storage", (e) => {
-				if (e.key === VUES || e.key === null) this.poser(lire$1(VUES));
-			});
+			surAutreOnglet([VUES], () => this.poser(lireTable(VUES)));
 		}
 		poser(t) {
 			this.table = t;
@@ -11942,10 +14004,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 
 		marquer(id, oui) {
-			const { [id]: _, ...t } = lire$1(VUES);
+			const { [id]: _, ...t } = lireTable(VUES);
 			if (oui) t[id] = Math.floor(Date.now() / 864e5);
-			ecrire(VUES, t, PLACE);
-			const { [id]: __, ...r } = lire$1(REGARDS);
+			ecrire(VUES, t, PLACE$3);
+			const { [id]: __, ...r } = lireTable(REGARDS);
 			ecrire(REGARDS, r, COMMENCEES);
 			if (id === this.id) this.minutes =   new Set();
 			this.poser(t);
@@ -11955,16 +14017,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if (this.est(id)) return;
 			if (id !== this.id) {
 				this.id = id;
-				this.minutes = enMinutes(lire$1(REGARDS)[id]);
+				this.minutes = enMinutes(lireTable(REGARDS)[id]);
 				this.avant = -1;
 			}
 			const avance = t - this.avant;
-			const suivi = this.avant >= 0 && avance > 0 && avance < SAUT;
+			const suivi = this.avant >= 0 && avance > 0 && avance < 4;
 			this.avant = t;
 			const m = Math.floor(t / 60);
 			if (suivi && !this.minutes.has(m)) {
 				this.minutes.add(m);
-				const { [id]: _, ...r } = lire$1(REGARDS);
+				const { [id]: _, ...r } = lireTable(REGARDS);
 				ecrire(REGARDS, {
 					...r,
 					[id]: enPlages(this.minutes)
@@ -11981,6 +14043,172 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}
 	};
 	var vues = new Vues();
+
+	var CLE$6 = "tse:archives:liste";
+	var PLACE$2 = 500;
+	var lire$3 = () => [...new Map(lireListe(CLE$6).flatMap((x) => {
+		const f = fiche(x);
+		return f ? [[f.id, f]] : [];
+	})).values()];
+	var PlusTard = class {
+		#toutes =   state(lire$3());
+		get toutes() {
+			return get(this.#toutes);
+		}
+		set toutes(value) {
+			set(this.#toutes, value);
+		}
+		#fiches =   user_derived(() => this.toutes.filter((f) => suit(f.login)));
+		get fiches() {
+			return get(this.#fiches);
+		}
+		set fiches(value) {
+			set(this.#fiches, value);
+		}
+		constructor() {
+			surAutreOnglet([CLE$6], () => {
+				this.toutes = lire$3();
+			});
+		}
+
+		changer(f) {
+			const l = f(lire$3()).slice(0, PLACE$2);
+			ecrire$1(CLE$6, l);
+			this.toutes = l;
+		}
+		a(id) {
+			return this.toutes.some((f) => f.id === id);
+		}
+
+		basculer(f) {
+			const oui = !this.a(f.id);
+			this.changer((l) => [...l.filter((x) => x.id !== f.id), ...oui ? [f] : []]);
+		}
+
+		placer(id, autre, apres = false) {
+			this.changer((l) => {
+				const f = l.find((x) => x.id === id), reste = l.filter((x) => x.id !== id);
+				if (!f) return l;
+				const i = autre === void 0 ? 0 : reste.findIndex((x) => x.id === autre);
+				return i < 0 ? l : reste.toSpliced(i + (apres ? 1 : 0), 0, f);
+			});
+		}
+		oterVues() {
+			this.changer((l) => l.filter((f) => !vues.est(f.id)));
+		}
+
+		apres(id) {
+			return this.fiches.slice(this.fiches.findIndex((f) => f.id === id) + 1);
+		}
+	};
+	var plusTard = new PlusTard();
+
+	var CLE$5 = "tse:archives:reprises";
+	var PLACE$1 = 60;
+	var COMMENCEE = 30;
+	var PAS$3 = 1e4;
+	var finie = (t, duree) => !!duree && duree - t <= Math.min(300, Math.max(60, duree * .05));
+	function lire$2() {
+		const out = {};
+		for (const x of Object.values(lireTable(CLE$5))) {
+			const f = fiche(x);
+			if (f && Number.isFinite(x.t) && Number.isFinite(x.vu) && x.t >= 0 && x.t < (f.duree ?? 1e400)) out[f.id] = {
+				...f,
+				t: x.t,
+				vu: x.vu
+			};
+		}
+		return out;
+	}
+	var Reprises = class {
+		#table =   state(lire$2());
+		get table() {
+			return get(this.#table);
+		}
+		set table(value) {
+			set(this.#table, value);
+		}
+		#liste =   user_derived(() => Object.values(this.table).filter((x) => !vues.est(x.id) && suit(x.login)).sort((a, b) => b.vu - a.vu));
+		get liste() {
+			return get(this.#liste);
+		}
+		set liste(value) {
+			set(this.#liste, value);
+		}
+		id = "";
+		ecoute = 0;
+		avant = -1;
+		attend;
+		ecritLe = 0;
+		retiree = false;
+		constructor() {
+			surAutreOnglet([CLE$5], () => {
+				this.table = lire$2();
+			});
+			window.addEventListener("pagehide", () => this.quitter());
+		}
+
+		de(id) {
+			return Object.hasOwn(this.table, id) && !vues.est(id) ? this.table[id] : void 0;
+		}
+
+		suivre(f, t) {
+			if (f.id !== this.id) {
+				this.quitter();
+				this.id = f.id;
+				this.ecoute = 0;
+				this.avant = -1;
+				this.retiree = false;
+			}
+			const avance = t - this.avant;
+			if (this.avant >= 0 && avance > 0 && avance < 4) this.ecoute += avance;
+			this.avant = t;
+			if (this.ecoute < COMMENCEE || this.retiree) return;
+			if (finie(t, f.duree)) {
+				this.finir(f.id);
+				return;
+			}
+			this.attend = {
+				...f,
+				t: Math.floor(t),
+				vu: Date.now()
+			};
+			if (Date.now() - this.ecritLe >= PAS$3) this.quitter();
+		}
+
+		quitter() {
+			const r = this.attend;
+			if (!r) return;
+			this.attend = void 0;
+			this.ecritLe = Date.now();
+			this.poser({
+				...lire$2(),
+				[r.id]: r
+			});
+		}
+
+		finir(id) {
+			if (this.attend?.id === id) this.attend = void 0;
+			if (Object.hasOwn(this.table, id)) this.effacer(id);
+		}
+		oter(id) {
+			if (id === this.id) {
+				this.retiree = true;
+				this.attend = void 0;
+			}
+			this.effacer(id);
+		}
+		effacer(id) {
+			const { [id]: _, ...reste } = lire$2();
+			this.poser(reste);
+		}
+		poser(t) {
+			const garde = Object.fromEntries(Object.values(t).sort((a, b) => b.vu - a.vu).slice(0, PLACE$1).map((x) => [x.id, x]));
+			ecrire$1(CLE$5, garde);
+			this.table = garde;
+		}
+	};
+	var reprises = new Reprises();
 
 	var surYoutube = (o) => {
 		if (o.liste?.startsWith("UU") && !o.video) return `https://www.youtube.com/channel/UC${o.liste.replace(/^UU(L[FV])?/, "")}/${o.liste.startsWith("UULV") ? "streams" : "videos"}`;
@@ -12002,11 +14230,34 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		nom: t("copierLien"),
 		faire: () => void copier(surYoutube({ video }))
 	}];
+	var lectureDe = (f) => ({
+		vue: "lecture",
+		login: f.login,
+		liste: f.liste,
+		video: f.id
+	});
 
-	var menuCarte = (video, liste) => [{
-		nom: t(vues.est(video) ? "marquerNonVue" : "marquerVue"),
-		faire: () => vues.marquer(video, !vues.est(video))
-	}, ...menuVideo(video, liste)];
+	var menuCarte = (f) => [
+		{
+			nom: t(plusTard.a(f.id) ? "plusTardOter" : "plusTard"),
+			faire: () => plusTard.basculer(f)
+		},
+		...reprises.de(f.id) ? [{
+			nom: t("depuisDebut"),
+			faire: () => {
+				ouvrirFiche(f);
+				chemin.aller({
+					...lectureDe(f),
+					t: 0
+				});
+			}
+		}] : [],
+		{
+			nom: t(vues.est(f.id) ? "marquerNonVue" : "marquerVue"),
+			faire: () => vues.marquer(f.id, !vues.est(f.id))
+		},
+		...menuVideo(f.id, f.liste)
+	];
 	var menuListe = (login, liste, source) => [
 		{
 			nom: t("ouvrirYT"),
@@ -12087,9 +14338,503 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			return { erreur: panne(kindOf(e), l) };
 		}
 	}
+	var STOPWORDS = Object.fromEntries(Object.entries({
+		fr: `a ai aie aient aies ait alors apres as au aucun aucune aujourd auquel aura aurait aussi autre autres aux avaient avais avait avant avec avez aviez avoir avons ayant beaucoup bien bon bonne bonjour bref c ca car ce ceci cela celle celles celui cependant ces cet cette ceux chaque chez chose choses ci comme comment d dans de deja depuis derriere des desormais deux devant dire dis disait dit dites dix doit doivent donc donne donner dont du elle elles en encore enfin ensuite entre es est et etaient etais etait etant etc ete etes etre eu eux fais faisait fait faire fallait faut fois font grand grande gros gens genre hein hop ici il ils j jamais je jour juste l la la-bas laquelle le lequel les lesquels leur leurs loin lors lorsque lui m ma maintenant mais mal me meme memes merci mes met mettre mieux mis moi moins moment mon monde n ne ni nom non nos notre nous nouveau nouvelle on ont ou oui par parce parfois parle parler parmi partie partir pas passe pendant petit petite peu peut peuvent peux place plein plus plusieurs plutot point pour pourquoi pourrait pouvait pouvez pouvoir premier premiere presque pris prend prendre puis puisque qu quand quasi que quel quelle quelles quelque quelques quels qui quoi rien s sa sais sait salut sans se selon sera serait ses seulement si sinon sir soi sois soit sommes son sont sous souvent suis sur surtout t ta tant te tel telle tellement temps tes toi ton toujours tous tout toute toutes tres trois trop trouve trouver truc trucs tu un une va vais vas venir vers veut veux video videos vient vois voit voila voir vont vos votre vous vraiment vrai vu y yeux coup cote effectivement forcement finalement justement simplement exactement petits grands ouais voulait quatre cinq musique applaudissements pourrais dirais allez aller allait mettre met arrive arriver regarder regardez parait semble peut-etre abonner abonnez`,
+		en: `a able about above actually after again against ago ain all almost already also although always am an and another any anybody anyone anything are aren around as at away back basically be became because become been before being below best better between big both but by call called came can cannot can't come comes could couldn d did didn different do does doesn doing don done down during each either else end enough even ever every everybody everyone everything exactly far few find first for from get gets getting give given go goes going gonna good got gotta great guess guy guys had has have haven having he hello her here hers him his how however i if in instead into is isn it its itself just keep kind kinda know known last least left less let lets like little ll look looking looks lot lots made make makes making many may maybe me mean means might mine more most much must my myself need needs never new next nice no nobody none nor not nothing now of off oh ok okay old on once one ones only onto or other others our ours out over own part people perhaps place point pretty probably put quite rather re really right s said same saw say saying says second see seen set she should show shows simply since so some somebody someone something sometimes somewhere sort start started still stuff such sure t take taken takes talk talking tell than thank thanks that the their them themselves then there these they thing things think this those though three through time times to today together too took towards tried try trying two um under until up upon us use used using ve very video videos wanna want wanted wants was wasn watch way we welcome well went were weren what whatever when where whether which while who whole whom whose why will with within without won work working works would wouldn wow yeah year years yes yet you your yours yourself music applause laughter doesn't don't didn't that's it's`,
+		es: `a al algo alguien algun alguna ahi ahora antes aqui asi aunque bien bueno cada casi como con contra creo cual cuando cuanto de del desde donde dos durante el ella ellos en entonces entre era eran eres es esa ese eso esos esta estaba estan estar estas este esto estos estoy fue fueron gente gracias ha hablar hacer hace hacia han hasta hay he hemos hola hoy ir la las le les lo los luego mas me mejor menos mi mis mismo momento mucha mucho muchos muy nada ni no nos nosotros nunca o os otra otro otros para parte pero poco podemos porque por primero pues puede pueden que quien quiero se sea segun ser si sido siempre sin sobre son su sus tal tambien tan tanto te tener tengo tiempo tiene tienen toda todo todos tu tus un una uno unos usted va vamos van ver verdad vez y ya yo cosas cosa decir digo dice musica`,
+		de: `aber alle alles als also am an auch auf aus bei beim bin bis bist da damit dann das dass dein dem den denn der des die dies diese dieser dieses doch dort du durch eben ein eine einem einen einer eines einfach er es etwas euch fur ganz geht genau gibt gut habe haben hat hatte hier ich ihm ihn ihr ihre im immer in ins ist ja jetzt kann kein keine konnen man mal mehr mein mich mir mit muss nach naturlich nicht nichts noch nun nur ob oder schon sehr sein seine sich sie sind so soll sondern uber um und uns unser unter viel vom von vor war waren was weil wenn wer werden wie wieder wir wird wo wurde zu zum zur zwei leute sagen machen macht musik`,
+		it: `a abbiamo ad adesso ai al alla alle allora anche ancora avere aveva bene c che chi ci ciao come con cosa cose cosi da dal dalla degli dei del della delle di dire dove due e ecco ed era essere fa fare fatto gli grazie ha hai hanno ho i il in io la le lei lo loro lui ma mi mio molto ne nei nel nella no noi non nostro o ogni oggi per perche pero piu poco poi proprio puo qua qualcosa quando quanto quella quelle quelli quello questa queste questi questo qui quindi sa se sempre senza si siamo sia sono sta stato su sua sul sulla suo tempo ti tra tu tutta tutte tutti tutto un una uno va vi via voi volta musica`,
+		pt: `a agora ai ainda ali alguem algum alguma antes ao aos aqui as assim ate bem boa bom cada coisa coisas com como da dar das de dela dele demais depois do dos e ela elas ele eles em entao entre era essa esse esta estao estar estava este eu faz fazer foi for gente ha hoje isso isto ja la lá lhe mais mas me mesmo meu minha muito muita na nada nao nas nem no nos nossa nosso numa o obrigado oi onde os ou outra outro para pela pelo pessoal pode por porque pouco pra primeiro quando que quem se sem sempre ser seu sua so sobre tambem tem tempo tenho ter teu toda todo todos tudo um uma vai vamos voce voces vez musica`
+	}).map(([lang, list]) => [lang, new Set(list.split(/\s+/))]));
+	var ALL = new Set(Object.values(STOPWORDS).flatMap((s) => [...s]));
+
+	var isStopword = (word, lang) => (lang && STOPWORDS[lang] ? STOPWORDS[lang] : ALL).has(word);
+
+	function detectLanguage(normalized, sample = 600) {
+		const list = words(normalized.slice(0, 4e4)).slice(0, sample);
+		if (list.length < 12) return void 0;
+		const [first, second] = Object.entries(STOPWORDS).map(([lang, set]) => [lang, list.filter((w) => set.has(w)).length / list.length]).sort((a, b) => b[1] - a[1]);
+		return first && second && first[1] > .2 && first[1] > second[1] * 1.15 ? first[0] : void 0;
+	}
+
+	var LAST_LINE = 8;
+	function toDoc(meta, transcript) {
+		const lines = transcript.texts.map((t) => t.replace(/\s+/g, " ").trim());
+		const offsets = [];
+		let at = 0;
+		for (const line of lines) {
+			offsets.push(at);
+			at += line.length + 1;
+		}
+		const raw = lines.join("\n");
+		const flat = normalize(raw);
+		const last = transcript.starts.at(-1) ?? 0;
+		return {
+			meta,
+			raw,
+			flat,
+			offsets,
+			starts: transcript.starts,
+			end: Math.max(meta.duration ?? 0, last + (meta.duration ? 0 : LAST_LINE)),
+			lang: detectLanguage(flat) ?? (transcript.lang.split("-")[0] || void 0)
+		};
+	}
+
+	function floorIndex(sorted, value) {
+		let lo = 0;
+		let hi = sorted.length - 1;
+		while (lo < hi) {
+			const mid = lo + hi + 1 >> 1;
+			if (sorted[mid] <= value) lo = mid;
+			else hi = mid - 1;
+		}
+		return lo;
+	}
+	var lineEnd = (doc, line) => Math.max(doc.starts[line + 1] ?? doc.end, doc.starts[line]);
+	var lineText = (doc, line) => doc.raw.slice(doc.offsets[line], (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1);
+
+	function timeAt(doc, position, line = floorIndex(doc.offsets, position)) {
+		const start = doc.starts[line];
+		const length = (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1 - doc.offsets[line];
+		return start + (length > 0 ? (position - doc.offsets[line]) / length : 0) * Math.min(lineEnd(doc, line) - start, Math.max(4, length / 9));
+	}
+
+	var TOKEN = /(-?)(?:"([^"]*)(?:"|$)|«\s*([^»]*?)\s*(?:»|$)|“([^”]*)(?:”|$)|(\S+))/g;
+
+	function parseQuery(input) {
+		const query = {
+			groups: [],
+			excluded: []
+		};
+		let joinNext = false;
+		for (const m of input.matchAll(TOKEN)) {
+			const quoted = m[2] ?? m[3] ?? m[4];
+			const bare = m[5];
+			if (!m[1] && (bare === "|" || bare === "OU" || bare === "OR")) {
+				joinNext = query.groups.length > 0;
+				continue;
+			}
+			const text = (quoted ?? bare ?? "").trim();
+			if (!/[\p{L}\p{N}]/u.test(text)) continue;
+			const term = {
+				text,
+				kind: quoted === void 0 ? "word" : "exact"
+			};
+			if (quoted !== void 0 && !/["»”]$/.test(m[0])) term.open = true;
+			if (m[1]) {
+				query.excluded.push(term);
+				continue;
+			}
+			if (joinNext) query.groups.at(-1).push(term);
+			else query.groups.push([term]);
+			joinNext = false;
+		}
+		return query;
+	}
+	var isEmpty = (q) => q.groups.length === 0;
+	var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+	var letters = (s) => escape(s.replace(/œ/g, "oe").replace(/æ/g, "ae")).replace(/oe/g, "(?:oe|œ)").replace(/ae/g, "(?:ae|æ)");
+	var START = "(?<![\\p{L}\\p{N}])";
+	var END = "(?![\\p{L}\\p{N}])";
+	var REST = "[\\p{L}\\p{N}]*";
+	var GAP = "[^\\p{L}\\p{N}]+";
+	var MAYBE_GAP = "[^\\p{L}\\p{N}]*";
+	var make = (source, needle) => ({
+		pattern: new RegExp(source, "gu"),
+		needle: needle && !/oe|ae|œ|æ/.test(needle) ? needle : void 0
+	});
+
+	function toMatcher(term, { whole }) {
+		const flat = normalize(term.text);
+		const parts = words(flat);
+		if (!parts.length) return void 0;
+		if (parts.some(isUnspaced)) return make(parts.map(letters).join(MAYBE_GAP), parts.length === 1 ? parts[0] : void 0);
+		if (term.kind === "exact") return make(START + parts.map(letters).join(GAP) + (term.open ? REST : END), parts[0]);
+		if (/^[\p{L}\p{N}]+[+#]+$/u.test(flat)) return make(START + escape(flat), flat);
+		const last = parts.at(-1);
+		const forms = inflections(last).map(letters).join("|");
+		const tail = !whole && last.length > 1 ? `(?:${letters(last)}${REST}|(?:${forms})${END})` : `(?:${forms})${END}`;
+		if (parts.length === 1) {
+			const stem = inflections(last).reduce((a, b) => {
+				let i = 0;
+				while (i < a.length && a[i] === b[i]) i++;
+				return a.slice(0, i);
+			});
+			return make(START + tail, stem);
+		}
+		return make(START + parts.slice(0, -1).map((p) => letters(p) + MAYBE_GAP).join("") + tail, parts[0]);
+	}
+
+	function splitMatcher(word) {
+		const joined = words(normalize(word)).join("");
+		if (joined.length < 5 || isUnspaced(joined)) return void 0;
+		return make(START + [...joined].map(escape).join("[^\\p{L}\\p{N}]?") + END);
+	}
+
+	function compile(query, options, extra = []) {
+		const usable = (m) => m !== void 0;
+		return {
+			groups: query.groups.map((terms, i) => [...terms.map((t) => toMatcher(t, options)), ...extra[i] ?? []].filter(usable)).filter((g) => g.length > 0),
+			excluded: query.excluded.map((t) => toMatcher(t, { whole: true })).filter(usable),
+			options
+		};
+	}
+	function locate(doc, matchers, group) {
+		const found = [];
+		matchers.forEach(({ pattern, needle }, matcher) => {
+			if (needle && !doc.flat.includes(needle)) return;
+			for (const m of doc.flat.matchAll(pattern)) {
+				if (!m[0]) continue;
+				found.push({
+					from: m.index,
+					to: m.index + m[0].length,
+					time: timeAt(doc, m.index),
+					group,
+					matcher
+				});
+			}
+		});
+		if (matchers.length < 2) return found;
+		found.sort((a, b) => a.from - b.from || b.to - a.to);
+		const kept = [];
+		for (const f of found) if (!kept.length || f.from >= kept.at(-1).to) kept.push(f);
+		return kept;
+	}
+
+	function windows(all, groupCount, near) {
+		const counts = new Array(groupCount).fill(0);
+		let covered = 0;
+		let left = 0;
+		const out = [];
+		for (let right = 0; right < all.length; right++) {
+			if (counts[all[right].group]++ === 0) covered++;
+			let best = -1;
+			while (covered === groupCount) {
+				best = left;
+				if (--counts[all[left++].group] === 0) covered--;
+			}
+			if (best < 0 || all[right].time - all[best].time > near) continue;
+			out.push(all.slice(best, right + 1));
+			counts.fill(0);
+			covered = 0;
+			left = right + 1;
+		}
+		return out;
+	}
+
+	function clusters(all, gap) {
+		const out = [];
+		for (const f of all) {
+			const current = out.at(-1);
+			if (current && f.time - current.at(-1).time <= gap && f.time - current[0].time <= gap * 3) current.push(f);
+			else out.push([f]);
+		}
+		return out;
+	}
+
+	function union(marks) {
+		const out = [];
+		for (const [from, to] of marks.sort((a, b) => a[0] - b[0])) {
+			const last = out.at(-1);
+			if (last && from <= last[1]) last[1] = Math.max(last[1], to);
+			else out.push([from, to]);
+		}
+		return out;
+	}
+	function toHit(doc, found) {
+		const line = floorIndex(doc.offsets, found[0].from);
+		const marks = [];
+		let text = "";
+		let shown = -1;
+		for (const l of   new Set([line, ...found.flatMap((f) => [floorIndex(doc.offsets, f.from), floorIndex(doc.offsets, f.to - 1)])])) {
+			if (shown >= 0) text += l === shown + 1 ? " " : " … ";
+			const base = text.length - doc.offsets[l];
+			const content = lineText(doc, l);
+			const end = doc.offsets[l] + content.length;
+			for (const f of found) {
+				const from = Math.max(f.from, doc.offsets[l]);
+				let to = Math.min(f.to, end);
+				while (to < f.to && to > from && !/[\p{L}\p{N}]/u.test(doc.raw[to - 1])) to--;
+				if (from < to) marks.push([from + base, to + base]);
+			}
+			text += content;
+			shown = l;
+		}
+		const time = found[0].time;
+		const count = new Set(found.map((f) => f.from)).size;
+		return {
+			videoId: doc.meta.id,
+			time,
+			until: found.at(-1).time,
+			line,
+			text,
+			marks: union(marks),
+			count,
+			score: new Set(found.map((f) => `${f.group}:${f.matcher}`)).size + Math.min(count, 9) / 10
+		};
+	}
+	function searchDoc(doc, { groups, excluded, options }) {
+		if (!groups.length || !doc.raw) return [];
+		const perGroup = groups.map((matchers, i) => locate(doc, matchers, i));
+		if (perGroup.some((g) => g.length === 0)) return [];
+		const all = perGroup.flat().sort((a, b) => a.from - b.from || a.to - b.to);
+		let passages;
+		if (options.dense) passages = clusters(all, 20);
+		else if (groups.length > 1 && options.near !== 1e400) passages = windows(all, groups.length, options.near);
+		else {
+			passages = [];
+			let previous = -1;
+			for (const f of all) {
+				const line = floorIndex(doc.offsets, f.from);
+				if (line === previous) passages.at(-1).push(f);
+				else passages.push([f]);
+				previous = line;
+			}
+		}
+		const banned = excluded.length ? locate(doc, excluded, 0) : [];
+		if (banned.length) {
+			if (options.near === 1e400) return [];
+			passages = passages.filter((p) => {
+				const from = p[0].time - options.near;
+				const to = p.at(-1).time + options.near;
+				return !banned.some((b) => b.time >= from && b.time <= to);
+			});
+		}
+		return passages.map((p) => toHit(doc, p));
+	}
+
+	var parolesGardees = async (video) => (await readTranscripts([video], captionLanguage()).catch(() => void 0))?.get(video);
+
+	async function paroles(video, signal, retente = false) {
+		const connues = await parolesGardees(video);
+		if (connues && (connues.texts.length || !retente)) return connues;
+		const lues = await youtube("transcript", {
+			videoId: video,
+			lang: captionLanguage()
+		}, signal);
+		await saveTranscript(lues).catch(() => {});
+		return lues;
+	}
+
+	var ditA = ({ starts, texts }, t) => texts[starts.findLastIndex((s) => s <= t)];
+
+	var MOTS = "tse:archives:mots", ALERTES = "tse:archives:alertes", ECOUTES = "tse:archives:ecoutes";
+	var GARDEES = 60;
+	var MIN$1 = 6e4, H$1 = 60 * MIN$1, JOUR$2 = 24 * H$1;
+	var FRAICHE = 7 * JOUR$2;
+	var ENTRE_ECOUTES = 5e3, REPOS$1 = 10 * MIN$1;
+	var ATTENTES = [
+		H$1,
+		3 * H$1,
+		8 * H$1,
+		JOUR$2,
+		2 * JOUR$2
+	];
+	var encore = (e) => (e.essais ?? 0) <= ATTENTES.length;
+	var cleDe = (mot) => words(normalize(mot)).join(" ");
+	var assezLong = (cle) => cle.replaceAll(" ", "").length >= (isUnspaced(cle) ? 2 : 3);
+	function extrait({ text, marks: [[de, a] = [0, 0]] }) {
+		const AVANT = 45, APRES = 75;
+		const debut = de > AVANT ? text.indexOf(" ", de - AVANT) + 1 : 0, coupe = text.length > a + APRES ? text.lastIndexOf(" ", a + APRES) : text.length;
+		const fin = coupe < a ? text.length : coupe, tete = debut && debut <= de ? "… " : "", depuis = tete ? debut : 0;
+		return {
+			dit: `${tete}${text.slice(depuis, fin)}${fin < text.length ? " …" : ""}`,
+			de: de - depuis + tete.length,
+			a: a - depuis + tete.length
+		};
+	}
+
+	function dansParoles(mot, duree, p) {
+		const hits = searchDoc(toDoc({
+			id: p.videoId,
+			title: "",
+			duration: duree
+		}, p), compile({
+			groups: [[{
+				text: mot,
+				kind: "word"
+			}]],
+			excluded: []
+		}, {
+			whole: true,
+			near: 1e400
+		}, [[splitMatcher(mot)]]));
+		return hits[0] && {
+			t: Math.max(0, Math.floor(hits[0].time) - 2),
+			n: hits.reduce((n, h) => n + h.count, 0),
+			...extrait(hits[0])
+		};
+	}
+	var mots = () => lireListe(MOTS).filter((x) => typeof x === "string" && assezLong(cleDe(x))).slice(0, 5);
+	var nombre$1 = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+
+	var alertes = () => lireListe(ALERTES).flatMap((x) => {
+		const f = fiche(x), a = x;
+		return f && typeof a.mot === "string" && typeof a.dit === "string" && [
+			a.t,
+			a.n,
+			a.de,
+			a.a
+		].every(nombre$1) ? [{
+			...f,
+			mot: a.mot,
+			t: a.t,
+			n: a.n,
+			dit: a.dit,
+			de: a.de,
+			a: a.a,
+			vue: a.vue === true || void 0
+		}] : [];
+	});
+	var pareilles = (a, b) => a.id === b.id && a.mot === b.mot;
+	var Alertes = class {
+		#mots =   state(mots());
+		get mots() {
+			return get(this.#mots);
+		}
+		set mots(value) {
+			set(this.#mots, value);
+		}
+		#liste =   state(alertes());
+		get liste() {
+			return get(this.#liste);
+		}
+		set liste(value) {
+			set(this.#liste, value);
+		}
+		suivants =   new Set();
+		occupe = false;
+		prochaine = 0;
+		constructor() {
+			surAutreOnglet([MOTS, ALERTES], () => this.relire());
+		}
+		relire() {
+			this.mots = mots();
+			this.liste = alertes();
+			for (const f of this.suivants) f();
+		}
+
+		quand(f) {
+			this.suivants.add(f);
+		}
+
+		depuis(lue) {
+			return this.mots.length ? Math.max(Date.now() - FRAICHE, (lue ?? Date.now()) - JOUR$2) : 1e400;
+		}
+		get neuves() {
+			return this.liste.filter((a) => !a.vue && suit(a.login));
+		}
+
+		de(id) {
+			return this.neuves.filter((a) => a.id === id).map((a) => a.mot);
+		}
+
+		ajouter(mot) {
+			const net = mot.replace(/\s+/g, " ").trim().slice(0, 40), cle = cleDe(net), la = mots();
+			if (!assezLong(cle)) return "court";
+			if (la.some((m) => cleDe(m) === cle)) return "deja";
+			if (la.length >= 5) return "plein";
+			ecrire$1(MOTS, [...la, net]);
+			this.prochaine = 0;
+			this.relire();
+		}
+
+		oterMot(mot) {
+			const cle = cleDe(mot);
+			ecrire$1(MOTS, mots().filter((m) => cleDe(m) !== cle));
+			ecrire$1(ALERTES, alertes().filter((a) => cleDe(a.mot) !== cle));
+			ecrire$1(ECOUTES, Object.fromEntries(Object.entries(lireTable(ECOUTES)).map(([id, e]) => [id, {
+				...e,
+				mots: (e.mots ?? []).filter((m) => m !== cle)
+			}])));
+			this.relire();
+		}
+		oter(a) {
+			ecrire$1(ALERTES, alertes().filter((x) => !pareilles(x, a)));
+			this.relire();
+		}
+
+		voir(id) {
+			if (!this.neuves.some((a) => !id || a.id === id)) return;
+			ecrire$1(ALERTES, alertes().map((a) => !id || a.id === id ? {
+				...a,
+				vue: true
+			} : a));
+			this.relire();
+		}
+
+		compte() {
+			const l = Object.values(lireTable(ECOUTES));
+			return {
+				ecoutees: l.filter((e) => e.mots?.length).length,
+				attente: l.filter((e) => e.fiche && encore(e)).length
+			};
+		}
+
+		tenir(cartes) {
+			if (this.occupe || !this.mots.length || document.hidden || Date.now() < this.prochaine) return;
+			this.prochaine = Date.now() + ENTRE_ECOUTES;
+			const f = this.suivante(cartes);
+			if (!f) return;
+			this.occupe = true;
+			navigator.locks.request("tse-archives-alerte", { ifAvailable: true }, (verrou) => verrou ? this.ecouter(f) : void 0).catch(() => {}).finally(() => {
+				this.occupe = false;
+			});
+		}
+
+		suivante(cartes) {
+			const sues = lireTable(ECOUTES), cles = this.mots.map(cleDe), t = Date.now();
+			const attente = Object.values(sues).flatMap((e) => fiche(e.fiche) ?? []);
+			return [...cartes.map((c) => ficheDe(c.streamer, c.source.titre || c.streamer.nom, c.video, c.playlist?.id)).filter((f) => t - f.le < FRAICHE), ...attente].sort((a, b) => b.le - a.le).find((f) => {
+				const e = Object.hasOwn(sues, f.id) ? sues[f.id] : void 0;
+				return suit(f.login) && (!e || cles.some((c) => !e.mots?.includes(c)) && encore(e) && !(e.apres > t));
+			});
+		}
+		async ecouter(f) {
+			let p;
+			try {
+				p = await paroles(f.id, void 0, true);
+			} catch (e) {
+				if (kindOf(e) !== "missing") {
+					this.prochaine = Date.now() + REPOS$1;
+					return;
+				}
+			}
+			const sues = lireTable(ECOUTES), e = Object.hasOwn(sues, f.id) ? sues[f.id] : { mots: [] };
+			const noter = (n) => {
+				const { [f.id]: _, ...t } = sues;
+				ecrire$1(ECOUTES, Object.fromEntries([...Object.entries(t), [f.id, n]].slice(-1e3)));
+			};
+			if (!p?.texts.length) {
+				const n = e.essais ?? 0;
+				return noter({
+					mots: [],
+					essais: n + 1,
+					apres: Date.now() + (ATTENTES[n] ?? 0),
+					fiche: f
+				});
+			}
+			const la = mots();
+			noter({ mots: la.map(cleDe) });
+			const neuves = la.filter((m) => !e.mots?.includes(cleDe(m))).flatMap((mot) => {
+				const x = dansParoles(mot, f.duree, p);
+				return x ? [{
+					...f,
+					...x,
+					mot
+				}] : [];
+			});
+			const avant = alertes(), plus = neuves.filter((a) => !avant.some((b) => pareilles(a, b)));
+			if (!plus.length) return;
+			ecrire$1(ALERTES, [...plus, ...avant].sort((a, b) => (b.le ?? 0) - (a.le ?? 0)).slice(0, GARDEES));
+			this.relire();
+		}
+	};
+	var alerte = new Alertes();
 
 	var TIMBRE = "tse:suiviests", BAIL = "tse:suiviesrun", ABONNEMENTS = "tse:subsrun";
-	var lire = (cle) => {
+	var lire$1 = (cle) => {
 		try {
 			return localStorage.getItem(cle) ?? "";
 		} catch {
@@ -12099,7 +14844,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var VU = "tse:archives:releve";
 	var depuis = () => {
-		const d = Number(lire(VU));
+		const d = Number(lire$1(VU));
 		if (d) return d - 5e3;
 		try {
 			localStorage.setItem(VU, String(Date.now()));
@@ -12110,7 +14855,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	};
 
 	var timbre = () => {
-		const [v, t, n] = lire(TIMBRE).split(":").map(Number);
+		const [v, t, n] = lire$1(TIMBRE).split(":").map(Number);
 		return {
 			le: v === 1 && t ? t : 0,
 			entier: v === 1 && !!t && n === 0
@@ -12118,7 +14863,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	};
 
 	var tenu = (cle) => {
-		const t = Number(lire(cle).split(":")[1]);
+		const t = Number(lire$1(cle).split(":")[1]);
 		return t > 0 && Date.now() - t < 15e4;
 	};
 	var OUVERTE = Date.now();
@@ -12241,7 +14986,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var releve = new Releve();
 
 	var PROMESSE = typeof browser !== "undefined" && !!browser.runtime;
-	var CLE$1 = "tse:archives:acces";
+	var CLE$4 = "tse:archives:acces";
 
 	var REFUS = "tse:archives:refus";
 
@@ -12294,12 +15039,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		acces.etat = nouveau;
 		if (nouveau !== "oui") fermerLecteurCache();
 		try {
-			localStorage.setItem(CLE$1, nouveau);
+			localStorage.setItem(CLE$4, nouveau);
 		} catch {}
 		prevenir();
 	};
 
+	var choisi = false;
+
 	var trancher = (oui) => {
+		choisi = true;
 		noterRefus(!oui);
 		poser(oui ? "oui" : "non");
 	};
@@ -12367,6 +15115,27 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						bientot: releve.bientot
 					}
 				};
+			case "mots": return {
+				ok: true,
+				mots: alerte.mots,
+				...alerte.compte()
+			};
+			case "ajouterMot": {
+				const non = alerte.ajouter(String(arg.mot ?? ""));
+				return {
+					ok: !non,
+					non,
+					mots: alerte.mots,
+					...alerte.compte()
+				};
+			}
+			case "retirerMot":
+				alerte.oterMot(String(arg.mot ?? ""));
+				return {
+					ok: true,
+					mots: alerte.mots,
+					...alerte.compte()
+				};
 			case "relever":
 				await releve.relever();
 				return { ok: true };
@@ -12409,6 +15178,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		if (arg.login) await oublierSources(arg.login).catch(() => {});
 		accueil.oublier();
 		favoris.oublier();
+		fonds.oublier();
+		ceJour.oublier();
+		parJeu.oublier();
 		acces.version++;
 		if (!arg.login) prevenir();
 		return { ok: true };
@@ -12417,7 +15189,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function ecouter(change) {
 		prevenir = change;
 		try {
-			if (localStorage.getItem(CLE$1) === "oui") acces.etat = "oui";
+			if (localStorage.getItem(CLE$4) === "oui") acces.etat = "oui";
 		} catch {}
 		(PROMESSE ? browser : chrome).runtime.onMessage.addListener(((m, _, rendre) => {
 			if (m?.type !== "tse-archives") return void 0;
@@ -12443,11 +15215,98 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			action: "etat"
 		}).then((r) => {
 			const a = r?.acces;
+			if (choisi) return;
 			if (a) trancher(true);
 			else if (a === false) poser(refus() ? "non" : "demander");
 			else if (acces.etat === "attente") acces.etat = "non";
 		});
 	}
+
+	var ESSAIS$1 = 12;
+	var hasard = (l) => l[Math.floor(Math.random() * l.length)];
+	var melange = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+	async function archives(s) {
+		if (s.genre === "chaine" && !s.partielle) return { videos: (await toutesLesVideos(s.id))?.videos ?? [] };
+		const yt = await ouvrirSource(s), p = hasard(yt.playlists);
+		return {
+			videos: p && (await lirePlaylist(p, yt))?.videos || [],
+			liste: p?.id
+		};
+	}
+	var Surprise = class {
+		#cherche =   state(false);
+		get cherche() {
+			return get(this.#cherche);
+		}
+		set cherche(value) {
+			set(this.#cherche, value, true);
+		}
+		#rien =   state(false);
+		get rien() {
+			return get(this.#rien);
+		}
+		set rien(value) {
+			set(this.#rien, value, true);
+		}
+		#derniere =   state("");
+		get derniere() {
+			return get(this.#derniere);
+		}
+		set derniere(value) {
+			set(this.#derniere, value, true);
+		}
+		deja =   new Set();
+		async tirer(tient) {
+			if (this.cherche) return void 0;
+			this.cherche = true;
+			this.rien = false;
+			try {
+				const toutes = await Promise.all(melange(suivies()).map(async (l) => [l, await sourcesConnues(l)]));
+				for (const [login] of [...toutes.filter(([, oui]) => oui), ...toutes.filter(([, oui]) => oui === void 0)].slice(0, ESSAIS$1)) {
+					const f = await this.chez(login, tient).catch(() => void 0);
+					if (!f) continue;
+					this.deja.add(f.id);
+					this.derniere = f.id;
+					return f;
+				}
+				this.rien = true;
+				return;
+			} finally {
+				this.cherche = false;
+			}
+		}
+		async chez(login, tient) {
+			const s = (await streamers([login])).get(login), source = s && (await sourcesDe(s))[0];
+			if (!source) return void 0;
+			const { videos, liste } = await archives(source);
+			const v = hasard(videos.filter((x) => (x.duree ?? 0) > 180 && !vues.est(x.id) && !reprises.de(x.id) && !this.deja.has(x.id) && tient(x)));
+			return v && ficheDe(s, source.titre || s.nom, v, liste);
+		}
+	};
+	var surprise = new Surprise();
+
+	var TEMPS = [
+		15,
+		30,
+		45,
+		60,
+		90,
+		120,
+		180,
+		240
+	];
+	var Temps = class {
+		#minutes =   state(0);
+		get minutes() {
+			return get(this.#minutes);
+		}
+		set minutes(value) {
+			set(this.#minutes, value, true);
+		}
+		tient = (v) => !this.minutes || !!v.duree && v.duree - (reprises.de(v.id)?.t ?? 0) <= this.minutes * 60;
+	};
+	var temps = new Temps();
+	var dureeDite = (minutes) => tempsDit(minutes * 60);
 
 	var TRACES = {
 		loupe: "M2 10.5a8.5 8.5 0 1 1 15.176 5.262l4.531 4.531-1.414 1.414-4.531-4.531A8.5 8.5 0 0 1 2 10.5Zm8.5 6.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13Z",
@@ -12469,10 +15328,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		bas: "m12 19 7.500-7.500-1.400-1.400-5.100 5.100V4h-2v11.200l-5.100-5.100-1.400 1.400z",
 		copier: "M8 2h12v14h-4v6H4V8h4zm2 2v4h6v6h2V4zM6 10v10h8V10z",
 		lignes: "M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z",
+		signet: "M6 2h12a1 1 0 0 1 1 1v18.500L12 17l-7 4.500V3a1 1 0 0 1 1-1Zm1 2v13.800l5-3.200 5 3.200V4H7Z",
+		signetPlein: "M6 2h12a1 1 0 0 1 1 1v18.500L12 17l-7 4.500V3a1 1 0 0 1 1-1Z",
+		de: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5H5Zm3.200 1.700a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm7.600 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3ZM12 10.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm-3.800 3.800a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm7.600 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Z",
+		drapeau: "M5 2h2v1.500h12.500L16.500 9l3 5.500H7V22H5V2Zm2 3.500v7h9.200L14.300 9l1.900-3.500H7Z",
+		avance: "M4 5.500v13L12.500 12 4 5.500Zm8.500 0v13L21 12l-8.500-6.500Z",
+		parole: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.500V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+		deux: "M2 4h20v16H2V4Zm2 2v12h7V6H4Zm9 0v12h7V6h-7Z",
 		coche: "m9.500 17.500-5.500-5.500 1.400-1.400 4.100 4.100 9.100-9.100L20 7z"
 	};
 
-	var root$20 =   from_tree([[
+	var root$30 =   from_tree([[
 		"svg",
 		{
 			class: "ta-icone",
@@ -12485,7 +15351,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function Icone($$anchor, $$props) {
 		push($$props, true);
 		let taille = prop($$props, "taille", 3, 20);
-		var svg = root$20();
+		var svg = root$30();
 		var path = only_child(svg);
 		template_effect(() => {
 			set_attribute(svg, "width", taille());
@@ -12496,12 +15362,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		pop();
 	}
 
-	var root$19 =   from_tree([[
+	var root$29 =   from_tree([[
 		"button",
 		{ type: "button" },
 		,
 	]]);
-	var root_1$14 =   from_tree([[
+	var root_1$22 =   from_tree([[
 		"div",
 		{ class: "ta-champ" },
 		,
@@ -12519,7 +15385,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		push($$props, true);
 		let valeur = prop($$props, "valeur", 15, ""), large = prop($$props, "large", 3, 265);
 		let champ;
-		var div = root_1$14();
+		var div = root_1$22();
 		let styles;
 		var node = child(div);
 		Icone(node, { nom: "loupe" });
@@ -12528,7 +15394,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		bind_this(input, ($$value) => champ = $$value, () => champ);
 		var node_1 = sibling(input, 2);
 		var consequent = ($$anchor) => {
-			var button = root$19();
+			var button = root$29();
 			Icone(child(button), { nom: "croix" });
 			reset(button);
 			template_effect(($0) => set_attribute(button, "aria-label", $0), [() => t("clear")]);
@@ -12560,6 +15426,273 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["keydown", "click"]);
 
+	var mois = () => {
+		const noms =   new Map(), doubles =   new Set();
+		for (const l of [
+			"fr",
+			"en",
+			"de",
+			"es",
+			"it",
+			"pt",
+			"pl",
+			"ru"
+		]) for (const month of ["long", "short"]) for (const o of [{ month }, {
+			month,
+			day: "numeric"
+		}]) {
+			const f = new Intl.DateTimeFormat(l, {
+				...o,
+				timeZone: "UTC"
+			});
+			for (let m = 1; m <= 12; m++) {
+				const nom = words(normalize(f.formatToParts(Date.UTC(2027, m - 1, 15)).find((p) => p.type === "month").value)).join(" ");
+				if (noms.has(nom) && noms.get(nom) !== m) doubles.add(nom);
+				noms.set(nom, m);
+			}
+		}
+		for (const nom of doubles) noms.delete(nom);
+		return noms;
+	};
+
+	var outils;
+	var preparer = () => {
+		const noms = mois(), tous = [...noms.keys()].sort((a, b) => b.length - a.length).join("|");
+		return {
+			noms,
+			jourMois: new RegExp(`(?<!\\p{N})(\\d{1,2})(?:er|st|nd|rd|th|o)? (?:de |of |di )?(${tous})(?: de| del| do| of)? (\\d{4})(?!\\p{N})`, "gu"),
+			moisJour: new RegExp(`(?<![\\p{L}\\p{N}])(${tous}) (\\d{1,2})(?:st|nd|rd|th)? (\\d{4})(?!\\p{N})`, "gu")
+		};
+	};
+
+	var DIT_LIVE = /(?<!\p{L})(?:lives?|vods?|stream\p{L}*|gestreamt|replays?|redif\p{L}*|diffus\p{L}*|directs?|directo|diretta|ao vivo|transmi\p{L}*|emitid\p{L}*|ubertragung|aufzeichnung|date)(?!\p{L})|трансляц|стрим|эфир|配信|放送|直播|录播/u;
+	var COURTE$1 = 40;
+	var iso$1 = (a, m, j) => {
+		const an = a < 100 ? 2e3 + a : a, d = new Date(Date.UTC(an, m - 1, j));
+		return an > 2004 && an < 2100 && d.getUTCMonth() === m - 1 && d.getUTCDate() === j ? [d.toISOString().slice(0, 10)] : [];
+	};
+
+	function datesEcrites(texte, titre = false) {
+		const out =   new Map(), { noms, jourMois, moisJour } = outils ??= preparer();
+		const poser = (...jours) => {
+			if (jours.length) out.set([...new Set(jours)].sort().join(), [...new Set(jours)].sort());
+		};
+		for (const brute of texte.split("\n")) {
+			const ligne = brute.replace(/https?:\/\/\S+/g, " "), p = words(normalize(ligne)).join(" ");
+			if (!titre && p.length > COURTE$1 && !DIT_LIVE.test(p)) continue;
+			for (const [, j, m, a] of ligne.matchAll(/(?<!\d[/.-]?)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![/.-]?\d)/g)) poser(...iso$1(+a, +m, +j), ...iso$1(+a, +j, +m));
+			for (const [, a, m, j] of ligne.matchAll(/(?<!\d[/.-]?)(\d{4})(?:[/.-]|年\s?)(\d{1,2})(?:[/.-]|月\s?)(\d{1,2})(?![/.-]?\d)/g)) poser(...iso$1(+a, +m, +j));
+			for (const [, j, m, a] of p.matchAll(jourMois)) poser(...iso$1(+a, noms.get(m), +j));
+			for (const [, m, j, a] of p.matchAll(moisJour)) poser(...iso$1(+a, noms.get(m), +j));
+		}
+		return [...out.values()];
+	}
+
+	var H = 36e5, JOUR$1 = 24 * H;
+
+	var COUPURE = 9e5;
+
+	var AVANT$3 = 21 * JOUR$1;
+
+	var MARGE$1 = 600;
+	function lireLives(u) {
+		const lives = [];
+		for (const v of (u.videos?.edges ?? []).flatMap((e) => e.node ?? []).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))) {
+			const debut = Date.parse(v.createdAt), chapitres = (v.moments?.edges ?? []).map((e) => e.node), jeux = {};
+			const compter = (g, s) => {
+				if (jeuDe(g)) for (const nom of   new Set([plat(g.displayName), plat(g.name)])) jeux[nom] = (jeux[nom] ?? 0) + s;
+			};
+			const dits = chapitres.reduce((s, c) => s + c.durationMilliseconds / 1e3, 0);
+			for (const c of chapitres) compter(c.details?.game, c.durationMilliseconds / 1e3 || Math.max(0, v.lengthSeconds - dits));
+			if (!chapitres.length) compter(v.game, v.lengthSeconds);
+			const fin = debut + v.lengthSeconds * 1e3, avant = lives.at(-1);
+			if (avant && debut - avant.fin < COUPURE) {
+				avant.fin = fin;
+				for (const [nom, s] of Object.entries(jeux)) avant.jeux[nom] = (avant.jeux[nom] ?? 0) + s;
+			} else lives.push({
+				debut,
+				fin,
+				titre: v.title ?? "",
+				jeux
+			});
+		}
+		const fin = Date.parse(u.lastBroadcast?.startedAt ?? "");
+		return {
+			lives,
+			fin: Number.isFinite(fin) ? fin : void 0
+		};
+	}
+	var JEU = "id name displayName tags(tagType:CONTENT){tagName}";
+
+	async function livesDe(logins) {
+		const [d] = await gql([{
+			query: `query TseArchivesLives($l:[String!]){users(logins:$l){login lastBroadcast{startedAt} videos(first:30,type:ARCHIVE,sort:TIME){edges{node{createdAt lengthSeconds title game{${JEU}} moments(momentRequestType:VIDEO_CHAPTER_MARKERS,first:30){edges{node{durationMilliseconds details{... on GameChangeMomentDetails{game{${JEU}}}}}}}}}}}}`,
+			variables: { l: logins }
+		}]);
+		const users = d?.users;
+		if (!users) throw new Error("Twitch : réponse illisible");
+		return new Map(users.flatMap((u) => u ? [[u.login, lireLives(u)]] : []));
+	}
+	var iso = (t) => {
+		const d = new Date(t), deux = (n) => String(n).padStart(2, "0");
+		return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
+	};
+	var midi = (jour) => (  new Date(`${jour}T12:00`)).getTime();
+	var secondes = (l) => (l.fin - l.debut) / 1e3;
+	function liveDe(v, { lives, fin }) {
+		const { le, duree } = v;
+		if (!le || !duree) return void 0;
+		const avant = lives.filter((l) => l.debut < le);
+		const parJeu = () => {
+			const titre = ` ${plat(v.titre)} `;
+			const jeu = [...new Set(avant.flatMap((l) => Object.keys(l.jeux)))].filter((nom) => titre.includes(` ${nom} `)).sort((a, b) => b.length - a.length)[0];
+			const l = jeu ? avant.filter((x) => le - x.debut < AVANT$3 && jeu in x.jeux) : [];
+			return l.length === 1 && duree <= l[0].jeux[jeu] + MARGE$1 ? l[0] : void 0;
+		};
+		const dites = [...v.ecrites ?? [], ...datesEcrites(v.titre, true)], jours = dites[0]?.filter((j) => dites.every((d) => d.includes(j)));
+		const jeu = parJeu();
+		if (!jours?.length) return jeu && {
+			debut: jeu.debut,
+			jour: jeu.debut,
+			titre: jeu.titre
+		};
+		const ceux = avant.filter((l) => jours.includes(iso(l.debut)));
+		if (ceux.length) {
+			const l = ceux.includes(jeu) ? jeu : ceux.reduce((a, b) => secondes(b) > secondes(a) ? b : a);
+			return new Set(ceux.map((x) => iso(x.debut))).size === 1 && duree <= secondes(l) + MARGE$1 && (!jeu || iso(jeu.debut) === iso(l.debut)) ? {
+				debut: l.debut,
+				jour: l.debut,
+				titre: l.titre
+			} : void 0;
+		}
+		const jour = fin && fin < le && !jeu && !lives.some((l) => Math.abs(l.fin - fin) < COUPURE) ? jours.find((j) => j === iso(fin) || j === iso(fin - 8 * H)) : void 0;
+		return jour ? {
+			debut: fin,
+			jour: midi(jour)
+		} : void 0;
+	}
+
+	var ABSENCE = "tse:absence", VISITES = "tse:visits";
+	var ABSENCES = "tse:archives:absences", MANQUES = "tse:archives:manques", JUGEES = "tse:archives:jugees";
+	var SIGNAL = "tse-archives-manques";
+	var MIN = 6e4, JOUR = 1440 * MIN;
+	var GARDE = 21 * JOUR, PLACES = 40;
+	var PAS$2 = 5e3, REPOS = 10 * MIN;
+	var nombre = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
+	var recente = (t) => Date.now() - t < GARDE;
+	var absences = () => lireListe(ABSENCES).filter((x) => {
+		const a = x;
+		return !!a && nombre(a.debut) && nombre(a.fin) && a.fin > a.debut && recente(a.fin);
+	});
+	var gardes = () => lireListe(MANQUES).flatMap((x) => {
+		const f = fiche(x), m = x;
+		return f && nombre(m.debut) && nombre(m.jour) && recente(m.debut) ? [{
+			...f,
+			debut: m.debut,
+			jour: m.jour,
+			direct: typeof m.direct === "string" ? m.direct : void 0,
+			vue: m.vue === true || void 0
+		}] : [];
+	});
+	var Manques = class {
+		#liste =   state(gardes());
+		get liste() {
+			return get(this.#liste);
+		}
+		set liste(value) {
+			set(this.#liste, value);
+		}
+		absences = absences();
+		occupe = false;
+		prochaine = 0;
+		minute = 0;
+		constructor() {
+			surAutreOnglet([MANQUES, ABSENCES], () => this.relire());
+		}
+		relire() {
+			this.absences = absences();
+			this.liste = gardes();
+			window.dispatchEvent(new Event(SIGNAL));
+		}
+
+		get siens() {
+			return this.liste.filter((m) => !m.vue && suit(m.login));
+		}
+
+		noter() {
+			const a = lireTable(ABSENCE), connues = absences();
+			if (!nombre(a.debut) || !nombre(a.fin) || a.fin <= a.debut || !recente(a.fin) || connues.some((x) => x.debut === a.debut)) return;
+			ecrire$1(ABSENCES, [{
+				debut: a.debut,
+				fin: a.fin
+			}, ...connues].slice(0, 10));
+			this.absences = absences();
+		}
+
+		depuis(lue) {
+			this.noter();
+			return this.absences.length ? Math.max(Math.min(...this.absences.map((a) => a.debut)), (lue ?? Date.now()) - JOUR) : 1e400;
+		}
+
+		voir(id) {
+			if (!this.liste.some((m) => m.id === id && !m.vue)) return;
+			ecrire$1(MANQUES, gardes().map((m) => m.id === id ? {
+				...m,
+				vue: true
+			} : m));
+			this.relire();
+		}
+		oter(id) {
+			ecrire$1(MANQUES, gardes().filter((m) => m.id !== id));
+			this.relire();
+		}
+
+		tenir(cartes) {
+			const t = Date.now();
+			if (this.occupe || document.hidden || t < this.prochaine) return;
+			this.prochaine = t + PAS$2;
+			if (t - this.minute > MIN) {
+				this.minute = t;
+				this.noter();
+			}
+			const l = this.aJuger(cartes);
+			if (!l.length) return;
+			this.occupe = true;
+			navigator.locks.request("tse-archives-manques", { ifAvailable: true }, (verrou) => verrou ? this.juger(l) : void 0).catch(() => {
+				this.prochaine = Date.now() + REPOS;
+			}).finally(() => {
+				this.occupe = false;
+			});
+		}
+
+		aJuger(cartes) {
+			if (!this.absences.length) return [];
+			const depuis = Math.min(...this.absences.map((a) => a.debut)), jugees = lireTable(JUGEES), visites = lireTable(VISITES);
+			const l = cartes.filter((c) => c.video.le > depuis && !Object.hasOwn(jugees, c.video.id) && suit(c.streamer.login) && score(visites[c.streamer.login]) > 0);
+			const logins = new Set([...new Set(l.map((c) => c.streamer.login))].slice(0, 10));
+			return l.filter((c) => logins.has(c.streamer.login));
+		}
+		async juger(l) {
+			const lives = await livesDe([...new Set(l.map((c) => c.streamer.login))]);
+			const rendues = l.filter((c) => lives.has(c.streamer.login));
+			if (rendues.length < l.length) this.prochaine = Date.now() + REPOS;
+			const trouves = rendues.flatMap((c) => {
+				const o = liveDe(c.video, lives.get(c.streamer.login));
+				return o && this.absences.some((a) => o.debut >= a.debut && o.debut < a.fin) ? [{
+					...ficheDe(c.streamer, c.source.titre || c.streamer.nom, c.video, c.playlist?.id),
+					debut: o.debut,
+					jour: o.jour,
+					direct: o.titre
+				}] : [];
+			});
+			ecrire$1(JUGEES, Object.fromEntries([...Object.entries(lireTable(JUGEES)), ...rendues.map((c) => [c.video.id, Date.now()])].slice(-400)));
+			if (!trouves.length) return;
+			ecrire$1(MANQUES, [...trouves, ...gardes().filter((m) => !trouves.some((x) => x.id === m.id))].sort((a, b) => b.debut - a.debut).slice(0, PLACES));
+			this.relire();
+		}
+	};
+	var manques = new Manques();
+
 	function vieillir() {
 		let minute =   state(0);
 		user_effect(() => {
@@ -12572,54 +15705,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		};
 	}
 
-	var BOUFFEE = 400, VISE = 700, PATIENCE = 4e3;
-	var Pose = class {
-		#vu =   state();
-		get vu() {
-			return get(this.#vu);
-		}
-		set vu(value) {
-			set(this.#vu, value);
-		}
-		poseLe = -1e400;
-		viseLe = -1e400;
-		attendLe = 0;
-		constructor(debut) {
-			this.vu = debut;
-		}
+	var thumbnailUrl = (videoId) => `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
 
-		viser = () => {
-			this.viseLe = performance.now();
-		};
-
-		poser(neuf, deplace) {
-			let minuteur;
-			const essayer = () => {
-				const t = performance.now();
-				if (deplace(this.vu, neuf)) {
-					this.attendLe ||= t;
-					const reste = Math.max(this.poseLe + BOUFFEE, Math.min(this.viseLe + VISE, this.attendLe + PATIENCE)) - t;
-					if (reste > 0) {
-						minuteur = setTimeout(essayer, reste);
-						return;
-					}
-				}
-				this.attendLe = 0;
-				this.poseLe = t;
-				this.vu = neuf;
-			};
-			essayer();
-			return () => clearTimeout(minuteur);
-		}
-	};
-
-	var root$18 =   from_tree([["img", {
+	var root$28 =   from_tree([["img", {
 		class: "ta-avatar",
 		alt: "",
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$13 =   from_tree([[
+	var root_1$21 =   from_tree([[
 		"span",
 		{
 			class: "ta-avatar ta-avatar--lettre",
@@ -12643,7 +15737,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var fragment = comment();
 		var node = first_child(fragment);
 		var consequent = ($$anchor) => {
-			var img = root$18();
+			var img = root$28();
 			let styles;
 			template_effect(() => {
 				set_attribute(img, "src", $$props.src);
@@ -12659,7 +15753,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			append($$anchor, img);
 		};
 		var alternate = ($$anchor) => {
-			var span = root_1$13();
+			var span = root_1$21();
 			let styles_1;
 			var text = only_child(span, true);
 			template_effect(($0) => {
@@ -12681,9 +15775,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		pop();
 	}
 
-	var thumbnailUrl = (videoId) => `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
-
-	var root$17 =   from_tree([[
+	var root$27 =   from_tree([[
 		"a",
 		{
 			role: "menuitem",
@@ -12692,7 +15784,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_1$12 =   from_tree([[
+	var root_1$20 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -12700,11 +15792,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_2$11 =   from_tree([["div", {
+	var root_2$20 =   from_tree([["div", {
 		class: "ta-menu-liste",
 		role: "menu"
 	}]]);
-	var root_3$9 =   from_tree([[
+	var root_3$16 =   from_tree([[
 		"div",
 		{ class: "ta-menu" },
 		[
@@ -12768,19 +15860,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			e.preventDefault();
 			tous[(tous.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + tous.length) % tous.length]?.focus();
 		}
-		var div = root_3$9();
+		var div = root_3$16();
 		var button = child(div);
 		Icone(child(button), { nom: "points" });
 		reset(button);
 		bind_this(button, ($$value) => bouton = $$value, () => bouton);
 		var node_1 = sibling(button, 2);
 		var consequent_1 = ($$anchor) => {
-			var div_1 = root_2$11();
+			var div_1 = root_2$20();
 			each(div_1, 21, () => $$props.choix, (c) => c.nom, ($$anchor, c) => {
 				var fragment = comment();
 				var node_2 = first_child(fragment);
 				var consequent = ($$anchor) => {
-					var a_1 = root$17();
+					var a_1 = root$27();
 					var text = only_child(a_1, true);
 					template_effect(() => {
 						set_attribute(a_1, "href", get(c).href);
@@ -12793,7 +15885,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					append($$anchor, a_1);
 				};
 				var alternate = ($$anchor) => {
-					var button_1 = root_1$12();
+					var button_1 = root_1$20();
 					var text_1 = only_child(button_1, true);
 					template_effect(() => set_text(text_1, get(c).nom));
 					delegated("click", button_1, () => {
@@ -12830,7 +15922,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["keydown", "click"]);
 
-	var root$16 =   from_tree([[
+	var root$26 =   from_tree([[
 		"svg",
 		{
 			class: "ta-yt",
@@ -12851,33 +15943,65 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		}]
 	]], 4);
 	function Youtube($$anchor) {
-		append($$anchor, root$16());
+		append($$anchor, root$26());
 	}
 
-	var root$15 =   from_tree([["img", {
+	var root$25 =   from_tree([["img", {
 		sizes: "380px",
 		alt: "",
 		loading: "lazy",
 		decoding: "async"
 	}]]);
-	var root_1$11 =   from_tree([[
+	var root_1$19 =   from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--haut" },
 		,
 		" "
 	]]);
-	var root_2$10 =   from_tree([[
+	var root_2$19 =   from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--vue" },
 		,
 		" "
 	]]);
-	var root_3$8 =   from_tree([[
+	var root_3$15 =   from_tree([[
+		"span",
+		{ class: "ta-etiquette ta-etiquette--vue ta-etiquette--neuve" },
+		" "
+	]]);
+	var root_4$15 =   from_tree([[
 		"span",
 		{ class: "ta-etiquette ta-etiquette--bas" },
 		" "
 	]]);
-	var root_4$7 =   from_tree([[
+	var root_5$13 =   from_tree([[
+		"span",
+		{ class: "ta-avance" },
+		["i"]
+	]]);
+	var root_6$12 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-plus-tard"
+		},
+		,
+	]]);
+	var root_7$12 =   from_tree([
+		" ",
+		[
+			"mark",
+			null,
+			" "
+		],
+		" "
+	], 1);
+	var root_8$10 =   from_tree([[
+		"span",
+		{ class: "ta-avec" },
+		" "
+	]]);
+	var root_9$9 =   from_tree([[
 		"article",
 		null,
 		[
@@ -12902,7 +16026,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				,
 				" ",
 				,
-			]
+				" ",
+				,
+			],
+			" ",
+			,
 		],
 		" ",
 		[
@@ -12923,7 +16051,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					[
 						"h4",
 						null,
-						" "
+						,
 					]
 				],
 				" ",
@@ -12934,7 +16062,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						"a",
 						null,
 						" "
-					]
+					],
+					,
 				],
 				" ",
 				[
@@ -12950,23 +16079,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	]]);
 	function Carte($$anchor, $$props) {
 		push($$props, true);
-		let pile = prop($$props, "pile", 3, false), vue = prop($$props, "vue", 3, false), menu = prop($$props, "menu", 19, () => []), niveau = prop($$props, "niveau", 3, 3);
+		let pile = prop($$props, "pile", 3, false), vue = prop($$props, "vue", 3, false), neuve = prop($$props, "neuve", 3, false), menu = prop($$props, "menu", 19, () => []), niveau = prop($$props, "niveau", 3, 3);
 
 		const href =   user_derived(() => adresse($$props.vers));
 		const page =   user_derived(() => ({
 			vue: "chaine",
 			login: $$props.streamer.login
 		}));
+		const ouvrir = (e) => {
+			$$props.avant?.();
+			chemin.clic($$props.vers)(e);
+		};
+		const dit =   user_derived(() => vue() ? t(pile() ? "titreToutVu" : "titreVu", { titre: $$props.titre }) : $$props.avance === void 0 ? void 0 : t("titreCommence", {
+			titre: $$props.titre,
+			n: Math.round($$props.avance * 100)
+		}));
 
 		let simple =   state(false);
 		const grande = (taille) => thumbnailUrl($$props.vignette).replace("mqdefault", taille);
-		var article = root_4$7();
+		var article = root_9$9();
 		var div = child(article);
 		var a = sibling(child(div), 5);
-		var event_handler =   user_derived(() => chemin.clic($$props.vers));
 		var node = child(a);
 		var consequent = ($$anchor) => {
-			var img = root$15();
+			var img = root$25();
 			template_effect(($0, $1) => {
 				set_attribute(img, "src", $0);
 				set_attribute(img, "srcset", $1);
@@ -12980,7 +16116,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_1 = sibling(node, 2);
 		var consequent_2 = ($$anchor) => {
-			var span = root_1$11();
+			var span = root_1$19();
 			var node_2 = child(span);
 			var consequent_1 = ($$anchor) => {
 				Icone($$anchor, {
@@ -13001,7 +16137,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_3 = sibling(node_1, 2);
 		var consequent_3 = ($$anchor) => {
-			var span_1 = root_2$10();
+			var span_1 = root_2$19();
 			var node_4 = child(span_1);
 			Icone(node_4, {
 				nom: "coche",
@@ -13012,24 +16148,67 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			template_effect(($0) => set_text(text_1, $0), [() => t(pile() ? "toutVu" : "vue")]);
 			append($$anchor, span_1);
 		};
-		if_block(node_3, ($$render) => {
-			if (vue()) $$render(consequent_3);
-		});
-		var node_5 = sibling(node_3, 2);
 		var consequent_4 = ($$anchor) => {
-			var span_2 = root_3$8();
+			var span_2 = root_3$15();
 			var text_2 = only_child(span_2, true);
-			template_effect(() => set_text(text_2, $$props.bas));
+			template_effect(($0) => set_text(text_2, $0), [() => t("nouveau")]);
 			append($$anchor, span_2);
 		};
+		if_block(node_3, ($$render) => {
+			if (vue()) $$render(consequent_3);
+			else if (neuve()) $$render(consequent_4, 1);
+		});
+		var node_5 = sibling(node_3, 2);
+		var consequent_5 = ($$anchor) => {
+			var span_3 = root_4$15();
+			var text_3 = only_child(span_3, true);
+			template_effect(() => set_text(text_3, $$props.bas));
+			append($$anchor, span_3);
+		};
 		if_block(node_5, ($$render) => {
-			if ($$props.bas) $$render(consequent_4);
+			if ($$props.bas) $$render(consequent_5);
+		});
+		var node_6 = sibling(node_5, 2);
+		var consequent_6 = ($$anchor) => {
+			var span_4 = root_5$13();
+			var i = child(span_4);
+			let styles;
+			reset(span_4);
+			template_effect(() => styles = set_style(i, "", styles, { width: `${$$props.avance * 100}%` }));
+			append($$anchor, span_4);
+		};
+		if_block(node_6, ($$render) => {
+			if ($$props.avance !== void 0) $$render(consequent_6);
 		});
 		reset(a);
+		var node_7 = sibling(a, 2);
+		var consequent_7 = ($$anchor) => {
+			var button = root_6$12();
+			var node_8 = child(button);
+			{
+				let $0 =   user_derived(() => $$props.garde.oui ? "signetPlein" : "signet");
+				Icone(node_8, { get nom() {
+					return get($0);
+				} });
+			}
+			reset(button);
+			template_effect(($0, $1) => {
+				set_attribute(button, "aria-pressed", $$props.garde.oui);
+				set_attribute(button, "aria-label", $0);
+				set_attribute(button, "title", $1);
+			}, [() => t("plusTardDe", { titre: $$props.titre }), () => t($$props.garde.oui ? "plusTardOter" : "plusTard")]);
+			delegated("click", button, function(...$$args) {
+				$$props.garde.faire?.apply(this, $$args);
+			});
+			append($$anchor, button);
+		};
+		if_block(node_7, ($$render) => {
+			if ($$props.garde) $$render(consequent_7);
+		});
 		reset(div);
 		var div_1 = sibling(div, 2);
 		var a_1 = child(div_1);
-		var event_handler_1 =   user_derived(() => chemin.clic(get(page)));
+		var event_handler =   user_derived(() => chemin.clic(get(page)));
 		Avatar(child(a_1), {
 			get src() {
 				return $$props.streamer.avatar;
@@ -13042,23 +16221,62 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		reset(a_1);
 		var div_2 = sibling(a_1, 2);
 		var a_2 = child(div_2);
-		var event_handler_2 =   user_derived(() => chemin.clic($$props.vers));
 		var h4 = child(a_2);
-		var text_3 = only_child(h4, true);
+		var node_10 = child(h4);
+		var consequent_8 = ($$anchor) => {
+			var fragment_1 = root_7$12();
+			var text_4 = first_child(fragment_1, true);
+			var mark = sibling(text_4);
+			var text_5 = only_child(mark, true);
+			var text_6 = sibling(mark, 1, true);
+			template_effect(($0, $1, $2) => {
+				set_text(text_4, $0);
+				set_text(text_5, $1);
+				set_text(text_6, $2);
+			}, [
+				() => $$props.titre.slice(0, $$props.marque[0]),
+				() => $$props.titre.slice(...$$props.marque),
+				() => $$props.titre.slice($$props.marque[1])
+			]);
+			append($$anchor, fragment_1);
+		};
+		var alternate = ($$anchor) => {
+			var text_7 = text();
+			template_effect(() => set_text(text_7, $$props.titre));
+			append($$anchor, text_7);
+		};
+		if_block(node_10, ($$render) => {
+			if ($$props.marque) $$render(consequent_8);
+			else $$render(alternate, -1);
+		});
+		reset(h4);
 		reset(a_2);
 		var p = sibling(a_2, 2);
 		var a_3 = child(p);
-		var event_handler_3 =   user_derived(() => chemin.clic(get(page)));
-		var text_4 = only_child(a_3, true);
+		var event_handler_1 =   user_derived(() => chemin.clic(get(page)));
+		var text_8 = only_child(a_3, true);
+		var node_11 = sibling(a_3);
+		var consequent_9 = ($$anchor) => {
+			var span_5 = root_8$10();
+			var text_9 = only_child(span_5, true);
+			template_effect(($0) => {
+				set_attribute(span_5, "title", $$props.avec);
+				set_text(text_9, $0);
+			}, [() => t("avec", { noms: $$props.avec })]);
+			append($$anchor, span_5);
+		};
+		if_block(node_11, ($$render) => {
+			if ($$props.avec) $$render(consequent_9);
+		});
 		reset(p);
 		var p_1 = sibling(p, 2);
-		var node_7 = child(p_1);
-		Youtube(node_7, {});
-		var text_5 = sibling(node_7, 1, true);
+		var node_12 = child(p_1);
+		Youtube(node_12, {});
+		var text_10 = sibling(node_12, 1, true);
 		reset(p_1);
 		reset(div_2);
-		var node_8 = sibling(div_2, 2);
-		var consequent_5 = ($$anchor) => {
+		var node_13 = sibling(div_2, 2);
+		var consequent_10 = ($$anchor) => {
 			{
 				let $0 =   user_derived(() => t("optionsPour", { titre: $$props.titre }));
 				Menu($$anchor, {
@@ -13071,48 +16289,107 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				});
 			}
 		};
-		if_block(node_8, ($$render) => {
-			if (menu().length) $$render(consequent_5);
+		if_block(node_13, ($$render) => {
+			if (menu().length) $$render(consequent_10);
 		});
 		reset(div_1);
 		reset(article);
-		template_effect(($0, $1, $2, $3) => {
+		template_effect(($0, $1, $2) => {
 			set_class(article, 1, clsx(["ta-carte", vue() && "ta-carte--vue"]));
 			set_attribute(a, "href", get(href));
 			set_attribute(a_1, "href", $0);
 			set_attribute(a_1, "aria-label", $1);
 			set_attribute(a_2, "href", get(href));
-			set_attribute(a_2, "aria-label", $2);
+			set_attribute(a_2, "aria-label", get(dit));
 			set_attribute(h4, "title", $$props.titre);
 			set_attribute(h4, "aria-level", niveau());
-			set_text(text_3, $$props.titre);
-			set_attribute(a_3, "href", $3);
-			set_text(text_4, $$props.streamer.nom);
-			set_text(text_5, $$props.chaine);
+			set_attribute(a_3, "href", $2);
+			set_text(text_8, $$props.streamer.nom);
+			set_text(text_10, $$props.chaine);
 		}, [
 			() => adresse(get(page)),
 			() => t("archivesDe", { nom: $$props.streamer.nom }),
-			() => vue() ? t(pile() ? "titreToutVu" : "titreVu", { titre: $$props.titre }) : void 0,
 			() => adresse(get(page))
 		]);
-		delegated("click", a, function(...$$args) {
+		delegated("click", a, ouvrir);
+		delegated("click", a_1, function(...$$args) {
 			get(event_handler)?.apply(this, $$args);
 		});
-		delegated("click", a_1, function(...$$args) {
-			get(event_handler_1)?.apply(this, $$args);
-		});
-		delegated("click", a_2, function(...$$args) {
-			get(event_handler_2)?.apply(this, $$args);
-		});
+		delegated("click", a_2, ouvrir);
 		delegated("click", a_3, function(...$$args) {
-			get(event_handler_3)?.apply(this, $$args);
+			get(event_handler_1)?.apply(this, $$args);
 		});
 		append($$anchor, article);
 		pop();
 	}
 	delegate(["click"]);
 
-	var root$14 =   from_tree([[
+	function CarteVideo($$anchor, $$props) {
+		push($$props, true);
+		let file = prop($$props, "file", 3, false), choix = prop($$props, "choix", 19, () => []);
+
+		const fiche =   user_derived(() => ficheDe($$props.streamer, $$props.chaine, $$props.video, $$props.liste));
+		const vue =   user_derived(() => vues.est($$props.video.id));
+		const reprise =   user_derived(() => get(vue) ? void 0 : reprises.de($$props.video.id));
+		{
+			let $0 =   user_derived(() => ({
+				...lectureDe(get(fiche)),
+				file: file() || void 0
+			}));
+			let $1 =   user_derived(() => $$props.video.duree ? horloge($$props.video.duree) : void 0);
+			let $2 =   user_derived(() => get(reprise) && $$props.video.duree ? Math.min(1, get(reprise).t / $$props.video.duree) : void 0);
+			let $3 =   user_derived(() => ({
+				oui: plusTard.a($$props.video.id),
+				faire: () => plusTard.basculer(get(fiche))
+			}));
+			let $4 =   user_derived(() => [...choix(), ...menuCarte(get(fiche))]);
+			Carte($$anchor, {
+				get vers() {
+					return get($0);
+				},
+				get titre() {
+					return $$props.video.titre;
+				},
+				get vignette() {
+					return $$props.video.id;
+				},
+				get streamer() {
+					return $$props.streamer;
+				},
+				get chaine() {
+					return $$props.chaine;
+				},
+				get haut() {
+					return get($1);
+				},
+				get bas() {
+					return $$props.bas;
+				},
+				get avec() {
+					return $$props.avec;
+				},
+				get vue() {
+					return get(vue);
+				},
+				get niveau() {
+					return $$props.niveau;
+				},
+				get avance() {
+					return get($2);
+				},
+				avant: () => ouvrirFiche(get(fiche)),
+				get garde() {
+					return get($3);
+				},
+				get menu() {
+					return get($4);
+				}
+			});
+		}
+		pop();
+	}
+
+	var root$24 =   from_tree([[
 		"div",
 		{
 			class: "ta-etagere",
@@ -13158,11 +16435,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		user_effect(() => {
 			const o = new ResizeObserver(voir);
 			o.observe(piste);
-			const m = new MutationObserver(voir);
+			const m = new MutationObserver(() => {
+				if (get(debut)) piste.scrollLeft = 0;
+				voir();
+			});
 			m.observe(piste, { childList: true });
 			return () => (o.disconnect(), m.disconnect());
 		});
-		var div = root$14();
+		var div = root$24();
 		var button = child(div);
 		Icone(child(button), { nom: "gauche" });
 		reset(button);
@@ -13189,7 +16469,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click"]);
 
-	var root$13 =   from_tree([[
+	var root$23 =   from_tree([[
 		"div",
 		{
 			class: "ta-fantome",
@@ -13203,22 +16483,168 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function Fantomes($$anchor, $$props) {
 		var fragment = comment();
 		each(first_child(fragment), 16, () => Array.from({ length: $$props.n }, (_, i) => i), (i) => i, ($$anchor, i) => {
-			append($$anchor, root$13());
+			append($$anchor, root$23());
 		});
 		append($$anchor, fragment);
 	}
 
-	var root$12 =   from_tree([[
+	var root$22 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}]]);
+	var root_1$18 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-lien"
+		},
+		" "
+	]]);
+	var root_2$18 =   from_tree([["progress", { "aria-hidden": "true" }]]);
+	var root_3$14 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_4$14 =   from_tree([
+		[
+			"p",
+			{
+				class: "ta-note ta-note--compte",
+				role: "status"
+			},
+			,
+			" ",
+			[
+				"span",
+				null,
+				" ",
+				,
+			],
+			" ",
+			,
+		],
+		" ",
+		,
+	], 1);
+	function LigneFonds($$anchor, $$props) {
+		push($$props, true);
+		let occupe = prop(
+			$$props,
+			"occupe",
+			3,
+			false
+
+		);
+		const attend =   user_derived(() => !fonds.rayons.length && (releve.tot || releve.etat === "cours" || releve.etat === "attente"));
+		const charge =   user_derived(() => fonds.occupe || fonds.creuse || occupe() || get(attend));
+		const encore = () => {
+			fonds.reprendre();
+			$$props.reprendre?.();
+		};
+		var fragment = root_4$14();
+		var p = first_child(fragment);
+		var node = child(p);
+		var consequent = ($$anchor) => {
+			append($$anchor, root$22());
+		};
+		if_block(node, ($$render) => {
+			if (get(charge)) $$render(consequent);
+		});
+		var span_1 = sibling(node, 2);
+		var text$2 = child(span_1, true);
+		var node_1 = sibling(text$2);
+		var consequent_1 = ($$anchor) => {
+			var text_1 = text();
+			template_effect(($0) => set_text(text_1, `· ${$0 ?? ""}`), [() => t("litArchives", {
+				fait: fonds.lues,
+				m: fonds.voulues
+			})]);
+			append($$anchor, text_1);
+		};
+		var consequent_2 = ($$anchor) => {
+			var button = root_1$18();
+			var text_2 = only_child(button, true);
+			template_effect(($0, $1) => {
+				set_attribute(button, "title", $0);
+				button.disabled = fonds.creuse;
+				set_text(text_2, $1);
+			}, [() => t("fondsLoinAide"), () => t("fondsLoin")]);
+			delegated("click", button, () => void fonds.approfondir());
+			append($$anchor, button);
+		};
+		if_block(node_1, ($$render) => {
+			if (fonds.occupe) $$render(consequent_1);
+			else if (fonds.plusLoin) $$render(consequent_2, 1);
+		});
+		reset(span_1);
+		var node_2 = sibling(span_1, 2);
+		var consequent_3 = ($$anchor) => {
+			var progress = root_2$18();
+			template_effect(() => set_value(progress, fonds.lues / fonds.voulues));
+			append($$anchor, progress);
+		};
+		if_block(node_2, ($$render) => {
+			if (fonds.occupe && fonds.voulues) $$render(consequent_3);
+		});
+		reset(p);
+		var node_3 = sibling(p, 2);
+		var consequent_4 = ($$anchor) => {
+			var p_1 = root_3$14();
+			var node_4 = child(p_1);
+			Icone(node_4, { nom: "note" });
+			var span_2 = sibling(node_4);
+			var text_3 = child(span_2);
+			var button_1 = sibling(text_3);
+			var text_4 = only_child(button_1, true);
+			reset(span_2);
+			reset(p_1);
+			template_effect(($0, $1) => {
+				set_text(text_3, `${$0 ?? ""} `);
+				set_text(text_4, $1);
+			}, [() => fonds.muettes.length ? t("muettes", {
+				n: fonds.muettes.length,
+				noms: fonds.muettes.slice(0, 5).map((x) => x.nom).join(", ") + (fonds.muettes.length > 5 ? "…" : "")
+			}) : panne(fonds.panne), () => t("retry")]);
+			delegated("click", button_1, encore);
+			append($$anchor, p_1);
+		};
+		if_block(node_3, ($$render) => {
+			if (fonds.panne && !fonds.occupe) $$render(consequent_4);
+		});
+		template_effect(($0) => set_text(text$2, $0), [() => get(attend) ? t("lectureListe") : t("fondsCompte", { n: fonds.rayons.length })]);
+		append($$anchor, fragment);
+		pop();
+	}
+	delegate(["click"]);
+
+	var root$21 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_1$10 =   from_tree([[
+	var root_1$17 =   from_tree([[
 		"div",
 		{ class: "ta-vide-gestes" },
 		,
 	]]);
-	var root_2$9 =   from_tree([[
+	var root_2$17 =   from_tree([[
 		"div",
 		{ class: "ta-vide" },
 		[
@@ -13232,12 +16658,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		,
 	]]);
 	function Vide($$anchor, $$props) {
-		var div = root_2$9();
+		var div = root_2$17();
 		var h2 = child(div);
 		var text = only_child(h2, true);
 		var node = sibling(h2, 2);
 		var consequent = ($$anchor) => {
-			var p = root$12();
+			var p = root$21();
 			var text_1 = only_child(p, true);
 			template_effect(() => set_text(text_1, $$props.texte));
 			append($$anchor, p);
@@ -13247,7 +16673,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_1 = sibling(node, 2);
 		var consequent_1 = ($$anchor) => {
-			var div_1 = root_1$10();
+			var div_1 = root_1$17();
 			snippet(child(div_1), () => $$props.children);
 			reset(div_1);
 			append($$anchor, div_1);
@@ -13260,11 +16686,1007 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		append($$anchor, div);
 	}
 
-	var root$11 =   from_tree([["span", {
+	var root$20 =   from_tree([[
+		"section",
+		{ class: "ta-decouverte ta-manques" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				" "
+			],
+			[
+				"p",
+				null,
+				" "
+			]
+		],
+		" ",
+		,
+	]]);
+	function VosManques($$anchor, $$props) {
+		push($$props, true);
+		var fragment = comment();
+		var node = first_child(fragment);
+		var consequent = ($$anchor) => {
+			var section = root$20();
+			var div = child(section);
+			var h2 = child(div);
+			var text = only_child(h2, true);
+			var text_1 = only_child(sibling(h2), true);
+			reset(div);
+			var node_1 = sibling(div, 2);
+			{
+				let $0 =   user_derived(() => t("livesManques"));
+				Etagere(node_1, {
+					get nom() {
+						return get($0);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var fragment_1 = comment();
+						each(first_child(fragment_1), 17, () => $$props.lives, (m) => m.id, ($$anchor, m) => {
+							{
+								let $0 =   user_derived(() => streamerDe(get(m)));
+								let $1 =   user_derived(() => t("liveDu", { jour: jourDit(get(m).jour) }));
+								let $2 =   user_derived(() => [{
+									nom: t("manqueOter"),
+									faire: () => manques.oter(get(m).id)
+								}]);
+								CarteVideo($$anchor, {
+									get streamer() {
+										return get($0);
+									},
+									get chaine() {
+										return get(m).chaine;
+									},
+									get video() {
+										return get(m);
+									},
+									get liste() {
+										return get(m).liste;
+									},
+									get bas() {
+										return get($1);
+									},
+									niveau: 3,
+									get choix() {
+										return get($2);
+									}
+								});
+							}
+						});
+						append($$anchor, fragment_1);
+					},
+					$$slots: { default: true }
+				});
+			}
+			reset(section);
+			template_effect(($0, $1) => {
+				set_text(text, $0);
+				set_text(text_1, $1);
+			}, [() => t("livesManques"), () => t("livesManquesTexte")]);
+			append($$anchor, section);
+		};
+		if_block(node, ($$render) => {
+			if ($$props.lives.length) $$render(consequent);
+		});
+		append($$anchor, fragment);
+		pop();
+	}
+
+	var root$19 =   from_tree([[
+		"p",
+		null,
+		" "
+	]]);
+	var root_1$16 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-lien ta-plus-loin"
+		},
+		" "
+	]]);
+	var root_2$16 =   from_tree([
+		["div", { class: "ta-grille" }],
+		" ",
+		,
+	], 1);
+	var root_3$13 =   from_tree([[
+		"p",
+		{ class: "ta-note" },
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_4$13 =   from_tree([[
+		"section",
+		{ class: "ta-decouverte ta-mots" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				" "
+			],
+			,
+		],
+		" ",
+		,
+	]]);
+	function VosMots($$anchor, $$props) {
+		push($$props, true);
+
+		const PAGE = 8;
+		let page =   state(PAGE);
+		let cachee =   state(proxy(document.hidden));
+		const cle = (a) => `${a.id} ${a.mot}`;
+
+		let fraiches =   state(  new Set());
+		user_effect(() => {
+			const n = alerte.neuves;
+			if (get(cachee) || !n.length) return;
+			untrack(() => {
+				set(fraiches,   new Set([...get(fraiches), ...n.map(cle)]));
+				alerte.voir();
+			});
+		});
+		const options = () => document.getElementById("tse-roue")?.click();
+		const passages = (a) => fouillerPlusieurs({
+			titre: a.titre,
+			videos: () => [{
+				login: a.login,
+				video: a
+			}]
+		}, a.mot);
+		var section = root_4$13();
+		event("visibilitychange", $document, () => set(cachee, document.hidden, true));
+		var div = child(section);
+		var h2 = child(div);
+		var text = only_child(h2, true);
+		var node = sibling(h2);
+		var consequent = ($$anchor) => {
+			var p = root$19();
+			var text_1 = only_child(p, true);
+			template_effect(($0) => set_text(text_1, $0), [() => enumerer(alerte.mots.map((m) => t("entreGuillemets", { mot: m })))]);
+			append($$anchor, p);
+		};
+		if_block(node, ($$render) => {
+			if (alerte.mots.length) $$render(consequent);
+		});
+		reset(div);
+		var node_1 = sibling(div, 2);
+		var consequent_2 = ($$anchor) => {
+			var fragment = root_2$16();
+			var div_1 = first_child(fragment);
+			each(div_1, 21, () => $$props.alertes.slice(0, get(page)), (a) => cle(a), ($$anchor, a) => {
+				{
+					let $0 =   user_derived(() => ({
+						...lectureDe(get(a)),
+						t: get(a).t
+					}));
+					let $1 =   user_derived(() => [get(a).de, get(a).a]);
+					let $2 =   user_derived(() => streamerDe(get(a)));
+					let $3 =   user_derived(() => horloge(get(a).t));
+					let $4 =   user_derived(() => $$props.quand(() => get(a).le ? ilYA(get(a).le) : void 0));
+					let $5 =   user_derived(() => get(fraiches).has(cle(get(a))));
+					let $6 =   user_derived(() => [
+						{
+							nom: t("motPassages", { n: get(a).n }),
+							faire: () => passages(get(a))
+						},
+						{
+							nom: t("ouvrirYT"),
+							href: surYoutube({
+								video: get(a).id,
+								t: get(a).t
+							}),
+							faire: () => {}
+						},
+						{
+							nom: t("copierLien"),
+							faire: () => void copier(surYoutube({
+								video: get(a).id,
+								t: get(a).t
+							}))
+						},
+						{
+							nom: t("motOter"),
+							faire: () => alerte.oter(get(a))
+						}
+					]);
+					Carte($$anchor, {
+						get vers() {
+							return get($0);
+						},
+						get titre() {
+							return get(a).dit;
+						},
+						get marque() {
+							return get($1);
+						},
+						get vignette() {
+							return get(a).id;
+						},
+						get streamer() {
+							return get($2);
+						},
+						get chaine() {
+							return get(a).titre;
+						},
+						get haut() {
+							return get($3);
+						},
+						get bas() {
+							return get($4);
+						},
+						get neuve() {
+							return get($5);
+						},
+						avant: () => ouvrirFiche(get(a)),
+						get menu() {
+							return get($6);
+						}
+					});
+				}
+			});
+			reset(div_1);
+			var node_2 = sibling(div_1, 2);
+			var consequent_1 = ($$anchor) => {
+				var button = root_1$16();
+				var text_2 = only_child(button, true);
+				template_effect(($0) => set_text(text_2, $0), [() => t("plus")]);
+				delegated("click", button, () => set(page, get(page) + PAGE));
+				append($$anchor, button);
+			};
+			if_block(node_2, ($$render) => {
+				if ($$props.alertes.length > get(page)) $$render(consequent_1);
+			});
+			append($$anchor, fragment);
+		};
+		var consequent_3 = ($$anchor) => {
+			var p_1 = root_3$13();
+			var span = child(p_1);
+			var text_3 = child(span);
+			var button_1 = sibling(text_3);
+			var text_4 = only_child(button_1, true);
+			reset(span);
+			reset(p_1);
+			template_effect(($0, $1) => {
+				set_text(text_3, `${$0 ?? ""} `);
+				set_text(text_4, $1);
+			}, [() => t(alerte.mots.length ? "motsRien" : "motsAucun"), () => t("motsOptions")]);
+			delegated("click", button_1, options);
+			append($$anchor, p_1);
+		};
+		if_block(node_1, ($$render) => {
+			if ($$props.alertes.length) $$render(consequent_2);
+			else if (!$$props.cherche) $$render(consequent_3, 1);
+		});
+		reset(section);
+		template_effect(($0) => set_text(text, $0), [() => t("vosMots")]);
+		append($$anchor, section);
+		pop();
+	}
+	delegate(["click"]);
+
+	var root$18 =   from_tree([[
+		"div",
+		{ class: "ta-piste" },
+		,
+	]]);
+	var root_1$15 =   from_tree([[
+		"div",
+		{ class: "ta-annee" },
+		[
+			"h3",
+			null,
+			" "
+		],
+		" ",
+		,
+	]]);
+	var root_2$15 =   from_tree([[
+		"p",
+		{ class: "ta-note" },
+		" "
+	]]);
+	var root_3$12 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-lien ta-plus-loin"
+		},
+		" "
+	]]);
+	var root_4$12 =   from_tree([
+		,
+		,
+		" ",
+		,
+	], 1);
+	var root_5$12 =   from_tree([[
+		"button",
+		{ type: "button" },
+		" ",
+		[
+			"small",
+			null,
+			" "
+		]
+	]]);
+	var root_6$11 =   from_tree([[
+		"div",
+		{
+			class: "ta-paires",
+			role: "group"
+		},
+		[
+			"button",
+			{ type: "button" },
+			" "
+		],
+		" ",
+		,
+	]]);
+	var root_7$11 =   from_tree([[
+		"p",
+		{ class: "ta-note" },
+		" "
+	]]);
+	var root_8$9 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_9$8 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton ta-bouton--fort"
+		},
+		" "
+	]]);
+	var root_10$7 =   from_tree([
+		,
+		,
+		" ",
+		,
+		" ",
+		,
+		" ",
+		,
+		" ",
+		[
+			"section",
+			{ class: "ta-decouverte ta-ce-jour" },
+			[
+				"div",
+				{ class: "ta-etagere-tete" },
+				[
+					"h2",
+					null,
+					" "
+				],
+				[
+					"p",
+					null,
+					" "
+				]
+			],
+			" ",
+			,
+			" ",
+			,
+		],
+		" ",
+		[
+			"section",
+			{ class: "ta-decouverte" },
+			[
+				"div",
+				{ class: "ta-etagere-tete" },
+				[
+					"h2",
+					null,
+					" "
+				],
+				[
+					"p",
+					null,
+					" "
+				]
+			],
+			" ",
+			,
+			" ",
+			[
+				"div",
+				{ class: "ta-grille" },
+				,
+				" ",
+				,
+			],
+			" ",
+			,
+			" ",
+			,
+		],
+		" ",
+		,
+	], 1);
+	function Decouvrir($$anchor, $$props) {
+		push($$props, true);
+		let filtre = prop($$props, "filtre", 15);
+		const CHAINES = 16;
+		const PAGE = 12;
+		const PAIRES = 8;
+		const aLHeure = vieillir();
+		user_effect(() => {
+			fonds.tour;
+			untrack(() => {
+				fonds.voir(CHAINES);
+				ceJour.voir(2);
+			});
+		});
+		user_effect(() => {
+			const m = setInterval(() => {
+				releve.veiller();
+				if (!fonds.occupe && fonds.rayons.length < CHAINES) fonds.voir(CHAINES);
+			}, 2e3);
+			return () => clearInterval(m);
+		});
+		user_effect(() => {
+			fonds.rayons, fonds.occupe;
+			untrack(() => ceJour.avancer());
+		});
+		const cherche =   user_derived(() => normalize(filtre()).trim());
+		const garde = (c) => temps.tient(c.video) && (!get(cherche) || [
+			c.video.titre,
+			c.rayon.streamer.nom,
+			c.rayon.login
+		].some((x) => normalize(x).includes(get(cherche))));
+		const annees =   user_derived(() => ceJour.annees.map((a) => ({
+			...a,
+			souvenirs: a.souvenirs.filter((s) => garde(s))
+		})));
+		const alertes =   user_derived(() => alerte.liste.filter((a) => suit(a.login) && temps.tient(a) && (!get(cherche) || [
+			a.mot,
+			a.dit,
+			a.titre,
+			a.nom,
+			a.login
+		].some((x) => normalize(x).includes(get(cherche))))));
+		const lives =   user_derived(() => manques.siens.filter((m) => temps.tient(m) && (!get(cherche) || [
+			m.titre,
+			m.direct ?? "",
+			m.nom,
+			m.login
+		].some((x) => normalize(x).includes(get(cherche))))));
+		const cherchent =   user_derived(() => ceJour.annees.some((a) => a.cherche));
+		let noms =   state(  new Map());
+		const nom = (login) => fonds.rayons.find((r) => r.login === login)?.streamer.nom ?? get(noms).get(login) ?? login;
+		const tous =   user_derived(() => duos(fonds.rayons, suivies().map((login) => ({
+			login,
+			nom: nom(login)
+		}))));
+		user_effect(() => {
+			const manque = [...new Set(get(tous).flatMap((d) => d.avec))].filter((l) => !fonds.rayons.some((r) => r.login === l) && !untrack(() => get(noms)).has(l));
+			if (manque.length) streamers(manque).then((m) => {
+				set(noms, new Map([...get(noms), ...manque.map((l) => [l, m.get(l)?.nom ?? l])]));
+			}, () => {});
+		});
+		const cle = (a, b) => [a, b].sort().join(" ");
+		const clesDe = (d) => d.avec.map((b) => cle(d.rayon.login, b));
+
+		const paires =   user_derived(() => {
+			const n =   new Map();
+			for (const k of get(tous).flatMap(clesDe)) n.set(k, (n.get(k) ?? 0) + 1);
+			return [...n].filter(([, x]) => x > 1).sort((a, b) => b[1] - a[1]).slice(0, PAIRES);
+		});
+		let paire =   state("");
+		let page =   state(PAGE);
+		const montres =   user_derived(() => get(tous).filter((d) => (!get(paire) || clesDe(d).includes(get(paire))) && garde(d)));
+		const plus = () => {
+			if (get(montres).length > get(page)) set(page, get(page) + PAGE);
+			else if (!fonds.occupe) fonds.voir(fonds.voulues + CHAINES);
+		};
+		const vide =   user_derived(() => !get(alertes).length && !get(lives).length && !get(montres).length && !get(annees).some((a) => a.souvenirs.length));
+
+		function prononce() {
+			const mot = filtre().trim();
+			if (!mot) return;
+			const l = [...(get(vide) ? ceJour.annees : get(annees)).flatMap((a) => a.souvenirs), ...get(vide) ? get(tous) : get(montres)];
+			const videos = [...new Map(l.map((c) => [c.video.id, {
+				login: c.rayon.login,
+				video: c.video
+			}])).values()];
+			fouillerPlusieurs({
+				titre: t("decouvrir"),
+				videos: () => videos
+			}, mot);
+			if (get(vide)) filtre("");
+		}
+		var $$exports = { prononce };
+		var fragment = root_10$7();
+		var node = first_child(fragment);
+		var consequent = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => !!get(cherche));
+				VosMots($$anchor, {
+					get alertes() {
+						return get(alertes);
+					},
+					get cherche() {
+						return get($0);
+					},
+					get quand() {
+						return aLHeure;
+					}
+				});
+			}
+		};
+		if_block(node, ($$render) => {
+			if (get(alertes).length) $$render(consequent);
+		});
+		var node_1 = sibling(node, 2);
+		VosManques(node_1, { get lives() {
+			return get(lives);
+		} });
+		var node_2 = sibling(node_1, 2);
+		var consequent_1 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => !!get(cherche));
+				VosMots($$anchor, {
+					get alertes() {
+						return get(alertes);
+					},
+					get cherche() {
+						return get($0);
+					},
+					get quand() {
+						return aLHeure;
+					}
+				});
+			}
+		};
+		if_block(node_2, ($$render) => {
+			if (!get(alertes).length) $$render(consequent_1);
+		});
+		var node_3 = sibling(node_2, 2);
+		LigneFonds(node_3, {
+			get occupe() {
+				return get(cherchent);
+			},
+			reprendre: () => ceJour.reprendre()
+		});
+		var section = sibling(node_3, 2);
+		var div = child(section);
+		var h2 = child(div);
+		var text = only_child(h2, true);
+		var text_1 = only_child(sibling(h2), true);
+		reset(div);
+		var node_4 = sibling(div, 2);
+		each(node_4, 17, () => get(annees), (a) => a.n, ($$anchor, a) => {
+			var fragment_3 = comment();
+			var node_5 = first_child(fragment_3);
+			var consequent_3 = ($$anchor) => {
+				var div_1 = root_1$15();
+				var h3 = child(div_1);
+				var text_2 = only_child(h3, true);
+				var node_6 = sibling(h3, 2);
+				var consequent_2 = ($$anchor) => {
+					{
+						let $0 =   user_derived(() => t("ceJour"));
+						let $1 =   user_derived(() => ilYAAns(get(a).n));
+						Etagere($$anchor, {
+							get nom() {
+								return `${get($0) ?? ""}, ${get($1) ?? ""}`;
+							},
+							children: ($$anchor, $$slotProps) => {
+								var fragment_5 = comment();
+								each(first_child(fragment_5), 17, () => get(a).souvenirs, (s) => s.video.id, ($$anchor, s) => {
+									{
+										let $0 =   user_derived(() => dateDite(get(s).jour));
+										CarteVideo($$anchor, {
+											get streamer() {
+												return get(s).rayon.streamer;
+											},
+											get chaine() {
+												return get(s).rayon.chaine;
+											},
+											get video() {
+												return get(s).video;
+											},
+											get liste() {
+												return get(s).liste;
+											},
+											get bas() {
+												return get($0);
+											},
+											niveau: 4
+										});
+									}
+								});
+								append($$anchor, fragment_5);
+							},
+							$$slots: { default: true }
+						});
+					}
+				};
+				var alternate = ($$anchor) => {
+					var div_2 = root$18();
+					Fantomes(child(div_2), { n: 4 });
+					reset(div_2);
+					append($$anchor, div_2);
+				};
+				if_block(node_6, ($$render) => {
+					if (get(a).souvenirs.length) $$render(consequent_2);
+					else $$render(alternate, -1);
+				});
+				reset(div_1);
+				template_effect(($0) => {
+					set_attribute(div_1, "aria-busy", get(a).cherche);
+					set_text(text_2, $0);
+				}, [() => ilYAAns(get(a).n)]);
+				append($$anchor, div_1);
+			};
+			if_block(node_5, ($$render) => {
+				if (get(a).souvenirs.length || get(a).cherche && !get(cherche)) $$render(consequent_3);
+			});
+			append($$anchor, fragment_3);
+		});
+		var node_9 = sibling(node_4, 2);
+		var consequent_6 = ($$anchor) => {
+			var fragment_7 = root_4$12();
+			var node_10 = first_child(fragment_7);
+			var consequent_4 = ($$anchor) => {
+				var p_1 = root_2$15();
+				var text_3 = only_child(p_1, true);
+				template_effect(($0) => set_text(text_3, $0), [() => t("jourRien")]);
+				append($$anchor, p_1);
+			};
+			var d_1 =   user_derived(() => !ceJour.annees.some((a) => a.souvenirs.length));
+			if_block(node_10, ($$render) => {
+				if (get(d_1)) $$render(consequent_4);
+			});
+			var node_11 = sibling(node_10, 2);
+			var consequent_5 = ($$anchor) => {
+				var button = root_3$12();
+				var text_4 = only_child(button, true);
+				template_effect(($0) => set_text(text_4, $0), [() => t("jourPlus")]);
+				delegated("click", button, () => ceJour.voir(ceJour.annees.length + 2));
+				append($$anchor, button);
+			};
+			if_block(node_11, ($$render) => {
+				if (ceJour.annees.length < 10) $$render(consequent_5);
+			});
+			append($$anchor, fragment_7);
+		};
+		if_block(node_9, ($$render) => {
+			if (!get(cherche) && !get(cherchent) && !fonds.occupe && fonds.rayons.length) $$render(consequent_6);
+		});
+		reset(section);
+		var section_1 = sibling(section, 2);
+		var div_3 = child(section_1);
+		var h2_1 = child(div_3);
+		var text_5 = only_child(h2_1, true);
+		var text_6 = only_child(sibling(h2_1), true);
+		reset(div_3);
+		var node_12 = sibling(div_3, 2);
+		var consequent_7 = ($$anchor) => {
+			var div_4 = root_6$11();
+			var button_1 = child(div_4);
+			var text_7 = only_child(button_1, true);
+			each(sibling(button_1, 2), 17, () => get(paires), ([k, n]) => k, ($$anchor, $$item) => {
+				let $$array =   derived_safe_equal(() => to_array(get($$item), 2));
+				let k = () => get($$array)[0];
+				let n = () => get($$array)[1];
+				var button_2 = root_5$12();
+				var text_8 = child(button_2);
+				var text_9 = only_child(sibling(text_8), true);
+				reset(button_2);
+				template_effect(($0) => {
+					set_attribute(button_2, "aria-pressed", get(paire) === k());
+					set_text(text_8, `${$0 ?? ""} `);
+					set_text(text_9, n());
+				}, [() => k().split(" ").map(nom).join(" + ")]);
+				delegated("click", button_2, () => set(paire, get(paire) === k() ? "" : k(), true));
+				append($$anchor, button_2);
+			});
+			reset(div_4);
+			template_effect(($0, $1) => {
+				set_attribute(div_4, "aria-label", $0);
+				set_attribute(button_1, "aria-pressed", !get(paire));
+				set_text(text_7, $1);
+			}, [() => t("duos"), () => t("duosTous")]);
+			delegated("click", button_1, () => set(paire, ""));
+			append($$anchor, div_4);
+		};
+		if_block(node_12, ($$render) => {
+			if (get(paires).length && !get(cherche)) $$render(consequent_7);
+		});
+		var div_5 = sibling(node_12, 2);
+		var node_14 = child(div_5);
+		each(node_14, 17, () => get(montres).slice(0, get(page)), (d) => d.video.id, ($$anchor, d) => {
+			{
+				let $0 =   user_derived(() => enumerer(get(d).avec.map(nom)));
+				let $1 =   user_derived(() => aLHeure(() => quandVideo(get(d).video)));
+				CarteVideo($$anchor, {
+					get streamer() {
+						return get(d).rayon.streamer;
+					},
+					get chaine() {
+						return get(d).rayon.chaine;
+					},
+					get video() {
+						return get(d).video;
+					},
+					get liste() {
+						return get(d).liste;
+					},
+					get avec() {
+						return get($0);
+					},
+					get bas() {
+						return get($1);
+					}
+				});
+			}
+		});
+		var node_15 = sibling(node_14, 2);
+		var consequent_8 = ($$anchor) => {
+			Fantomes($$anchor, { n: 3 });
+		};
+		if_block(node_15, ($$render) => {
+			if (fonds.occupe && !get(cherche)) $$render(consequent_8);
+		});
+		reset(div_5);
+		var node_16 = sibling(div_5, 2);
+		var consequent_9 = ($$anchor) => {
+			var p_3 = root_7$11();
+			var text_10 = only_child(p_3, true);
+			template_effect(($0) => set_text(text_10, $0), [() => t("duosRien")]);
+			append($$anchor, p_3);
+		};
+		if_block(node_16, ($$render) => {
+			if (!get(montres).length && !fonds.occupe && !get(cherche) && fonds.rayons.length) $$render(consequent_9);
+		});
+		var node_17 = sibling(node_16, 2);
+		var consequent_10 = ($$anchor) => {
+			var fragment_10 = comment();
+			key(first_child(fragment_10), () => `${get(page)} ${fonds.voulues} ${fonds.occupe}`, ($$anchor) => {
+				var div_6 = root_8$9();
+				attach(div_6, () => enVue(plus));
+				append($$anchor, div_6);
+			});
+			append($$anchor, fragment_10);
+		};
+		if_block(node_17, ($$render) => {
+			if (get(montres).length > get(page) || !fonds.fini && !get(cherche)) $$render(consequent_10);
+		});
+		reset(section_1);
+		var node_19 = sibling(section_1, 2);
+		var consequent_11 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("videVideos"));
+				let $1 =   user_derived(() => t("videTexte"));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					get texte() {
+						return get($1);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var button_3 = root_9$8();
+						var text_11 = only_child(button_3, true);
+						template_effect(($0) => set_text(text_11, $0), [() => t("chercherMot")]);
+						delegated("click", button_3, prononce);
+						append($$anchor, button_3);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		if_block(node_19, ($$render) => {
+			if (get(vide) && get(cherche) && !get(cherchent) && !fonds.occupe) $$render(consequent_11);
+		});
+		template_effect(($0, $1, $2, $3) => {
+			set_text(text, $0);
+			set_text(text_1, $1);
+			set_text(text_5, $2);
+			set_text(text_6, $3);
+		}, [
+			() => t("ceJour"),
+			() => t("ceJourTexte", { jour: jourDit(Date.now()) }),
+			() => t("duos"),
+			() => t("duosTexte")
+		]);
+		append($$anchor, fragment);
+		return pop($$exports);
+	}
+	delegate(["click"]);
+
+	var BOUFFEE = 400, VISE = 700, PATIENCE = 4e3;
+	var Pose = class {
+		#vu =   state();
+		get vu() {
+			return get(this.#vu);
+		}
+		set vu(value) {
+			set(this.#vu, value);
+		}
+		poseLe = -1e400;
+		viseLe = -1e400;
+		attendLe = 0;
+		constructor(debut) {
+			this.vu = debut;
+		}
+
+		viser = () => {
+			this.viseLe = performance.now();
+		};
+
+		poser(neuf, deplace) {
+			let minuteur;
+			const essayer = () => {
+				const t = performance.now();
+				if (deplace(this.vu, neuf)) {
+					this.attendLe ||= t;
+					const reste = Math.max(this.poseLe + BOUFFEE, Math.min(this.viseLe + VISE, this.attendLe + PATIENCE)) - t;
+					if (reste > 0) {
+						minuteur = setTimeout(essayer, reste);
+						return;
+					}
+				}
+				this.attendLe = 0;
+				this.poseLe = t;
+				this.vu = neuf;
+			};
+			essayer();
+			return () => clearTimeout(minuteur);
+		}
+	};
+
+	var root$17 =   from_tree([[
+		"a",
+		null,
+		" "
+	]]);
+	var root_1$14 =   from_tree([[
+		"a",
+		null,
+		" "
+	]]);
+	var root_2$14 =   from_tree([[
+		"section",
+		{ class: "ta-rayon ta-reprendre" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				,
+			],
+			,
+		],
+		" ",
+		,
+	]]);
+	function AReprendre($$anchor, $$props) {
+		push($$props, true);
+		let ailleurs = prop(
+			$$props,
+			"ailleurs",
+			3,
+			false
+
+		);
+		const vers = lien({
+			vue: "archives",
+			onglet: "liste"
+		});
+		var section = root_2$14();
+		var div = child(section);
+		var h2 = child(div);
+		var node = child(h2);
+		var consequent = ($$anchor) => {
+			var a = root$17();
+			attribute_effect(a, () => ({ ...vers }));
+			var text = only_child(a, true);
+			template_effect(($0) => set_text(text, $0), [() => t("aReprendre")]);
+			append($$anchor, a);
+		};
+		var alternate = ($$anchor) => {
+			var text_1 = text();
+			template_effect(($0) => set_text(text_1, $0), [() => t("aReprendre")]);
+			append($$anchor, text_1);
+		};
+		if_block(node, ($$render) => {
+			if (ailleurs()) $$render(consequent);
+			else $$render(alternate, -1);
+		});
+		reset(h2);
+		var node_1 = sibling(h2);
+		var consequent_1 = ($$anchor) => {
+			var a_1 = root_1$14();
+			attribute_effect(a_1, () => ({
+				class: "ta-lien ta-tout-lire",
+				...vers
+			}));
+			var text_2 = only_child(a_1, true);
+			template_effect(($0) => set_text(text_2, $0), [() => t("maListe")]);
+			append($$anchor, a_1);
+		};
+		if_block(node_1, ($$render) => {
+			if (ailleurs()) $$render(consequent_1);
+		});
+		reset(div);
+		var node_2 = sibling(div, 2);
+		{
+			let $0 =   user_derived(() => t("aReprendre"));
+			Etagere(node_2, {
+				get nom() {
+					return get($0);
+				},
+				children: ($$anchor, $$slotProps) => {
+					var fragment_1 = comment();
+					each(first_child(fragment_1), 17, () => $$props.fiches, (f) => f.id, ($$anchor, f) => {
+						{
+							let $0 =   user_derived(() => streamerDe(get(f)));
+							let $1 =   user_derived(() => get(f).duree ? t("reste", { duree: horloge(get(f).duree - get(f).t) }) : void 0);
+							let $2 =   user_derived(() => [{
+								nom: t("repriseOter"),
+								faire: () => reprises.oter(get(f).id)
+							}]);
+							CarteVideo($$anchor, {
+								get streamer() {
+									return get($0);
+								},
+								get chaine() {
+									return get(f).chaine;
+								},
+								get video() {
+									return get(f);
+								},
+								get liste() {
+									return get(f).liste;
+								},
+								get bas() {
+									return get($1);
+								},
+								get choix() {
+									return get($2);
+								}
+							});
+						}
+					});
+					append($$anchor, fragment_1);
+				},
+				$$slots: { default: true }
+			});
+		}
+		reset(section);
+		append($$anchor, section);
+		pop();
+	}
+
+	var root$16 =   from_tree([["span", {
 		class: "ta-anneau",
 		"aria-hidden": "true"
 	}]]);
-	var root_1$9 =   from_tree([[
+	var root_1$13 =   from_tree([[
 		"p",
 		{
 			class: "ta-note ta-note--compte",
@@ -13277,7 +17699,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_2$8 =   from_tree([[
+	var root_2$13 =   from_tree([[
 		"p",
 		{
 			class: "ta-note ta-note--compte",
@@ -13293,7 +17715,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_3$7 =   from_tree([[
+	var root_3$11 =   from_tree([[
 		"span",
 		{
 			class: "tse-deco tse-lueur-deco",
@@ -13304,7 +17726,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		["span"],
 		["span"]
 	]]);
-	var root_4$6 =   from_tree([[
+	var root_4$11 =   from_tree([[
 		"span",
 		{
 			class: "tse-deco tse-sub-deco",
@@ -13322,16 +17744,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			["span"]
 		]
 	]]);
-	var root_5$6 =   from_tree([[
+	var root_5$11 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_6$6 =   from_tree([[
+	var root_6$10 =   from_tree([[
 		"div",
-		null,
-		,
-		" ",
+		{ class: "ta-etagere-tete ta-etagere-tete--qui" },
 		[
 			"h2",
 			null,
@@ -13361,7 +17781,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_7$6 =   from_tree([[
+	var root_7$10 =   from_tree([[
 		"div",
 		{
 			class: "ta-etagere-tete ta-fantome-tete",
@@ -13369,19 +17789,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		["span"]
 	]]);
-	var root_8$5 =   from_tree([[
+	var root_8$8 =   from_tree([[
 		"div",
 		{ class: "ta-piste" },
 		,
 	]]);
-	var root_9$5 =   from_tree([[
+	var root_9$7 =   from_tree([[
 		"section",
-		{ class: "ta-rayon" },
+		null,
+		,
+		" ",
 		,
 		" ",
 		,
 	]]);
-	var root_10$5 =   from_tree([[
+	var root_10$6 =   from_tree([[
 		"section",
 		{
 			class: "ta-rayon",
@@ -13398,8 +17820,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			,
 		]
 	]]);
-	var root_11$3 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_12$3 =   from_tree([[
+	var root_11$5 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_12$4 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -13420,7 +17842,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_13$2 =   from_tree([[
+	var root_13$4 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -13428,7 +17850,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_14$2 =   from_tree([[
+	var root_14$3 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -13436,13 +17858,23 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_15$2 =   from_tree([[
+	var root_15$3 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_16$3 =   from_tree([[
 		"a",
 		null,
 		" "
 	]]);
-	var root_16$2 =   from_tree([
+	var root_17$3 =   from_tree([
 		,
+		,
+		" ",
 		,
 		" ",
 		[
@@ -13492,14 +17924,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const cherche =   user_derived(() => normalize(filtre()).trim());
 		const garde = (mot, ...textes) => textes.some((x) => normalize(x).includes(mot));
 
-		const gardees = (mot, toutes) => !mot ? toutes : toutes.flatMap((x) => {
-			if (!x.videos || garde(mot, x.streamer.nom, x.login)) return x.videos ? [x] : [];
-			const videos = x.videos.filter((v) => garde(mot, v.titre));
+		const gardees = (mot, toutes) => !mot && !temps.minutes ? toutes : toutes.flatMap((x) => {
+			if (!x.videos) return [];
+			const toute = !mot || garde(mot, x.streamer.nom, x.login);
+			const videos = x.videos.filter((v) => (toute || garde(mot, v.titre)) && temps.tient(v));
 			return videos.length ? [{
 				...x,
 				videos
 			}] : [];
 		});
+		const commencees =   user_derived(() => reprises.liste.filter((f) => temps.tient(f) && (!get(cherche) || garde(get(cherche), f.titre, f.nom, f.login))));
 
 		const phase = (login) => [...login].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 0) % 12;
 		const rayons =   user_derived(() => gardees(get(cherche), pose.vu));
@@ -13525,13 +17959,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if (get(vide)) filtre("");
 		}
 		var $$exports = { prononce };
-		var fragment = root_16$2();
+		var fragment = root_17$3();
 		var node = first_child(fragment);
 		var consequent_1 = ($$anchor) => {
-			var p = root_1$9();
+			var p = root_1$13();
 			var node_1 = child(p);
 			var consequent = ($$anchor) => {
-				append($$anchor, root$11());
+				append($$anchor, root$16());
 			};
 			if_block(node_1, ($$render) => {
 				if (favoris.occupe) $$render(consequent);
@@ -13542,7 +17976,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			append($$anchor, p);
 		};
 		var consequent_2 = ($$anchor) => {
-			var p_1 = root_2$8();
+			var p_1 = root_2$13();
 			var text_1 = only_child(sibling(child(p_1)), true);
 			reset(p_1);
 			template_effect(($0) => set_text(text_1, $0), [() => t("lectureListe")]);
@@ -13552,22 +17986,35 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if (!get(cherche) && !get(vide)) $$render(consequent_1);
 			else if (get(attente)) $$render(consequent_2, 1);
 		});
-		var div = sibling(node, 2);
-		var node_2 = child(div);
-		each(node_2, 17, () => get(rayons), (x) => x.login, ($$anchor, x) => {
-			var section = root_9$5();
-			var node_3 = child(section);
-			var consequent_6 = ($$anchor) => {
-				var div_1 = root_6$6();
-				let styles;
-				var node_4 = child(div_1);
-				var consequent_3 = ($$anchor) => {
-					append($$anchor, root_3$7());
-				};
-				if_block(node_4, ($$render) => {
-					if (get(x).abonne) $$render(consequent_3);
-				});
-				var h2 = sibling(node_4, 2);
+		var node_2 = sibling(node, 2);
+		var consequent_3 = ($$anchor) => {
+			AReprendre($$anchor, {
+				get fiches() {
+					return get(commencees);
+				},
+				ailleurs: true
+			});
+		};
+		if_block(node_2, ($$render) => {
+			if (get(commencees).length) $$render(consequent_3);
+		});
+		var div = sibling(node_2, 2);
+		var node_3 = child(div);
+		each(node_3, 17, () => get(rayons), (x) => x.login, ($$anchor, x) => {
+			const or =   user_derived(() => get(x).abonne && !!get(x).streamer);
+			var section = root_9$7();
+			let styles;
+			var node_4 = child(section);
+			var consequent_4 = ($$anchor) => {
+				append($$anchor, root_3$11());
+			};
+			if_block(node_4, ($$render) => {
+				if (get(or)) $$render(consequent_4);
+			});
+			var node_5 = sibling(node_4, 2);
+			var consequent_7 = ($$anchor) => {
+				var div_1 = root_6$10();
+				var h2 = child(div_1);
 				var a = child(h2);
 				attribute_effect(a, ($0, $1) => ({
 					...$0,
@@ -13577,8 +18024,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					login: get(x).login
 				}), () => get(x).abonne ? t("abonne") : void 0]);
 				var span_4 = child(a);
-				var node_5 = child(span_4);
-				Avatar(node_5, {
+				var node_6 = child(span_4);
+				Avatar(node_6, {
 					get src() {
 						return get(x).streamer.avatar;
 					},
@@ -13587,28 +18034,28 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					},
 					taille: 30
 				});
-				var node_6 = sibling(node_5, 2);
-				var consequent_4 = ($$anchor) => {
-					append($$anchor, root_4$6());
+				var node_7 = sibling(node_6, 2);
+				var consequent_5 = ($$anchor) => {
+					append($$anchor, root_4$11());
 				};
-				if_block(node_6, ($$render) => {
-					if (get(x).abonne) $$render(consequent_4);
+				if_block(node_7, ($$render) => {
+					if (get(x).abonne) $$render(consequent_5);
 				});
 				reset(span_4);
 				var text_2 = only_child(sibling(span_4), true);
 				reset(a);
 				reset(h2);
-				var node_7 = sibling(h2, 2);
-				var consequent_5 = ($$anchor) => {
-					var p_2 = root_5$6();
+				var node_8 = sibling(h2, 2);
+				var consequent_6 = ($$anchor) => {
+					var p_2 = root_5$11();
 					var text_3 = only_child(p_2, true);
 					template_effect(($0) => set_text(text_3, $0), [() => aLHeure(() => t("derniereTete", { quand: quandVideo(get(x).videos[0]) }))]);
 					append($$anchor, p_2);
 				};
-				if_block(node_7, ($$render) => {
-					if (get(x).videos) $$render(consequent_5);
+				if_block(node_8, ($$render) => {
+					if (get(x).videos) $$render(consequent_6);
 				});
-				var a_1 = sibling(node_7, 2);
+				var a_1 = sibling(node_8, 2);
 				attribute_effect(a_1, ($0) => ({
 					class: "ta-lien ta-tout-lire",
 					...$0
@@ -13618,124 +18065,103 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				})]);
 				var text_4 = only_child(a_1, true);
 				reset(div_1);
-				template_effect(($0, $1) => {
-					set_class(div_1, 1, clsx(["ta-etagere-tete ta-etagere-tete--qui", get(x).abonne && "ta-abonnee"]));
-					styles = set_style(div_1, "", styles, { "--tse-sub-phase": $0 });
+				template_effect(($0) => {
 					set_class(span_4, 1, clsx(["ta-qui-avatar", get(x).abonne && "tse-sub-avatar"]));
 					set_text(text_2, get(x).streamer.nom);
-					set_text(text_4, $1);
-				}, [() => get(x).abonne ? phase(get(x).login) : void 0, () => t("archivesDe", { nom: get(x).streamer.nom })]);
+					set_text(text_4, $0);
+				}, [() => t("archivesDe", { nom: get(x).streamer.nom })]);
 				append($$anchor, div_1);
 			};
 			var alternate = ($$anchor) => {
-				append($$anchor, root_7$6());
+				append($$anchor, root_7$10());
 			};
-			if_block(node_3, ($$render) => {
-				if (get(x).streamer) $$render(consequent_6);
+			if_block(node_5, ($$render) => {
+				if (get(x).streamer) $$render(consequent_7);
 				else $$render(alternate, -1);
 			});
-			var node_8 = sibling(node_3, 2);
-			var consequent_7 = ($$anchor) => {
+			var node_9 = sibling(node_5, 2);
+			var consequent_8 = ($$anchor) => {
 				Etagere($$anchor, {
 					get nom() {
 						return get(x).streamer.nom;
 					},
 					children: ($$anchor, $$slotProps) => {
-						var fragment_2 = comment();
-						each(first_child(fragment_2), 17, () => get(x).videos, (v) => v.id, ($$anchor, v) => {
+						var fragment_3 = comment();
+						each(first_child(fragment_3), 17, () => get(x).videos, (v) => v.id, ($$anchor, v) => {
 							{
-								let $0 =   user_derived(() => ({
-									vue: "lecture",
-									login: get(x).login,
-									video: get(v).id
-								}));
-								let $1 =   user_derived(() => get(x).source.titre || get(x).streamer.nom);
-								let $2 =   user_derived(() => get(v).duree ? horloge(get(v).duree) : void 0);
-								let $3 =   user_derived(() => aLHeure(() => quandVideo(get(v))));
-								let $4 =   user_derived(() => menuCarte(get(v).id));
-								let $5 =   user_derived(() => vues.est(get(v).id));
-								Carte($$anchor, {
-									get vers() {
-										return get($0);
-									},
-									get titre() {
-										return get(v).titre;
-									},
-									get vignette() {
-										return get(v).id;
-									},
+								let $0 =   user_derived(() => get(x).source.titre || get(x).streamer.nom);
+								let $1 =   user_derived(() => aLHeure(() => quandVideo(get(v))));
+								CarteVideo($$anchor, {
 									get streamer() {
 										return get(x).streamer;
 									},
 									get chaine() {
-										return get($1);
+										return get($0);
 									},
-									get haut() {
-										return get($2);
+									get video() {
+										return get(v);
 									},
 									get bas() {
-										return get($3);
-									},
-									get menu() {
-										return get($4);
-									},
-									get vue() {
-										return get($5);
+										return get($1);
 									}
 								});
 							}
 						});
-						append($$anchor, fragment_2);
+						append($$anchor, fragment_3);
 					},
 					$$slots: { default: true }
 				});
 			};
 			var alternate_1 = ($$anchor) => {
-				var div_3 = root_8$5();
+				var div_3 = root_8$8();
 				Fantomes(child(div_3), { n: 4 });
 				reset(div_3);
 				append($$anchor, div_3);
 			};
-			if_block(node_8, ($$render) => {
-				if (get(x).videos) $$render(consequent_7);
+			if_block(node_9, ($$render) => {
+				if (get(x).videos) $$render(consequent_8);
 				else $$render(alternate_1, -1);
 			});
 			reset(section);
-			template_effect(() => set_attribute(section, "aria-busy", !get(x).videos));
+			template_effect(($0) => {
+				set_class(section, 1, clsx(["ta-rayon", get(or) && "ta-abonnee"]));
+				set_attribute(section, "aria-busy", !get(x).videos);
+				styles = set_style(section, "", styles, { "--tse-sub-phase": $0 });
+			}, [() => get(or) ? phase(get(x).login) : void 0]);
 			append($$anchor, section);
 		});
-		var node_11 = sibling(node_2, 2);
-		var consequent_8 = ($$anchor) => {
-			var section_1 = root_10$5();
+		var node_12 = sibling(node_3, 2);
+		var consequent_9 = ($$anchor) => {
+			var section_1 = root_10$6();
 			var div_4 = sibling(child(section_1));
 			Fantomes(child(div_4), { n: 4 });
 			reset(div_4);
 			reset(section_1);
 			append($$anchor, section_1);
 		};
-		if_block(node_11, ($$render) => {
-			if (get(vide) && !get(cherche) && (get(attente) || !favoris.fini)) $$render(consequent_8);
+		if_block(node_12, ($$render) => {
+			if (get(vide) && !get(cherche) && (get(attente) || !favoris.fini)) $$render(consequent_9);
 		});
 		reset(div);
-		var node_13 = sibling(div, 2);
-		var consequent_9 = ($$anchor) => {
-			var fragment_4 = comment();
-			key(first_child(fragment_4), () => `${favoris.etageres.length} ${favoris.occupe}`, ($$anchor) => {
-				var div_5 = root_11$3();
+		var node_14 = sibling(div, 2);
+		var consequent_10 = ($$anchor) => {
+			var fragment_5 = comment();
+			key(first_child(fragment_5), () => `${favoris.etageres.length} ${favoris.occupe}`, ($$anchor) => {
+				var div_5 = root_11$5();
 				attach(div_5, () => enVue(() => favoris.voir(favoris.etageres.length + PAS)));
 				append($$anchor, div_5);
 			});
-			append($$anchor, fragment_4);
+			append($$anchor, fragment_5);
 		};
-		if_block(node_13, ($$render) => {
-			if (!favoris.fini && !get(cherche)) $$render(consequent_9);
+		if_block(node_14, ($$render) => {
+			if (!favoris.fini && !get(cherche)) $$render(consequent_10);
 		});
-		var node_15 = sibling(node_13, 2);
-		var consequent_10 = ($$anchor) => {
-			var p_3 = root_12$3();
-			var node_16 = child(p_3);
-			Icone(node_16, { nom: "note" });
-			var span_7 = sibling(node_16);
+		var node_16 = sibling(node_14, 2);
+		var consequent_11 = ($$anchor) => {
+			var p_3 = root_12$4();
+			var node_17 = child(p_3);
+			Icone(node_17, { nom: "note" });
+			var span_7 = sibling(node_17);
 			var text_5 = child(span_7);
 			var button = sibling(text_5);
 			var text_6 = only_child(button, true);
@@ -13751,11 +18177,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			delegated("click", button, () => favoris.reprendre());
 			append($$anchor, p_3);
 		};
-		if_block(node_15, ($$render) => {
-			if (favoris.fini && !get(vide) && !get(cherche) && favoris.muettes.length) $$render(consequent_10);
+		if_block(node_16, ($$render) => {
+			if (favoris.fini && !get(vide) && !get(cherche) && favoris.muettes.length) $$render(consequent_11);
 		});
-		var node_17 = sibling(node_15, 2);
-		var consequent_11 = ($$anchor) => {
+		var node_18 = sibling(node_16, 2);
+		var consequent_12 = ($$anchor) => {
 			{
 				let $0 =   user_derived(() => t("videVideos"));
 				let $1 =   user_derived(() => t("videTexte"));
@@ -13767,7 +18193,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						return get($1);
 					},
 					children: ($$anchor, $$slotProps) => {
-						var button_1 = root_13$2();
+						var button_1 = root_13$4();
 						var text_7 = only_child(button_1, true);
 						template_effect(($0) => set_text(text_7, $0), [() => t("chercherMot")]);
 						delegated("click", button_1, prononce);
@@ -13778,9 +18204,27 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			}
 		};
 		var consequent_13 = ($$anchor) => {
-			var fragment_6 = comment();
-			var node_18 = first_child(fragment_6);
-			var consequent_12 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("rienTient", { duree: dureeDite(temps.minutes) }));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var button_2 = root_14$3();
+						var text_8 = only_child(button_2, true);
+						template_effect(($0) => set_text(text_8, $0), [() => t("toutesVideos")]);
+						delegated("click", button_2, () => temps.minutes = 0);
+						append($$anchor, button_2);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		var consequent_15 = ($$anchor) => {
+			var fragment_8 = comment();
+			var node_19 = first_child(fragment_8);
+			var consequent_14 = ($$anchor) => {
 				{
 					let $0 =   user_derived(() => t("illisibles"));
 					let $1 =   user_derived(() => panne(favoris.panne ?? "retry"));
@@ -13792,11 +18236,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_2 = root_14$2();
-							var text_8 = only_child(button_2, true);
-							template_effect(($0) => set_text(text_8, $0), [() => t("retry")]);
-							delegated("click", button_2, () => favoris.reprendre());
-							append($$anchor, button_2);
+							var button_3 = root_15$3();
+							var text_9 = only_child(button_3, true);
+							template_effect(($0) => set_text(text_9, $0), [() => t("retry")]);
+							delegated("click", button_3, () => favoris.reprendre());
+							append($$anchor, button_3);
 						},
 						$$slots: { default: true }
 					});
@@ -13814,7 +18258,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var a_2 = root_15$2();
+							var a_2 = root_16$3();
 							attribute_effect(a_2, ($0) => ({
 								class: "ta-bouton",
 								...$0
@@ -13822,23 +18266,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 								vue: "archives",
 								onglet: "videos"
 							})]);
-							var text_9 = only_child(a_2, true);
-							template_effect(($0) => set_text(text_9, $0), [() => t("dernieresVideos")]);
+							var text_10 = only_child(a_2, true);
+							template_effect(($0) => set_text(text_10, $0), [() => t("dernieresVideos")]);
 							append($$anchor, a_2);
 						},
 						$$slots: { default: true }
 					});
 				}
 			};
-			if_block(node_18, ($$render) => {
-				if (favoris.muettes.length) $$render(consequent_12);
+			if_block(node_19, ($$render) => {
+				if (favoris.muettes.length) $$render(consequent_14);
 				else $$render(alternate_2, -1);
 			});
-			append($$anchor, fragment_6);
+			append($$anchor, fragment_8);
 		};
-		if_block(node_17, ($$render) => {
-			if (get(vide) && get(cherche) && !favoris.occupe) $$render(consequent_11);
-			else if (get(vide) && favoris.fini && !get(attente)) $$render(consequent_13, 1);
+		if_block(node_18, ($$render) => {
+			if (get(vide) && get(cherche) && !favoris.occupe) $$render(consequent_12);
+			else if (get(vide) && temps.minutes && favoris.fini && favoris.etageres.length) $$render(consequent_13, 1);
+			else if (get(vide) && favoris.fini && !get(attente)) $$render(consequent_15, 2);
 		});
 		delegated("pointermove", div, function(...$$args) {
 			pose.viser?.apply(this, $$args);
@@ -13848,17 +18293,599 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["pointermove", "click"]);
 
-	var root$10 =   from_tree([[
+	var CLE$3 = "tse:archives:moments", NOTE = 200;
+	function lire() {
+		return lireListe(CLE$3).flatMap((x) => {
+			const f = fiche(x), { t, note, dit, pris } = x ?? {};
+			return f && Number.isFinite(t) && t >= 0 && Number.isFinite(pris) ? [{
+				...f,
+				t,
+				note: typeof note === "string" ? note.slice(0, NOTE) : "",
+				dit: typeof dit === "string" ? dit.slice(0, NOTE) : void 0,
+				pris
+			}] : [];
+		});
+	}
+	var Moments = class {
+		#tous =   state(lire());
+		get tous() {
+			return get(this.#tous);
+		}
+		set tous(value) {
+			set(this.#tous, value);
+		}
+		#liste =   user_derived(() => this.tous.filter((m) => suit(m.login)).sort((a, b) => b.pris - a.pris));
+		get liste() {
+			return get(this.#liste);
+		}
+		set liste(value) {
+			set(this.#liste, value);
+		}
+		constructor() {
+			surAutreOnglet([CLE$3], () => {
+				this.tous = lire();
+			});
+		}
+
+		changer(f) {
+			const l = f(lire()).slice(-500);
+			ecrire$1(CLE$3, l);
+			this.tous = l;
+		}
+
+		de(video) {
+			return this.tous.filter((m) => m.id === video).sort((a, b) => a.t - b.t);
+		}
+		garder(f, t, dit) {
+			const m = {
+				...f,
+				t: Math.max(0, Math.floor(t)),
+				note: "",
+				dit: dit?.slice(0, NOTE),
+				pris: Math.max(Date.now(), ...this.tous.map((x) => x.pris + 1))
+			};
+			this.changer((l) => [...l, m]);
+			return m;
+		}
+		noter(m, plus) {
+			this.changer((l) => l.map((x) => x.pris === m.pris ? {
+				...x,
+				...plus,
+				note: (plus.note ?? x.note).slice(0, NOTE)
+			} : x));
+		}
+		oter(m) {
+			this.changer((l) => l.filter((x) => x.pris !== m.pris));
+		}
+	};
+	var moments = new Moments();
+
+	var nomMoment = (m) => m.note || m.dit || m.titre;
+
+	var root$15 =   from_tree([[
+		"section",
+		{ class: "ta-rayon ta-moments" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				" "
+			]
+		],
+		" ",
+		["div", { class: "ta-grille" }]
+	]]);
+	function MomentsGardes($$anchor, $$props) {
+		push($$props, true);
+		var section = root$15();
+		var div = child(section);
+		var text = only_child(child(div), true);
+		reset(div);
+		var div_1 = sibling(div, 2);
+		each(div_1, 21, () => $$props.gardes, (m) => m.pris, ($$anchor, m) => {
+			{
+				let $0 =   user_derived(() => ({
+					...lectureDe(get(m)),
+					t: get(m).t
+				}));
+				let $1 =   user_derived(() => nomMoment(get(m)));
+				let $2 =   user_derived(() => streamerDe(get(m)));
+				let $3 =   user_derived(() => get(m).note || get(m).dit ? get(m).titre : get(m).chaine);
+				let $4 =   user_derived(() => horloge(get(m).t));
+				let $5 =   user_derived(() => $$props.quand(() => ilYA(get(m).pris)));
+				let $6 =   user_derived(() => [
+					{
+						nom: t("copierLien"),
+						faire: () => void copier(surYoutube({
+							video: get(m).id,
+							t: get(m).t
+						}))
+					},
+					{
+						nom: t("ouvrirYT"),
+						href: surYoutube({
+							video: get(m).id,
+							t: get(m).t
+						}),
+						faire: () => {}
+					},
+					{
+						nom: t("momentOter"),
+						faire: () => moments.oter(get(m))
+					}
+				]);
+				Carte($$anchor, {
+					get vers() {
+						return get($0);
+					},
+					get titre() {
+						return get($1);
+					},
+					get vignette() {
+						return get(m).id;
+					},
+					get streamer() {
+						return get($2);
+					},
+					get chaine() {
+						return get($3);
+					},
+					get haut() {
+						return get($4);
+					},
+					get bas() {
+						return get($5);
+					},
+					avant: () => ouvrirFiche(get(m)),
+					get menu() {
+						return get($6);
+					}
+				});
+			}
+		});
+		reset(div_1);
+		reset(section);
+		template_effect(($0) => set_text(text, $0), [() => t("momentsGardes")]);
+		append($$anchor, section);
+		pop();
+	}
+
+	var root$14 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-lien"
+		},
+		" "
+	]]);
+	var root_1$12 =   from_tree([[
+		"p",
+		null,
+		" "
+	]]);
+	var root_2$12 =   from_tree([[
+		"li",
+		{ draggable: "true" },
+		,
+	]]);
+	var root_3$10 =   from_tree([[
+		"section",
+		{ class: "ta-rayon ta-plus-tardes" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				" "
+			],
+			" ",
+			[
+				"a",
+				null,
+				,
+				" "
+			],
+			" ",
+			,
+			" ",
+			,
+		],
+		" ",
+		["ol", { class: "ta-grille" }],
+		" ",
+		[
+			"p",
+			{
+				class: "ta-dit",
+				role: "status"
+			},
+			" "
+		]
+	]]);
+	var root_4$10 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton ta-bouton--fort"
+		},
+		" "
+	]]);
+	var root_5$10 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_6$9 =   from_tree([[
+		"a",
+		null,
+		" "
+	]]);
+	var root_7$9 =   from_tree([
+		,
+		,
+		" ",
+		,
+		" ",
+		,
+		" ",
+		,
+	], 1);
+	function MaListe($$anchor, $$props) {
+		push($$props, true);
+		let filtre = prop($$props, "filtre", 15);
+		const aLHeure = vieillir();
+		const cherche =   user_derived(() => normalize(filtre()).trim());
+		const garde = (f) => temps.tient(f) && (!get(cherche) || [
+			f.titre,
+			f.nom,
+			f.login
+		].some((x) => normalize(x).includes(get(cherche))));
+		const commencees =   user_derived(() => reprises.liste.filter(garde));
+		const gardees =   user_derived(() => plusTard.fiches.filter(garde));
+
+		const instants =   user_derived(() => moments.liste.filter((m) => !get(cherche) || [
+			m.note,
+			m.dit ?? "",
+			m.titre,
+			m.nom,
+			m.login
+		].some((x) => normalize(x).includes(get(cherche)))));
+		const vide =   user_derived(() => !get(commencees).length && !get(gardees).length && !get(instants).length);
+
+		function prononce() {
+			const mot = filtre().trim();
+			if (!mot) return;
+			const videos = [...new Map((get(vide) ? [
+				...reprises.liste,
+				...plusTard.fiches,
+				...moments.liste
+			] : [
+				...get(commencees),
+				...get(gardees),
+				...get(instants)
+			]).map((f) => [f.id, {
+				login: f.login,
+				video: f
+			}])).values()];
+			fouillerPlusieurs({
+				get titre() {
+					return t("maListe");
+				},
+				videos: () => videos
+			}, mot);
+			if (get(vide)) filtre("");
+		}
+		let porte =   state("");
+		let cible =   state(void 0);
+		let grille =   state(void 0);
+
+		let dit =   state("");
+		async function placer(f, autre, apres = false) {
+			plusTard.placer(f.id, autre?.id, apres);
+			set(dit, t("placeListe", {
+				titre: f.titre,
+				i: plusTard.fiches.findIndex((x) => x.id === f.id) + 1,
+				n: plusTard.fiches.length
+			}), true);
+			await tick();
+			get(grille)?.querySelector(`[data-id="${f.id}"] .ta-menu > button`)?.focus({ preventScroll: true });
+		}
+		const ordre = (f, i) => [...i > 0 ? [{
+			nom: t("placerTete"),
+			faire: () => void placer(f)
+		}, {
+			nom: t("placerAvant"),
+			faire: () => void placer(f, get(gardees)[i - 1])
+		}] : [], ...i < get(gardees).length - 1 ? [{
+			nom: t("placerApres"),
+			faire: () => void placer(f, get(gardees)[i + 1], true)
+		}] : []];
+		const prendre = (f) => (e) => {
+			set(porte, f.id, true);
+			e.dataTransfer.effectAllowed = "move";
+			e.dataTransfer.clearData();
+			e.dataTransfer.setData("text/x-tse", f.id);
+		};
+		const survoler = (f) => (e) => {
+			if (!get(porte)) return;
+			e.preventDefault();
+			const r = e.currentTarget.getBoundingClientRect();
+			const apres = e.clientX > r.left + r.width / 2;
+			if (get(cible)?.id !== f.id || get(cible).apres !== apres) set(cible, f.id === get(porte) ? void 0 : {
+				id: f.id,
+				apres
+			}, true);
+		};
+		const lacher = (e) => {
+			if (!get(porte)) return;
+			e.preventDefault();
+			if (get(cible)) plusTard.placer(get(porte), get(cible).id, get(cible).apres);
+			set(porte, "");
+			set(cible, void 0);
+		};
+		var $$exports = { prononce };
+		var fragment = root_7$9();
+		var node = first_child(fragment);
+		var consequent = ($$anchor) => {
+			AReprendre($$anchor, { get fiches() {
+				return get(commencees);
+			} });
+		};
+		if_block(node, ($$render) => {
+			if (get(commencees).length) $$render(consequent);
+		});
+		var node_1 = sibling(node, 2);
+		var consequent_3 = ($$anchor) => {
+			var section = root_3$10();
+			var div = child(section);
+			var h2 = child(div);
+			var text = only_child(h2, true);
+			var a = sibling(h2, 2);
+			attribute_effect(a, ($0) => ({
+				class: "ta-lien ta-tout-lire",
+				...$0
+			}), [() => lien({
+				...lectureDe(get(gardees)[0]),
+				file: true
+			})]);
+			var node_2 = child(a);
+			Icone(node_2, {
+				nom: "lire",
+				taille: 14
+			});
+			var text_1 = sibling(node_2, 1, true);
+			reset(a);
+			var node_3 = sibling(a, 2);
+			var consequent_1 = ($$anchor) => {
+				var button = root$14();
+				var text_2 = only_child(button, true);
+				template_effect(($0) => set_text(text_2, $0), [() => t("oterVues")]);
+				delegated("click", button, () => plusTard.oterVues());
+				append($$anchor, button);
+			};
+			var d =   user_derived(() => get(gardees).some((f) => vues.est(f.id)));
+			if_block(node_3, ($$render) => {
+				if (get(d)) $$render(consequent_1);
+			});
+			var node_4 = sibling(node_3, 2);
+			var consequent_2 = ($$anchor) => {
+				var p = root_1$12();
+				var text_3 = only_child(p, true);
+				template_effect(($0) => set_text(text_3, $0), [() => t("listeOrdre")]);
+				append($$anchor, p);
+			};
+			if_block(node_4, ($$render) => {
+				if (get(gardees).length > 1) $$render(consequent_2);
+			});
+			reset(div);
+			var ol = sibling(div, 2);
+			each(ol, 23, () => get(gardees), (f) => f.id, ($$anchor, f, i) => {
+				var li = root_2$12();
+				var event_handler =   user_derived(() => prendre(get(f)));
+				var event_handler_1 =   user_derived(() => survoler(get(f)));
+				var node_5 = child(li);
+				{
+					let $0 =   user_derived(() => streamerDe(get(f)));
+					let $1 =   user_derived(() => aLHeure(() => quandVideo(get(f))));
+					let $2 =   user_derived(() => ordre(get(f), get(i)));
+					CarteVideo(node_5, {
+						get streamer() {
+							return get($0);
+						},
+						get chaine() {
+							return get(f).chaine;
+						},
+						get video() {
+							return get(f);
+						},
+						get liste() {
+							return get(f).liste;
+						},
+						get bas() {
+							return get($1);
+						},
+						file: true,
+						get choix() {
+							return get($2);
+						}
+					});
+				}
+				reset(li);
+				template_effect(() => {
+					set_attribute(li, "data-id", get(f).id);
+					set_class(li, 1, clsx({
+						"ta-porte": get(porte) === get(f).id,
+						"ta-cible": get(cible)?.id === get(f).id,
+						"ta-cible--apres": get(cible)?.id === get(f).id && get(cible).apres
+					}));
+				});
+				event("dragstart", li, function(...$$args) {
+					get(event_handler)?.apply(this, $$args);
+				});
+				event("dragover", li, function(...$$args) {
+					get(event_handler_1)?.apply(this, $$args);
+				});
+				event("dragend", li, () => {
+					set(porte, "");
+					set(cible, void 0);
+				});
+				append($$anchor, li);
+			});
+			reset(ol);
+			bind_this(ol, ($$value) => set(grille, $$value), () => get(grille));
+			var text_4 = only_child(sibling(ol, 2), true);
+			reset(section);
+			template_effect(($0, $1) => {
+				set_text(text, $0);
+				set_text(text_1, $1);
+				set_text(text_4, get(dit));
+			}, [() => t("plusTard"), () => t("toutLire")]);
+			event("dragover", ol, (e) => get(porte) && e.preventDefault());
+			event("drop", ol, lacher);
+			append($$anchor, section);
+		};
+		if_block(node_1, ($$render) => {
+			if (get(gardees).length) $$render(consequent_3);
+		});
+		var node_6 = sibling(node_1, 2);
+		var consequent_4 = ($$anchor) => {
+			MomentsGardes($$anchor, {
+				get gardes() {
+					return get(instants);
+				},
+				get quand() {
+					return aLHeure;
+				}
+			});
+		};
+		if_block(node_6, ($$render) => {
+			if (get(instants).length) $$render(consequent_4);
+		});
+		var node_7 = sibling(node_6, 2);
+		var consequent_8 = ($$anchor) => {
+			var fragment_3 = comment();
+			var node_8 = first_child(fragment_3);
+			var consequent_6 = ($$anchor) => {
+				{
+					let $0 =   user_derived(() => t("videVideos"));
+					let $1 =   user_derived(() => t("videTexte"));
+					Vide($$anchor, {
+						get titre() {
+							return get($0);
+						},
+						get texte() {
+							return get($1);
+						},
+						children: ($$anchor, $$slotProps) => {
+							var fragment_5 = comment();
+							var node_9 = first_child(fragment_5);
+							var consequent_5 = ($$anchor) => {
+								var button_1 = root_4$10();
+								var text_5 = only_child(button_1, true);
+								template_effect(($0) => set_text(text_5, $0), [() => t("chercherMot")]);
+								delegated("click", button_1, prononce);
+								append($$anchor, button_1);
+							};
+							if_block(node_9, ($$render) => {
+								if (reprises.liste.length || plusTard.fiches.length || moments.liste.length) $$render(consequent_5);
+							});
+							append($$anchor, fragment_5);
+						},
+						$$slots: { default: true }
+					});
+				}
+			};
+			var consequent_7 = ($$anchor) => {
+				{
+					let $0 =   user_derived(() => t("rienTient", { duree: dureeDite(temps.minutes) }));
+					Vide($$anchor, {
+						get titre() {
+							return get($0);
+						},
+						children: ($$anchor, $$slotProps) => {
+							var button_2 = root_5$10();
+							var text_6 = only_child(button_2, true);
+							template_effect(($0) => set_text(text_6, $0), [() => t("toutesVideos")]);
+							delegated("click", button_2, () => temps.minutes = 0);
+							append($$anchor, button_2);
+						},
+						$$slots: { default: true }
+					});
+				}
+			};
+			var alternate = ($$anchor) => {
+				{
+					let $0 =   user_derived(() => t("listeVide"));
+					let $1 =   user_derived(() => t("listeVideTexte"));
+					Vide($$anchor, {
+						get titre() {
+							return get($0);
+						},
+						get texte() {
+							return get($1);
+						},
+						children: ($$anchor, $$slotProps) => {
+							var a_1 = root_6$9();
+							attribute_effect(a_1, ($0) => ({
+								class: "ta-bouton",
+								...$0
+							}), [() => lien({
+								vue: "archives",
+								onglet: "videos"
+							})]);
+							var text_7 = only_child(a_1, true);
+							template_effect(($0) => set_text(text_7, $0), [() => t("dernieresVideos")]);
+							append($$anchor, a_1);
+						},
+						$$slots: { default: true }
+					});
+				}
+			};
+			if_block(node_8, ($$render) => {
+				if (get(cherche)) $$render(consequent_6);
+				else if (temps.minutes && (reprises.liste.length || plusTard.fiches.length)) $$render(consequent_7, 1);
+				else $$render(alternate, -1);
+			});
+			append($$anchor, fragment_3);
+		};
+		if_block(node_7, ($$render) => {
+			if (get(vide)) $$render(consequent_8);
+		});
+		append($$anchor, fragment);
+		return pop($$exports);
+	}
+	delegate(["click"]);
+
+	var root$13 =   from_tree([[
+		"span",
+		{
+			class: "ta-badge",
+			"aria-hidden": "true"
+		},
+		" "
+	], [
+		"span",
+		{ class: "ta-invisible" },
+		" "
+	]], 1);
+	var root_1$11 =   from_tree([[
 		"a",
 		null,
 		,
-		" "
+		" ",
+		,
 	]]);
-	var root_1$8 =   from_tree([["nav", { class: "ta-onglets" }]]);
+	var root_2$11 =   from_tree([["nav", { class: "ta-onglets" }]]);
 	function Onglets($$anchor, $$props) {
-		var nav = root_1$8();
+		var nav = root_2$11();
 		each(nav, 21, () => $$props.onglets, (o) => o.nom, ($$anchor, o) => {
-			var a = root$10();
+			var a = root_1$11();
 			var node = child(a);
 			var consequent = ($$anchor) => {
 				Icone($$anchor, { nom: "dehors" });
@@ -13867,6 +18894,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				if (get(o).dehors) $$render(consequent);
 			});
 			var text = sibling(node, 1, true);
+			var node_1 = sibling(text);
+			var consequent_1 = ($$anchor) => {
+				var fragment_1 = root$13();
+				var span = first_child(fragment_1);
+				var text_1 = only_child(span, true);
+				var text_2 = only_child(sibling(span), true);
+				template_effect(() => {
+					set_text(text_1, get(o).badge.n > 9 ? "9+" : get(o).badge.n);
+					set_text(text_2, get(o).badge.dit);
+				});
+				append($$anchor, fragment_1);
+			};
+			if_block(node_1, ($$render) => {
+				if (get(o).badge) $$render(consequent_1);
+			});
 			reset(a);
 			template_effect(() => {
 				set_attribute(a, "href", get(o).href);
@@ -13885,51 +18927,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click"]);
 
-	var root$9 =   from_tree([[
-		"p",
-		{
-			class: "ta-note",
-			role: "status"
-		},
-		,
-		" "
-	]]);
-	var root_1$7 =   from_tree([["span", {
-		class: "ta-anneau",
-		"aria-hidden": "true"
-	}]]);
-	var root_2$7 =   from_tree([[
-		"span",
-		null,
-		" ",
-		[
-			"button",
-			{
-				type: "button",
-				class: "ta-lien"
-			},
-			" "
-		]
-	]]);
-	var root_3$6 =   from_tree([["progress", { "aria-hidden": "true" }]]);
-	var root_4$5 =   from_tree([[
-		"p",
-		{
-			class: "ta-note ta-note--compte",
-			role: "status"
-		},
-		,
-		[
-			"span",
-			null,
-			" ",
-			,
-		],
-		" ",
-		,
-	]]);
-	var root_5$5 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_6$5 =   from_tree([[
+	var root$12 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -13950,7 +18948,121 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_7$5 =   from_tree([[
+	var root_1$10 =   from_tree([["img", {
+		class: "ta-jaquette",
+		alt: "",
+		width: "72",
+		height: "96"
+	}]]);
+	var root_2$10 =   from_tree([[
+		"p",
+		null,
+		" "
+	]]);
+	var root_3$9 =   from_tree([
+		[
+			"div",
+			{ class: "ta-jeu-tete" },
+			,
+			" ",
+			[
+				"div",
+				null,
+				[
+					"h2",
+					null,
+					" "
+				],
+				,
+			],
+			" ",
+			[
+				"a",
+				null,
+				,
+				" "
+			]
+		],
+		" ",
+		[
+			"div",
+			{ class: "ta-grille" },
+			,
+			" ",
+			,
+		]
+	], 1);
+	var root_4$9 =   from_tree([["img", {
+		class: "ta-jaquette",
+		alt: "",
+		width: "30",
+		height: "40",
+		loading: "lazy"
+	}]]);
+	var root_5$9 =   from_tree([[
+		"a",
+		null,
+		" ",
+		,
+	]]);
+	var root_6$8 =   from_tree([[
+		"section",
+		{ class: "ta-rayon ta-rayon--jeu" },
+		[
+			"div",
+			{ class: "ta-etagere-tete ta-etagere-tete--qui" },
+			[
+				"h2",
+				null,
+				[
+					"a",
+					null,
+					,
+					[
+						"span",
+						{ class: "ta-nom" },
+						" "
+					]
+				]
+			],
+			" ",
+			[
+				"p",
+				null,
+				" "
+			],
+			" ",
+			,
+		],
+		" ",
+		,
+	]]);
+	var root_7$8 =   from_tree([[
+		"section",
+		{
+			class: "ta-rayon",
+			"aria-hidden": "true"
+		},
+		[
+			"div",
+			{ class: "ta-etagere-tete ta-fantome-tete" },
+			["span"]
+		],
+		[
+			"div",
+			{ class: "ta-piste" },
+			,
+		]
+	]]);
+	var root_8$7 =   from_tree([[
+		"div",
+		{ class: "ta-favoris" },
+		,
+		" ",
+		,
+	]]);
+	var root_9$6 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_10$5 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -13958,7 +19070,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_8$4 =   from_tree([[
+	var root_11$4 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -13966,7 +19078,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_9$4 =   from_tree([[
+	var root_12$3 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -13974,7 +19086,501 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_10$4 =   from_tree([
+	var root_13$3 =   from_tree([
+		,
+		,
+		" ",
+		,
+		" ",
+		,
+		" ",
+		,
+		" ",
+		,
+	], 1);
+	function ParJeu($$anchor, $$props) {
+		push($$props, true);
+		const
+
+		carte = ($$anchor, c = noop, niveau = noop) => {
+			{
+				let $0 =   user_derived(() => aLHeure(() => quandVideo(c().video)));
+				CarteVideo($$anchor, {
+					get streamer() {
+						return c().rayon.streamer;
+					},
+					get chaine() {
+						return c().rayon.chaine;
+					},
+					get video() {
+						return c().video;
+					},
+					get liste() {
+						return c().liste;
+					},
+					get bas() {
+						return get($0);
+					},
+					get niveau() {
+						return niveau();
+					}
+				});
+			}
+		};
+		let filtre = prop($$props, "filtre", 15);
+		const CHAINES = 16;
+		const RANGEES = 8;
+		const PAGE = 24;
+		const PAR_RANGEE = 15;
+		const aLHeure = vieillir();
+		let lot =   state(RANGEES);
+		let page =   state(PAGE);
+		user_effect(() => {
+			fonds.tour;
+			untrack(() => void fonds.voir(CHAINES));
+		});
+		user_effect(() => {
+			const m = setInterval(() => {
+				releve.veiller();
+				if (!fonds.occupe && fonds.rayons.length < CHAINES) fonds.voir(CHAINES);
+			}, 2e3);
+			return () => clearInterval(m);
+		});
+		user_effect(() => {
+			const l = fonds.rayons;
+			untrack(() => {
+				if (l.length) parJeu.reconnaitre(l);
+			});
+		});
+		const cherche =   user_derived(() => normalize(filtre()).trim());
+		const dit = (c) => [
+			c.video.titre,
+			c.rayon.streamer.nom,
+			c.rayon.login
+		].some((x) => normalize(x).includes(get(cherche)));
+		const toutes =   user_derived(() => parJeu.rangees(fonds.rayons));
+
+		const tamiser = (r) => ({
+			...r,
+			cartes: r.cartes.filter((c) => temps.tient(c.video) && (!get(cherche) || normalize(r.jeu.nom).includes(get(cherche)) || dit(c)))
+		});
+		const rangs =   user_derived(() => {
+			const l = get(toutes).filter((r) => r.cartes.length > 1 || get(cherche)).map(tamiser).filter((r) => r.cartes.length);
+			if ($$props.tri === "nom") return l.toSorted((a, b) => compare(a.jeu.nom, b.jeu.nom));
+			return $$props.tri === "nombre" ? l.toSorted((a, b) => b.cartes.length - a.cartes.length) : l;
+		});
+		const seul =   user_derived(() => $$props.jeu ? get(toutes).find((r) => r.jeu.id === $$props.jeu) : void 0);
+		const cartes =   user_derived(() => get(seul) ? tamiser(get(seul)).cartes : []);
+		const nom =   user_derived(() => $$props.jeu ? get(seul)?.jeu.nom ?? parJeu.nomme($$props.jeu)?.nom ?? "" : "");
+		const occupe =   user_derived(() => fonds.occupe || parJeu.occupe);
+		const fini =   user_derived(() => fonds.fini && !get(occupe));
+		const vide =   user_derived(() => $$props.jeu ? !get(cartes).length : !get(rangs).length);
+		const reste =   user_derived(() => $$props.jeu ? get(cartes).length > get(page) : get(rangs).length > get(lot));
+		const plus = () => {
+			if (get(reste)) {
+				if ($$props.jeu) set(page, get(page) + PAGE);
+				else set(lot, get(lot) + RANGEES);
+			} else if (!get(occupe)) fonds.voir(fonds.voulues + CHAINES);
+		};
+
+		function prononce() {
+			const mot = filtre().trim();
+			if (!mot) return;
+			const sous = get(nom) || t("parJeu");
+			const l = (get(vide) ? $$props.jeu ? get(seul)?.cartes ?? [] : get(toutes).flatMap((r) => r.cartes) : $$props.jeu ? get(cartes) : get(rangs).slice(0, get(lot)).flatMap((r) => r.cartes)).map((c) => ({
+				login: c.rayon.login,
+				video: c.video
+			}));
+			fouillerPlusieurs({
+				titre: sous,
+				videos: () => l
+			}, mot);
+			if (get(vide)) filtre("");
+		}
+		var $$exports = { prononce };
+		var fragment_1 = root_13$3();
+		var node = first_child(fragment_1);
+		LigneFonds(node, { get occupe() {
+			return parJeu.occupe;
+		} });
+		var node_1 = sibling(node, 2);
+		var consequent = ($$anchor) => {
+			var p = root$12();
+			var node_2 = child(p);
+			Icone(node_2, { nom: "note" });
+			var span = sibling(node_2);
+			var text = child(span);
+			var button = sibling(text);
+			var text_1 = only_child(button, true);
+			reset(span);
+			reset(p);
+			template_effect(($0, $1) => {
+				set_text(text, `${$0 ?? ""} `);
+				set_text(text_1, $1);
+			}, [() => t("jeuMuet"), () => t("retry")]);
+			delegated("click", button, () => void parJeu.reconnaitre(fonds.rayons));
+			append($$anchor, p);
+		};
+		if_block(node_1, ($$render) => {
+			if (parJeu.panne && !parJeu.occupe) $$render(consequent);
+		});
+		var node_3 = sibling(node_1, 2);
+		var consequent_4 = ($$anchor) => {
+			var fragment_2 = root_3$9();
+			var div = first_child(fragment_2);
+			var node_4 = child(div);
+			var consequent_1 = ($$anchor) => {
+				var img = root_1$10();
+				template_effect(() => set_attribute(img, "src", get(seul).jeu.image));
+				append($$anchor, img);
+			};
+			if_block(node_4, ($$render) => {
+				if (get(seul)?.jeu.image) $$render(consequent_1);
+			});
+			var div_1 = sibling(node_4, 2);
+			var h2 = child(div_1);
+			var text_2 = only_child(h2, true);
+			var node_5 = sibling(h2);
+			var consequent_2 = ($$anchor) => {
+				var p_1 = root_2$10();
+				var text_3 = only_child(p_1, true);
+				template_effect(($0) => set_text(text_3, $0), [() => t("jeuCompte", {
+					n: get(cartes).length,
+					m: get(seul).chaines
+				})]);
+				append($$anchor, p_1);
+			};
+			if_block(node_5, ($$render) => {
+				if (get(seul)) $$render(consequent_2);
+			});
+			reset(div_1);
+			var a_1 = sibling(div_1, 2);
+			attribute_effect(a_1, ($0) => ({
+				class: "ta-bouton",
+				...$0
+			}), [() => lien({
+				vue: "archives",
+				onglet: "jeux"
+			})]);
+			var node_6 = child(a_1);
+			Icone(node_6, { nom: "gauche" });
+			var text_4 = sibling(node_6, 1, true);
+			reset(a_1);
+			reset(div);
+			var div_2 = sibling(div, 2);
+			var node_7 = child(div_2);
+			each(node_7, 17, () => get(cartes).slice(0, get(page)), (c) => c.video.id, ($$anchor, c) => {
+				carte($$anchor, () => get(c), () => 3);
+			});
+			var node_8 = sibling(node_7, 2);
+			var consequent_3 = ($$anchor) => {
+				{
+					let $0 =   user_derived(() => get(vide) ? 6 : 3);
+					Fantomes($$anchor, { get n() {
+						return get($0);
+					} });
+				}
+			};
+			if_block(node_8, ($$render) => {
+				if (!get(fini) && !get(cherche)) $$render(consequent_3);
+			});
+			reset(div_2);
+			template_effect(($0) => {
+				set_text(text_2, get(nom) || "…");
+				set_text(text_4, $0);
+			}, [() => t("tousJeux")]);
+			append($$anchor, fragment_2);
+		};
+		var alternate = ($$anchor) => {
+			var div_3 = root_8$7();
+			var node_9 = child(div_3);
+			each(node_9, 17, () => get(rangs).slice(0, get(lot)), (r) => r.jeu.id, ($$anchor, r) => {
+				const ou =   user_derived(() => lien({
+					vue: "archives",
+					onglet: "jeux",
+					jeu: get(r).jeu.id
+				}));
+				var section = root_6$8();
+				var div_4 = child(section);
+				var h2_1 = child(div_4);
+				var a_2 = child(h2_1);
+				attribute_effect(a_2, () => ({ ...get(ou) }));
+				var node_10 = child(a_2);
+				var consequent_5 = ($$anchor) => {
+					var img_1 = root_4$9();
+					template_effect(() => set_attribute(img_1, "src", get(r).jeu.image));
+					append($$anchor, img_1);
+				};
+				if_block(node_10, ($$render) => {
+					if (get(r).jeu.image) $$render(consequent_5);
+				});
+				var text_5 = only_child(sibling(node_10), true);
+				reset(a_2);
+				reset(h2_1);
+				var p_2 = sibling(h2_1, 2);
+				var text_6 = only_child(p_2, true);
+				var node_11 = sibling(p_2, 2);
+				var consequent_6 = ($$anchor) => {
+					var a_3 = root_5$9();
+					attribute_effect(a_3, ($0) => ({
+						class: "ta-lien ta-tout-lire",
+						...get(ou),
+						"aria-label": `${$0 ?? ""} : ${get(r).jeu.nom ?? ""}`
+					}), [() => t("toutAfficher")]);
+					var text_7 = child(a_3, true);
+					Icone(sibling(text_7), {
+						nom: "droite",
+						taille: 16
+					});
+					reset(a_3);
+					template_effect(($0) => set_text(text_7, $0), [() => t("toutAfficher")]);
+					append($$anchor, a_3);
+				};
+				if_block(node_11, ($$render) => {
+					if (get(r).cartes.length > 4) $$render(consequent_6);
+				});
+				reset(div_4);
+				Etagere(sibling(div_4, 2), {
+					get nom() {
+						return get(r).jeu.nom;
+					},
+					children: ($$anchor, $$slotProps) => {
+						var fragment_5 = comment();
+						each(first_child(fragment_5), 17, () => get(r).cartes.slice(0, PAR_RANGEE), (c) => c.video.id, ($$anchor, c) => {
+							carte($$anchor, () => get(c), () => 3);
+						});
+						append($$anchor, fragment_5);
+					},
+					$$slots: { default: true }
+				});
+				reset(section);
+				template_effect(($0) => {
+					set_text(text_5, get(r).jeu.nom);
+					set_text(text_6, $0);
+				}, [() => t("jeuCompte", {
+					n: get(r).cartes.length,
+					m: new Set(get(r).cartes.map((c) => c.rayon.login)).size
+				})]);
+				append($$anchor, section);
+			});
+			var node_15 = sibling(node_9, 2);
+			var consequent_7 = ($$anchor) => {
+				var fragment_7 = comment();
+				each(first_child(fragment_7), 16, () => [1, 2], (n) => n, ($$anchor, n) => {
+					var section_1 = root_7$8();
+					var div_5 = sibling(child(section_1));
+					Fantomes(child(div_5), { n: 4 });
+					reset(div_5);
+					reset(section_1);
+					append($$anchor, section_1);
+				});
+				append($$anchor, fragment_7);
+			};
+			if_block(node_15, ($$render) => {
+				if (get(vide) && !get(cherche) && !get(fini)) $$render(consequent_7);
+			});
+			reset(div_3);
+			append($$anchor, div_3);
+		};
+		if_block(node_3, ($$render) => {
+			if ($$props.jeu) $$render(consequent_4);
+			else $$render(alternate, -1);
+		});
+		var node_18 = sibling(node_3, 2);
+		var consequent_8 = ($$anchor) => {
+			var fragment_8 = comment();
+			key(first_child(fragment_8), () => `${get(lot)} ${get(page)} ${fonds.voulues} ${get(occupe)}`, ($$anchor) => {
+				var div_6 = root_9$6();
+				attach(div_6, () => enVue(plus));
+				append($$anchor, div_6);
+			});
+			append($$anchor, fragment_8);
+		};
+		if_block(node_18, ($$render) => {
+			if (get(reste) || !fonds.fini && !get(cherche)) $$render(consequent_8);
+		});
+		var node_20 = sibling(node_18, 2);
+		var consequent_9 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("videVideos"));
+				let $1 =   user_derived(() => t("videTexte"));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					get texte() {
+						return get($1);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var button_1 = root_10$5();
+						var text_8 = only_child(button_1, true);
+						template_effect(($0) => set_text(text_8, $0), [() => t("chercherMot")]);
+						delegated("click", button_1, prononce);
+						append($$anchor, button_1);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		var consequent_10 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("rienTient", { duree: dureeDite(temps.minutes) }));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var button_2 = root_11$4();
+						var text_9 = only_child(button_2, true);
+						template_effect(($0) => set_text(text_9, $0), [() => t("toutesVideos")]);
+						delegated("click", button_2, () => temps.minutes = 0);
+						append($$anchor, button_2);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		var consequent_12 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("jeuxRien"));
+				let $1 =   user_derived(() => t("jeuxRienTexte"));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					get texte() {
+						return get($1);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var fragment_12 = comment();
+						var node_21 = first_child(fragment_12);
+						var consequent_11 = ($$anchor) => {
+							var button_3 = root_12$3();
+							var text_10 = only_child(button_3, true);
+							template_effect(($0) => {
+								button_3.disabled = fonds.creuse;
+								set_text(text_10, $0);
+							}, [() => t("fondsLoin")]);
+							delegated("click", button_3, () => void fonds.approfondir());
+							append($$anchor, button_3);
+						};
+						if_block(node_21, ($$render) => {
+							if (fonds.plusLoin) $$render(consequent_11);
+						});
+						append($$anchor, fragment_12);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		if_block(node_20, ($$render) => {
+			if (get(vide) && get(cherche) && !get(occupe)) $$render(consequent_9);
+			else if (get(vide) && get(fini) && temps.minutes && get(toutes).length) $$render(consequent_10, 1);
+			else if (get(vide) && get(fini) && !fonds.panne && !parJeu.panne) $$render(consequent_12, 2);
+		});
+		append($$anchor, fragment_1);
+		return pop($$exports);
+	}
+	delegate(["click"]);
+
+	var root$11 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		" "
+	]]);
+	var root_1$9 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}]]);
+	var root_2$9 =   from_tree([[
+		"span",
+		null,
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-lien"
+			},
+			" "
+		]
+	]]);
+	var root_3$8 =   from_tree([["progress", { "aria-hidden": "true" }]]);
+	var root_4$8 =   from_tree([[
+		"p",
+		{
+			class: "ta-note ta-note--compte",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			,
+		],
+		" ",
+		,
+	]]);
+	var root_5$8 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_6$7 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_7$7 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton ta-bouton--fort"
+		},
+		" "
+	]]);
+	var root_8$6 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_9$5 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_10$4 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		" "
+	]]);
+	var root_11$3 =   from_tree([
 		,
 		,
 		" ",
@@ -14066,7 +19672,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if ($$props.tri === "nombre") return c.toSorted((a, b) => (b.playlist.nombre ?? 0) - (a.playlist.nombre ?? 0));
 			return c;
 		};
-		const videosDe = (mot, toutes = accueil.videos) => toutes.filter((x) => garde(mot, x.video.titre, x.streamer.nom, x.streamer.login));
+		const videosDe = (mot, toutes = accueil.videos) => toutes.filter((x) => temps.tient(x.video) && garde(mot, x.video.titre, x.streamer.nom, x.streamer.login));
 		const cartes =   user_derived(() => cartesDe(get(cherche), get(posees).cartes));
 		const videos =   user_derived(() => videosDe(get(cherche), get(posees).videos));
 		const vide =   user_derived(() => $$props.onglet === "videos" ? !get(videos).length : !get(cartes).length);
@@ -14076,7 +19682,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		const total =   user_derived(() => $$props.onglet === "videos" ? get(videos).length : get(cartes).length);
 		const combien =   user_derived(() => Math.min(get(total), get(lot)));
 		const plus = () => {
-			if ($$props.onglet === "videos") accueil.voirVideos(get(combien) + PAGE);
+			if ($$props.onglet === "videos") accueil.voirVideos((temps.minutes ? get(lot) : get(combien)) + PAGE);
 			else accueil.voir(get(combien) + PAGE);
 		};
 		const reprendre = () => accueil.oublier();
@@ -14108,10 +19714,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			if (get(vide)) filtre("");
 		}
 		var $$exports = { prononce };
-		var fragment = root_10$4();
+		var fragment = root_11$3();
 		var node = first_child(fragment);
 		var consequent = ($$anchor) => {
-			var p = root$9();
+			var p = root$11();
 			var node_1 = child(p);
 			Icone(node_1, { nom: "note" });
 			var text = sibling(node_1, 1, true);
@@ -14124,10 +19730,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_2 = sibling(node, 2);
 		var consequent_5 = ($$anchor) => {
-			var p_1 = root_4$5();
+			var p_1 = root_4$8();
 			var node_3 = child(p_1);
 			var consequent_1 = ($$anchor) => {
-				append($$anchor, root_1$7());
+				append($$anchor, root_1$9());
 			};
 			if_block(node_3, ($$render) => {
 				if (get(charge)) $$render(consequent_1);
@@ -14141,7 +19747,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				append($$anchor, text_2);
 			};
 			var consequent_3 = ($$anchor) => {
-				var span_2 = root_2$7();
+				var span_2 = root_2$9();
 				var text_3 = child(span_2);
 				var button = sibling(text_3);
 				var text_4 = only_child(button, true);
@@ -14160,7 +19766,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			reset(span_1);
 			var node_5 = sibling(span_1, 2);
 			var consequent_4 = ($$anchor) => {
-				var progress = root_3$6();
+				var progress = root_3$8();
 				template_effect(() => set_value(progress, get(avance)));
 				append($$anchor, progress);
 			};
@@ -14180,43 +19786,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			var fragment_2 = comment();
 			each(first_child(fragment_2), 17, () => get(videos).slice(0, get(lot)), (c) => c.video.id, ($$anchor, c) => {
 				{
-					let $0 =   user_derived(() => ({
-						vue: "lecture",
-						login: get(c).streamer.login,
-						video: get(c).video.id
-					}));
-					let $1 =   user_derived(() => get(c).source.titre || get(c).streamer.nom);
-					let $2 =   user_derived(() => get(c).video.duree ? horloge(get(c).video.duree) : void 0);
-					let $3 =   user_derived(() => aLHeure(() => quandVideo(get(c).video)));
-					let $4 =   user_derived(() => menuCarte(get(c).video.id));
-					let $5 =   user_derived(() => vues.est(get(c).video.id));
-					Carte($$anchor, {
-						get vers() {
-							return get($0);
-						},
-						get titre() {
-							return get(c).video.titre;
-						},
-						get vignette() {
-							return get(c).video.id;
-						},
+					let $0 =   user_derived(() => get(c).source.titre || get(c).streamer.nom);
+					let $1 =   user_derived(() => aLHeure(() => quandVideo(get(c).video)));
+					CarteVideo($$anchor, {
 						get streamer() {
 							return get(c).streamer;
 						},
 						get chaine() {
-							return get($1);
+							return get($0);
 						},
-						get haut() {
-							return get($2);
+						get video() {
+							return get(c).video;
 						},
 						get bas() {
-							return get($3);
-						},
-						get menu() {
-							return get($4);
-						},
-						get vue() {
-							return get($5);
+							return get($1);
 						},
 						niveau: 2
 					});
@@ -14296,7 +19879,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var consequent_8 = ($$anchor) => {
 			var fragment_7 = comment();
 			key(first_child(fragment_7), () => `${$$props.onglet} ${Math.floor(get(combien) / PAGE)} ${get(occupe)}`, ($$anchor) => {
-				var div_1 = root_5$5();
+				var div_1 = root_5$8();
 				attach(div_1, () => enVue(plus));
 				append($$anchor, div_1);
 			});
@@ -14307,7 +19890,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_12 = sibling(node_10, 2);
 		var consequent_9 = ($$anchor) => {
-			var p_2 = root_6$5();
+			var p_2 = root_6$7();
 			var node_13 = child(p_2);
 			Icone(node_13, { nom: "note" });
 			var span_3 = sibling(node_13);
@@ -14342,7 +19925,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						return get($1);
 					},
 					children: ($$anchor, $$slotProps) => {
-						var button_2 = root_7$5();
+						var button_2 = root_7$7();
 						var text_7 = only_child(button_2, true);
 						template_effect(($0) => set_text(text_7, $0), [() => t("chercherMot")]);
 						delegated("click", button_2, prononce);
@@ -14352,10 +19935,28 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				});
 			}
 		};
-		var consequent_13 = ($$anchor) => {
-			var fragment_9 = comment();
-			var node_15 = first_child(fragment_9);
-			var consequent_11 = ($$anchor) => {
+		var consequent_11 = ($$anchor) => {
+			{
+				let $0 =   user_derived(() => t("rienTient", { duree: dureeDite(temps.minutes) }));
+				Vide($$anchor, {
+					get titre() {
+						return get($0);
+					},
+					children: ($$anchor, $$slotProps) => {
+						var button_3 = root_8$6();
+						var text_8 = only_child(button_3, true);
+						template_effect(($0) => set_text(text_8, $0), [() => t("toutesVideos")]);
+						delegated("click", button_3, () => temps.minutes = 0);
+						append($$anchor, button_3);
+					},
+					$$slots: { default: true }
+				});
+			}
+		};
+		var consequent_14 = ($$anchor) => {
+			var fragment_10 = comment();
+			var node_15 = first_child(fragment_10);
+			var consequent_12 = ($$anchor) => {
 				{
 					let $0 =   user_derived(() => t("illisibles"));
 					let $1 =   user_derived(() => panne(accueil.panne));
@@ -14367,17 +19968,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_3 = root_8$4();
-							var text_8 = only_child(button_3, true);
-							template_effect(($0) => set_text(text_8, $0), [() => t("retry")]);
-							delegated("click", button_3, reprendre);
-							append($$anchor, button_3);
+							var button_4 = root_9$5();
+							var text_9 = only_child(button_4, true);
+							template_effect(($0) => set_text(text_9, $0), [() => t("retry")]);
+							delegated("click", button_4, reprendre);
+							append($$anchor, button_4);
 						},
 						$$slots: { default: true }
 					});
 				}
 			};
-			var consequent_12 = ($$anchor) => {
+			var consequent_13 = ($$anchor) => {
 				{
 					let $0 =   user_derived(() => t("sansSuivie"));
 					let $1 =   user_derived(() => t("sansSuivieTexte"));
@@ -14389,11 +19990,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button_4 = root_9$4();
-							var text_9 = only_child(button_4, true);
-							template_effect(($0) => set_text(text_9, $0), [() => t("retry")]);
-							delegated("click", button_4, reprendre);
-							append($$anchor, button_4);
+							var button_5 = root_10$4();
+							var text_10 = only_child(button_5, true);
+							template_effect(($0) => set_text(text_10, $0), [() => t("retry")]);
+							delegated("click", button_5, reprendre);
+							append($$anchor, button_5);
 						},
 						$$slots: { default: true }
 					});
@@ -14414,15 +20015,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				}
 			};
 			if_block(node_15, ($$render) => {
-				if (accueil.panne) $$render(consequent_11);
-				else if (!accueil.suivies) $$render(consequent_12, 1);
+				if (accueil.panne) $$render(consequent_12);
+				else if (!accueil.suivies) $$render(consequent_13, 1);
 				else $$render(alternate_1, -1);
 			});
-			append($$anchor, fragment_9);
+			append($$anchor, fragment_10);
 		};
 		if_block(node_14, ($$render) => {
 			if (get(vide) && get(cherche) && !get(occupe)) $$render(consequent_10);
-			else if (get(vide) && get(fini) && !get(attente)) $$render(consequent_13, 1);
+			else if (get(vide) && $$props.onglet === "videos" && temps.minutes && get(fini) && accueil.videos.length) $$render(consequent_11, 1);
+			else if (get(vide) && get(fini) && !get(attente)) $$render(consequent_14, 2);
 		});
 		delegated("pointermove", div, function(...$$args) {
 			pose.viser?.apply(this, $$args);
@@ -14432,7 +20034,32 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click", "pointermove"]);
 
-	var root$8 =   from_tree([[
+	var root$10 =   from_tree([[
+		"option",
+		null,
+		" "
+	]]);
+	var root_1$8 =   from_tree([[
+		"label",
+		{ class: "ta-tri" },
+		" ",
+		[
+			"span",
+			{ class: "ta-liste" },
+			[
+				"select",
+				null,
+				[
+					"option",
+					null,
+					" "
+				],
+				,
+			],
+			,
+		]
+	]]);
+	var root_2$8 =   from_tree([[
 		"label",
 		{ class: "ta-tri" },
 		" ",
@@ -14456,7 +20083,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			,
 		]
 	]]);
-	var root_1$6 =   from_tree([[
+	var root_3$7 =   from_tree([[
 		"label",
 		{ class: "ta-tri" },
 		" ",
@@ -14485,7 +20112,49 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			,
 		]
 	]]);
-	var root_2$6 =   from_tree([[
+	var root_4$7 =   from_tree([[
+		"label",
+		{ class: "ta-tri" },
+		" ",
+		[
+			"span",
+			{ class: "ta-liste" },
+			[
+				"select",
+				null,
+				[
+					"option",
+					null,
+					" "
+				],
+				[
+					"option",
+					null,
+					" "
+				],
+				[
+					"option",
+					null,
+					" "
+				]
+			],
+			,
+		]
+	]]);
+	var root_5$7 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}]]);
+	var root_6$6 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		" "
+	]]);
+	var root_7$6 =   from_tree([[
 		"p",
 		{ class: "ta-aide" },
 		[
@@ -14503,7 +20172,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_3$5 =   from_tree([
+	var root_8$5 =   from_tree([
 		[
 			"h1",
 			{ class: "ta-titre" },
@@ -14521,8 +20190,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			{ class: "ta-barre" },
 			,
 			" ",
-			,
+			[
+				"div",
+				{ class: "ta-barre-droite" },
+				,
+				" ",
+				,
+				" ",
+				[
+					"button",
+					{
+						type: "button",
+						class: "ta-bouton ta-surprise"
+					},
+					,
+					" "
+				]
+			]
 		],
+		" ",
+		,
 		" ",
 		,
 		" ",
@@ -14532,6 +20219,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		push($$props, true);
 		let filtre =   state("");
 		let tri =   state("date");
+		let triJeux =   state("recent");
 		let triFavoris =   state("visites");
 
 		let ecran =   state(void 0);
@@ -14548,7 +20236,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				actif: $$props.onglet === o
 			};
 		};
-		var fragment = root_3$5();
+
+		const neuves =   user_derived(() => new Set(alerte.neuves.map((a) => a.id)).size);
+		async function surprendre() {
+			const f = await surprise.tirer(temps.tient);
+			if (!f || chemin.route?.vue !== "archives") return;
+			ouvrirFiche(f);
+			chemin.aller(lectureDe(f));
+		}
+		var fragment = root_8$5();
 		var h1 = first_child(fragment);
 		var text = only_child(h1, true);
 		var div = sibling(h1, 2);
@@ -14558,7 +20254,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			let $1 =   user_derived(() => [
 				vers("favoris", t("favoris")),
 				vers("videos", t("dernieresVideos")),
-				vers("playlists", t("playlists"))
+				vers("playlists", t("playlists")),
+				vers("jeux", t("parJeu")),
+				{
+					...vers("decouvrir", t("decouvrir")),
+					badge: get(neuves) ? {
+						n: get(neuves),
+						dit: t("alertesN", { n: get(neuves) })
+					} : void 0
+				},
+				vers("liste", t("maListe"))
 			]);
 			Onglets(node, {
 				get nom() {
@@ -14588,93 +20293,195 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				}
 			});
 		}
-		var node_2 = sibling(node_1, 2);
+		var div_2 = sibling(node_1, 2);
+		var node_2 = child(div_2);
 		var consequent = ($$anchor) => {
-			var label = root$8();
+			var label = root_1$8();
 			var text_1 = child(label);
 			var span = sibling(text_1);
 			var select = child(span);
 			var option = child(select);
 			var text_2 = only_child(option, true);
-			option.value = option.__value = "visites";
-			var option_1 = sibling(option);
-			var text_3 = only_child(option_1, true);
-			option_1.value = option_1.__value = "abonnements";
+			option.value = option.__value = 0;
+			each(sibling(option), 16, () => TEMPS, (n) => n, ($$anchor, n) => {
+				var option_1 = root$10();
+				var text_3 = only_child(option_1, true);
+				var option_1_value = {};
+				template_effect(($0) => {
+					set_text(text_3, $0);
+					if (option_1_value !== (option_1_value = n)) option_1.value = (option_1.__value = option_1_value) ?? "";
+				}, [() => dureeDite(n)]);
+				append($$anchor, option_1);
+			});
 			reset(select);
 			init_select(select);
-			Icone(sibling(select), { nom: "tri" });
+			Icone(sibling(select), { nom: "chevron" });
 			reset(span);
 			reset(label);
 			template_effect(($0, $1, $2) => {
-				set_text(text_1, `${$0 ?? ""} `);
-				set_text(text_2, $1);
-				set_text(text_3, $2);
+				set_attribute(label, "title", $0);
+				set_text(text_1, `${$1 ?? ""} `);
+				set_text(text_2, $2);
 			}, [
-				() => t("trierPar"),
-				() => t("triVisites"),
-				() => t("triAbonnements")
+				() => t("jaiAide"),
+				() => t("jai"),
+				() => t("jaiTout")
 			]);
-			bind_select_value(select, () => get(triFavoris), ($$value) => set(triFavoris, select.multiple ? proxy_selection(get(triFavoris), $$value) : $$value));
+			bind_select_value(select, () => temps.minutes, ($$value) => temps.minutes = $$value);
 			append($$anchor, label);
 		};
+		if_block(node_2, ($$render) => {
+			if ($$props.onglet !== "playlists") $$render(consequent);
+		});
+		var node_5 = sibling(node_2, 2);
 		var consequent_1 = ($$anchor) => {
-			var label_1 = root_1$6();
+			var label_1 = root_2$8();
 			var text_4 = child(label_1);
 			var span_1 = sibling(text_4);
 			var select_1 = child(span_1);
 			var option_2 = child(select_1);
 			var text_5 = only_child(option_2, true);
-			option_2.value = option_2.__value = "date";
+			option_2.value = option_2.__value = "visites";
 			var option_3 = sibling(option_2);
 			var text_6 = only_child(option_3, true);
-			option_3.value = option_3.__value = "nom";
-			var option_4 = sibling(option_3);
-			var text_7 = only_child(option_4, true);
-			option_4.value = option_4.__value = "nombre";
+			option_3.value = option_3.__value = "abonnements";
 			reset(select_1);
 			init_select(select_1);
 			Icone(sibling(select_1), { nom: "tri" });
 			reset(span_1);
 			reset(label_1);
-			template_effect(($0, $1, $2, $3) => {
+			template_effect(($0, $1, $2) => {
 				set_text(text_4, `${$0 ?? ""} `);
 				set_text(text_5, $1);
 				set_text(text_6, $2);
-				set_text(text_7, $3);
+			}, [
+				() => t("trierPar"),
+				() => t("triVisites"),
+				() => t("triAbonnements")
+			]);
+			bind_select_value(select_1, () => get(triFavoris), ($$value) => set(triFavoris, select_1.multiple ? proxy_selection(get(triFavoris), $$value) : $$value));
+			append($$anchor, label_1);
+		};
+		var consequent_2 = ($$anchor) => {
+			var label_2 = root_3$7();
+			var text_7 = child(label_2);
+			var span_2 = sibling(text_7);
+			var select_2 = child(span_2);
+			var option_4 = child(select_2);
+			var text_8 = only_child(option_4, true);
+			option_4.value = option_4.__value = "date";
+			var option_5 = sibling(option_4);
+			var text_9 = only_child(option_5, true);
+			option_5.value = option_5.__value = "nom";
+			var option_6 = sibling(option_5);
+			var text_10 = only_child(option_6, true);
+			option_6.value = option_6.__value = "nombre";
+			reset(select_2);
+			init_select(select_2);
+			Icone(sibling(select_2), { nom: "tri" });
+			reset(span_2);
+			reset(label_2);
+			template_effect(($0, $1, $2, $3) => {
+				set_text(text_7, `${$0 ?? ""} `);
+				set_text(text_8, $1);
+				set_text(text_9, $2);
+				set_text(text_10, $3);
 			}, [
 				() => t("trierPar"),
 				() => t("triDate"),
 				() => t("triNom"),
 				() => t("triNombre")
 			]);
-			bind_select_value(select_1, () => get(tri), ($$value) => set(tri, select_1.multiple ? proxy_selection(get(tri), $$value) : $$value));
-			append($$anchor, label_1);
+			bind_select_value(select_2, () => get(tri), ($$value) => set(tri, select_2.multiple ? proxy_selection(get(tri), $$value) : $$value));
+			append($$anchor, label_2);
 		};
-		if_block(node_2, ($$render) => {
-			if ($$props.onglet === "favoris") $$render(consequent);
-			else if ($$props.onglet === "playlists") $$render(consequent_1, 1);
+		var consequent_3 = ($$anchor) => {
+			var label_3 = root_4$7();
+			var text_11 = child(label_3);
+			var span_3 = sibling(text_11);
+			var select_3 = child(span_3);
+			var option_7 = child(select_3);
+			var text_12 = only_child(option_7, true);
+			option_7.value = option_7.__value = "recent";
+			var option_8 = sibling(option_7);
+			var text_13 = only_child(option_8, true);
+			option_8.value = option_8.__value = "nombre";
+			var option_9 = sibling(option_8);
+			var text_14 = only_child(option_9, true);
+			option_9.value = option_9.__value = "nom";
+			reset(select_3);
+			init_select(select_3);
+			Icone(sibling(select_3), { nom: "tri" });
+			reset(span_3);
+			reset(label_3);
+			template_effect(($0, $1, $2, $3) => {
+				set_text(text_11, `${$0 ?? ""} `);
+				set_text(text_12, $1);
+				set_text(text_13, $2);
+				set_text(text_14, $3);
+			}, [
+				() => t("trierPar"),
+				() => t("triDate"),
+				() => t("triNombre"),
+				() => t("triJeu")
+			]);
+			bind_select_value(select_3, () => get(triJeux), ($$value) => set(triJeux, select_3.multiple ? proxy_selection(get(triJeux), $$value) : $$value));
+			append($$anchor, label_3);
+		};
+		if_block(node_5, ($$render) => {
+			if ($$props.onglet === "favoris") $$render(consequent_1);
+			else if ($$props.onglet === "playlists") $$render(consequent_2, 1);
+			else if ($$props.onglet === "jeux" && !$$props.jeu) $$render(consequent_3, 2);
 		});
+		var button = sibling(node_5, 2);
+		var node_9 = child(button);
+		var consequent_4 = ($$anchor) => {
+			append($$anchor, root_5$7());
+		};
+		var alternate = ($$anchor) => {
+			Icone($$anchor, { nom: "de" });
+		};
+		if_block(node_9, ($$render) => {
+			if (surprise.cherche) $$render(consequent_4);
+			else $$render(alternate, -1);
+		});
+		var text_15 = sibling(node_9, 1, true);
+		reset(button);
+		reset(div_2);
 		reset(div_1);
-		var node_5 = sibling(div_1, 2);
-		var consequent_2 = ($$anchor) => {
-			var p = root_2$6();
-			var button = child(p);
-			var text_8 = only_child(button, true);
-			var text_9 = only_child(sibling(button, 2), true);
+		var node_10 = sibling(div_1, 2);
+		var consequent_5 = ($$anchor) => {
+			var p = root_6$6();
+			var node_11 = child(p);
+			Icone(node_11, { nom: "note" });
+			var text_16 = sibling(node_11, 1, true);
 			reset(p);
-			template_effect(($0, $1) => {
-				set_text(text_8, $0);
-				set_text(text_9, $1);
-			}, [() => t("chercherDit", { mot: get(filtre).trim() }), () => t("toucheEntree")]);
-			delegated("click", button, prononce);
+			template_effect(($0) => set_text(text_16, $0), [() => temps.minutes ? t("surpriseRienEn", { duree: dureeDite(temps.minutes) }) : t("surpriseRien")]);
 			append($$anchor, p);
 		};
-		var d =   user_derived(() => normalize(get(filtre)).trim());
-		if_block(node_5, ($$render) => {
-			if (get(d)) $$render(consequent_2);
+		if_block(node_10, ($$render) => {
+			if (surprise.rien) $$render(consequent_5);
 		});
-		var node_6 = sibling(node_5, 2);
-		var consequent_3 = ($$anchor) => {
+		var node_12 = sibling(node_10, 2);
+		var consequent_6 = ($$anchor) => {
+			var p_1 = root_7$6();
+			var button_1 = child(p_1);
+			var text_17 = only_child(button_1, true);
+			var text_18 = only_child(sibling(button_1, 2), true);
+			reset(p_1);
+			template_effect(($0, $1) => {
+				set_text(text_17, $0);
+				set_text(text_18, $1);
+			}, [() => t("chercherDit", { mot: get(filtre).trim() }), () => t("toucheEntree")]);
+			delegated("click", button_1, prononce);
+			append($$anchor, p_1);
+		};
+		var d =   user_derived(() => normalize(get(filtre)).trim());
+		if_block(node_12, ($$render) => {
+			if (get(d)) $$render(consequent_6);
+		});
+		var node_13 = sibling(node_12, 2);
+		var consequent_7 = ($$anchor) => {
 			bind_this(Favoris($$anchor, {
 				get tri() {
 					return get(triFavoris);
@@ -14687,7 +20494,47 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				}
 			}), ($$value) => set(ecran, $$value, true), () => get(ecran));
 		};
-		var alternate = ($$anchor) => {
+		var consequent_8 = ($$anchor) => {
+			bind_this(MaListe($$anchor, {
+				get filtre() {
+					return get(filtre);
+				},
+				set filtre($$value) {
+					set(filtre, $$value, true);
+				}
+			}), ($$value) => set(ecran, $$value, true), () => get(ecran));
+		};
+		var consequent_9 = ($$anchor) => {
+			var fragment_4 = comment();
+			key(first_child(fragment_4), () => $$props.jeu, ($$anchor) => {
+				bind_this(ParJeu($$anchor, {
+					get jeu() {
+						return $$props.jeu;
+					},
+					get tri() {
+						return get(triJeux);
+					},
+					get filtre() {
+						return get(filtre);
+					},
+					set filtre($$value) {
+						set(filtre, $$value, true);
+					}
+				}), ($$value) => set(ecran, $$value, true), () => get(ecran));
+			});
+			append($$anchor, fragment_4);
+		};
+		var consequent_10 = ($$anchor) => {
+			bind_this(Decouvrir($$anchor, {
+				get filtre() {
+					return get(filtre);
+				},
+				set filtre($$value) {
+					set(filtre, $$value, true);
+				}
+			}), ($$value) => set(ecran, $$value, true), () => get(ecran));
+		};
+		var alternate_1 = ($$anchor) => {
 			bind_this(Recentes($$anchor, {
 				get onglet() {
 					return $$props.onglet;
@@ -14703,17 +20550,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				}
 			}), ($$value) => set(ecran, $$value, true), () => get(ecran));
 		};
-		if_block(node_6, ($$render) => {
-			if ($$props.onglet === "favoris") $$render(consequent_3);
-			else $$render(alternate, -1);
+		if_block(node_13, ($$render) => {
+			if ($$props.onglet === "favoris") $$render(consequent_7);
+			else if ($$props.onglet === "liste") $$render(consequent_8, 1);
+			else if ($$props.onglet === "jeux") $$render(consequent_9, 2);
+			else if ($$props.onglet === "decouvrir") $$render(consequent_10, 3);
+			else $$render(alternate_1, -1);
 		});
-		template_effect(($0) => set_text(text, $0), [() => t("archives")]);
+		template_effect(($0, $1, $2) => {
+			set_text(text, $0);
+			set_attribute(button, "title", $1);
+			button.disabled = surprise.cherche;
+			set_text(text_15, $2);
+		}, [
+			() => t("archives"),
+			() => t("surprendsAide"),
+			() => t("surprends")
+		]);
+		delegated("click", button, () => void surprendre());
 		append($$anchor, fragment);
 		pop();
 	}
 	delegate(["click"]);
 
-	var root$7 =   from_tree([[
+	var root$9 =   from_tree([[
 		"span",
 		{ class: "ta-avancee" },
 		,
@@ -14726,7 +20586,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var fragment = comment();
 		var node = first_child(fragment);
 		var consequent_1 = ($$anchor) => {
-			var span = root$7();
+			var span = root$9();
 			var node_1 = child(span);
 			var consequent = ($$anchor) => {
 				Icone($$anchor, {
@@ -14749,7 +20609,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		pop();
 	}
 
-	var root$6 =   from_tree([[
+	var root$8 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -14770,8 +20630,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_1$5 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_2$5 =   from_tree([
+	var root_1$7 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_2$7 =   from_tree([
 		[
 			"div",
 			{ class: "ta-grille" },
@@ -14809,7 +20669,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			}
 			set(occupe, false);
 		}
-		var fragment = root_2$5();
+		var fragment = root_2$7();
 		var div = first_child(fragment);
 		var node = child(div);
 		each(node, 17, () => get(videos).slice(0, get(vues)), (v) => v.id, ($$anchor, v) => {
@@ -14827,7 +20687,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		reset(div);
 		var node_3 = sibling(div, 2);
 		var consequent_1 = ($$anchor) => {
-			var p_1 = root$6();
+			var p_1 = root$8();
 			var node_4 = child(p_1);
 			Icone(node_4, { nom: "note" });
 			var span = sibling(node_4);
@@ -14846,7 +20706,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var consequent_2 = ($$anchor) => {
 			var fragment_3 = comment();
 			key(first_child(fragment_3), () => get(vues), ($$anchor) => {
-				var div_1 = root_1$5();
+				var div_1 = root_1$7();
 				attach(div_1, () => enVue(() => void plus()));
 				append($$anchor, div_1);
 			});
@@ -14861,7 +20721,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click"]);
 
-	var root$5 =   from_tree([[
+	var root$7 =   from_tree([[
 		"form",
 		null,
 		[
@@ -14883,7 +20743,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_1$4 =   from_tree([
+	var root_1$6 =   from_tree([
 		[
 			"p",
 			{
@@ -14900,12 +20760,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		,
 	], 1);
-	var root_2$4 =   from_tree([[
+	var root_2$6 =   from_tree([[
 		"p",
 		{ role: "status" },
 		" "
 	]]);
-	var root_3$4 =   from_tree([
+	var root_3$6 =   from_tree([
 		[
 			"button",
 			{
@@ -14919,12 +20779,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		,
 	], 1);
-	var root_4$4 =   from_tree([[
+	var root_4$6 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_5$4 =   from_tree([[
+	var root_5$6 =   from_tree([[
 		"li",
 		null,
 		,
@@ -14965,7 +20825,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_6$4 =   from_tree([
+	var root_6$5 =   from_tree([
 		[
 			"div",
 			{ class: "ta-etagere-tete" },
@@ -14983,7 +20843,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		["ul", { class: "ta-candidates" }]
 	], 1);
-	var root_7$4 =   from_tree([
+	var root_7$5 =   from_tree([
 		,
 		,
 		" ",
@@ -14992,7 +20852,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function SansLien($$anchor, $$props) {
 		push($$props, true);
 		const adresseCollee = ($$anchor) => {
-			var form = root$5();
+			var form = root$7();
 			var div = child(form);
 			var input = child(div);
 			remove_input_defaults(input);
@@ -15055,10 +20915,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				origine: "vous"
 			});
 		}
-		var fragment = root_7$4();
+		var fragment = root_7$5();
 		var node = first_child(fragment);
 		var consequent = ($$anchor) => {
-			var fragment_1 = root_1$4();
+			var fragment_1 = root_1$6();
 			var p = first_child(fragment_1);
 			var node_1 = child(p);
 			Icone(node_1, { nom: "note" });
@@ -15081,14 +20941,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						return get($1);
 					},
 					children: ($$anchor, $$slotProps) => {
-						var fragment_3 = root_3$4();
+						var fragment_3 = root_3$6();
 						var button_1 = first_child(fragment_3);
 						var text_2 = only_child(button_1, true);
 						var node_3 = sibling(button_1, 2);
 						adresseCollee(node_3);
 						var node_4 = sibling(node_3, 2);
 						var consequent_1 = ($$anchor) => {
-							var p_1 = root_2$4();
+							var p_1 = root_2$6();
 							var text_3 = only_child(p_1, true);
 							template_effect(() => set_text(text_3, get(dit)));
 							append($$anchor, p_1);
@@ -15113,7 +20973,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		});
 		var node_5 = sibling(node, 2);
 		var consequent_3 = ($$anchor) => {
-			var fragment_4 = root_6$4();
+			var fragment_4 = root_6$5();
 			var div_1 = first_child(fragment_4);
 			var h2 = child(div_1);
 			var text_4 = only_child(h2, true);
@@ -15121,7 +20981,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			reset(div_1);
 			var ul = sibling(div_1, 2);
 			each(ul, 21, () => get(trouvees), (c) => c.id, ($$anchor, c) => {
-				var li = root_5$4();
+				var li = root_5$6();
 				var node_6 = child(li);
 				{
 					let $0 =   user_derived(() => get(c).avatar ?? "");
@@ -15145,7 +21005,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				var text_7 = only_child(small, true);
 				var node_8 = sibling(small);
 				var consequent_2 = ($$anchor) => {
-					var p_3 = root_4$4();
+					var p_3 = root_4$6();
 					var text_8 = only_child(p_3, true);
 					template_effect(() => set_text(text_8, get(c).description));
 					append($$anchor, p_3);
@@ -15194,7 +21054,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click"]);
 
-	var root$4 =   from_tree([[
+	var root$6 =   from_tree([[
 		"svg",
 		{
 			class: "ta-verifie",
@@ -15210,7 +21070,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	function Verifie($$anchor, $$props) {
 		push($$props, true);
 		let taille = prop($$props, "taille", 3, 16);
-		var svg = root$4();
+		var svg = root$6();
 		template_effect(($0) => {
 			set_attribute(svg, "width", taille());
 			set_attribute(svg, "height", taille());
@@ -15222,17 +21082,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 	var quand = ($$anchor, p = noop) => {
 		const jour =   user_derived(() => p().quand ? t(p().id.startsWith("UU") ? "derniereTete" : "majTete", { quand: p().quand() }) : "");
-		var p_1 = root$3();
+		var p_1 = root$5();
 		var text = only_child(p_1, true);
 		template_effect(($0) => set_text(text, $0), [() => [get(jour), avancee(p(), vues.combien(p().videos)) ? "" : combien(p())].filter(Boolean).join(" · ")]);
 		append($$anchor, p_1);
 	};
-	var root$3 =   from_tree([[
+	var root$5 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_1$3 =   from_tree([
+	var root_1$5 =   from_tree([
 		[
 			"div",
 			{ class: "ta-etagere-tete" },
@@ -15254,12 +21114,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		,
 	], 1);
-	var root_2$3 =   from_tree([[
+	var root_2$5 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_3$3 =   from_tree([[
+	var root_3$5 =   from_tree([[
 		"a",
 		{
 			class: "ta-bouton",
@@ -15269,7 +21129,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		,
 		" "
 	]]);
-	var root_4$3 =   from_tree([
+	var root_4$5 =   from_tree([
 		[
 			"a",
 			null,
@@ -15305,8 +21165,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	], 1);
-	var root_5$3 =   from_tree([["span", { class: "ta-fantome-rond" }]]);
-	var root_6$3 =   from_tree([[
+	var root_5$5 =   from_tree([["span", { class: "ta-fantome-rond" }]]);
+	var root_6$4 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -15314,17 +21174,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_7$3 =   from_tree([[
+	var root_7$4 =   from_tree([[
 		"option",
 		null,
 		" "
 	]]);
-	var root_8$3 =   from_tree([[
+	var root_8$4 =   from_tree([[
 		"option",
 		null,
 		" "
 	]]);
-	var root_9$3 =   from_tree([[
+	var root_9$4 =   from_tree([[
 		"label",
 		{ class: "ta-tri" },
 		" ",
@@ -15369,7 +21229,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_13$1 =   from_tree([[
+	var root_13$2 =   from_tree([[
 		"p",
 		{ class: "ta-note" },
 		,
@@ -15387,12 +21247,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_14$1 =   from_tree([[
+	var root_14$2 =   from_tree([[
 		"div",
 		{ class: "ta-grille" },
 		,
 	]]);
-	var root_15$1 =   from_tree([[
+	var root_15$2 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -15400,12 +21260,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		},
 		" "
 	]]);
-	var root_16$1 =   from_tree([[
+	var root_16$2 =   from_tree([[
 		"a",
 		null,
 		" "
 	]]);
-	var root_17$1 =   from_tree([[
+	var root_17$2 =   from_tree([[
 		"section",
 		{ class: "ta-rayon" },
 		[
@@ -15434,7 +21294,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		,
 	]]);
-	var root_18$1 =   from_tree([[
+	var root_18$2 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -15455,8 +21315,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_19$1 =   from_tree([["div", { class: "ta-sonde" }]]);
-	var root_20$1 =   from_tree([
+	var root_19$2 =   from_tree([["div", { class: "ta-sonde" }]]);
+	var root_20$2 =   from_tree([
 		[
 			"section",
 			{
@@ -15478,7 +21338,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		" ",
 		,
 	], 1);
-	var root_21$1 =   from_tree([[
+	var root_21$2 =   from_tree([[
 		"button",
 		{
 			type: "button",
@@ -15532,50 +21392,29 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 		carte = ($$anchor, p = noop, v = noop) => {
 			{
-				let $0 =   user_derived(() => ({
-					vue: "lecture",
-					login: $$props.chaine.login,
-					liste: p().id,
-					video: v().id
-				}));
-				let $1 =   user_derived(() => v().duree ? horloge(v().duree) : void 0);
-				let $2 =   user_derived(() => quandVideo(v()));
-				let $3 =   user_derived(() => menuCarte(v().id, p().id));
-				let $4 =   user_derived(() => vues.est(v().id));
-				Carte($$anchor, {
-					get vers() {
-						return get($0);
-					},
-					get titre() {
-						return v().titre;
-					},
-					get vignette() {
-						return v().id;
-					},
+				let $0 =   user_derived(() => quandVideo(v()));
+				CarteVideo($$anchor, {
 					get streamer() {
 						return get(s);
 					},
 					get chaine() {
 						return get(yt).titre;
 					},
-					get haut() {
-						return get($1);
+					get video() {
+						return v();
+					},
+					get liste() {
+						return p().id;
 					},
 					get bas() {
-						return get($2);
-					},
-					get menu() {
-						return get($3);
-					},
-					get vue() {
-						return get($4);
+						return get($0);
 					}
 				});
 			}
 		};
 		const tout = ($$anchor, tete = noop) => {
 			const p =   user_derived(() => get(deroulee)?.id === tete().id ? get(deroulee) : tete());
-			var fragment_1 = root_1$3();
+			var fragment_1 = root_1$5();
 			var div = first_child(fragment_1);
 			var h2 = child(div);
 			var text_1 = only_child(h2, true);
@@ -15716,7 +21555,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			var header = first_child(fragment_4);
 			var node_5 = child(header);
 			var consequent_4 = ($$anchor) => {
-				var fragment_5 = root_4$3();
+				var fragment_5 = root_4$5();
 				var a_1 = first_child(fragment_5);
 				Avatar(child(a_1), {
 					get src() {
@@ -15742,7 +21581,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				reset(h1);
 				var node_8 = sibling(h1, 2);
 				var consequent_2 = ($$anchor) => {
-					var p_2 = root_2$3();
+					var p_2 = root_2$5();
 					var text_4 = only_child(p_2, true);
 					template_effect(($0) => set_text(text_4, $0), [() => t("followers", { n: abrege(get(s).followers) })]);
 					append($$anchor, p_2);
@@ -15754,7 +21593,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				var div_2 = sibling(div_1, 2);
 				var node_9 = child(div_2);
 				var consequent_3 = ($$anchor) => {
-					var a_3 = root_3$3();
+					var a_3 = root_3$5();
 					var node_10 = child(a_3);
 					Youtube(node_10, {});
 					var text_5 = sibling(node_10, 1, true);
@@ -15788,7 +21627,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				append($$anchor, fragment_5);
 			};
 			var alternate = ($$anchor) => {
-				append($$anchor, root_5$3());
+				append($$anchor, root_5$5());
 			};
 			if_block(node_5, ($$render) => {
 				if (get(s)) $$render(consequent_4);
@@ -15874,7 +21713,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 							return get($1);
 						},
 						children: ($$anchor, $$slotProps) => {
-							var button = root_6$3();
+							var button = root_6$4();
 							var text_7 = only_child(button, true);
 							template_effect(($0) => set_text(text_7, $0), [() => t("retry")]);
 							delegated("click", button, () => $$props.chaine.ouvrir());
@@ -15889,7 +21728,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				var div_4 = first_child(fragment_10);
 				var node_14 = child(div_4);
 				var consequent_9 = ($$anchor) => {
-					var label = root_9$3();
+					var label = root_9$4();
 					var text_8 = child(label);
 					var span_1 = sibling(text_8);
 					var select = child(span_1);
@@ -15898,7 +21737,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					option.value = option.__value = "";
 					var node_15 = sibling(option);
 					each(node_15, 17, () => get(proposees), (p) => p.id, ($$anchor, p) => {
-						var option_1 = root_7$3();
+						var option_1 = root_7$4();
 						var text_10 = only_child(option_1, true);
 						var option_1_value = {};
 						template_effect(($0) => {
@@ -15909,7 +21748,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					});
 					var node_16 = sibling(node_15);
 					var consequent_8 = ($$anchor) => {
-						var option_2 = root_8$3();
+						var option_2 = root_8$4();
 						var text_11 = only_child(option_2, true);
 						option_2.value = option_2.__value = TOUTES;
 						template_effect(($0) => set_text(text_11, $0), [() => t("toutesVideos")]);
@@ -16001,7 +21840,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				});
 				var node_22 = sibling(node_21, 2);
 				var consequent_12 = ($$anchor) => {
-					var p_4 = root_13$1();
+					var p_4 = root_13$2();
 					var node_23 = child(p_4);
 					Icone(node_23, { nom: "note" });
 					var span_3 = sibling(node_23);
@@ -16037,7 +21876,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						tout($$anchor, () => get(precise));
 					};
 					var consequent_15 = ($$anchor) => {
-						var div_5 = root_14$1();
+						var div_5 = root_14$2();
 						Fantomes(child(div_5), { n: 6 });
 						reset(div_5);
 						append($$anchor, div_5);
@@ -16054,7 +21893,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var button_2 = root_15$1();
+									var button_2 = root_15$2();
 									var text_17 = only_child(button_2, true);
 									template_effect(($0) => set_text(text_17, $0), [() => t("retry")]);
 									delegated("click", button_2, () => update(essai));
@@ -16076,7 +21915,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var a_5 = root_16$1();
+									var a_5 = root_16$2();
 									attribute_effect(a_5, ($0) => ({
 										class: "ta-bouton",
 										...$0
@@ -16111,7 +21950,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					});
 					var node_28 = sibling(node_27, 2);
 					each(node_28, 17, () => $$props.chaine.playlists, (p) => p.id, ($$anchor, p) => {
-						var section = root_17$1();
+						var section = root_17$2();
 						var div_6 = child(section);
 						var h2_1 = child(div_6);
 						var a_6 = child(h2_1);
@@ -16166,7 +22005,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					});
 					var node_34 = sibling(node_28, 2);
 					var consequent_19 = ($$anchor) => {
-						var p_5 = root_18$1();
+						var p_5 = root_18$2();
 						var node_35 = child(p_5);
 						Icone(node_35, { nom: "note" });
 						var span_4 = sibling(node_35);
@@ -16187,7 +22026,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						append($$anchor, p_5);
 					};
 					var consequent_21 = ($$anchor) => {
-						var fragment_20 = root_20$1();
+						var fragment_20 = root_20$2();
 						var section_1 = first_child(fragment_20);
 						var div_7 = sibling(child(section_1));
 						Fantomes(child(div_7), { n: 4 });
@@ -16195,7 +22034,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						reset(section_1);
 						var node_37 = sibling(section_1, 2);
 						var consequent_20 = ($$anchor) => {
-							var div_8 = root_19$1();
+							var div_8 = root_19$2();
 							attach(div_8, () => enVue(() => void $$props.chaine.suite(4)));
 							append($$anchor, div_8);
 						};
@@ -16216,7 +22055,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 									return get($1);
 								},
 								children: ($$anchor, $$slotProps) => {
-									var button_4 = root_21$1();
+									var button_4 = root_21$2();
 									var text_23 = only_child(button_4, true);
 									template_effect(($0) => set_text(text_23, $0), [() => t("retry")]);
 									delegated("click", button_4, () => reprendre($$props.chaine));
@@ -16255,11 +22094,1157 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	}
 	delegate(["click", "change"]);
 
+	var CLE$2 = "tse:archives:annee";
+
+	var PAS$1 = 3e4, ARRET = 5e3;
+	var objet = (x) => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+	var plus = (o, cle, n) => {
+		o[cle] = (Number.isFinite(o[cle]) ? o[cle] : 0) + n;
+	};
+	var Annee = class {
+
+		qui;
+		avant = -1;
+		le = 0;
+		attend = 0;
+		constructor() {
+			window.addEventListener("pagehide", () => this.quitter());
+		}
+
+		suivre(f, t) {
+			if (f.id !== this.qui?.id) {
+				this.quitter();
+				this.avant = -1;
+			}
+			const pas = t - this.avant, ecoule = Date.now() - this.le;
+			if (this.avant >= 0 && pas > 0 && pas < 4 && ecoule < ARRET) this.attend += ecoule;
+			this.qui = f;
+			this.avant = t;
+			this.le = Date.now();
+			if (this.attend >= PAS$1) this.quitter();
+		}
+
+		quitter() {
+			const { qui, attend } = this;
+			this.attend = 0;
+			if (qui && attend) this.noter(qui, (m) => plus(m.t, qui.login, Math.round(attend / 1e3)));
+		}
+
+		finir(f, duree) {
+			this.noter(f, (m) => {
+				plus(m.finies, f.login, 1);
+				if (duree && duree > (m.longue?.duree ?? 0)) m.longue = {
+					titre: f.titre,
+					login: f.login,
+					duree
+				};
+			});
+		}
+
+		noter(f, changer) {
+			const lu = lireTable(CLE$2), tous = objet(lu.mois);
+			const d =   new Date(), cle = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+			const m = {
+				t: objet(tous[cle]?.t),
+				finies: objet(tous[cle]?.finies),
+				longue: tous[cle]?.longue
+			};
+			changer(m);
+			const mois = Object.fromEntries(Object.entries({
+				...tous,
+				[cle]: m
+			}).sort(([a], [b]) => a < b ? -1 : 1).slice(-12));
+			ecrire$1(CLE$2, {
+				noms: {
+					...objet(lu.noms),
+					[f.login]: f.nom
+				},
+				mois
+			});
+		}
+	};
+	var annee = new Annee();
+
+	var PAS = 30, AVANT$2 = 45, APRES$1 = 75, MEME = 1.5, FIDELES = 12, TENU = 6;
+
+	var TROU = 20;
+
+	var MARGE = 600;
+
+	var trios = ({ starts, texts }) => {
+		const out =   new Map();
+		texts.forEach((texte, i) => {
+			const m = words(normalize(texte.replace(/\[[^\]]*\]/g, " ")));
+			for (let k = 0; k + 2 < m.length; k++) {
+				const cle = `${m[k]} ${m[k + 1]} ${m[k + 2]}`;
+				out.set(cle, out.has(cle) ? -1 : starts[i]);
+			}
+		});
+		return out;
+	};
+
+	var milieu = (l) => l.map(({ d }) => d).sort((x, y) => x - y)[l.length >> 1];
+
+	function caler(a, b) {
+		const la = trios(b), rencontres = [];
+		for (const [cle, t] of trios(a)) {
+			const u = la.get(cle);
+			if (t >= 0 && u !== void 0 && u >= 0) rencontres.push({
+				t,
+				d: u - t
+			});
+		}
+		if (!rencontres.length) return [];
+		rencontres.sort((x, y) => x.t - y.t);
+		const suites = [];
+		for (let m = rencontres[0].t; m <= rencontres.at(-1).t + PAS; m += PAS) {
+			const pres = rencontres.filter(({ t }) => t >= m - AVANT$2 && t < m + APRES$1);
+			const e = pres.map(({ d }) => pres.filter((x) => Math.abs(x.d - d) <= MEME)).reduce((x, y) => y.length > x.length ? y : x, []);
+			if (e.length < FIDELES) continue;
+			const ecart = milieu(e), derniere = suites.at(-1);
+			if (derniere && Math.abs(derniere.ecart - ecart) <= MEME) {
+				derniere.l.push(...e);
+				derniere.n++;
+			} else suites.push({
+				ecart,
+				l: e,
+				n: 1
+			});
+		}
+		const groupes = [];
+		for (const { l } of suites.filter((x) => x.n >= TENU)) {
+			const avant = groupes.at(-1);
+			if (avant && Math.abs(milieu(avant) - milieu(l)) <= MEME) avant.push(...l);
+			else groupes.push(l);
+		}
+		const troncons = groupes.map((l) => ({
+			de: l[0].t,
+			a: l.reduce((n, x) => Math.max(n, x.t), 0),
+			ecart: milieu(l)
+		}));
+		troncons.forEach((x, i) => {
+			const s = troncons[i + 1];
+			if (!s) return;
+			if (s.de - x.a <= TROU) x.a = s.de = (x.a + s.de) / 2;
+		});
+		if (troncons.length) {
+			troncons[0].de = Math.max(0, troncons[0].de - MARGE);
+			troncons.at(-1).a += MARGE;
+		}
+		return troncons;
+	}
+
+	function ailleurs(l, t, duree = 1e400) {
+		const x = l.find((s) => t >= s.de && t <= s.a), u = x && t + x.ecart;
+		return u !== void 0 && u >= 0 && u < duree ? u : void 0;
+	}
+
+	var FENETRE = 14 * JOUR$4;
+	var ESSAIS = 5, COURTE = 600;
+	var COMMUN = 120;
+	var PARTENAIRES = 3;
+	function partenaires(f) {
+		if (!f.le || !f.duree) return [];
+		const { rayons } = fonds, toutes = annuaire(suivies().map((login) => ({
+			login,
+			nom: rayons.find((r) => r.login === login)?.streamer.nom ?? login
+		})));
+		const proche = (v) => v.entre[1] - v.entre[0] < FENETRE && Math.abs(v.vers - f.le) < FENETRE;
+		const enRetour = rayons.filter((r) => tirees(r).some(({ video: v }) => proche(v) && invites(v.titre, r.login, toutes).includes(f.login))).map((r) => r.login);
+		return [...  new Set([...invites(f.titre, f.login, toutes), ...enRetour])].slice(0, PARTENAIRES);
+	}
+
+	function candidates(f, r) {
+		const moi = annuaire([f]), ici = new Set(morceaux(f.titre).map(plat));
+		const note = (v) => (invites(v.titre, r.login, moi).length ? 2 : 0) + (morceaux(v.titre).some((m) => ici.has(plat(m))) ? 1 : 0);
+		const loin = (v) => Math.max(0, Math.abs(v.vers - f.le) - Math.min((v.entre[1] - v.entre[0]) / 2, FENETRE));
+		return tirees(r).filter(({ video: v }) => (v.duree ?? 0) >= COURTE && loin(v) < FENETRE).map((t) => ({
+			video: t.video,
+			liste: t.liste,
+			n: note(t.video),
+			d: Math.abs(t.video.vers - f.le)
+		})).sort((a, b) => b.n - a.n || a.d - b.d).slice(0, ESSAIS).map(({ video, liste }) => ({
+			video,
+			liste
+		}));
+	}
+
+	var communes = (l, duree, autre) => {
+		let n = 0;
+		for (let t = 0; t < duree; t += 10) if (ailleurs(l, t, autre) !== void 0) n += 10;
+		return n;
+	};
+	var Double = class {
+		#etat =   state("rien");
+		get etat() {
+			return get(this.#etat);
+		}
+		set etat(value) {
+			set(this.#etat, value, true);
+		}
+		#avec =   state();
+		get avec() {
+			return get(this.#avec);
+		}
+		set avec(value) {
+			set(this.#avec, value);
+		}
+		#autre =   state();
+		get autre() {
+			return get(this.#autre);
+		}
+		set autre(value) {
+			set(this.#autre, value);
+		}
+		#dehors =   state(false);
+		get dehors() {
+			return get(this.#dehors);
+		}
+		set dehors(value) {
+			set(this.#dehors, value, true);
+		}
+		#la =   state(false);
+		get la() {
+			return get(this.#la);
+		}
+		set la(value) {
+			set(this.#la, value, true);
+		}
+		#refus =   state(false);
+		get refus() {
+			return get(this.#refus);
+		}
+		set refus(value) {
+			set(this.#refus, value, true);
+		}
+		#adresse =   state("");
+		get adresse() {
+			return get(this.#adresse);
+		}
+		set adresse(value) {
+			set(this.#adresse, value, true);
+		}
+		troncons = [];
+		arret = new AbortController();
+		pont;
+		marche = false;
+		sues =   new Map();
+		async chercher(f, login) {
+			this.fermer();
+			this.arret = new AbortController();
+			const { signal } = this.arret, cle = `${f.id} ${login}`;
+			this.etat = "cherche";
+			const pret = () => {
+				pilote.regler("raconter", void 0);
+				if (this.la) pilote.regler("son", { muet: true });
+			};
+			pilote.second = {
+				etat: (e) => {
+					this.marche = e.marche;
+					this.regler(e);
+				},
+				pret
+			};
+			pret();
+			try {
+				const avec = (await streamers([login])).get(login);
+				signal.throwIfAborted();
+				if (!avec) {
+					this.etat = "absent";
+					return;
+				}
+				this.avec = avec;
+				const su = this.sues.get(cle) ?? await this.trouver(f, avec, signal);
+				signal.throwIfAborted();
+				this.sues.set(cle, su);
+				if (typeof su === "string") {
+					this.etat = su;
+					return;
+				}
+				this.troncons = su.troncons;
+				const t = ailleurs(su.troncons, pilote.temps, su.autre.duree);
+				const u = new URL(`${YOUTUBE}/embed/${su.autre.id}`);
+				for (const [k, v] of Object.entries({
+					autoplay: Number(this.marche),
+					mute: 1,
+					start: Math.floor(t ?? 0),
+					rel: 0,
+					playsinline: 1
+				})) u.searchParams.set(k, String(v));
+				this.adresse = u.href;
+				this.dehors = t === void 0;
+				this.autre = su.autre;
+				this.etat = "ouvert";
+			} catch (e) {
+				if (!signal.aborted) this.etat = kindOf(e);
+			}
+		}
+		async trouver(f, avec, signal) {
+			const ici = await paroles(f.id, signal);
+			if (!ici.texts.length) return "muette";
+			const le = await jourExact(f.id, jourDe) ?? f.le;
+			signal.throwIfAborted();
+			const r = await rayonJusqua(avec, le, signal);
+			for (const { video, liste } of r ? candidates({
+				...f,
+				le
+			}, r) : []) {
+				signal.throwIfAborted();
+				const la = await paroles(video.id, signal).catch((e) => {
+					if (kindOf(e) === "missing") return void 0;
+					throw e;
+				});
+				const troncons = la ? caler(ici, la) : [];
+				if (communes(troncons, f.duree, video.duree) >= COMMUN) return {
+					autre: ficheDe(avec, r.chaine, video, liste),
+					troncons
+				};
+			}
+			return "absent";
+		}
+		fermer() {
+			this.arret.abort();
+			if (this.la) pilote.regler("son", { muet: false });
+			pilote.second = void 0;
+			this.etat = "rien";
+			this.marche = false;
+			this.avec = this.autre = void 0;
+			this.troncons = [];
+			this.dehors = this.la = this.refus = false;
+			this.adresse = "";
+		}
+
+		tenir(cadre) {
+			const pont = new Pont(cadre, (n) => this.recevoir(n), () => {
+				if (this.la) pont.demander("son", { muet: false }).catch(() => {});
+			});
+			this.pont = pont;
+			return () => {
+				pont.fermer();
+				if (this.pont === pont) this.pont = void 0;
+			};
+		}
+		recevoir(n) {
+			if (n.event === "geste") pilote.regler("marcher", { marche: n.marche });
+			else if (n.event === "refus") this.refus = true;
+			else if (n.event === "time") this.refus = false;
+		}
+		regler({ time, marche, vitesse = 1 }) {
+			if (!this.pont?.pret || !this.autre) return;
+			const la = time === void 0 ? void 0 : ailleurs(this.troncons, time, this.autre.duree);
+			if (time !== void 0) this.dehors = la === void 0;
+			this.pont.demander("suivre", {
+				time: la,
+				marche: marche && la !== void 0,
+				vitesse
+			}).catch(() => {});
+		}
+
+		ecouter(la) {
+			this.la = la;
+			pilote.regler("son", { muet: la });
+			if (this.pont?.pret) this.pont.demander("son", { muet: !la }).catch(() => {});
+		}
+	};
+	var double = new Double();
+
+	var MUSIQUE = /\[\s*(?:m[uú]si[ckq]|muzyka|музыка|音楽|音乐|音樂)[^\]]*\]|♪/giu;
+	var ATTENTE = 18, PAR_MOT = .5;
+	var AVANT$1 = 2, GAIN = 15;
+	var MUSICALE = .1;
+	var voix = (ligne) => ligne.replace(MUSIQUE, " ").match(/[^\s.,!?>–—-]+/gu) ?? [];
+	function pausesDe({ starts, texts }) {
+		const dites = starts.map((de, i) => ({
+			de,
+			mots: voix(texts[i]).length
+		})).filter((l) => l.mots);
+		if (starts.length && starts.length - dites.length >= starts.length * MUSICALE) return "musique";
+		const out = [];
+		dites.forEach((l, i) => {
+			const avant = dites[i - 1], a = l.de - AVANT$1, de = avant ? avant.de + Math.max(ATTENTE, avant.mots * PAR_MOT + AVANT$1) : 0;
+			if (a - de >= GAIN) out.push({
+				de,
+				a
+			});
+		});
+		return out;
+	}
+	var CLE$1 = "tse:archives:pauses";
+
+	var RESTE = 20;
+	var Pauses = class {
+		#oui =   state(proxy((() => {
+			try {
+				return localStorage.getItem(CLE$1) === "oui";
+			} catch {
+				return false;
+			}
+		})()));
+		get oui() {
+			return get(this.#oui);
+		}
+		set oui(value) {
+			set(this.#oui, value, true);
+		}
+		#etat =   state("rien");
+		get etat() {
+			return get(this.#etat);
+		}
+		set etat(value) {
+			set(this.#etat, value, true);
+		}
+		#liste =   state([]);
+		get liste() {
+			return get(this.#liste);
+		}
+		set liste(value) {
+			set(this.#liste, value);
+		}
+		#passee =   state();
+		get passee() {
+			return get(this.#passee);
+		}
+		set passee(value) {
+			set(this.#passee, value);
+		}
+		video = "";
+		arret = new AbortController();
+		avant = -1;
+		voulues =   new Set();
+		presse = false;
+		basculer() {
+			this.oui = this.presse = !this.oui;
+			try {
+				localStorage.setItem(CLE$1, this.oui ? "oui" : "non");
+			} catch {}
+			this.passee = void 0;
+			if (this.oui && this.video) this.lire();
+		}
+
+		ouvrir(video, ici) {
+			this.fermer();
+			this.video = video;
+			this.presse = !ici;
+			if (this.oui) this.lire();
+		}
+		fermer() {
+			this.arret.abort();
+			this.video = "";
+			this.liste = [];
+			this.etat = "rien";
+			this.passee = void 0;
+			this.voulues.clear();
+			this.avant = -1;
+			this.presse = false;
+		}
+		lire() {
+			if (this.etat === "lit" || this.etat === "pret") return;
+			this.arret = new AbortController();
+			const { signal } = this.arret;
+			this.etat = "lit";
+			paroles(this.video, signal).then((p) => {
+				if (signal.aborted) return;
+				const l = pausesDe(p);
+				this.liste = l === "musique" ? [] : l;
+				this.etat = l === "musique" ? "musique" : p.texts.length ? "pret" : "muette";
+			}, () => {
+				if (!signal.aborted) this.etat = "panne";
+			});
+		}
+
+		suivre(t$1) {
+			const { avant, passee } = this;
+			this.avant = t$1;
+			if (passee) {
+				const revenu = avant >= passee.a - 1 && t$1 < passee.a - 1;
+				if (revenu && t$1 > passee.de - RESTE) this.voulues.add(passee.de);
+				if (revenu || t$1 > passee.a + RESTE) this.passee = void 0;
+			}
+			if (!this.oui || this.etat !== "pret") return;
+			const { presse } = this;
+			this.presse = false;
+			const arrive = t$1 > avant && t$1 - avant < 4;
+			const p = this.liste.find((x) => t$1 >= x.de && t$1 < x.a - 1 && (presse || arrive && avant < x.de) && !this.voulues.has(x.de));
+			if (!p) return;
+			this.passee = p;
+			pilote.commander("play", {
+				time: p.a,
+				dit: t("pausePassee", { duree: tempsDit(p.a - p.de) })
+			});
+		}
+		revenir() {
+			const p = this.passee;
+			if (!p) return;
+			this.voulues.add(p.de);
+			this.passee = void 0;
+			pilote.commander("play", { time: p.de });
+		}
+	};
+	var pauses = new Pauses();
+
+	var root$4 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		,
+		" "
+	]]);
+	var root_1$4 =   from_tree([" ", [
+		"button",
+		{
+			type: "button",
+			class: "ta-lien"
+		},
+		" "
+	]], 1);
+	var root_2$4 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}], " "], 1);
+	var root_3$4 =   from_tree([" ", [
+		"button",
+		{
+			type: "button",
+			class: "ta-lien"
+		},
+		" "
+	]], 1);
+	var root_4$4 =   from_tree([[
+		"p",
+		{
+			class: "ta-gestes-etat",
+			role: "status"
+		},
+		,
+	]]);
+	var root_5$4 =   from_tree([[
+		"span",
+		null,
+		" "
+	]]);
+	var root_6$3 =   from_tree([[
+		"li",
+		null,
+		[
+			"button",
+			{ type: "button" },
+			,
+			[
+				"b",
+				null,
+				" "
+			],
+			,
+		]
+	]]);
+	var root_7$3 =   from_tree([[
+		"div",
+		{
+			class: "ta-moment",
+			role: "group"
+		},
+		[
+			"p",
+			{ role: "status" },
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		],
+		" ",
+		["input", {
+			type: "text",
+			maxlength: "200"
+		}],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			,
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		]
+	]]);
+	var root_8$3 =   from_tree([[
+		"div",
+		{ class: "ta-moments-ici" },
+		["ul"],
+		" ",
+		,
+	]]);
+	var root_9$3 =   from_tree([
+		[
+			"div",
+			{ class: "ta-gestes" },
+			,
+			" ",
+			[
+				"button",
+				{ type: "button" },
+				,
+				" "
+			],
+			" ",
+			,
+		],
+		" ",
+		,
+	], 1);
+	function Gestes($$anchor, $$props) {
+		push($$props, true);
+		const
+
+		RECUL = 5;
+		const PAS = 5;
+		const gardes =   user_derived(() => moments.de($$props.video));
+
+		let choisi =   state(void 0);
+		const ecrit =   user_derived(() => get(gardes).find((m) => m.pris === get(choisi)) ?? (get(choisi) === void 0 ? get(gardes).find((m) => m.t === $$props.debut) : void 0));
+		user_effect(() => {
+			$$props.video;
+			return () => {
+				set(choisi, void 0);
+			};
+		});
+		let copie =   state(false);
+		let champ =   state(void 0);
+		async function garder() {
+			if (!$$props.fiche) return;
+			const m = moments.garder($$props.fiche, Math.max(0, pilote.temps - RECUL));
+			set(choisi, m.pris, true);
+			dire(m, m.t);
+			await tick();
+			get(champ)?.focus();
+		}
+
+		const dire = (m, a) => void parolesGardees(m.id).then((p) => {
+			const dit = p && ditA(p, a);
+			if (dit) moments.noter(m, { dit });
+		});
+		function aller(m, a = m.t) {
+			set(choisi, m.pris, true);
+			pilote.commander("play", { time: a });
+		}
+		function decaler(m, de) {
+			const a = Math.max(0, m.t + de);
+			moments.noter(m, { t: a });
+			dire(m, a);
+			aller(m, a);
+		}
+		async function partager(m) {
+			set(copie, await copier(surYoutube({
+				video: m.id,
+				t: m.t
+			})), true);
+			setTimeout(() => set(copie, false), 1800);
+		}
+		const gagne =   user_derived(() => pauses.liste.reduce((n, p) => n + p.a - p.de, 0));
+		var fragment = root_9$3();
+		var div = first_child(fragment);
+		var node = child(div);
+		var consequent = ($$anchor) => {
+			var button = root$4();
+			var node_1 = child(button);
+			Icone(node_1, { nom: "drapeau" });
+			var text = sibling(node_1, 1, true);
+			reset(button);
+			template_effect(($0, $1) => {
+				set_attribute(button, "title", $0);
+				button.disabled = !pilote.demarre;
+				set_text(text, $1);
+			}, [() => t("momentAide"), () => t("momentGarder")]);
+			delegated("click", button, () => void garder());
+			append($$anchor, button);
+		};
+		if_block(node, ($$render) => {
+			if ($$props.fiche) $$render(consequent);
+		});
+		var button_1 = sibling(node, 2);
+		var node_2 = child(button_1);
+		Icone(node_2, { nom: "avance" });
+		var text_1 = sibling(node_2, 1, true);
+		reset(button_1);
+		var node_3 = sibling(button_1, 2);
+		var consequent_7 = ($$anchor) => {
+			var p_1 = root_4$4();
+			var node_4 = child(p_1);
+			var consequent_1 = ($$anchor) => {
+				var fragment_1 = root_1$4();
+				var text_2 = first_child(fragment_1);
+				var button_2 = sibling(text_2);
+				var text_3 = only_child(button_2, true);
+				template_effect(($0, $1) => {
+					set_text(text_2, `${$0 ?? ""} `);
+					set_text(text_3, $1);
+				}, [() => t("pausePassee", { duree: tempsDit(pauses.passee.a - pauses.passee.de) }), () => t("pauseRevenir")]);
+				delegated("click", button_2, () => pauses.revenir());
+				append($$anchor, fragment_1);
+			};
+			var consequent_2 = ($$anchor) => {
+				var fragment_2 = root_2$4();
+				var text_4 = sibling(first_child(fragment_2), 1, true);
+				template_effect(($0) => set_text(text_4, $0), [() => t("readingCaptions")]);
+				append($$anchor, fragment_2);
+			};
+			var consequent_3 = ($$anchor) => {
+				var text_5 = text();
+				template_effect(($0) => set_text(text_5, $0), [() => pauses.liste.length ? t("pausesCompte", {
+					n: pauses.liste.length,
+					duree: tempsDit(get(gagne))
+				}) : t("pausesAucune")]);
+				append($$anchor, text_5);
+			};
+			var consequent_4 = ($$anchor) => {
+				var text_6 = text();
+				template_effect(($0) => set_text(text_6, $0), [() => t("pausesMusique")]);
+				append($$anchor, text_6);
+			};
+			var consequent_5 = ($$anchor) => {
+				var text_7 = text();
+				template_effect(($0) => set_text(text_7, $0), [() => t("pausesMuette")]);
+				append($$anchor, text_7);
+			};
+			var consequent_6 = ($$anchor) => {
+				var fragment_6 = root_3$4();
+				var text_8 = first_child(fragment_6);
+				var button_3 = sibling(text_8);
+				var text_9 = only_child(button_3, true);
+				template_effect(($0, $1) => {
+					set_text(text_8, `${$0 ?? ""} `);
+					set_text(text_9, $1);
+				}, [() => t("pausesPanne"), () => t("retry")]);
+				delegated("click", button_3, () => pauses.lire());
+				append($$anchor, fragment_6);
+			};
+			if_block(node_4, ($$render) => {
+				if (pauses.passee) $$render(consequent_1);
+				else if (pauses.etat === "lit") $$render(consequent_2, 1);
+				else if (pauses.etat === "pret") $$render(consequent_3, 2);
+				else if (pauses.etat === "musique") $$render(consequent_4, 3);
+				else if (pauses.etat === "muette") $$render(consequent_5, 4);
+				else if (pauses.etat === "panne") $$render(consequent_6, 5);
+			});
+			reset(p_1);
+			append($$anchor, p_1);
+		};
+		if_block(node_3, ($$render) => {
+			if (pauses.oui) $$render(consequent_7);
+		});
+		reset(div);
+		var node_5 = sibling(div, 2);
+		var consequent_10 = ($$anchor) => {
+			var div_1 = root_8$3();
+			var ul = child(div_1);
+			each(ul, 21, () => get(gardes), (m) => m.pris, ($$anchor, m) => {
+				var li = root_6$3();
+				var button_4 = child(li);
+				var node_6 = child(button_4);
+				Icone(node_6, {
+					nom: "lire",
+					taille: 12
+				});
+				var b = sibling(node_6);
+				var text_10 = only_child(b, true);
+				var node_7 = sibling(b);
+				var consequent_8 = ($$anchor) => {
+					var span = root_5$4();
+					var text_11 = only_child(span, true);
+					template_effect(($0) => set_text(text_11, $0), [() => nomMoment(get(m))]);
+					append($$anchor, span);
+				};
+				if_block(node_7, ($$render) => {
+					if (get(m).note || get(m).dit) $$render(consequent_8);
+				});
+				reset(button_4);
+				reset(li);
+				template_effect(($0) => {
+					set_attribute(button_4, "aria-pressed", get(m) === get(ecrit));
+					set_text(text_10, $0);
+				}, [() => horloge(get(m).t)]);
+				delegated("click", button_4, () => aller(get(m)));
+				append($$anchor, li);
+			});
+			reset(ul);
+			var node_8 = sibling(ul, 2);
+			var consequent_9 = ($$anchor) => {
+				const m =   user_derived(() => get(ecrit));
+				var div_2 = root_7$3();
+				var p_2 = child(div_2);
+				var text_12 = only_child(p_2, true);
+				var button_5 = sibling(p_2, 2);
+				var text_13 = only_child(button_5);
+				var button_6 = sibling(button_5, 2);
+				var text_14 = only_child(button_6);
+				var input = sibling(button_6, 2);
+				remove_input_defaults(input);
+				bind_this(input, ($$value) => set(champ, $$value), () => get(champ));
+				var button_7 = sibling(input, 2);
+				var node_9 = child(button_7);
+				{
+					let $0 =   user_derived(() => get(copie) ? "coche" : "copier");
+					Icone(node_9, { get nom() {
+						return get($0);
+					} });
+				}
+				var text_15 = sibling(node_9, 1, true);
+				reset(button_7);
+				var button_8 = sibling(button_7, 2);
+				var text_16 = only_child(button_8, true);
+				reset(div_2);
+				template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) => {
+					set_attribute(div_2, "aria-label", $0);
+					set_text(text_12, $1);
+					set_attribute(button_5, "aria-label", $2);
+					set_attribute(button_5, "title", $3);
+					set_text(text_13, `−${$4 ?? ""}`);
+					set_attribute(button_6, "aria-label", $5);
+					set_attribute(button_6, "title", $6);
+					set_text(text_14, `+${$7 ?? ""}`);
+					set_value(input, get(m).note);
+					set_attribute(input, "placeholder", $8);
+					set_attribute(input, "aria-label", $9);
+					set_text(text_15, $10);
+					set_text(text_16, $11);
+				}, [
+					() => t("momentGarde", { t: horloge(get(m).t) }),
+					() => t("momentGarde", { t: horloge(get(m).t) }),
+					() => t("momentTot"),
+					() => t("momentTot"),
+					() => tempsDit(PAS),
+					() => t("momentTard"),
+					() => t("momentTard"),
+					() => tempsDit(PAS),
+					() => t("momentNote"),
+					() => t("momentNote"),
+					() => t(get(copie) ? "lienCopie" : "copierLien"),
+					() => t("momentOter")
+				]);
+				delegated("click", button_5, () => decaler(get(m), -5));
+				delegated("click", button_6, () => decaler(get(m), PAS));
+				delegated("input", input, (e) => moments.noter(get(m), { note: e.currentTarget.value }));
+				delegated("keydown", input, (e) => {
+					if (e.key === "Enter") e.currentTarget.blur();
+				});
+				delegated("click", button_7, () => void partager(get(m)));
+				delegated("click", button_8, () => moments.oter(get(m)));
+				append($$anchor, div_2);
+			};
+			if_block(node_8, ($$render) => {
+				if (get(ecrit)) $$render(consequent_9);
+			});
+			reset(div_1);
+			template_effect(($0) => set_attribute(ul, "aria-label", $0), [() => t("momentsGardes")]);
+			append($$anchor, div_1);
+		};
+		if_block(node_5, ($$render) => {
+			if (get(gardes).length) $$render(consequent_10);
+		});
+		template_effect(($0, $1) => {
+			set_class(button_1, 1, clsx(["ta-bouton", pauses.oui && "ta-bouton--vue"]));
+			set_attribute(button_1, "aria-pressed", pauses.oui);
+			set_attribute(button_1, "title", $0);
+			set_text(text_1, $1);
+		}, [() => t("pausesAide"), () => t("pausesSauter")]);
+		delegated("click", button_1, () => pauses.basculer());
+		append($$anchor, fragment);
+		pop();
+	}
+	delegate([
+		"click",
+		"input",
+		"keydown"
+	]);
+
+	var root$3 =   from_tree([[
+		"div",
+		{
+			class: "ta-gestes ta-double",
+			role: "group"
+		},
+		[
+			"span",
+			null,
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		],
+		" ",
+		[
+			"p",
+			{
+				class: "ta-gestes-etat",
+				role: "status"
+			},
+			" "
+		],
+		" ",
+		[
+			"a",
+			{ class: "ta-lien" },
+			" "
+		],
+		" ",
+		[
+			"button",
+			{
+				type: "button",
+				class: "ta-bouton"
+			},
+			" "
+		]
+	]]);
+	var root_1$3 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		,
+		" "
+	]]);
+	var root_2$3 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}], " "], 1);
+	var root_3$3 =   from_tree([" ", [
+		"button",
+		{
+			type: "button",
+			class: "ta-lien"
+		},
+		" "
+	]], 1);
+	var root_4$3 =   from_tree([[
+		"p",
+		{
+			class: "ta-gestes-etat",
+			role: "status"
+		},
+		,
+	]]);
+	var root_5$3 =   from_tree([[
+		"div",
+		{ class: "ta-gestes" },
+		,
+		" ",
+		,
+	]]);
+	function PointsDeVue($$anchor, $$props) {
+		push($$props, true);
+
+		let autres =   state([]);
+		const logins =   user_derived(() => partenaires($$props.fiche).join());
+		user_effect(() => {
+			const l = get(logins) ? get(logins).split(",") : [];
+			let vivant = true;
+			(async () => {
+				const connues = await Promise.all(l.map(sourcesConnues));
+				const avec = l.filter((_, i) => connues[i] !== false);
+				const noms = avec.length ? await streamers(avec).catch(() => void 0) : void 0;
+				if (vivant) set(autres, avec.map((login) => ({
+					login,
+					nom: noms?.get(login)?.nom ?? login
+				})));
+			})();
+			return () => {
+				vivant = false;
+			};
+		});
+		let choisi =   state("");
+		const nom =   user_derived(() => double.avec?.nom ?? get(autres).find((x) => x.login === get(choisi))?.nom ?? get(choisi));
+		function voir(login) {
+			set(choisi, login, true);
+			double.chercher($$props.fiche, login);
+		}
+		const id =   user_derived(() => $$props.fiche.id);
+		user_effect(() => {
+			get(id);
+			return () => untrack(() => double.fermer());
+		});
+		var fragment = comment();
+		var node = first_child(fragment);
+		var consequent = ($$anchor) => {
+			const autre =   user_derived(() => double.autre);
+			var div = root$3();
+			var span = child(div);
+			var text = only_child(span, true);
+			var button = sibling(span, 2);
+			var text_1 = only_child(button, true);
+			var button_1 = sibling(button, 2);
+			var text_2 = only_child(button_1, true);
+			var p = sibling(button_1, 2);
+			var text_3 = only_child(p, true);
+			var a = sibling(p, 2);
+			var text_4 = only_child(a, true);
+			var button_2 = sibling(a, 2);
+			var text_5 = only_child(button_2, true);
+			reset(div);
+			template_effect(($0, $1, $2, $3, $4, $5) => {
+				set_attribute(div, "aria-label", $0);
+				set_text(text, $1);
+				set_attribute(button, "aria-pressed", !double.la);
+				set_text(text_1, $$props.fiche.nom);
+				set_attribute(button_1, "aria-pressed", double.la);
+				set_text(text_2, get(nom));
+				set_text(text_3, $2);
+				set_attribute(a, "title", get(autre).titre);
+				set_attribute(a, "href", $3);
+				set_text(text_4, $4);
+				set_text(text_5, $5);
+			}, [
+				() => t("doubleNom"),
+				() => t("doubleSon"),
+				() => double.refus ? t("doubleRefus", { nom: get(nom) }) : double.dehors ? t("doubleDehors", { nom: get(nom) }) : t("doubleCale"),
+				() => lien(lectureDe(get(autre))).href,
+				() => t("doubleOuvrir", { nom: get(nom) }),
+				() => t("doubleFermer")
+			]);
+			delegated("click", button, () => double.ecouter(false));
+			delegated("click", button_1, () => double.ecouter(true));
+			delegated("click", a, (e) => {
+				ouvrirFiche(get(autre));
+				lien(lectureDe(get(autre))).onclick(e);
+			});
+			delegated("click", button_2, () => double.fermer());
+			append($$anchor, div);
+		};
+		var consequent_6 = ($$anchor) => {
+			var div_1 = root_5$3();
+			var node_1 = child(div_1);
+			each(node_1, 17, () => get(autres), (x) => x.login, ($$anchor, x) => {
+				var button_3 = root_1$3();
+				var node_2 = child(button_3);
+				Icone(node_2, { nom: "deux" });
+				var text_6 = sibling(node_2, 1, true);
+				reset(button_3);
+				template_effect(($0, $1) => {
+					set_attribute(button_3, "title", $0);
+					button_3.disabled = double.etat === "cherche";
+					set_text(text_6, $1);
+				}, [() => t("doubleAide", { nom: get(x).nom }), () => t("doubleVoir", { nom: get(x).nom })]);
+				delegated("click", button_3, () => voir(get(x).login));
+				append($$anchor, button_3);
+			});
+			var node_3 = sibling(node_1, 2);
+			var consequent_5 = ($$anchor) => {
+				var p_1 = root_4$3();
+				var node_4 = child(p_1);
+				var consequent_1 = ($$anchor) => {
+					var fragment_1 = root_2$3();
+					var text_7 = sibling(first_child(fragment_1), 1, true);
+					template_effect(($0) => set_text(text_7, $0), [() => t("doubleCherche", { nom: get(nom) })]);
+					append($$anchor, fragment_1);
+				};
+				var consequent_2 = ($$anchor) => {
+					var text_8 = text();
+					template_effect(($0) => set_text(text_8, $0), [() => t("doubleMuette")]);
+					append($$anchor, text_8);
+				};
+				var consequent_3 = ($$anchor) => {
+					var text_9 = text();
+					template_effect(($0) => set_text(text_9, $0), [() => t("doubleAbsent", { nom: get(nom) })]);
+					append($$anchor, text_9);
+				};
+				var consequent_4 = ($$anchor) => {
+					var fragment_4 = root_3$3();
+					var text_10 = first_child(fragment_4);
+					var button_4 = sibling(text_10);
+					var text_11 = only_child(button_4, true);
+					template_effect(($0, $1) => {
+						set_text(text_10, `${$0 ?? ""} `);
+						set_text(text_11, $1);
+					}, [() => panne(double.etat), () => t("retry")]);
+					delegated("click", button_4, () => voir(get(choisi)));
+					append($$anchor, fragment_4);
+				};
+				if_block(node_4, ($$render) => {
+					if (double.etat === "cherche") $$render(consequent_1);
+					else if (double.etat === "muette") $$render(consequent_2, 1);
+					else if (double.etat === "absent") $$render(consequent_3, 2);
+					else if (double.etat !== "ouvert") $$render(consequent_4, 3);
+				});
+				reset(p_1);
+				append($$anchor, p_1);
+			};
+			if_block(node_3, ($$render) => {
+				if (double.etat !== "rien") $$render(consequent_5);
+			});
+			reset(div_1);
+			append($$anchor, div_1);
+		};
+		if_block(node, ($$render) => {
+			if (double.etat === "ouvert" && double.autre) $$render(consequent);
+			else if (get(autres).length) $$render(consequent_6, 1);
+		});
+		append($$anchor, fragment);
+		pop();
+	}
+	delegate(["click"]);
+
 	var root$2 =   from_tree([["iframe", {
 		referrerpolicy: "strict-origin-when-cross-origin",
 		allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
 	}]]);
 	var root_1$2 =   from_tree([[
+		"p",
+		null,
+		" "
+	]]);
+	var root_2$2 =   from_tree([[
+		"div",
+		null,
+		["iframe", {
+			referrerpolicy: "strict-origin-when-cross-origin",
+			allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
+		}],
+		" ",
+		,
+	]]);
+	var root_3$2 =   from_tree([[
 		"p",
 		{
 			class: "ta-note",
@@ -16281,17 +23266,38 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			]
 		]
 	]]);
-	var root_2$2 =   from_tree([[
+	var root_4$2 =   from_tree([[
+		"p",
+		{
+			class: "ta-note",
+			role: "status"
+		},
+		,
+		[
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
+		]
+	]]);
+	var root_5$2 =   from_tree([[
 		"b",
 		null,
 		"·"
 	], " "], 1);
-	var root_3$2 =   from_tree([[
+	var root_6$2 =   from_tree([[
 		"b",
 		null,
 		"·"
 	], " "], 1);
-	var root_4$2 =   from_tree([
+	var root_7$2 =   from_tree([
 		[
 			"a",
 			null,
@@ -16300,27 +23306,60 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		,
 		,
 	], 1);
-	var root_5$2 =   from_tree([[
+	var root_8$2 =   from_tree([[
 		"b",
 		null,
 		"·"
 	]]);
-	var root_6$2 =   from_tree([
+	var root_9$2 =   from_tree([
 		,
 		,
 		" "
 	], 1);
-	var root_7$2 =   from_tree([
+	var root_10$2 =   from_tree([[
+		"b",
+		null,
+		"·"
+	]]);
+	var root_11$1 =   from_tree([
+		,
+		,
+		[
+			"a",
+			null,
+			" "
+		]
+	], 1);
+	var root_12$1 =   from_tree([
 		,
 		,
 		" "
 	], 1);
-	var root_8$2 =   from_tree([[
+	var root_13$1 =   from_tree([[
+		"button",
+		{ type: "button" },
+		,
+		" "
+	]]);
+	var root_14$1 =   from_tree([["span", {
+		class: "ta-anneau",
+		"aria-hidden": "true"
+	}]]);
+	var root_15$1 =   from_tree([[
+		"button",
+		{
+			type: "button",
+			class: "ta-bouton"
+		},
+		,
+		" "
+	]]);
+	var root_16$1 =   from_tree([[
 		"p",
 		null,
 		" "
 	]]);
-	var root_9$2 =   from_tree([[
+	var root_17$1 =   from_tree([[
 		"section",
 		{ class: "ta-streamer" },
 		[
@@ -16351,13 +23390,34 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			" "
 		]
 	]]);
-	var root_10$2 =   from_tree([[
+	var root_18$1 =   from_tree([[
+		"section",
+		{ class: "ta-voisines" },
+		[
+			"div",
+			{ class: "ta-etagere-tete" },
+			[
+				"h2",
+				null,
+				" "
+			],
+			[
+				"a",
+				null,
+				" ",
+				,
+			]
+		],
+		" ",
+		["div", { class: "ta-grille" }]
+	]]);
+	var root_19$1 =   from_tree([[
 		"a",
 		null,
 		" ",
 		,
 	]]);
-	var root_11$1 =   from_tree([[
+	var root_20$1 =   from_tree([[
 		"section",
 		{ class: "ta-voisines" },
 		[
@@ -16377,16 +23437,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			,
 		]
 	]]);
-	var root_12$1 =   from_tree([
+	var root_21$1 =   from_tree([
 		[
 			"div",
-			{ class: "ta-lecteur" },
+			null,
+			,
+			" ",
 			,
 		],
 		" ",
 		[
 			"div",
 			{ class: "ta-infos" },
+			,
+			" ",
+			,
+			" ",
+			,
+			" ",
 			,
 			" ",
 			[
@@ -16413,6 +23481,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						{ class: "ta-ou" },
 						,
 						,
+						,
 					]
 				],
 				" ",
@@ -16435,6 +23504,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						{ type: "button" },
 						,
 					],
+					" ",
+					,
+					" ",
+					,
 					" ",
 					[
 						"button",
@@ -16461,10 +23534,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		let playlist =   state(void 0);
 		let charge =   state(true);
 		let copie =   state(false);
+		const reprise =   user_derived(() => {
+			$$props.route.video;
+			return untrack(() => $$props.route.t === void 0 ? reprises.de($$props.route.video)?.t : void 0);
+		});
 		const depart =   user_derived(() => {
 			$$props.route.video;
-			return untrack(() => $$props.route.t ?? 0);
+			return untrack(() => $$props.route.t ?? get(reprise) ?? 0);
 		});
+
+		let recommencee =   state("");
+		const recommencer = () => {
+			set(recommencee, $$props.route.video, true);
+			pilote.commander("play", { time: 0 });
+		};
 		const adresseLecteur =   user_derived(() => {
 			const u = new URL(`${YOUTUBE}/embed/${$$props.route.video}`);
 			if (untrack(() => navigator.userActivation?.hasBeenActive)) u.searchParams.set("autoplay", "1");
@@ -16508,6 +23591,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			liste: get(playlist)?.id ?? $$props.route.liste,
 			video: id
 		});
+
+		const file =   user_derived(() => $$props.route.file ? plusTard.apres($$props.route.video) : []);
+
+		const fiche =   user_derived(() => get(video) && get(s) ? ficheDe(get(s), $$props.chaine.yt?.titre || get(s).nom, get(video), $$props.route.liste ?? get(playlist)?.id) : ficheOuverte($$props.route.video) ?? plusTard.fiches.find((f) => f.id === $$props.route.video) ?? reprises.de($$props.route.video));
+		async function autre() {
+			const f = await surprise.tirer(temps.tient);
+			if (!f || chemin.route !== $$props.route) return;
+			ouvrirFiche(f);
+			chemin.aller(lectureDe(f));
+		}
 		const vraieListe =   user_derived(() => get(playlist) && get(playlist).id.startsWith("PL") ? get(playlist).id : void 0);
 		user_effect(() => {
 			if (get(charge)) return;
@@ -16527,9 +23620,34 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			untrack(() => pilote.montrer(page));
 		});
 		user_effect(() => {
-			pilote.surTemps = (s) => vues.suivre($$props.route.video, get(video)?.duree, s);
+			const duree = get(video)?.duree ?? get(fiche)?.duree;
+
+			const regarder = (f) => {
+				const deja = vues.est($$props.route.video);
+				f();
+				if (!deja && get(fiche) && vues.est($$props.route.video)) annee.finir(get(fiche), duree);
+			};
+			pilote.surTemps = (s) => {
+				regarder(() => vues.suivre($$props.route.video, duree, s));
+				pauses.suivre(s);
+				if (get(fiche)) {
+					reprises.suivre({
+						...get(fiche),
+						duree
+					}, s);
+					annee.suivre(get(fiche), s);
+				}
+			};
 			pilote.surFin = () => {
-				vues.finir($$props.route.video, get(video)?.duree);
+				regarder(() => vues.finir($$props.route.video, duree));
+				reprises.finir($$props.route.video);
+				if ($$props.route.file) {
+					if (get(file)[0]) chemin.aller({
+						...lectureDe(get(file)[0]),
+						file: true
+					});
+					return;
+				}
 				const v = get(playlist)?.videos[get(place) + 1];
 				if (v && get(place) >= 0) chemin.aller(vers(v.id));
 			};
@@ -16537,15 +23655,41 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				pilote.surFin = pilote.surTemps = () => {};
 			};
 		});
-		user_effect(() => tenirTitre(`${get(video)?.titre ?? t("archives")} - Twitch`));
+		user_effect(() => {
+			const { video: v } = $$props.route;
+			untrack(() => {
+				alerte.voir(v);
+				manques.voir(v);
+			});
+		});
+		user_effect(() => {
+			$$props.route.video;
+			return () => {
+				reprises.quitter();
+				annee.quitter();
+				set(recommencee, "");
+			};
+		});
+		user_effect(() => {
+			const { video } = $$props.route;
+			untrack(() => pauses.ouvrir(video, $$props.route.t !== void 0));
+			return () => pauses.fermer();
+		});
+		const titre =   user_derived(() => get(video)?.titre ?? get(fiche)?.titre);
+		user_effect(() => tenirTitre(`${get(titre) ?? t("archives")} - Twitch`));
+
+		parJeu.charger();
+		const jeu =   user_derived(() => parJeu.de(get(titre), $$props.route.login));
 		const vue =   user_derived(() => vues.est($$props.route.video));
+		const gardee =   user_derived(() => plusTard.a($$props.route.video));
 		async function partager() {
 			set(copie, await copier(surYoutube({ video: $$props.route.video })), true);
 			setTimeout(() => set(copie, false), 1800);
 		}
-		var fragment = root_12$1();
+		var fragment = root_21$1();
 		var div = first_child(fragment);
-		key(child(div), () => $$props.route.video, ($$anchor) => {
+		var node = child(div);
+		key(node, () => $$props.route.video, ($$anchor) => {
 			var iframe = root$2();
 			attach(iframe, () => (el) => pilote.tenir(el));
 			template_effect(($0) => {
@@ -16554,45 +23698,113 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			}, [() => get(video)?.titre ?? t("lecteur")]);
 			append($$anchor, iframe);
 		});
+		var node_1 = sibling(node, 2);
+		var consequent_1 = ($$anchor) => {
+			var div_1 = root_2$2();
+			var iframe_1 = child(div_1);
+			attach(iframe_1, () => (el) => double.tenir(el));
+			var node_2 = sibling(iframe_1, 2);
+			var consequent = ($$anchor) => {
+				var p_1 = root_1$2();
+				var text = only_child(p_1, true);
+				template_effect(($0) => set_text(text, $0), [() => t("doubleDehors", { nom: double.avec.nom })]);
+				append($$anchor, p_1);
+			};
+			if_block(node_2, ($$render) => {
+				if (double.dehors) $$render(consequent);
+			});
+			reset(div_1);
+			template_effect(() => {
+				set_class(div_1, 1, clsx(["ta-second", double.dehors && "ta-second--dehors"]));
+				set_attribute(iframe_1, "src", double.adresse);
+				set_attribute(iframe_1, "title", double.autre.titre);
+			});
+			append($$anchor, div_1);
+		};
+		if_block(node_1, ($$render) => {
+			if (double.adresse && double.autre) $$render(consequent_1);
+		});
 		reset(div);
-		var div_1 = sibling(div, 2);
-		var node_1 = child(div_1);
-		var consequent = ($$anchor) => {
-			var p_1 = root_1$2();
-			var node_2 = child(p_1);
-			Icone(node_2, { nom: "note" });
-			var span = sibling(node_2);
-			var text = child(span);
-			var a = sibling(text);
-			var text_1 = only_child(a, true);
+		var div_2 = sibling(div, 2);
+		var node_3 = child(div_2);
+		var consequent_2 = ($$anchor) => {
+			var p_2 = root_3$2();
+			var node_4 = child(p_2);
+			Icone(node_4, { nom: "note" });
+			var span = sibling(node_4);
+			var text_1 = child(span);
+			var a = sibling(text_1);
+			var text_2 = only_child(a, true);
 			reset(span);
-			reset(p_1);
+			reset(p_2);
 			template_effect(($0, $1, $2) => {
-				set_text(text, `${$0 ?? ""} `);
+				set_text(text_1, `${$0 ?? ""} `);
 				set_attribute(a, "href", $1);
-				set_text(text_1, $2);
+				set_text(text_2, $2);
 			}, [
 				() => t("nonLue"),
 				() => surYoutube({ video: $$props.route.video }),
 				() => t("ouvrirLa")
 			]);
-			append($$anchor, p_1);
+			append($$anchor, p_2);
 		};
-		if_block(node_1, ($$render) => {
-			if (pilote.refus) $$render(consequent);
+		if_block(node_3, ($$render) => {
+			if (pilote.refus) $$render(consequent_2);
 		});
-		var div_2 = sibling(node_1, 2);
-		var div_3 = child(div_2);
-		var p_2 = child(div_3);
-		var text_2 = sibling(child(p_2), 1, true);
-		reset(p_2);
-		var h1 = sibling(p_2, 2);
-		var text_3 = only_child(h1, true);
-		var p_3 = sibling(h1, 2);
-		var node_3 = child(p_3);
+		var node_5 = sibling(node_3, 2);
 		var consequent_3 = ($$anchor) => {
-			var fragment_1 = root_4$2();
-			var a_1 = first_child(fragment_1);
+			var p_3 = root_4$2();
+			var node_6 = child(p_3);
+			Icone(node_6, { nom: "lire" });
+			var span_1 = sibling(node_6);
+			var text_3 = child(span_1);
+			var button = sibling(text_3);
+			var text_4 = only_child(button, true);
+			reset(span_1);
+			reset(p_3);
+			template_effect(($0, $1) => {
+				set_text(text_3, `${$0 ?? ""} `);
+				set_text(text_4, $1);
+			}, [() => t("repriseA", { t: horloge(get(reprise)) }), () => t("depuisDebut")]);
+			delegated("click", button, recommencer);
+			append($$anchor, p_3);
+		};
+		if_block(node_5, ($$render) => {
+			if (get(reprise) && get(recommencee) !== $$props.route.video) $$render(consequent_3);
+		});
+		var node_7 = sibling(node_5, 2);
+		Gestes(node_7, {
+			get video() {
+				return $$props.route.video;
+			},
+			get fiche() {
+				return get(fiche);
+			},
+			get debut() {
+				return $$props.route.t;
+			}
+		});
+		var node_8 = sibling(node_7, 2);
+		var consequent_4 = ($$anchor) => {
+			PointsDeVue($$anchor, { get fiche() {
+				return get(fiche);
+			} });
+		};
+		if_block(node_8, ($$render) => {
+			if (get(fiche)) $$render(consequent_4);
+		});
+		var div_3 = sibling(node_8, 2);
+		var div_4 = child(div_3);
+		var p_4 = child(div_4);
+		var text_5 = sibling(child(p_4), 1, true);
+		reset(p_4);
+		var h1 = sibling(p_4, 2);
+		var text_6 = only_child(h1, true);
+		var p_5 = sibling(h1, 2);
+		var node_9 = child(p_5);
+		var consequent_7 = ($$anchor) => {
+			var fragment_2 = root_7$2();
+			var a_1 = first_child(fragment_2);
 			attribute_effect(a_1, ($0) => ({
 				class: "ta-lien",
 				...$0
@@ -16601,97 +23813,175 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				login: $$props.route.login,
 				liste: get(playlist).id
 			})]);
-			var text_4 = only_child(a_1, true);
-			var node_4 = sibling(a_1);
-			var consequent_1 = ($$anchor) => {
-				var fragment_2 = root_2$2();
-				var text_5 = sibling(first_child(fragment_2), 1, true);
-				template_effect(($0) => set_text(text_5, $0), [() => t("place", {
+			var text_7 = only_child(a_1, true);
+			var node_10 = sibling(a_1);
+			var consequent_5 = ($$anchor) => {
+				var fragment_3 = root_5$2();
+				var text_8 = sibling(first_child(fragment_3), 1, true);
+				template_effect(($0) => set_text(text_8, $0), [() => t("place", {
 					i: get(place) + 1,
 					n: get(playlist).videos.length
 				})]);
-				append($$anchor, fragment_2);
-			};
-			if_block(node_4, ($$render) => {
-				if (get(place) >= 0) $$render(consequent_1);
-			});
-			var node_5 = sibling(node_4);
-			var consequent_2 = ($$anchor) => {
-				var fragment_3 = root_3$2();
-				var text_6 = sibling(first_child(fragment_3), 1, true);
-				template_effect(($0) => set_text(text_6, $0), [() => avancee(get(playlist), vues.combien(get(playlist).videos))]);
 				append($$anchor, fragment_3);
 			};
-			var d =   user_derived(() => vues.combien(get(playlist).videos));
-			if_block(node_5, ($$render) => {
-				if (get(d)) $$render(consequent_2);
+			if_block(node_10, ($$render) => {
+				if (get(place) >= 0) $$render(consequent_5);
 			});
-			template_effect(($0) => set_text(text_4, $0), [() => nomListe(get(playlist))]);
-			append($$anchor, fragment_1);
-		};
-		if_block(node_3, ($$render) => {
-			if (get(playlist)) $$render(consequent_3);
-		});
-		var node_6 = sibling(node_3);
-		var consequent_5 = ($$anchor) => {
-			var fragment_4 = root_6$2();
-			var node_7 = first_child(fragment_4);
-			var consequent_4 = ($$anchor) => {
-				append($$anchor, root_5$2());
+			var node_11 = sibling(node_10);
+			var consequent_6 = ($$anchor) => {
+				var fragment_4 = root_6$2();
+				var text_9 = sibling(first_child(fragment_4), 1, true);
+				template_effect(($0) => set_text(text_9, $0), [() => avancee(get(playlist), vues.combien(get(playlist).videos))]);
+				append($$anchor, fragment_4);
 			};
-			if_block(node_7, ($$render) => {
-				if (get(playlist)) $$render(consequent_4);
+			var d =   user_derived(() => vues.combien(get(playlist).videos));
+			if_block(node_11, ($$render) => {
+				if (get(d)) $$render(consequent_6);
 			});
-			var text_7 = sibling(node_7, 1, true);
-			template_effect(($0) => set_text(text_7, $0), [() => horloge(get(video).duree)]);
-			append($$anchor, fragment_4);
-		};
-		if_block(node_6, ($$render) => {
-			if (get(video)?.duree) $$render(consequent_5);
-		});
-		reset(p_3);
-		reset(div_3);
-		var div_4 = sibling(div_3, 2);
-		var a_2 = child(div_4);
-		var node_8 = child(a_2);
-		Youtube(node_8, {});
-		var text_8 = sibling(node_8, 1, true);
-		reset(a_2);
-		var button = sibling(a_2, 2);
-		var node_9 = child(button);
-		var consequent_6 = ($$anchor) => {
-			var fragment_5 = root_7$2();
-			var node_10 = first_child(fragment_5);
-			Icone(node_10, { nom: "coche" });
-			var text_9 = sibling(node_10, 1, true);
-			template_effect(($0) => set_text(text_9, $0), [() => t("vue")]);
-			append($$anchor, fragment_5);
-		};
-		var alternate = ($$anchor) => {
-			var text_10 = text();
-			template_effect(($0) => set_text(text_10, $0), [() => t("marquerVue")]);
-			append($$anchor, text_10);
+			template_effect(($0) => set_text(text_7, $0), [() => nomListe(get(playlist))]);
+			append($$anchor, fragment_2);
 		};
 		if_block(node_9, ($$render) => {
-			if (get(vue)) $$render(consequent_6);
+			if (get(playlist)) $$render(consequent_7);
+		});
+		var node_12 = sibling(node_9);
+		var consequent_9 = ($$anchor) => {
+			var fragment_5 = root_9$2();
+			var node_13 = first_child(fragment_5);
+			var consequent_8 = ($$anchor) => {
+				append($$anchor, root_8$2());
+			};
+			if_block(node_13, ($$render) => {
+				if (get(playlist)) $$render(consequent_8);
+			});
+			var text_10 = sibling(node_13, 1, true);
+			template_effect(($0) => set_text(text_10, $0), [() => horloge(get(video).duree)]);
+			append($$anchor, fragment_5);
+		};
+		if_block(node_12, ($$render) => {
+			if (get(video)?.duree) $$render(consequent_9);
+		});
+		var node_14 = sibling(node_12);
+		var consequent_11 = ($$anchor) => {
+			var fragment_6 = root_11$1();
+			var node_15 = first_child(fragment_6);
+			var consequent_10 = ($$anchor) => {
+				append($$anchor, root_10$2());
+			};
+			if_block(node_15, ($$render) => {
+				if (get(playlist) || get(video)?.duree) $$render(consequent_10);
+			});
+			var a_2 = sibling(node_15);
+			attribute_effect(a_2, ($0, $1) => ({
+				class: "ta-lien",
+				title: $0,
+				...$1
+			}), [() => t("jeuVideos", { jeu: get(jeu).nom }), () => lien({
+				vue: "archives",
+				onglet: "jeux",
+				jeu: get(jeu).id
+			})]);
+			var text_11 = only_child(a_2, true);
+			template_effect(() => set_text(text_11, get(jeu).nom));
+			append($$anchor, fragment_6);
+		};
+		if_block(node_14, ($$render) => {
+			if (get(jeu)) $$render(consequent_11);
+		});
+		reset(p_5);
+		reset(div_4);
+		var div_5 = sibling(div_4, 2);
+		var a_3 = child(div_5);
+		var node_16 = child(a_3);
+		Youtube(node_16, {});
+		var text_12 = sibling(node_16, 1, true);
+		reset(a_3);
+		var button_1 = sibling(a_3, 2);
+		var node_17 = child(button_1);
+		var consequent_12 = ($$anchor) => {
+			var fragment_7 = root_12$1();
+			var node_18 = first_child(fragment_7);
+			Icone(node_18, { nom: "coche" });
+			var text_13 = sibling(node_18, 1, true);
+			template_effect(($0) => set_text(text_13, $0), [() => t("vue")]);
+			append($$anchor, fragment_7);
+		};
+		var alternate = ($$anchor) => {
+			var text_14 = text();
+			template_effect(($0) => set_text(text_14, $0), [() => t("marquerVue")]);
+			append($$anchor, text_14);
+		};
+		if_block(node_17, ($$render) => {
+			if (get(vue)) $$render(consequent_12);
 			else $$render(alternate, -1);
 		});
-		reset(button);
-		var button_1 = sibling(button, 2);
-		var node_11 = child(button_1);
+		reset(button_1);
+		var node_19 = sibling(button_1, 2);
+		var consequent_13 = ($$anchor) => {
+			var button_2 = root_13$1();
+			var node_20 = child(button_2);
+			{
+				let $0 =   user_derived(() => get(gardee) ? "signetPlein" : "signet");
+				Icone(node_20, { get nom() {
+					return get($0);
+				} });
+			}
+			var text_15 = sibling(node_20, 1, true);
+			reset(button_2);
+			template_effect(($0, $1) => {
+				set_class(button_2, 1, clsx(["ta-bouton", get(gardee) && "ta-bouton--vue"]));
+				set_attribute(button_2, "aria-pressed", get(gardee));
+				set_attribute(button_2, "title", $0);
+				set_text(text_15, $1);
+			}, [() => get(gardee) ? t("plusTardOter") : void 0, () => t("plusTard")]);
+			delegated("click", button_2, () => plusTard.basculer(get(fiche)));
+			append($$anchor, button_2);
+		};
+		if_block(node_19, ($$render) => {
+			if (get(fiche)) $$render(consequent_13);
+		});
+		var node_21 = sibling(node_19, 2);
+		var consequent_15 = ($$anchor) => {
+			var button_3 = root_15$1();
+			var node_22 = child(button_3);
+			var consequent_14 = ($$anchor) => {
+				append($$anchor, root_14$1());
+			};
+			var alternate_1 = ($$anchor) => {
+				Icone($$anchor, { nom: "de" });
+			};
+			if_block(node_22, ($$render) => {
+				if (surprise.cherche) $$render(consequent_14);
+				else $$render(alternate_1, -1);
+			});
+			var text_16 = sibling(node_22, 1, true);
+			reset(button_3);
+			template_effect(($0, $1) => {
+				set_attribute(button_3, "title", $0);
+				button_3.disabled = surprise.cherche;
+				set_text(text_16, $1);
+			}, [() => t("surprendsAide"), () => t("surpriseAutre")]);
+			delegated("click", button_3, () => void autre());
+			append($$anchor, button_3);
+		};
+		if_block(node_21, ($$render) => {
+			if (surprise.derniere === $$props.route.video) $$render(consequent_15);
+		});
+		var button_4 = sibling(node_21, 2);
+		var node_23 = child(button_4);
 		{
 			let $0 =   user_derived(() => get(copie) ? "coche" : "partager");
-			Icone(node_11, { get nom() {
+			Icone(node_23, { get nom() {
 				return get($0);
 			} });
 		}
-		var text_11 = sibling(node_11, 1, true);
-		reset(button_1);
-		var node_12 = sibling(button_1, 2);
+		var text_17 = sibling(node_23, 1, true);
+		reset(button_4);
+		var node_24 = sibling(button_4, 2);
 		{
 			let $0 =   user_derived(() => t("plusOptions"));
 			let $1 =   user_derived(() => menuVideo($$props.route.video, get(vraieListe)));
-			Menu(node_12, {
+			Menu(node_24, {
 				grand: true,
 				get nom() {
 					return get($0);
@@ -16701,14 +23991,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				}
 			});
 		}
-		reset(div_4);
+		reset(div_5);
+		reset(div_3);
 		reset(div_2);
-		reset(div_1);
-		var node_13 = sibling(div_1, 2);
-		var consequent_9 = ($$anchor) => {
-			var section = root_9$2();
-			var a_3 = child(section);
-			Avatar(child(a_3), {
+		var node_25 = sibling(div_2, 2);
+		var consequent_18 = ($$anchor) => {
+			var section = root_17$1();
+			var a_4 = child(section);
+			Avatar(child(a_4), {
 				get src() {
 					return get(s).avatar;
 				},
@@ -16717,56 +24007,109 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				},
 				taille: 72
 			});
-			reset(a_3);
-			var div_5 = sibling(a_3, 2);
-			var h2 = child(div_5);
-			var a_4 = child(h2);
-			var text_12 = only_child(a_4, true);
-			var node_15 = sibling(a_4);
-			var consequent_7 = ($$anchor) => {
+			reset(a_4);
+			var div_6 = sibling(a_4, 2);
+			var h2 = child(div_6);
+			var a_5 = child(h2);
+			var text_18 = only_child(a_5, true);
+			var node_27 = sibling(a_5);
+			var consequent_16 = ($$anchor) => {
 				Verifie($$anchor, {});
 			};
-			if_block(node_15, ($$render) => {
-				if (get(s).partenaire) $$render(consequent_7);
+			if_block(node_27, ($$render) => {
+				if (get(s).partenaire) $$render(consequent_16);
 			});
 			reset(h2);
-			var node_16 = sibling(h2);
-			var consequent_8 = ($$anchor) => {
-				var p_4 = root_8$2();
-				var text_13 = only_child(p_4, true);
-				template_effect(($0) => set_text(text_13, $0), [() => t("followers", { n: abrege(get(s).followers) })]);
-				append($$anchor, p_4);
+			var node_28 = sibling(h2);
+			var consequent_17 = ($$anchor) => {
+				var p_6 = root_16$1();
+				var text_19 = only_child(p_6, true);
+				template_effect(($0) => set_text(text_19, $0), [() => t("followers", { n: abrege(get(s).followers) })]);
+				append($$anchor, p_6);
 			};
-			if_block(node_16, ($$render) => {
-				if (get(s).followers !== void 0) $$render(consequent_8);
+			if_block(node_28, ($$render) => {
+				if (get(s).followers !== void 0) $$render(consequent_17);
 			});
-			reset(div_5);
-			var a_5 = sibling(div_5, 2);
-			var text_14 = only_child(a_5, true);
+			reset(div_6);
+			var a_6 = sibling(div_6, 2);
+			var text_20 = only_child(a_6, true);
 			reset(section);
 			template_effect(($0, $1) => {
-				set_attribute(a_3, "href", `https://www.twitch.tv/${get(s).login ?? ""}`);
-				set_attribute(a_3, "aria-label", $0);
 				set_attribute(a_4, "href", `https://www.twitch.tv/${get(s).login ?? ""}`);
-				set_text(text_12, get(s).nom);
+				set_attribute(a_4, "aria-label", $0);
 				set_attribute(a_5, "href", `https://www.twitch.tv/${get(s).login ?? ""}`);
-				set_text(text_14, $1);
+				set_text(text_18, get(s).nom);
+				set_attribute(a_6, "href", `https://www.twitch.tv/${get(s).login ?? ""}`);
+				set_text(text_20, $1);
 			}, [() => t("pageTwitch", { nom: get(s).nom }), () => t($$props.chaine.enLive ? "regarderLive" : "voirChaine")]);
 			append($$anchor, section);
 		};
-		if_block(node_13, ($$render) => {
-			if (get(s)) $$render(consequent_9);
+		if_block(node_25, ($$render) => {
+			if (get(s)) $$render(consequent_18);
 		});
-		var node_17 = sibling(node_13, 2);
-		var consequent_13 = ($$anchor) => {
-			var section_1 = root_11$1();
-			var div_6 = child(section_1);
-			var h2_1 = child(div_6);
-			var text_15 = only_child(h2_1, true);
-			var node_18 = sibling(h2_1);
-			var consequent_10 = ($$anchor) => {
-				var a_6 = root_10$2();
-				attribute_effect(a_6, ($0) => ({
+		var node_29 = sibling(node_25, 2);
+		var consequent_19 = ($$anchor) => {
+			var section_1 = root_18$1();
+			var div_7 = child(section_1);
+			var h2_1 = child(div_7);
+			var text_21 = only_child(h2_1, true);
+			var a_7 = sibling(h2_1);
+			attribute_effect(a_7, ($0) => ({
+				class: "ta-lien ta-tout-lire",
+				...$0
+			}), [() => lien({
+				vue: "archives",
+				onglet: "liste"
+			})]);
+			var text_22 = child(a_7, true);
+			Icone(sibling(text_22), {
+				nom: "droite",
+				taille: 16
+			});
+			reset(a_7);
+			reset(div_7);
+			var div_8 = sibling(div_7, 2);
+			each(div_8, 21, () => get(file).slice(0, 12), (f) => f.id, ($$anchor, f) => {
+				{
+					let $0 =   user_derived(() => streamerDe(get(f)));
+					let $1 =   user_derived(() => quandVideo(get(f)));
+					CarteVideo($$anchor, {
+						get streamer() {
+							return get($0);
+						},
+						get chaine() {
+							return get(f).chaine;
+						},
+						get video() {
+							return get(f);
+						},
+						get liste() {
+							return get(f).liste;
+						},
+						get bas() {
+							return get($1);
+						},
+						file: true
+					});
+				}
+			});
+			reset(div_8);
+			reset(section_1);
+			template_effect(($0, $1) => {
+				set_text(text_21, $0);
+				set_text(text_22, $1);
+			}, [() => t("suiteListe"), () => t("maListe")]);
+			append($$anchor, section_1);
+		};
+		var consequent_23 = ($$anchor) => {
+			var section_2 = root_20$1();
+			var div_9 = child(section_2);
+			var h2_2 = child(div_9);
+			var text_23 = only_child(h2_2, true);
+			var node_31 = sibling(h2_2);
+			var consequent_20 = ($$anchor) => {
+				var a_8 = root_19$1();
+				attribute_effect(a_8, ($0) => ({
 					class: "ta-lien ta-tout-lire",
 					...$0
 				}), [() => lien({
@@ -16774,92 +24117,79 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					login: $$props.route.login,
 					liste: get(playlist).id
 				})]);
-				var text_16 = child(a_6, true);
-				Icone(sibling(text_16), {
+				var text_24 = child(a_8, true);
+				Icone(sibling(text_24), {
 					nom: "droite",
 					taille: 16
 				});
-				reset(a_6);
-				template_effect(($0) => set_text(text_16, $0), [() => t("toutAfficher")]);
-				append($$anchor, a_6);
+				reset(a_8);
+				template_effect(($0) => set_text(text_24, $0), [() => t("toutAfficher")]);
+				append($$anchor, a_8);
 			};
-			if_block(node_18, ($$render) => {
-				if (get(playlist)) $$render(consequent_10);
+			if_block(node_31, ($$render) => {
+				if (get(playlist)) $$render(consequent_20);
 			});
-			reset(div_6);
-			var div_7 = sibling(div_6, 2);
-			var node_20 = child(div_7);
-			var consequent_11 = ($$anchor) => {
+			reset(div_9);
+			var div_10 = sibling(div_9, 2);
+			var node_33 = child(div_10);
+			var consequent_21 = ($$anchor) => {
 				Fantomes($$anchor, { n: 3 });
 			};
-			var consequent_12 = ($$anchor) => {
-				var fragment_9 = comment();
-				each(first_child(fragment_9), 17, () => get(voisines), (v) => v.id, ($$anchor, v) => {
+			var consequent_22 = ($$anchor) => {
+				var fragment_13 = comment();
+				each(first_child(fragment_13), 17, () => get(voisines), (v) => v.id, ($$anchor, v) => {
 					{
-						let $0 =   user_derived(() => vers(get(v).id));
-						let $1 =   user_derived(() => $$props.chaine.yt?.titre ?? "");
-						let $2 =   user_derived(() => get(v).duree ? horloge(get(v).duree) : void 0);
-						let $3 =   user_derived(() => quandVideo(get(v)));
-						let $4 =   user_derived(() => menuCarte(get(v).id, get(vraieListe)));
-						let $5 =   user_derived(() => vues.est(get(v).id));
-						Carte($$anchor, {
-							get vers() {
-								return get($0);
-							},
-							get titre() {
-								return get(v).titre;
-							},
-							get vignette() {
-								return get(v).id;
-							},
+						let $0 =   user_derived(() => $$props.chaine.yt?.titre ?? "");
+						let $1 =   user_derived(() => get(playlist)?.id ?? $$props.route.liste);
+						let $2 =   user_derived(() => quandVideo(get(v)));
+						CarteVideo($$anchor, {
 							get streamer() {
 								return get(s);
 							},
 							get chaine() {
+								return get($0);
+							},
+							get video() {
+								return get(v);
+							},
+							get liste() {
 								return get($1);
 							},
-							get haut() {
-								return get($2);
-							},
 							get bas() {
-								return get($3);
-							},
-							get menu() {
-								return get($4);
-							},
-							get vue() {
-								return get($5);
+								return get($2);
 							}
 						});
 					}
 				});
-				append($$anchor, fragment_9);
+				append($$anchor, fragment_13);
 			};
-			if_block(node_20, ($$render) => {
-				if (get(charge) && !get(voisines).length) $$render(consequent_11);
-				else if (get(s)) $$render(consequent_12, 1);
+			if_block(node_33, ($$render) => {
+				if (get(charge) && !get(voisines).length) $$render(consequent_21);
+				else if (get(s)) $$render(consequent_22, 1);
 			});
-			reset(div_7);
-			reset(section_1);
-			template_effect(($0) => set_text(text_15, $0), [() => t(get(playlist)?.id.startsWith("UU") ? "autresVideos" : "memePlaylist")]);
-			append($$anchor, section_1);
+			reset(div_10);
+			reset(section_2);
+			template_effect(($0) => set_text(text_23, $0), [() => t(get(playlist)?.id.startsWith("UU") ? "autresVideos" : "memePlaylist")]);
+			append($$anchor, section_2);
 		};
-		if_block(node_17, ($$render) => {
-			if (get(charge) || get(voisines).length) $$render(consequent_13);
+		if_block(node_29, ($$render) => {
+			if (get(file).length) $$render(consequent_19);
+			else if (get(charge) || get(voisines).length) $$render(consequent_23, 1);
 		});
 		template_effect(($0, $1, $2, $3, $4, $5, $6) => {
-			set_text(text_2, $0);
-			set_attribute(h1, "title", get(video)?.titre);
-			set_text(text_3, $1);
-			set_attribute(a_2, "href", $2);
-			set_text(text_8, $3);
-			set_class(button, 1, clsx(["ta-bouton", get(vue) && "ta-bouton--vue"]));
-			set_attribute(button, "aria-label", $4);
-			set_attribute(button, "title", $5);
-			set_text(text_11, $6);
+			set_class(div, 1, clsx(["ta-lecteur", double.adresse && "ta-lecteur--deux"]));
+			set_text(text_5, $0);
+			set_attribute(h1, "title", get(titre));
+			set_text(text_6, $1);
+			set_attribute(a_3, "href", $2);
+			set_text(text_12, $3);
+			set_class(button_1, 1, clsx(["ta-bouton", get(vue) && "ta-bouton--vue"]));
+			set_attribute(button_1, "aria-label", $4);
+			set_attribute(button_1, "title", $5);
+			set_text(text_17, $6);
 		}, [
-			() => get(video) ? quandVideo(get(video)) || t("archiveYT") : get(charge) ? "…" : t("archiveYT"),
-			() => get(video)?.titre ?? (get(charge) ? " " : t("videoYT")),
+			() => get(video) ?? get(fiche) ? quandVideo(get(video) ?? get(fiche)) || t("archiveYT") : get(charge) ? "…" : t("archiveYT"),
+			() => get(titre) ?? (get(charge) ? " " : t("videoYT")),
 			() => surYoutube({
 				video: $$props.route.video,
 				liste: get(vraieListe)
@@ -16869,8 +24199,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			() => get(vue) ? t("retirerCoche") : void 0,
 			() => t(get(copie) ? "lienCopie" : "partager")
 		]);
-		delegated("click", button, () => vues.marquer($$props.route.video, !get(vue)));
-		delegated("click", button_1, partager);
+		delegated("click", button_1, () => vues.marquer($$props.route.video, !get(vue)));
+		delegated("click", button_4, partager);
 		append($$anchor, fragment);
 		pop();
 	}
@@ -16999,271 +24329,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			out.push(text);
 		}
 		return out.slice(0, 14);
-	}
-
-	var TOKEN = /(-?)(?:"([^"]*)(?:"|$)|«\s*([^»]*?)\s*(?:»|$)|“([^”]*)(?:”|$)|(\S+))/g;
-
-	function parseQuery(input) {
-		const query = {
-			groups: [],
-			excluded: []
-		};
-		let joinNext = false;
-		for (const m of input.matchAll(TOKEN)) {
-			const quoted = m[2] ?? m[3] ?? m[4];
-			const bare = m[5];
-			if (!m[1] && (bare === "|" || bare === "OU" || bare === "OR")) {
-				joinNext = query.groups.length > 0;
-				continue;
-			}
-			const text = (quoted ?? bare ?? "").trim();
-			if (!/[\p{L}\p{N}]/u.test(text)) continue;
-			const term = {
-				text,
-				kind: quoted === void 0 ? "word" : "exact"
-			};
-			if (quoted !== void 0 && !/["»”]$/.test(m[0])) term.open = true;
-			if (m[1]) {
-				query.excluded.push(term);
-				continue;
-			}
-			if (joinNext) query.groups.at(-1).push(term);
-			else query.groups.push([term]);
-			joinNext = false;
-		}
-		return query;
-	}
-	var isEmpty = (q) => q.groups.length === 0;
-	var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-	var letters = (s) => escape(s.replace(/œ/g, "oe").replace(/æ/g, "ae")).replace(/oe/g, "(?:oe|œ)").replace(/ae/g, "(?:ae|æ)");
-	var START = "(?<![\\p{L}\\p{N}])";
-	var END = "(?![\\p{L}\\p{N}])";
-	var REST = "[\\p{L}\\p{N}]*";
-	var GAP = "[^\\p{L}\\p{N}]+";
-	var MAYBE_GAP = "[^\\p{L}\\p{N}]*";
-	var make = (source, needle) => ({
-		pattern: new RegExp(source, "gu"),
-		needle: needle && !/oe|ae|œ|æ/.test(needle) ? needle : void 0
-	});
-
-	function toMatcher(term, { whole }) {
-		const flat = normalize(term.text);
-		const parts = words(flat);
-		if (!parts.length) return void 0;
-		if (parts.some(isUnspaced)) return make(parts.map(letters).join(MAYBE_GAP), parts.length === 1 ? parts[0] : void 0);
-		if (term.kind === "exact") return make(START + parts.map(letters).join(GAP) + (term.open ? REST : END), parts[0]);
-		if (/^[\p{L}\p{N}]+[+#]+$/u.test(flat)) return make(START + escape(flat), flat);
-		const last = parts.at(-1);
-		const forms = inflections(last).map(letters).join("|");
-		const tail = !whole && last.length > 1 ? `(?:${letters(last)}${REST}|(?:${forms})${END})` : `(?:${forms})${END}`;
-		if (parts.length === 1) {
-			const stem = inflections(last).reduce((a, b) => {
-				let i = 0;
-				while (i < a.length && a[i] === b[i]) i++;
-				return a.slice(0, i);
-			});
-			return make(START + tail, stem);
-		}
-		return make(START + parts.slice(0, -1).map((p) => letters(p) + MAYBE_GAP).join("") + tail, parts[0]);
-	}
-
-	function splitMatcher(word) {
-		const joined = words(normalize(word)).join("");
-		if (joined.length < 5 || isUnspaced(joined)) return void 0;
-		return make(START + [...joined].map(escape).join("[^\\p{L}\\p{N}]?") + END);
-	}
-	var STOPWORDS = Object.fromEntries(Object.entries({
-		fr: `a ai aie aient aies ait alors apres as au aucun aucune aujourd auquel aura aurait aussi autre autres aux avaient avais avait avant avec avez aviez avoir avons ayant beaucoup bien bon bonne bonjour bref c ca car ce ceci cela celle celles celui cependant ces cet cette ceux chaque chez chose choses ci comme comment d dans de deja depuis derriere des desormais deux devant dire dis disait dit dites dix doit doivent donc donne donner dont du elle elles en encore enfin ensuite entre es est et etaient etais etait etant etc ete etes etre eu eux fais faisait fait faire fallait faut fois font grand grande gros gens genre hein hop ici il ils j jamais je jour juste l la la-bas laquelle le lequel les lesquels leur leurs loin lors lorsque lui m ma maintenant mais mal me meme memes merci mes met mettre mieux mis moi moins moment mon monde n ne ni nom non nos notre nous nouveau nouvelle on ont ou oui par parce parfois parle parler parmi partie partir pas passe pendant petit petite peu peut peuvent peux place plein plus plusieurs plutot point pour pourquoi pourrait pouvait pouvez pouvoir premier premiere presque pris prend prendre puis puisque qu quand quasi que quel quelle quelles quelque quelques quels qui quoi rien s sa sais sait salut sans se selon sera serait ses seulement si sinon sir soi sois soit sommes son sont sous souvent suis sur surtout t ta tant te tel telle tellement temps tes toi ton toujours tous tout toute toutes tres trois trop trouve trouver truc trucs tu un une va vais vas venir vers veut veux video videos vient vois voit voila voir vont vos votre vous vraiment vrai vu y yeux coup cote effectivement forcement finalement justement simplement exactement petits grands ouais voulait quatre cinq musique applaudissements pourrais dirais allez aller allait mettre met arrive arriver regarder regardez parait semble peut-etre abonner abonnez`,
-		en: `a able about above actually after again against ago ain all almost already also although always am an and another any anybody anyone anything are aren around as at away back basically be became because become been before being below best better between big both but by call called came can cannot can't come comes could couldn d did didn different do does doesn doing don done down during each either else end enough even ever every everybody everyone everything exactly far few find first for from get gets getting give given go goes going gonna good got gotta great guess guy guys had has have haven having he hello her here hers him his how however i if in instead into is isn it its itself just keep kind kinda know known last least left less let lets like little ll look looking looks lot lots made make makes making many may maybe me mean means might mine more most much must my myself need needs never new next nice no nobody none nor not nothing now of off oh ok okay old on once one ones only onto or other others our ours out over own part people perhaps place point pretty probably put quite rather re really right s said same saw say saying says second see seen set she should show shows simply since so some somebody someone something sometimes somewhere sort start started still stuff such sure t take taken takes talk talking tell than thank thanks that the their them themselves then there these they thing things think this those though three through time times to today together too took towards tried try trying two um under until up upon us use used using ve very video videos wanna want wanted wants was wasn watch way we welcome well went were weren what whatever when where whether which while who whole whom whose why will with within without won work working works would wouldn wow yeah year years yes yet you your yours yourself music applause laughter doesn't don't didn't that's it's`,
-		es: `a al algo alguien algun alguna ahi ahora antes aqui asi aunque bien bueno cada casi como con contra creo cual cuando cuanto de del desde donde dos durante el ella ellos en entonces entre era eran eres es esa ese eso esos esta estaba estan estar estas este esto estos estoy fue fueron gente gracias ha hablar hacer hace hacia han hasta hay he hemos hola hoy ir la las le les lo los luego mas me mejor menos mi mis mismo momento mucha mucho muchos muy nada ni no nos nosotros nunca o os otra otro otros para parte pero poco podemos porque por primero pues puede pueden que quien quiero se sea segun ser si sido siempre sin sobre son su sus tal tambien tan tanto te tener tengo tiempo tiene tienen toda todo todos tu tus un una uno unos usted va vamos van ver verdad vez y ya yo cosas cosa decir digo dice musica`,
-		de: `aber alle alles als also am an auch auf aus bei beim bin bis bist da damit dann das dass dein dem den denn der des die dies diese dieser dieses doch dort du durch eben ein eine einem einen einer eines einfach er es etwas euch fur ganz geht genau gibt gut habe haben hat hatte hier ich ihm ihn ihr ihre im immer in ins ist ja jetzt kann kein keine konnen man mal mehr mein mich mir mit muss nach naturlich nicht nichts noch nun nur ob oder schon sehr sein seine sich sie sind so soll sondern uber um und uns unser unter viel vom von vor war waren was weil wenn wer werden wie wieder wir wird wo wurde zu zum zur zwei leute sagen machen macht musik`,
-		it: `a abbiamo ad adesso ai al alla alle allora anche ancora avere aveva bene c che chi ci ciao come con cosa cose cosi da dal dalla degli dei del della delle di dire dove due e ecco ed era essere fa fare fatto gli grazie ha hai hanno ho i il in io la le lei lo loro lui ma mi mio molto ne nei nel nella no noi non nostro o ogni oggi per perche pero piu poco poi proprio puo qua qualcosa quando quanto quella quelle quelli quello questa queste questi questo qui quindi sa se sempre senza si siamo sia sono sta stato su sua sul sulla suo tempo ti tra tu tutta tutte tutti tutto un una uno va vi via voi volta musica`,
-		pt: `a agora ai ainda ali alguem algum alguma antes ao aos aqui as assim ate bem boa bom cada coisa coisas com como da dar das de dela dele demais depois do dos e ela elas ele eles em entao entre era essa esse esta estao estar estava este eu faz fazer foi for gente ha hoje isso isto ja la lá lhe mais mas me mesmo meu minha muito muita na nada nao nas nem no nos nossa nosso numa o obrigado oi onde os ou outra outro para pela pelo pessoal pode por porque pouco pra primeiro quando que quem se sem sempre ser seu sua so sobre tambem tem tempo tenho ter teu toda todo todos tudo um uma vai vamos voce voces vez musica`
-	}).map(([lang, list]) => [lang, new Set(list.split(/\s+/))]));
-	var ALL = new Set(Object.values(STOPWORDS).flatMap((s) => [...s]));
-
-	var isStopword = (word, lang) => (lang && STOPWORDS[lang] ? STOPWORDS[lang] : ALL).has(word);
-
-	function detectLanguage(normalized, sample = 600) {
-		const list = words(normalized.slice(0, 4e4)).slice(0, sample);
-		if (list.length < 12) return void 0;
-		const [first, second] = Object.entries(STOPWORDS).map(([lang, set]) => [lang, list.filter((w) => set.has(w)).length / list.length]).sort((a, b) => b[1] - a[1]);
-		return first && second && first[1] > .2 && first[1] > second[1] * 1.15 ? first[0] : void 0;
-	}
-
-	var LAST_LINE = 8;
-	function toDoc(meta, transcript) {
-		const lines = transcript.texts.map((t) => t.replace(/\s+/g, " ").trim());
-		const offsets = [];
-		let at = 0;
-		for (const line of lines) {
-			offsets.push(at);
-			at += line.length + 1;
-		}
-		const raw = lines.join("\n");
-		const flat = normalize(raw);
-		const last = transcript.starts.at(-1) ?? 0;
-		return {
-			meta,
-			raw,
-			flat,
-			offsets,
-			starts: transcript.starts,
-			end: Math.max(meta.duration ?? 0, last + (meta.duration ? 0 : LAST_LINE)),
-			lang: detectLanguage(flat) ?? (transcript.lang.split("-")[0] || void 0)
-		};
-	}
-
-	function floorIndex(sorted, value) {
-		let lo = 0;
-		let hi = sorted.length - 1;
-		while (lo < hi) {
-			const mid = lo + hi + 1 >> 1;
-			if (sorted[mid] <= value) lo = mid;
-			else hi = mid - 1;
-		}
-		return lo;
-	}
-	var lineEnd = (doc, line) => Math.max(doc.starts[line + 1] ?? doc.end, doc.starts[line]);
-	var lineText = (doc, line) => doc.raw.slice(doc.offsets[line], (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1);
-
-	function timeAt(doc, position, line = floorIndex(doc.offsets, position)) {
-		const start = doc.starts[line];
-		const length = (doc.offsets[line + 1] ?? doc.raw.length + 1) - 1 - doc.offsets[line];
-		return start + (length > 0 ? (position - doc.offsets[line]) / length : 0) * Math.min(lineEnd(doc, line) - start, Math.max(4, length / 9));
-	}
-
-	function compile(query, options, extra = []) {
-		const usable = (m) => m !== void 0;
-		return {
-			groups: query.groups.map((terms, i) => [...terms.map((t) => toMatcher(t, options)), ...extra[i] ?? []].filter(usable)).filter((g) => g.length > 0),
-			excluded: query.excluded.map((t) => toMatcher(t, { whole: true })).filter(usable),
-			options
-		};
-	}
-	function locate(doc, matchers, group) {
-		const found = [];
-		matchers.forEach(({ pattern, needle }, matcher) => {
-			if (needle && !doc.flat.includes(needle)) return;
-			for (const m of doc.flat.matchAll(pattern)) {
-				if (!m[0]) continue;
-				found.push({
-					from: m.index,
-					to: m.index + m[0].length,
-					time: timeAt(doc, m.index),
-					group,
-					matcher
-				});
-			}
-		});
-		if (matchers.length < 2) return found;
-		found.sort((a, b) => a.from - b.from || b.to - a.to);
-		const kept = [];
-		for (const f of found) if (!kept.length || f.from >= kept.at(-1).to) kept.push(f);
-		return kept;
-	}
-
-	function windows(all, groupCount, near) {
-		const counts = new Array(groupCount).fill(0);
-		let covered = 0;
-		let left = 0;
-		const out = [];
-		for (let right = 0; right < all.length; right++) {
-			if (counts[all[right].group]++ === 0) covered++;
-			let best = -1;
-			while (covered === groupCount) {
-				best = left;
-				if (--counts[all[left++].group] === 0) covered--;
-			}
-			if (best < 0 || all[right].time - all[best].time > near) continue;
-			out.push(all.slice(best, right + 1));
-			counts.fill(0);
-			covered = 0;
-			left = right + 1;
-		}
-		return out;
-	}
-
-	function clusters(all, gap) {
-		const out = [];
-		for (const f of all) {
-			const current = out.at(-1);
-			if (current && f.time - current.at(-1).time <= gap && f.time - current[0].time <= gap * 3) current.push(f);
-			else out.push([f]);
-		}
-		return out;
-	}
-
-	function union(marks) {
-		const out = [];
-		for (const [from, to] of marks.sort((a, b) => a[0] - b[0])) {
-			const last = out.at(-1);
-			if (last && from <= last[1]) last[1] = Math.max(last[1], to);
-			else out.push([from, to]);
-		}
-		return out;
-	}
-	function toHit(doc, found) {
-		const line = floorIndex(doc.offsets, found[0].from);
-		const marks = [];
-		let text = "";
-		let shown = -1;
-		for (const l of   new Set([line, ...found.flatMap((f) => [floorIndex(doc.offsets, f.from), floorIndex(doc.offsets, f.to - 1)])])) {
-			if (shown >= 0) text += l === shown + 1 ? " " : " … ";
-			const base = text.length - doc.offsets[l];
-			const content = lineText(doc, l);
-			const end = doc.offsets[l] + content.length;
-			for (const f of found) {
-				const from = Math.max(f.from, doc.offsets[l]);
-				let to = Math.min(f.to, end);
-				while (to < f.to && to > from && !/[\p{L}\p{N}]/u.test(doc.raw[to - 1])) to--;
-				if (from < to) marks.push([from + base, to + base]);
-			}
-			text += content;
-			shown = l;
-		}
-		const time = found[0].time;
-		const count = new Set(found.map((f) => f.from)).size;
-		return {
-			videoId: doc.meta.id,
-			time,
-			until: found.at(-1).time,
-			line,
-			text,
-			marks: union(marks),
-			count,
-			score: new Set(found.map((f) => `${f.group}:${f.matcher}`)).size + Math.min(count, 9) / 10
-		};
-	}
-	function searchDoc(doc, { groups, excluded, options }) {
-		if (!groups.length || !doc.raw) return [];
-		const perGroup = groups.map((matchers, i) => locate(doc, matchers, i));
-		if (perGroup.some((g) => g.length === 0)) return [];
-		const all = perGroup.flat().sort((a, b) => a.from - b.from || a.to - b.to);
-		let passages;
-		if (options.dense) passages = clusters(all, 20);
-		else if (groups.length > 1 && options.near !== 1e400) passages = windows(all, groups.length, options.near);
-		else {
-			passages = [];
-			let previous = -1;
-			for (const f of all) {
-				const line = floorIndex(doc.offsets, f.from);
-				if (line === previous) passages.at(-1).push(f);
-				else passages.push([f]);
-				previous = line;
-			}
-		}
-		const banned = excluded.length ? locate(doc, excluded, 0) : [];
-		if (banned.length) {
-			if (options.near === 1e400) return [];
-			passages = passages.filter((p) => {
-				const from = p[0].time - options.near;
-				const to = p.at(-1).time + options.near;
-				return !banned.some((b) => b.time >= from && b.time <= to);
-			});
-		}
-		return passages.map((p) => toHit(doc, p));
 	}
 
 	var RULES = [
@@ -20579,7 +27644,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 					login: o?.login ?? colonne.login,
 					liste: liste && !liste.startsWith("ens") ? liste : o?.liste ?? (ici?.vue === "lecture" ? ici.liste : void 0),
 					video,
-					t: t || void 0
+					t,
+					file: ici?.vue === "lecture" && ici.video === video && ici.file || void 0
 				};
 				chemin.aller(vers);
 			};
@@ -20782,9 +27848,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						var fragment_10 = comment();
 						var node_8 = first_child(fragment_10);
 						var consequent_6 = ($$anchor) => {
-							Archives($$anchor, { get onglet() {
-								return get(route).onglet;
-							} });
+							Archives($$anchor, {
+								get onglet() {
+									return get(route).onglet;
+								},
+								get jeu() {
+									return get(route).jeu;
+								}
+							});
 						};
 						var consequent_8 = ($$anchor) => {
 							var fragment_12 = comment();
@@ -21002,6 +28073,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		s.append(n("path", { d: TRACES.coche }));
 		return s;
 	};
+	var PAROLE = () => {
+		const s = n("svg", {
+			class: "ta-icone",
+			width: "11",
+			height: "11",
+			viewBox: "0 0 24 24",
+			fill: "currentColor",
+			"aria-hidden": "true"
+		});
+		s.append(n("path", { d: TRACES.parole }));
+		return s;
+	};
 	var YT = () => {
 		const s = n("svg", {
 			class: "ta-yt",
@@ -21068,19 +28151,35 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			a.replaceChildren(YT());
 			a.title = t("archives");
 		} else mot(haut, t("archives"));
-		a.setAttribute("aria-label", t("archives"));
-		lier(a, {
-			vue: "archives",
-			onglet: "favoris"
-		});
+		a.addEventListener("click", (e) => chemin.clic(porte())(e));
 		boite.after(haut);
 		actifHaut(parcourir);
 	}
+	var porte = () => ({
+		vue: "archives",
+		onglet: alerte.neuves.length ? "decouvrir" : "favoris"
+	});
 	function actifHaut(parcourir) {
+		sonnerHaut();
 		const ici = !!chemin.route;
 		if (haut.dataset.ici === String(ici)) return;
 		haut.dataset.ici = String(ici);
 		parcourir.toggleAttribute("data-tse-repos", ici);
+	}
+
+	function sonnerHaut() {
+		const n = new Set(alerte.neuves.map((a) => a.id)).size, a = haut.matches("a") ? haut : haut.querySelector("a");
+		const nom = n ? t("archivesAlertes", { n }) : t("archives");
+		if (a.getAttribute("aria-label") === nom && a.getAttribute("href") === adresse(porte())) return;
+		a.setAttribute("aria-label", nom);
+		a.href = adresse(porte());
+		a.querySelector(".ta-badge")?.remove();
+		a.classList.toggle("ta-sonne", n > 0);
+		if (n) {
+			const b = el("span", "ta-badge", n > 9 ? "9+" : String(n));
+			b.setAttribute("aria-hidden", "true");
+			a.append(b);
+		}
 	}
 	var onglet;
 	var ongletDe = "";
@@ -21179,6 +28278,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	vues.quand(() => {
 		if (barre) peindreBarre();
 	});
+	alerte.quand(() => {
+		if (barre) peindreBarre();
+		if (haut?.isConnected) sonnerHaut();
+	});
 
 	function accorder(hote, neufs) {
 		const foyer = document.activeElement;
@@ -21211,7 +28314,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 			});
 			const vue = vues.est(c.video.id);
 			const ou = c.playlist && nomListe(c.playlist);
-			a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ""}${ilYA(c.video.le)}${vue ? ` · ${t("dejaVue")}` : ""}`;
+			const mots = alerte.de(c.video.id), motsDits = mots.map((mot) => t("motDit", { mot })).join("\n");
+			a.title = `${c.streamer.nom} · ${c.video.titre}\n${ou ? `${ou}\n` : ""}${ilYA(c.video.le)}${vue ? ` · ${t("dejaVue")}` : ""}${mots.length ? `\n${motsDits}` : ""}`;
 			const img = el("img", "ta-avatar");
 			Object.assign(img, {
 				src: c.streamer.avatar,
@@ -21226,6 +28330,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				img.replaceWith(l);
 			});
 			a.append(img, el("b", "", c.streamer.nom), el("time", "ta-bl-quand", ...vue ? [COCHE()] : [], ilYACourt(c.video.le)), el("small", "", ou || c.video.titre));
+			if (mots.length) {
+				const b = el("span", "ta-bl-mot", PAROLE(), el("span", "ta-invisible", motsDits));
+				a.append(b);
+			}
 			neufs.push(a);
 		}
 		if (siennes.length > DIX) {
@@ -21266,7 +28374,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 						cartes = c;
 						peindreBarre();
 					}
-				});
+				}, Math.min(alerte.depuis(g?.le), manques.depuis(g?.le)));
 				if (debut !== tour) return;
 				if (!neuve.cartes.length && neuve.manquees && g) neuve.cartes = g.v.cartes;
 				await garder(CLE_BARRE, neuve);
@@ -21299,6 +28407,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 				seconde = s;
 				noterBarre();
 				releve.veiller(true);
+				alerte.tenir(cartes);
+				manques.tenir(cartes);
 				if (s % 5 === 0) lireBarre();
 			}
 			tenirHaut();
@@ -21397,6 +28507,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	quandChoix((login, ici) => {
 		accueil.oublier();
 		favoris.oublier();
+		fonds.oublier();
+		ceJour.oublier();
 		entrees.relire(login, ici);
 	});
 	setTimeout(() => void menage(), 2e4);

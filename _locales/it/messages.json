@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Quando apri un canale, in ora locale. Una visita conta una volta per canale ogni tre ore: è un ritmo, non un tempo di visione."
   },
+  "navAnnee": {
+    "message": "Il mio anno"
+  },
+  "descAnnee": {
+    "message": "Gli archivi YouTube che hai guardato negli ultimi dodici mesi. Il conto si fa mentre guardi, su questo computer: nulla ne esce."
+  },
+  "sumWatched": {
+    "message": "di archivi guardati"
+  },
+  "sumFinished": {
+    "message": "visti per intero"
+  },
+  "colWatched": {
+    "message": "Guardato"
+  },
+  "colFinished": {
+    "message": "Per intero"
+  },
+  "valAnneeLongue": {
+    "message": "Il tuo archivio più lungo visto per intero: “$1”, di $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Cancella il mio anno"
+  },
+  "resetAnneeTitle": {
+    "message": "Cancellare il tuo anno?"
+  },
+  "resetAnneeText": {
+    "message": "Il tempo guardato, gli archivi visti per intero e il più lungo ripartiranno da zero. I video visti, iniziati o salvati non vengono toccati."
+  },
   "navDiagnose": {
     "message": "Salute dei selettori"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Incolla l'indirizzo del suo canale o di una playlist. Il tuo link ha la precedenza su quello trovato automaticamente."
+  },
+  "ytMotNom": {
+    "message": "Avviso parola"
+  },
+  "ytMotDesc": {
+    "message": "Scrivi una parola, per esempio il tuo nickname: un badge appare su «Archivio» quando un nuovo archivio dei canali che segui la pronuncia. I sottotitoli di YouTube a volte scrivono un nickname come lo sentono: aggiungi anche quelle grafie."
+  },
+  "ytMotChamp": {
+    "message": "Una parola, un nickname…"
+  },
+  "ytMotCourt": {
+    "message": "Almeno tre lettere: una parola più corta si direbbe ovunque."
+  },
+  "ytMotDeja": {
+    "message": "Questa parola c’è già."
+  },
+  "ytMotPlein": {
+    "message": "Cinque parole al massimo: togline una per aggiungerne un’altra."
+  },
+  "ytMotRetirer": {
+    "message": "Rimuovi la parola «$1»"
+  },
+  "ytMotEtat": {
+    "message": "Archivi controllati: $1. In attesa dei sottotitoli: $2."
   },
   "ytVerification": {
     "message": "Verifica in corso…"

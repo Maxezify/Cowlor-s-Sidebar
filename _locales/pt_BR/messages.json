@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Quando você abre um canal, no horário local. Uma visita conta uma vez por canal a cada três horas: é um ritmo, não tempo de exibição."
   },
+  "navAnnee": {
+    "message": "Meu ano"
+  },
+  "descAnnee": {
+    "message": "Os arquivos do YouTube que você assistiu nos últimos doze meses. Contado enquanto você assiste, neste computador: nada sai dele."
+  },
+  "sumWatched": {
+    "message": "de arquivos assistidos"
+  },
+  "sumFinished": {
+    "message": "vistos até o fim"
+  },
+  "colWatched": {
+    "message": "Assistido"
+  },
+  "colFinished": {
+    "message": "Até o fim"
+  },
+  "valAnneeLongue": {
+    "message": "Seu arquivo mais longo visto até o fim: “$1”, de $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Apagar meu ano"
+  },
+  "resetAnneeTitle": {
+    "message": "Apagar seu ano?"
+  },
+  "resetAnneeText": {
+    "message": "O tempo assistido, os arquivos vistos até o fim e o mais longo voltarão a zero. Seus vídeos vistos, começados ou salvos não são afetados."
+  },
   "navDiagnose": {
     "message": "Saúde dos seletores"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Cole o endereço do canal ou de uma playlist. O seu link tem prioridade sobre o encontrado automaticamente."
+  },
+  "ytMotNom": {
+    "message": "Aviso de palavra"
+  },
+  "ytMotDesc": {
+    "message": "Escreva uma palavra, seu apelido por exemplo: um aviso aparece em “Arquivo” quando um arquivo novo dos canais que você segue a menciona. As legendas do YouTube às vezes escrevem um apelido como o ouvem: adicione também essas grafias."
+  },
+  "ytMotChamp": {
+    "message": "Uma palavra, um apelido…"
+  },
+  "ytMotCourt": {
+    "message": "Pelo menos três letras: uma palavra mais curta apareceria em tudo."
+  },
+  "ytMotDeja": {
+    "message": "Essa palavra já está na lista."
+  },
+  "ytMotPlein": {
+    "message": "No máximo cinco palavras: remova uma para adicionar outra."
+  },
+  "ytMotRetirer": {
+    "message": "Remover a palavra “$1”"
+  },
+  "ytMotEtat": {
+    "message": "Arquivos verificados: $1. Aguardando as legendas: $2."
   },
   "ytVerification": {
     "message": "Verificando…"

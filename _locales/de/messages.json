@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Wann Sie einen Kanal öffnen, in Ortszeit. Ein Besuch zählt einmal pro Kanal und Drei-Stunden-Fenster: Das ist ein Rhythmus, keine Sehdauer."
   },
+  "navAnnee": {
+    "message": "Mein Jahr"
+  },
+  "descAnnee": {
+    "message": "Die YouTube-Archive, die Sie in den letzten zwölf Monaten gesehen haben. Gezählt beim Ansehen, auf diesem Computer: Nichts verlässt ihn."
+  },
+  "sumWatched": {
+    "message": "Archive gesehen"
+  },
+  "sumFinished": {
+    "message": "bis zum Ende gesehen"
+  },
+  "colWatched": {
+    "message": "Gesehen"
+  },
+  "colFinished": {
+    "message": "Bis zum Ende"
+  },
+  "valAnneeLongue": {
+    "message": "Ihr längstes bis zum Ende gesehenes Archiv: „$1“ von $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Mein Jahr löschen"
+  },
+  "resetAnneeTitle": {
+    "message": "Ihr Jahr löschen?"
+  },
+  "resetAnneeText": {
+    "message": "Gesehene Zeit, bis zum Ende gesehene Archive und das längste beginnen wieder bei null. Ihre gesehenen, begonnenen und gemerkten Videos bleiben unberührt."
+  },
   "navDiagnose": {
     "message": "Selektor-Zustand"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Füge die Adresse des Kanals oder einer Playlist ein. Dein Link hat Vorrang vor dem automatisch gefundenen."
+  },
+  "ytMotNom": {
+    "message": "Wort-Hinweis"
+  },
+  "ytMotDesc": {
+    "message": "Gib ein Wort ein, zum Beispiel deinen Namen: Bei „Archiv“ erscheint ein Hinweis, sobald ein neues Archivvideo deiner gefolgten Kanäle es sagt. YouTube-Untertitel schreiben Namen manchmal so, wie sie klingen: Füge auch diese Schreibweisen hinzu."
+  },
+  "ytMotChamp": {
+    "message": "Ein Wort, ein Name…"
+  },
+  "ytMotCourt": {
+    "message": "Mindestens drei Buchstaben: Ein kürzeres Wort fällt überall."
+  },
+  "ytMotDeja": {
+    "message": "Dieses Wort ist schon dabei."
+  },
+  "ytMotPlein": {
+    "message": "Höchstens fünf Wörter: Entferne eines, um ein anderes hinzuzufügen."
+  },
+  "ytMotRetirer": {
+    "message": "Wort „$1“ entfernen"
+  },
+  "ytMotEtat": {
+    "message": "Geprüfte Archivvideos: $1. Warten auf Untertitel: $2."
   },
   "ytVerification": {
     "message": "Wird geprüft …"

@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Quando abre um canal, na hora local. Uma visita conta uma vez por canal a cada três horas: é um ritmo, não tempo de visualização."
   },
+  "navAnnee": {
+    "message": "O meu ano"
+  },
+  "descAnnee": {
+    "message": "Os arquivos do YouTube que viu nos últimos doze meses. Contado enquanto vê, neste computador: nada sai dele."
+  },
+  "sumWatched": {
+    "message": "de arquivos vistos"
+  },
+  "sumFinished": {
+    "message": "vistos até ao fim"
+  },
+  "colWatched": {
+    "message": "Visto"
+  },
+  "colFinished": {
+    "message": "Até ao fim"
+  },
+  "valAnneeLongue": {
+    "message": "O seu arquivo mais longo visto até ao fim: “$1”, de $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Apagar o meu ano"
+  },
+  "resetAnneeTitle": {
+    "message": "Apagar o seu ano?"
+  },
+  "resetAnneeText": {
+    "message": "O tempo visto, os arquivos vistos até ao fim e o mais longo voltarão a zero. Os seus vídeos vistos, começados ou guardados não são afetados."
+  },
   "navDiagnose": {
     "message": "Saúde dos seletores"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Cola o endereço do canal ou de uma playlist. A tua ligação tem prioridade sobre a encontrada automaticamente."
+  },
+  "ytMotNom": {
+    "message": "Aviso de palavra"
+  },
+  "ytMotDesc": {
+    "message": "Escreve uma palavra, a tua alcunha por exemplo: aparece um aviso em “Arquivo” quando um arquivo novo dos canais que segues a menciona. As legendas do YouTube escrevem por vezes uma alcunha como a ouvem: adiciona também essas grafias."
+  },
+  "ytMotChamp": {
+    "message": "Uma palavra, uma alcunha…"
+  },
+  "ytMotCourt": {
+    "message": "Pelo menos três letras: uma palavra mais curta apareceria em tudo."
+  },
+  "ytMotDeja": {
+    "message": "Essa palavra já está na lista."
+  },
+  "ytMotPlein": {
+    "message": "No máximo cinco palavras: remove uma para adicionar outra."
+  },
+  "ytMotRetirer": {
+    "message": "Remover a palavra “$1”"
+  },
+  "ytMotEtat": {
+    "message": "Arquivos verificados: $1. À espera das legendas: $2."
   },
   "ytVerification": {
     "message": "A verificar…"

@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "你打开频道的时间（本地时间）。每个频道每三小时只计一次：这是节奏，不是观看时长。"
   },
+  "navAnnee": {
+    "message": "我的一年"
+  },
+  "descAnnee": {
+    "message": "过去十二个月你观看的 YouTube 存档。边看边在这台电脑上统计，不会发送到任何地方。"
+  },
+  "sumWatched": {
+    "message": "观看时长"
+  },
+  "sumFinished": {
+    "message": "完整看完"
+  },
+  "colWatched": {
+    "message": "观看时长"
+  },
+  "colFinished": {
+    "message": "完整看完"
+  },
+  "valAnneeLongue": {
+    "message": "你完整看完的最长存档：“$1”，$2（$3）。"
+  },
+  "btnEffacerAnnee": {
+    "message": "清除我的一年"
+  },
+  "resetAnneeTitle": {
+    "message": "要清除你的一年吗？"
+  },
+  "resetAnneeText": {
+    "message": "观看时长、完整看完的存档和最长记录将归零。已看、已开始和已收藏的视频不受影响。"
+  },
   "navDiagnose": {
     "message": "选择器健康状况"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "粘贴其频道或播放列表的地址。你的链接优先于自动找到的链接。"
+  },
+  "ytMotNom": {
+    "message": "词语提醒"
+  },
+  "ytMotDesc": {
+    "message": "填写一个词，例如你的昵称：当你关注的频道有新存档提到它时，“存档”上会出现标记。YouTube 字幕有时会按读音书写昵称：也请添加这些写法。"
+  },
+  "ytMotChamp": {
+    "message": "词语、昵称…"
+  },
+  "ytMotCourt": {
+    "message": "至少三个字母：更短的词会随处出现。"
+  },
+  "ytMotDeja": {
+    "message": "该词已存在。"
+  },
+  "ytMotPlein": {
+    "message": "最多五个词：移除一个才能添加另一个。"
+  },
+  "ytMotRetirer": {
+    "message": "移除词语“$1”"
+  },
+  "ytMotEtat": {
+    "message": "已检查的存档：$1。等待字幕：$2。"
   },
   "ytVerification": {
     "message": "正在检查…"
