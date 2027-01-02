@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "チャンネルを開いた時刻（ローカル時間）。1 チャンネルにつき 3 時間ごとに 1 回だけ数えます。視聴時間ではなくリズムです。"
   },
+  "navAnnee": {
+    "message": "わたしの1年"
+  },
+  "descAnnee": {
+    "message": "この 12 か月に視聴した YouTube アーカイブです。視聴しながらこのパソコン上で集計し、外部には一切送信しません。"
+  },
+  "sumWatched": {
+    "message": "視聴時間"
+  },
+  "sumFinished": {
+    "message": "最後まで視聴"
+  },
+  "colWatched": {
+    "message": "視聴時間"
+  },
+  "colFinished": {
+    "message": "最後まで"
+  },
+  "valAnneeLongue": {
+    "message": "最後まで見た最長のアーカイブ：「$1」（$2、$3）"
+  },
+  "btnEffacerAnnee": {
+    "message": "わたしの1年を消去"
+  },
+  "resetAnneeTitle": {
+    "message": "1年の記録を消去しますか？"
+  },
+  "resetAnneeText": {
+    "message": "視聴時間、最後まで見たアーカイブ、最長の記録がゼロに戻ります。視聴済み・途中・保存した動画はそのまま残ります。"
+  },
   "navDiagnose": {
     "message": "セレクターの健全性"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "チャンネルまたは再生リストのアドレスを貼り付けてください。あなたのリンクは、自動で見つかったものより優先されます。"
+  },
+  "ytMotNom": {
+    "message": "言葉の通知"
+  },
+  "ytMotDesc": {
+    "message": "言葉（たとえばユーザー名）を登録すると、フォロー中のチャンネルの新しいアーカイブで話されたとき「アーカイブ」にバッジが付きます。YouTube の字幕は名前を聞こえたとおりに書くことがあるので、その表記も追加してください。"
+  },
+  "ytMotChamp": {
+    "message": "言葉、ユーザー名…"
+  },
+  "ytMotCourt": {
+    "message": "3 文字以上で入力してください。短い言葉はどこでも話されてしまいます。"
+  },
+  "ytMotDeja": {
+    "message": "その言葉は登録済みです。"
+  },
+  "ytMotPlein": {
+    "message": "最大 5 語です。追加するには 1 つ削除してください。"
+  },
+  "ytMotRetirer": {
+    "message": "「$1」を削除"
+  },
+  "ytMotEtat": {
+    "message": "確認したアーカイブ：$1。字幕を待っているもの：$2。"
   },
   "ytVerification": {
     "message": "確認中…"

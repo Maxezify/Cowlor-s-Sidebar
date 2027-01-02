@@ -66,6 +66,36 @@
   "descRythme": {
     "message": "Cuándo abres un canal, en hora local. Una visita cuenta una vez por canal cada tres horas: es un ritmo, no un tiempo de visionado."
   },
+  "navAnnee": {
+    "message": "Mi año"
+  },
+  "descAnnee": {
+    "message": "Los archivos de YouTube que has visto en los últimos doce meses. Se cuenta mientras los ves, en este ordenador: nada sale de él."
+  },
+  "sumWatched": {
+    "message": "de archivos vistos"
+  },
+  "sumFinished": {
+    "message": "vistos enteros"
+  },
+  "colWatched": {
+    "message": "Visto"
+  },
+  "colFinished": {
+    "message": "Enteros"
+  },
+  "valAnneeLongue": {
+    "message": "Tu archivo más largo visto entero: «$1», de $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Borrar mi año"
+  },
+  "resetAnneeTitle": {
+    "message": "¿Borrar tu año?"
+  },
+  "resetAnneeText": {
+    "message": "El tiempo visto, los archivos vistos enteros y el más largo volverán a empezar de cero. Tus vídeos vistos, empezados o guardados no se tocan."
+  },
   "navDiagnose": {
     "message": "Estado de los selectores"
   },
@@ -951,6 +981,30 @@
   },
   "ytLienDesc": {
     "message": "Pega la dirección de su canal o de una lista. Tu enlace tiene prioridad sobre el encontrado automáticamente."
+  },
+  "ytMotNom": {
+    "message": "Aviso de palabra"
+  },
+  "ytMotDesc": {
+    "message": "Escribe una palabra, tu apodo por ejemplo: aparece un aviso en «Archivo» cuando un archivo nuevo de tus canales seguidos la pronuncia. Los subtítulos de YouTube a veces escriben un apodo como lo oyen: añade también esas formas."
+  },
+  "ytMotChamp": {
+    "message": "Una palabra, un apodo…"
+  },
+  "ytMotCourt": {
+    "message": "Al menos tres letras: una palabra más corta se diría en todas partes."
+  },
+  "ytMotDeja": {
+    "message": "Esa palabra ya está."
+  },
+  "ytMotPlein": {
+    "message": "Cinco palabras como máximo: quita una para añadir otra."
+  },
+  "ytMotRetirer": {
+    "message": "Quitar la palabra «$1»"
+  },
+  "ytMotEtat": {
+    "message": "Archivos revisados: $1. A la espera de sus subtítulos: $2."
   },
   "ytVerification": {
     "message": "Comprobando…"

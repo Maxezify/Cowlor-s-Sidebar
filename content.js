@@ -233,6 +233,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Depuis votre dernière visite, il y a ${j} jour${j > 1 ? 's' : ''}`),
       uiAbsSansRedif:            'A diffusé, sans rediffusion',
       uiAbsRevoir:               'Revoir le dernier',
+      uiAbsArchive:              (j) => `Archive du ${j}`,
+      uiAbsArrivees:             'L\'archive d\'un live manqué vient d\'arriver',
       uiAbsPlusVu:               (t, v, nv) => `clip le plus vu : « ${t} » (${v} vue${nv > 1 ? 's' : ''})`,
       uiAbsNDirects:             (n) => `${n} direct${n > 1 ? 's' : ''}`,
       uiAccPourquoi:             (nom) => `Parce que vous regardez souvent ${nom}`,
@@ -515,6 +517,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Since your last visit, ${j} day${j === 1 ? '' : 's'} ago`),
       uiAbsSansRedif:            'Streamed, no replay',
       uiAbsRevoir:               'Watch the last one',
+      uiAbsArchive:              (j) => `Archive of ${j}`,
+      uiAbsArrivees:             'The archive of a stream you missed just arrived',
       uiAbsPlusVu:               (t, v, nv) => `most viewed clip: “${t}” (${v} view${nv === 1 ? '' : 's'})`,
       uiAbsNDirects:             (n) => `${n} stream${n === 1 ? '' : 's'}`,
       uiAccPourquoi:             (nom) => `Because you often watch ${nom}`,
@@ -791,6 +795,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Seit deinem letzten Besuch vor ${j} Tag${j === 1 ? '' : 'en'}`),
       uiAbsSansRedif:            'Hat gestreamt, ohne Aufzeichnung',
       uiAbsRevoir:               'Den letzten ansehen',
+      uiAbsArchive:              (j) => `Archiv vom ${j}`,
+      uiAbsArrivees:             'Das Archiv eines verpassten Streams ist da',
       uiAbsPlusVu:               (t, v, nv) => `meistgesehener Clip: „${t}“ (${v} Aufruf${nv === 1 ? '' : 'e'})`,
       uiAbsNDirects:             (n) => `${n} Stream${n === 1 ? '' : 's'}`,
       uiAccPourquoi:             (nom) => `Weil du oft ${nom} schaust`,
@@ -1067,6 +1073,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Desde tu última visita, hace ${j} día${j === 1 ? '' : 's'}`),
       uiAbsSansRedif:            'Emitió, sin repetición',
       uiAbsRevoir:               'Ver el último',
+      uiAbsArchive:              (j) => `Archivo del ${j}`,
+      uiAbsArrivees:             'Ya está el archivo de un directo que te perdiste',
       uiAbsPlusVu:               (t, v, nv) => `el clip más visto: «${t}» (${v} vista${nv === 1 ? '' : 's'})`,
       uiAbsNDirects:             (n) => `${n} directo${n === 1 ? '' : 's'}`,
       uiAccPourquoi:             (nom) => `Porque sueles ver a ${nom}`,
@@ -1343,6 +1351,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Desde a sua última visita, há ${j} dia${j === 1 ? '' : 's'}`),
       uiAbsSansRedif:            'Transmitiu, sem reprise',
       uiAbsRevoir:               'Rever a última',
+      uiAbsArchive:              (j) => `Arquivo de ${j}`,
+      uiAbsArrivees:             'Chegou o arquivo de uma live que você perdeu',
       uiAbsPlusVu:               (t, v, nv) => `o clipe mais visto: «${t}» (${v} visualizaç${nv === 1 ? 'ão' : 'ões'})`,
       uiAbsNDirects:             (n) => `${n} transmiss${n === 1 ? 'ão' : 'ões'}`,
       uiAccPourquoi:             (nom) => `Porque você assiste muito a ${nom}`,
@@ -1619,6 +1629,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Dalla tua ultima visita, ${j} giorn${j === 1 ? 'o' : 'i'} fa`),
       uiAbsSansRedif:            'Ha trasmesso, senza replica',
       uiAbsRevoir:               'Rivedi l\'ultima',
+      uiAbsArchive:              (j) => `Archivio del ${j}`,
+      uiAbsArrivees:             'È arrivato l\'archivio di una live che hai perso',
       uiAbsPlusVu:               (t, v, nv) => `la clip più vista: «${t}» (${v} visualizzazion${nv === 1 ? 'e' : 'i'})`,
       uiAbsNDirects:             (n) => `${n} dirett${n === 1 ? 'a' : 'e'}`,
       uiAccPourquoi:             (nom) => `Perché guardi spesso ${nom}`,
@@ -1896,6 +1908,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                                                       : `Od ostatniej wizyty, ${j === 1 ? 'dzień' : j + ' dni'} temu`),
       uiAbsSansRedif:            'Nadawał, bez powtórki',
       uiAbsRevoir:               'Obejrzyj ostatnią',
+      uiAbsArchive:              (j) => `Archiwum z ${j}`,
+      uiAbsArrivees:             'Jest już archiwum przegapionego streama',
       uiAbsPlusVu:               (t, v) => `najczęściej oglądany klip: „${t}” (${v} wyśw.)`,
       uiAbsNDirects:             (n) => `${n} ${plurielSlave(n, ['transmisja', 'transmisje', 'transmisji'])}`,
       uiAccPourquoi:             (nom) => `Bo często oglądasz ${nom}`,
@@ -2176,6 +2190,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsSous:                 (j, borne) => `С вашего последнего визита, ${j} ${plurielSlave(j, ['день', 'дня', 'дней'])} назад${borne ? ' — последние семь' : ''}`,
       uiAbsSansRedif:            'Был в эфире, без записи',
       uiAbsRevoir:               'Смотреть последнюю',
+      uiAbsArchive:              (j) => `Архив от ${j}`,
+      uiAbsArrivees:             'Появился архив пропущенного стрима',
       uiAbsPlusVu:               (t, v) => `самый просматриваемый клип: «${t}» (${v} просм.)`,
       uiAbsNDirects:             (n) => `${n} ${plurielSlave(n, ['трансляция', 'трансляции', 'трансляций'])}`,
       uiAccPourquoi:             (nom) => `Потому что вы часто смотрите ${nom}`,
@@ -2455,6 +2471,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsSous:                 (j, borne) => `前回の訪問から ${j} 日${borne ? ' — 直近 7 日分' : ''}`,
       uiAbsSansRedif:            '配信あり（アーカイブなし）',
       uiAbsRevoir:               '最新の配信を見る',
+      uiAbsArchive:              (j) => `${j}のアーカイブ`,
+      uiAbsArrivees:             '見逃した配信のアーカイブが届きました',
       uiAbsPlusVu:               (t, v) => `最多再生クリップ：「${t}」（${v} 回）`,
       uiAbsNDirects:             (n) => `配信 ${n} 回`,
       uiAccPourquoi:             (nom) => `${nom}をよく見ているので`,
@@ -2728,6 +2746,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       uiAbsSous:                 (j, borne) => `距上次访问 ${j} 天${borne ? '——仅显示最近 7 天' : ''}`,
       uiAbsSansRedif:            '有直播，无回放',
       uiAbsRevoir:               '观看最近一场',
+      uiAbsArchive:              (j) => `${j}的存档`,
+      uiAbsArrivees:             '你错过的直播已有存档',
       uiAbsPlusVu:               (t, v) => `播放最多的剪辑：「${t}」（${v} 次）`,
       uiAbsNDirects:             (n) => `${n} 场直播`,
       uiAccPourquoi:             (nom) => `因为你常看 ${nom}`,
@@ -3493,6 +3513,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
 
     ABSENCE_MIN_MS:         24 * 3_600_000,
     ABSENCE_GARDE_MS:       12 * 3_600_000,
+
+    ABSENCE_ARCHIVES_MS:    7 * 86_400_000,
     ABSENCE_PRESENCE_MS:    60_000,
     ABSENCE_MAX:            5,
     ABSENCE_CLIPS:          30,
@@ -4494,6 +4516,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       background-image: radial-gradient(78% 210% at 88% 22%, rgba(190, 148, 255, 0.085), transparent 72%);
       animation-name: tse-lueur-nappe-3;
     }
+    
+    .ta-abonnee > .tse-lueur-deco > span:nth-child(n + 2) { animation-timing-function: steps(90); }
     
     @keyframes tse-lueur-voile {
       0%        { transform: translateX(calc(-110% * (1 - 3) / 3)); }
@@ -6521,6 +6545,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     .tse-acc-ligne-os { margin: 0; font-size: 14px; line-height: 1.3; }
     @keyframes tse-acc-attente { from { opacity: 0.55; } to { opacity: 1; } }
     .tse-acc-debut svg, .tse-acc-bouton svg { flex: 0 0 auto; width: 12px; height: 12px; fill: currentColor; }
+    .tse-acc-absence-archive svg { width: 16px; height: 11px; }
 
     
     .tse-acc-sous-titre { font-size: 13px; font-weight: 500; color: var(--tse-texte-doux); }
@@ -9828,6 +9853,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           : `l'onglet n'a pas changé en ${CFG.SUBS_PAGE_SWITCH} ms`);
       }, CFG.SUBS_PAGE_SWITCH);
       limite = setTimeout(() => { expirer(vu); finir([]); }, CFG.SUBS_PAGE_TIMEOUT);
+
+      try { const h = cadre.contentWindow.history; h.pushState = h.replaceState; } catch {   }
       try { cible.bouton.click(); }
       catch { vu.voie = 'bascule refusée'; bilan.bascule = 'le clic a échoué'; finir(null); return; }
       sondeur = scruter(cadre, vu, passe, finir, change, refuser, !donneesArrivees);
@@ -11097,6 +11124,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
     };
     const PICTO_DEBUT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg>';
     const PICTO_LECTURE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>';
+    const PICTO_YOUTUBE = '<svg viewBox="0 0 16 11" aria-hidden="true"><rect width="16" height="11" rx="3" fill="#f03"/><path d="M6.4 3.1v4.8l4.1-2.4z" fill="#fff"/></svg>';
     const PICTO_CHEVRON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13.4 4.6 8 6 6.6l4 4 4-4L15.4 8z"/></svg>';
     const texteSi = (x, t) => { if (x.textContent !== t) x.textContent = t; };
     const attrSi = (x, a, v) => {
@@ -13164,7 +13192,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       nommerVignette(vig, nom);
       const revoir = elt('a', 'tse-acc-debut tse-acc-absence-revoir');
       revoir.append(noeudStatique(PICTO_LECTURE), elt('span', null, S.uiAbsRevoir));
-      textes.append(ligne, elt('p', 'tse-acc-titre-carte'), elt('p', 'tse-acc-jeu tse-acc-absence-clip'), revoir);
+      const archive = elt('a', 'tse-acc-debut tse-acc-absence-archive');
+      archive.append(noeudStatique(PICTO_YOUTUBE), elt('span'));
+      textes.append(ligne, elt('p', 'tse-acc-titre-carte'), elt('p', 'tse-acc-jeu tse-acc-absence-clip'), revoir, archive);
       infos.append(av, textes);
       carte.append(relief, infos);
       return carte;
@@ -13179,7 +13209,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const [img, nb, duree, quand] = vig.children;
       const d = it.dernier;
       const ouverte = !!d && (d.fermee === false || subs.isSub(it.login));
-      attrSi(vig, 'href', ouverte ? `/videos/${d.id}` : '/' + it.login);
+      attrSi(vig, 'href', ouverte ? `/videos/${d.id}` : it.archive ? it.archive.href : '/' + it.login);
       const lu = clipsAbsence.get(it.login);
       const archive = (lu && lu.cle === it.cle && lu.vignette) || imageSure(d?.vignette);
       const avatar = imageSure(it.avatar);
@@ -13197,9 +13227,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const [av, textes] = infos.children;
       av.hidden = !avatar;
       if (avatar) attrSi(av, 'src', avatar);
-      const [ligne, titre, clip, revoir] = textes.children;
+      const [ligne, titre, clip, revoir, versArchive] = textes.children;
       texteSi(ligne.firstChild, it.nom);
-      const t = it.n === null ? S.uiAbsSansRedif : (d?.titre || '');
+      const t = it.n === null ? it.archive?.titre || S.uiAbsSansRedif : (d?.titre || '');
       texteSi(titre, t);
       attrSi(titre, 'title', t || null);
       titre.hidden = !t;
@@ -13211,30 +13241,52 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       clip.hidden = !top;
       revoir.hidden = !ouverte;
       attrSi(revoir, 'href', ouverte ? `/videos/${d.id}` : null);
+      versArchive.hidden = !it.archive;
+      attrSi(versArchive, 'href', it.archive ? it.archive.href : null);
+      attrSi(versArchive, 'title', it.archive ? it.archive.titre : null);
+      texteSi(versArchive.lastChild, it.archive ? S.uiAbsArchive(new Intl.DateTimeFormat(S.locale, { day: 'numeric', month: 'long' }).format(it.archive.jour).replace(LANG === 'fr' ? /^1 / : /^$/, '1er ')) : '');
+    };
+
+    const archivesDe = (a) => {
+      const m = new Map();
+      let l = null;
+      try { l = localStorage.getItem('tse:archives:acces') === 'oui' ? JSON.parse(localStorage.getItem('tse:archives:manques') || 'null') : null; } catch { l = null; }
+      for (const x of Array.isArray(l) ? l : []) {
+        if (!x || x.vue === true || !/^[a-z0-9_]{1,25}$/.test(x.login) || !/^[\w-]{11}$/.test(x.id) || !Number.isFinite(x.jour)
+            || !(x.debut >= a.debut && x.debut < a.fin) || m.get(x.login)?.debut >= x.debut) continue;
+        const q = new URLSearchParams({ tse: 'archives', chaine: x.login });
+        if (/^[A-Z]{2}[\w-]{8,60}$/.test(x.liste)) q.set('liste', x.liste);
+        q.set('video', x.id);
+        m.set(x.login, { debut: x.debut, jour: x.jour, titre: typeof x.titre === 'string' ? x.titre.slice(0, 200) : '', href: `/directory?${q}` });
+      }
+      return m;
     };
     const peindreAbsence = () => {
-      const a = options.get('accueilAbsence') ? presence.absence() : null;
-      if (!a || a.ferme) { z.abs.hidden = true; bilan.absence.montre = false; return; }
+      const a = options.get('accueilAbsence') ? presence.absence(true) : null;
+      const archives = a && !a.ferme ? archivesDe(a) : new Map();
+
+      if (!a || a.ferme || (a.passee && !archives.size)) { z.abs.hidden = true; bilan.absence.montre = false; return; }
       let r;
-      try { r = agenda.absence({ debut: a.debut, fin: a.fin }); } catch (e) {
+      try { r = agenda.absence({ debut: a.debut, fin: a.fin, archives, seules: a.passee === true }); } catch (e) {
         erreurs.noter('accueil', 'absence : ' + ((e && e.message) || e));
         z.abs.hidden = true;
         return;
       }
       bilan.absence.lectures++;
       const cle = `${a.debut}|${a.fin}`;
-      const items = r.chaines.map((x) => ({ ...x, cle }));
+      const items = r.chaines.map((x) => ({ ...x, cle, archive: archives.get(x.login) || null }));
       for (const x of items) {
         demanderClipsAbsence(x.login, r.debut, r.fin, cle, x.dernier?.id || null)
           .catch((e) => erreurs.noter('accueil', 'clips : ' + ((e && e.message) || e)));
       }
       const jours = Math.max(1, Math.floor((a.fin - a.debut) / 86_400_000));
-      texteSi(z.abs.querySelector('.tse-acc-absence-sous'), S.uiAbsSous(jours, r.borne));
+      texteSi(z.abs.querySelector('.tse-acc-absence-sous'), a.passee ? S.uiAbsArrivees : S.uiAbsSous(jours, r.borne));
       rangee(z.lAbs, items, (x) => x.login, fabriquerAbsence, majAbsence);
       z.abs.hidden = !items.length;
       plier(z.abs);
       bilan.absence.chaines = items.length;
       bilan.absence.montre = !!items.length;
+      bilan.absence.archives = items.filter((x) => x.archive).length;
       bilan.absence.enCours = !!r.enCours;
       if (r.enCours) relireRdvBientot();
     };
@@ -13376,6 +13428,10 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         rappels.surChangement(erreurs.garde('accueil', () => { if (pose() && !document.hidden) peindreRdv(); }));
 
         presence.surChangement(erreurs.garde('accueil', () => { bilan.absence.synchros++; peindre(); }));
+
+        const surArchive = erreurs.garde('accueil', () => { if (pose()) peindre(); });
+        window.addEventListener('tse-archives-manques', surArchive);
+        window.addEventListener('storage', (e) => { if (e.key === 'tse:archives:manques') surArchive(); });
         options.surChangement(() => {
           if (!actif()) { retirer(); return; }
           if (!ici) { ici = true; arriver(false); }
@@ -18564,7 +18620,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       const vus = [];
       for (const login of c.liste) {
         const score = visits.scoreFor(login);
-        if (!(score > 0)) continue;
+        if (!(score > 0) || (arg.seules && !arg.archives.has(login))) continue;
         const f = chaines.get(login);
         if (!f || f.inconnue || indisponible(f)) continue;
 
@@ -18583,6 +18639,9 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
                 dernier: der ? { id: der.id, titre: der.titre, fermee, vignette: der.vignette || null } : null };
         } else if (f.finDernier !== null && f.finDernier >= debut && f.finDernier < fin) {
           e = { n: null, dureeMs: null, fin: f.finDernier, dernier: null };
+        } else if (arg.archives?.has(login)) {
+
+          e = { n: null, dureeMs: null, fin: null, dernier: null };
         }
         if (e) vus.push({ login, nom: f.nom || login, avatar: f.avatar || null, score, ...e });
       }
@@ -18634,12 +18693,14 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       try { v = Number(localStorage.getItem(cle)); } catch { v = null; }
       return Number.isFinite(v) && v > 0 ? v : null;
     };
-    const lireAbsence = () => {
+
+    const lireAbsence = (passee = false) => {
       let x = null;
       try { x = JSON.parse(localStorage.getItem(CLE_ABS) || 'null'); } catch { x = null; }
       if (!x || typeof x !== 'object' || !Number.isFinite(x.debut) || !Number.isFinite(x.fin) || x.fin <= x.debut) return null;
-      if (Date.now() - x.fin > CFG.ABSENCE_GARDE_MS) return null;
-      return { debut: x.debut, fin: x.fin, ferme: x.ferme === true };
+      const age = Date.now() - x.fin, finie = age > CFG.ABSENCE_GARDE_MS;
+      if (finie && !(passee === true && age < CFG.ABSENCE_ARCHIVES_MS)) return null;
+      return { debut: x.debut, fin: x.fin, ferme: x.ferme === true, ...(finie && { passee: true }) };
     };
     const ecrireAbsence = (a) => {
       try { localStorage.setItem(CLE_ABS, JSON.stringify(a)); } catch {   }
@@ -18661,8 +18722,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
       if (!document.hidden) noter();
     };
     const fermer = () => {
-      const a = lireAbsence();
-      if (a && !a.ferme) ecrireAbsence({ ...a, ferme: true });
+      const a = lireAbsence(true);
+      if (a && !a.ferme) ecrireAbsence({ debut: a.debut, fin: a.fin, ferme: true });
     };
 
     const abonnes = new Set();
@@ -18896,6 +18957,31 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           grille,
           resume: { visites, chaines: visits.map.size, pic, premier, dernier },
         };
+      },
+
+      annee() {
+        let lu;
+        try { lu = JSON.parse(localStorage.getItem('tse:archives:annee') ?? '{}'); } catch {   }
+        const nombres = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([, n]) => Number.isFinite(n) && n > 0);
+        const nom = (login) => (Object.hasOwn(lu.noms ?? {}, login) ? String(lu.noms[login]) : login);
+        const chaines = new Map();
+        const de = (login) => chaines.get(login) ?? chaines.set(login, { login: nom(login), temps: 0, finies: 0 }).get(login);
+        const auj = new Date();
+        let longue = null;
+        const mois = Array.from({ length: 12 }, (_, i) => {
+          const debut = new Date(auj.getFullYear(), auj.getMonth() - 11 + i, 1);
+          const m = lu?.mois?.[`${debut.getFullYear()}-${String(debut.getMonth() + 1).padStart(2, '0')}`];
+          let temps = 0;
+          for (const [login, s] of nombres(m?.t)) { temps += s * 1000; de(login).temps += s * 1000; }
+          for (const [login, n] of nombres(m?.finies)) de(login).finies += n;
+          const l = m?.longue;
+          if (l && l.duree > (longue?.duree ?? 0)) longue = { titre: String(l.titre), nom: nom(l.login), duree: l.duree };
+          return { debut: debut.getTime(), temps };
+        });
+        const lignes = [...chaines.values()].sort((a, b) => b.temps - a.temps || b.finies - a.finies);
+        const somme = (champ) => lignes.reduce((n, l) => n + l[champ], 0);
+        return { colonnes: ['login', 'temps', 'finies'], lignes, mois, longue,
+                 resume: { temps: somme('temps'), finies: somme('finies'), chaines: lignes.length } };
       },
       lag() {
         const echantillons = liveLag.all();
@@ -19555,6 +19641,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const r = await subsPage.refresh(true);
         return { fait: r !== null, chaines: Array.isArray(r) ? r.length : 0 };
       },
+      effacerAnnee() { oublier('tse:archives:annee', 'année'); return { fait: true }; },
 
       actualiserAgenda() { agenda.actualiser(); return { fait: true }; },
 

@@ -684,7 +684,7 @@
   .d-salle-chat { border-left: 0; border-top: 1px solid var(--filet); }
 }
 
-/* ── Ch. 22 à 26 : les archives YouTube, la coche, Repère, les options ───── */
+/* ── Ch. 22 à 27 : les archives YouTube, la coche, Repère, les options ───── */
 .d-yt-choix { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .d-yt-bouton {
   display: inline-flex; align-items: center; justify-content: center;
@@ -695,6 +695,7 @@
 .d-yt-bouton--fort { background: var(--violet); border-color: var(--violet); color: #fff; }
 .d-bulle-pastille svg { width: 12px; height: 12px; fill: currentColor; }
 
+.d-yt-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .d-yt-page { width: 100%; }
 .d-yt-tete {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 9px;

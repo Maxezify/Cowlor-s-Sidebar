@@ -78,6 +78,36 @@
   "descRythme": {
     "message": "When you open a channel, in local time. A visit counts once per channel per three-hour window: this is a rhythm, not watch time."
   },
+  "navAnnee": {
+    "message": "My year"
+  },
+  "descAnnee": {
+    "message": "The YouTube archives you watched over the last twelve months. Counted as you watch, on this computer: nothing leaves it."
+  },
+  "sumWatched": {
+    "message": "of archives watched"
+  },
+  "sumFinished": {
+    "message": "watched to the end"
+  },
+  "colWatched": {
+    "message": "Watched"
+  },
+  "colFinished": {
+    "message": "To the end"
+  },
+  "valAnneeLongue": {
+    "message": "Your longest archive watched to the end: “$1”, by $2 ($3)."
+  },
+  "btnEffacerAnnee": {
+    "message": "Erase my year"
+  },
+  "resetAnneeTitle": {
+    "message": "Erase your year?"
+  },
+  "resetAnneeText": {
+    "message": "Time watched, archives watched to the end and the longest one will start again from zero. Your watched, started and saved videos are not affected."
+  },
   "navDiagnose": {
     "message": "Selector health",
     "description": "Section : santé des sélecteurs"
@@ -1061,6 +1091,30 @@
   },
   "ytLienDesc": {
     "message": "Paste the address of their channel or of a playlist. Your link takes priority over the one found automatically."
+  },
+  "ytMotNom": {
+    "message": "Word alert"
+  },
+  "ytMotDesc": {
+    "message": "Give a word, your username for example: a badge appears on “Archives” when a new archive from your followed channels says it. YouTube captions sometimes spell a username the way they hear it: add those spellings too."
+  },
+  "ytMotChamp": {
+    "message": "A word, a username…"
+  },
+  "ytMotCourt": {
+    "message": "At least three letters: a shorter word would be said everywhere."
+  },
+  "ytMotDeja": {
+    "message": "That word is already there."
+  },
+  "ytMotPlein": {
+    "message": "Five words at most: remove one to add another."
+  },
+  "ytMotRetirer": {
+    "message": "Remove the word “$1”"
+  },
+  "ytMotEtat": {
+    "message": "Archives checked: $1. Waiting for their captions: $2."
   },
   "ytVerification": {
     "message": "Checking…"

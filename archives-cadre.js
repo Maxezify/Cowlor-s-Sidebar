@@ -310,6 +310,208 @@
 		draw();
 	}
 
+	var MARKS = /[\u0300-\u036f]/g;
+	var strip = (s) => s.normalize("NFD").replace(MARKS, "").normalize("NFC").toLowerCase();
+	function normalize(text) {
+		const typographic = text.replace(/[’‘ʼ]/g, "'");
+		const whole = strip(typographic);
+		if (whole.length === typographic.length) return whole;
+		let out = "";
+		for (let i = 0; i < typographic.length; i++) {
+			const c = typographic[i];
+			const flat = strip(c);
+			out += flat.length === 1 ? flat : flat.length === 0 ? "\u0001" : c;
+		}
+		return out;
+	}
+	var WORD = /[\p{L}\p{N}]+/gu;
+	var words = (normalized) => normalized.match(WORD) ?? [];
+
+	var mois = () => {
+		const noms =   new Map(), doubles =   new Set();
+		for (const l of [
+			"fr",
+			"en",
+			"de",
+			"es",
+			"it",
+			"pt",
+			"pl",
+			"ru"
+		]) for (const month of ["long", "short"]) for (const o of [{ month }, {
+			month,
+			day: "numeric"
+		}]) {
+			const f = new Intl.DateTimeFormat(l, {
+				...o,
+				timeZone: "UTC"
+			});
+			for (let m = 1; m <= 12; m++) {
+				const nom = words(normalize(f.formatToParts(Date.UTC(2027, m - 1, 15)).find((p) => p.type === "month").value)).join(" ");
+				if (noms.has(nom) && noms.get(nom) !== m) doubles.add(nom);
+				noms.set(nom, m);
+			}
+		}
+		for (const nom of doubles) noms.delete(nom);
+		return noms;
+	};
+
+	var outils;
+	var preparer = () => {
+		const noms = mois(), tous = [...noms.keys()].sort((a, b) => b.length - a.length).join("|");
+		return {
+			noms,
+			jourMois: new RegExp(`(?<!\\p{N})(\\d{1,2})(?:er|st|nd|rd|th|o)? (?:de |of |di )?(${tous})(?: de| del| do| of)? (\\d{4})(?!\\p{N})`, "gu"),
+			moisJour: new RegExp(`(?<![\\p{L}\\p{N}])(${tous}) (\\d{1,2})(?:st|nd|rd|th)? (\\d{4})(?!\\p{N})`, "gu")
+		};
+	};
+
+	var DIT_LIVE = /(?<!\p{L})(?:lives?|vods?|stream\p{L}*|gestreamt|replays?|redif\p{L}*|diffus\p{L}*|directs?|directo|diretta|ao vivo|transmi\p{L}*|emitid\p{L}*|ubertragung|aufzeichnung|date)(?!\p{L})|трансляц|стрим|эфир|配信|放送|直播|录播/u;
+	var COURTE = 40;
+	var iso = (a, m, j) => {
+		const an = a < 100 ? 2e3 + a : a, d = new Date(Date.UTC(an, m - 1, j));
+		return an > 2004 && an < 2100 && d.getUTCMonth() === m - 1 && d.getUTCDate() === j ? [d.toISOString().slice(0, 10)] : [];
+	};
+
+	function datesEcrites(texte, titre = false) {
+		const out =   new Map(), { noms, jourMois, moisJour } = outils ??= preparer();
+		const poser = (...jours) => {
+			if (jours.length) out.set([...new Set(jours)].sort().join(), [...new Set(jours)].sort());
+		};
+		for (const brute of texte.split("\n")) {
+			const ligne = brute.replace(/https?:\/\/\S+/g, " "), p = words(normalize(ligne)).join(" ");
+			if (!titre && p.length > COURTE && !DIT_LIVE.test(p)) continue;
+			for (const [, j, m, a] of ligne.matchAll(/(?<!\d[/.-]?)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![/.-]?\d)/g)) poser(...iso(+a, +m, +j), ...iso(+a, +j, +m));
+			for (const [, a, m, j] of ligne.matchAll(/(?<!\d[/.-]?)(\d{4})(?:[/.-]|年\s?)(\d{1,2})(?:[/.-]|月\s?)(\d{1,2})(?![/.-]?\d)/g)) poser(...iso(+a, +m, +j));
+			for (const [, j, m, a] of p.matchAll(jourMois)) poser(...iso(+a, noms.get(m), +j));
+			for (const [, m, j, a] of p.matchAll(moisJour)) poser(...iso(+a, noms.get(m), +j));
+		}
+		return [...out.values()];
+	}
+
+	var SAUT = 2.5, JUSTE = .25;
+
+	var presse = (loin, muette) => muette ? .25 : loin > 1 ? .15 : .06;
+
+	var ENTRE_SAUTS = 6e3;
+
+	var AVANCE = .5;
+	var lisible = () => {
+		const v = video();
+		return v && v.readyState >= 1 && !adShowing() ? v : void 0;
+	};
+
+	function raconter(dire) {
+		const arret = new AbortController();
+		const dis = () => {
+			const v = lisible();
+			dire(v ? {
+				event: "etat",
+				time: v.currentTime,
+				marche: !v.paused && !v.ended && !v.seeking && v.readyState >= 3,
+				vitesse: v.playbackRate
+			} : {
+				event: "etat",
+				marche: false
+			});
+		};
+		for (const e of [
+			"play",
+			"playing",
+			"pause",
+			"seeking",
+			"seeked",
+			"ratechange",
+			"waiting",
+			"ended"
+		]) document.addEventListener(e, dis, {
+			capture: true,
+			signal: arret.signal
+		});
+		const battement = setInterval(dis, 500);
+		arret.signal.addEventListener("abort", () => clearInterval(battement));
+		dis();
+		return () => arret.abort();
+	}
+
+	var voulue;
+	var dernierSaut = 0, derniere = 0;
+
+	var vu;
+	var laissee = false;
+
+	function suivre({ time, marche, vitesse }, reveiller) {
+		const v = lisible();
+		if (!v) {
+			if (marche && !adShowing()) reveiller();
+			return;
+		}
+		if (vu?.v === v && vu.marche === v.paused && !laissee) {
+			laissee = true;
+			return;
+		}
+		laissee = false;
+		if (time === void 0) {
+			voulue = false;
+			if (!v.paused) v.pause();
+			return;
+		}
+		const ecart = time - v.currentTime, loin = Math.abs(ecart), t = Date.now();
+		if (Math.abs(time - derniere) > SAUT) dernierSaut = 0;
+		derniere = time;
+		if (!v.seeking && loin > (marche ? SAUT : JUSTE) && (!marche || t - dernierSaut > ENTRE_SAUTS)) {
+			dernierSaut = t;
+			v.currentTime = time + (marche ? AVANCE : 0);
+		}
+		const allure = vitesse * (marche && loin > JUSTE && loin <= SAUT ? 1 + Math.sign(ecart) * presse(loin, v.muted) : 1);
+		if (Math.abs(v.playbackRate - allure) > .001) v.playbackRate = allure;
+		voulue = marche;
+		if (marche && v.paused) v.play().catch(() => {});
+		else if (!marche && !v.paused) v.pause();
+	}
+
+	function surGeste(dire) {
+		const arret = new AbortController();
+		const voir = (e) => {
+			const v = lisible(), marche = e.type === "play";
+			if (e.target instanceof HTMLVideoElement) vu = {
+				v: e.target,
+				marche
+			};
+			if (!v || e.target !== v || voulue === void 0 || voulue === marche || v.ended) return;
+			voulue = marche;
+			dire({
+				event: "geste",
+				marche
+			});
+		};
+		for (const e of ["play", "pause"]) document.addEventListener(e, voir, {
+			capture: true,
+			signal: arret.signal
+		});
+		return () => {
+			arret.abort();
+			voulue = vu = void 0;
+		};
+	}
+	function marcher(marche) {
+		const v = lisible();
+		if (marche) v?.play().catch(() => {});
+		else v?.pause();
+	}
+
+	async function son(muet, signal) {
+		const fin = Date.now() + 9e4;
+		let v = video();
+		while (!(v && v.readyState >= 1) && !signal.aborted && Date.now() < fin) {
+			await new Promise((r) => setTimeout(r, 150));
+			v = video();
+		}
+		if (!v || signal.aborted || v.muted === muet) return;
+		document.querySelector("#movie_player .ytp-mute-button")?.click();
+		if (v.muted !== muet) v.muted = muet;
+	}
+
 	var DEHORS = "https://www.twitch.tv";
 	var YOUTUBE = "https://www.youtube.com";
 
@@ -441,13 +643,29 @@
 		if (r.status === 404) return [];
 		if (r.status === 429 || r.status === 403) throw new YoutubeError("blocked", `Flux : ${r.status}`);
 		if (!r.ok) throw new YoutubeError("retry", `Flux : ${r.status}`);
-		return parseFeed(await r.text());
+		const xml = await r.text();
+		const entrees = [...new DOMParser().parseFromString(xml, "text/xml").getElementsByTagName("entry")];
+		const lire = (e, balise) => e.getElementsByTagName(balise)[0]?.textContent ?? "";
+		const ecrites = new Map(entrees.map((e) => [lire(e, "yt:videoId"), datesEcrites(lire(e, "media:description"))]));
+		return parseFeed(xml).map((e) => ecrites.get(e.id)?.length ? {
+			...e,
+			ecrites: ecrites.get(e.id)
+		} : e);
 	}
 
 	function reveiller() {
 		const v = video();
 		if (v && v.readyState >= 1) return;
 		document.querySelector("#movie_player .ytp-large-play-button, .ytmCuedOverlayPlayButton")?.click();
+	}
+
+	function ecrire(mot) {
+		document.querySelector(".tse-dit")?.remove();
+		const dit = document.createElement("div");
+		dit.className = "tse-dit";
+		dit.textContent = mot;
+		(document.querySelector("#movie_player") ?? document.body).append(dit);
+		setTimeout(() => dit.remove(), 4e3);
 	}
 
 	function surveiller(dire) {
@@ -467,7 +685,24 @@
 		arret.signal.addEventListener("abort", () => clearInterval(guet));
 		return () => arret.abort();
 	}
-	var reponses = (dire) => ({
+
+	function surSaut(dire) {
+		const arret = new AbortController();
+		document.addEventListener("seeked", (e) => {
+			const v = video();
+			if (v && e.target === v && !adShowing()) dire({
+				event: "time",
+				time: v.currentTime
+			});
+		}, {
+			capture: true,
+			signal: arret.signal
+		});
+		return () => arret.abort();
+	}
+	var recit;
+
+	var reponses = (dire, fin) => ({
 		async adresse({ url, lang }, s) {
 			const u = new URL(url);
 			exiger(u.origin === YOUTUBE, "Adresse hors de YouTube");
@@ -537,6 +772,10 @@
 			exiger(r.ok, "Vidéo introuvable");
 			return { url: String((await r.json()).author_url ?? "") };
 		},
+		async jour({ video, lang }, s) {
+			exiger(RE_VIDEO.test(video), "Vidéo invalide");
+			return { texte: texte(tous(await innertube("updated_metadata", { videoId: video }, lang, s), "dateText")[0]) };
+		},
 		transcript: ({ videoId, lang }, s) => (exiger(RE_VIDEO.test(videoId), "Vidéo invalide"), fetchTranscript(videoId, lang, s)),
 		async list({ target, lang }, s) {
 			const page = await fetchPage(target, lang, s);
@@ -545,10 +784,18 @@
 				videos: uniques(page.videos)
 			};
 		},
-		play: ({ time }) => (reveiller(), play(time)),
+		play: ({ time, dit }) => (reveiller(), dit && ecrire(dit), play(time)),
 		segment: ({ start, end }) => (reveiller(), segment(start, end, () => dire({ event: "segment-end" }), () => dire({ event: "segment-cancel" }))),
 		stop: () => stop(),
-		marks: ({ times }) => showMarks(times)
+		marks: ({ times }) => showMarks(times),
+		raconter: () => {
+			recit?.();
+			recit = raconter(dire);
+			fin.addEventListener("abort", recit);
+		},
+		suivre: (p) => suivre(p, reveiller),
+		marcher: ({ marche }) => marcher(marche),
+		son: ({ muet }, s) => son(muet, s)
 	});
 
 	function servir(port, faire) {
@@ -591,13 +838,18 @@
 			const port = e.ports[0];
 			arreter?.();
 			const dire = (n) => port.postMessage(n);
-			servir(port, reponses(dire));
-			const temps = onTime((time) => dire({
-				event: "time",
-				time
-			}));
-			const fin = surveiller(dire);
-			arreter = () => (temps(), fin());
+			const fin = new AbortController();
+			servir(port, reponses(dire, fin.signal));
+			for (const f of [
+				onTime((time) => dire({
+					event: "time",
+					time
+				})),
+				surSaut(dire),
+				surveiller(dire),
+				surGeste(dire)
+			]) fin.signal.addEventListener("abort", f);
+			arreter = () => fin.abort();
 		});
 		annoncer();
 	}
