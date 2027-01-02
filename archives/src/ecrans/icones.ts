@@ -1,4 +1,4 @@
-/* Les tracés de Twitch, relevés sur ses pages ; seuls « pile », « copier », « lignes », « arret », « haut » et « bas » sont à nous. */
+/* Les tracés de Twitch, relevés sur ses pages ; seuls « pile », « copier », « lignes », « arret », « haut », « bas », « signet » et « de » sont à nous. */
 export const TRACES = {
   loupe: 'M2 10.5a8.5 8.5 0 1 1 15.176 5.262l4.531 4.531-1.414 1.414-4.531-4.531A8.5 8.5 0 0 1 2 10.5Zm8.5 6.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13Z',
   croix: 'M6.414 5 5 6.414l5.588 5.588L5 17.59l1.414 1.414 5.588-5.588 5.588 5.588 1.414-1.414-5.588-5.588 5.588-5.588L17.59 5l-5.588 5.588L6.414 5Z',
@@ -19,6 +19,9 @@ export const TRACES = {
   bas: 'm12 19 7.500-7.500-1.400-1.400-5.100 5.100V4h-2v11.200l-5.100-5.100-1.400 1.400z',
   copier: 'M8 2h12v14h-4v6H4V8h4zm2 2v4h6v6h2V4zM6 10v10h8V10z',
   lignes: 'M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z',
+  signet: 'M6 2h12a1 1 0 0 1 1 1v18.500L12 17l-7 4.500V3a1 1 0 0 1 1-1Zm1 2v13.800l5-3.200 5 3.200V4H7Z',
+  signetPlein: 'M6 2h12a1 1 0 0 1 1 1v18.500L12 17l-7 4.500V3a1 1 0 0 1 1-1Z',
+  de: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5H5Zm3.200 1.700a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm7.600 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3ZM12 10.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm-3.800 3.800a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm7.600 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Z',
   coche: 'm9.500 17.500-5.500-5.500 1.400-1.400 4.100 4.100 9.100-9.100L20 7z',
 } as const;
 export type Icone = keyof typeof TRACES;

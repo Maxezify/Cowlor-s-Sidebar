@@ -550,6 +550,10 @@
 			exiger(r.ok, "Vidéo introuvable");
 			return { url: String((await r.json()).author_url ?? "") };
 		},
+		async jour({ video, lang }, s) {
+			exiger(RE_VIDEO.test(video), "Vidéo invalide");
+			return { texte: texte(tous(await innertube("updated_metadata", { videoId: video }, lang, s), "dateText")[0]) };
+		},
 		transcript: ({ videoId, lang }, s) => (exiger(RE_VIDEO.test(videoId), "Vidéo invalide"), fetchTranscript(videoId, lang, s)),
 		async list({ target, lang }, s) {
 			const page = await fetchPage(target, lang, s);

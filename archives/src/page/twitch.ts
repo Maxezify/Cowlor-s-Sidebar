@@ -79,6 +79,14 @@ const lireBrut = (u: Brut): Streamer => {
   };
 };
 
+/** Plusieurs demandes en un envoi. Une réponse par demande, ou rien pour celle que Twitch n'a pas su rendre. */
+export async function gql(demandes: { query: string; variables: object }[]): Promise<(object | undefined)[]> {
+  const r = await fetch('https://gql.twitch.tv/gql', { method: 'POST', credentials: 'omit', headers: { 'Client-ID': CLIENT, 'Content-Type': 'application/json' }, body: JSON.stringify(demandes) });
+  if (!r.ok) throw new Error(`Twitch : ${r.status}`);
+  const d = await r.json();
+  return Array.isArray(d) ? d.map((x) => x?.data ?? undefined) : [];
+}
+
 const JOUR = 86_400_000;
 /** `entiere` : Twitch n'a signalé aucune erreur. Sinon, une chaîne absente de la réponse existe peut-être quand même. */
 async function demander(logins: string[]): Promise<Map<string, Streamer> & { entiere?: boolean }> {

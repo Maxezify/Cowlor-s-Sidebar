@@ -48,6 +48,8 @@ export interface Questions {
   citees: [{ chaine: string; lang: string }, { titre: string; url: string }[]];
   /** L'adresse de la chaîne qui a mis cette vidéo en ligne. */
   auteur: [{ video: string }, { url: string }];
+  /** Le jour de mise en ligne d'une vidéo, tel que YouTube l'écrit : « 4 janv. 2021 ». */
+  jour: [{ video: string; lang: string }, { texte: string }];
   /* Celles de Repère, sous leurs noms. */
   transcript: [{ videoId: string; lang: string }, Transcript];
   list: [{ target: Target; lang: string }, RawPage];

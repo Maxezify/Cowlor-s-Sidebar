@@ -38,6 +38,14 @@ export const ilYACourt = (le: number, l: Langue = langue()): string => {
   return relatif(l, { style: 'short' }).format(-n, u).replace('.', '');
 };
 
+/** « Il y a 2 ans », en tête d'une rangée. */
+export const ilYAAns = (n: number, l: Langue = langue()): string => { const d = relatif(l).format(-n, 'year'); return d.charAt(0).toLocaleUpperCase(etiquette(l)) + d.slice(1); };
+/** « 2 janvier », et « 2 janv. 2026 ». */
+export const jourDit = (le: number, l: Langue = langue()): string => new Intl.DateTimeFormat(etiquette(l), { day: 'numeric', month: 'long' }).format(le);
+export const dateDite = (le: number, l: Langue = langue()): string => new Intl.DateTimeFormat(etiquette(l), { day: 'numeric', month: 'short', year: 'numeric' }).format(le);
+/** « Nyxolia, Korbek et Selmie ». */
+export const enumerer = (noms: string[], l: Langue = langue()): string => new Intl.ListFormat(etiquette(l)).format(noms);
+
 const debutDuJour = (t = Date.now()): number => {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);

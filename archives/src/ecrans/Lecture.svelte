@@ -7,13 +7,19 @@
   import { colonne } from '../page/colonne.svelte';
   import { quandVideo, type Playlist } from '../page/donnees';
   import type { Chaine } from '../page/etat.svelte';
-  import { copier, lien, menuCarte, menuVideo, surYoutube } from '../page/gestes';
+  import { ficheDe, ficheOuverte, ouvrirFiche, streamerDe } from '../page/fiches';
+  import { copier, lectureDe, lien, menuVideo, surYoutube } from '../page/gestes';
+  import { parJeu } from '../page/parjeu.svelte';
   import { pilote } from '../page/pilote.svelte';
+  import { plusTard } from '../page/plustard.svelte';
+  import { reprises } from '../page/reprises.svelte';
   import { chemin, type Route } from '../page/route.svelte';
+  import { surprise } from '../page/surprise.svelte';
+  import { temps } from '../page/temps.svelte';
   import { abrege, avancee, horloge, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Avatar from './Avatar.svelte';
-  import Carte from './Carte.svelte';
+  import CarteVideo from './CarteVideo.svelte';
   import Fantomes from './Fantomes.svelte';
   import Icone from './Icone.svelte';
   import Menu from './Menu.svelte';
@@ -27,10 +33,17 @@
   let copie = $state(false);
 
   /* Le cadre ne se recharge que pour une autre vidéo : dans la même, on saute. */
+  const reprise = $derived.by(() => {
+    void route.video;
+    return untrack(() => (route.t === undefined ? reprises.de(route.video)?.t : undefined));
+  });
   const depart = $derived.by(() => {
     void route.video;
-    return untrack(() => route.t ?? 0);
+    return untrack(() => route.t ?? reprise ?? 0);
   });
+  /** La vidéo que l'on a remise à son début. */
+  let recommencee = $state('');
+  const recommencer = () => { recommencee = route.video; pilote.commander('play', { time: 0 }); };
   const adresseLecteur = $derived.by(() => {
     const u = new URL(`${YOUTUBE}/embed/${route.video}`);
     // La lecture ne part seule qu'après un clic : à l'ouverture directe d'une adresse, elle attend le vôtre.
@@ -65,6 +78,16 @@
   /** La suite de la playlist, puis ce qui précède : la même rangée que « Diffusions récentes ». */
   const voisines = $derived(playlist ? [...playlist.videos.slice(place + 1), ...playlist.videos.slice(0, Math.max(0, place)).reverse()].slice(0, 12) : []);
   const vers = (id: string): Route => ({ vue: 'lecture', login: route.login, liste: playlist?.id ?? route.liste, video: id });
+  /** On regarde « À regarder plus tard » d'une traite : ce qui suit y est, et non dans la playlist. */
+  const file = $derived(route.file ? plusTard.apres(route.video) : []);
+  /** Ce que l'on sait de cette vidéo : sa carte l'a dit, avant même que sa playlist soit retrouvée. */
+  const fiche = $derived(video && s ? ficheDe(s, chaine!.yt?.titre || s.nom, video, route.liste ?? playlist?.id) : (ficheOuverte(route.video) ?? plusTard.fiches.find((f) => f.id === route.video) ?? reprises.de(route.video)));
+  async function autre() {
+    const f = await surprise.tirer(temps.tient);
+    if (!f || chemin.route !== route) return;
+    ouvrirFiche(f);
+    chemin.aller(lectureDe(f));
+  }
   const vraieListe = $derived(playlist && playlist.id.startsWith('PL') ? playlist.id : undefined);
 
   // La colonne apprend ce que l'on regarde.
@@ -78,12 +101,26 @@
     untrack(() => pilote.montrer(page));
   });
   $effect(() => {
-    pilote.surTemps = (s) => vues.suivre(route.video, video?.duree, s);
-    pilote.surFin = () => { vues.finir(route.video, video?.duree); const v = playlist?.videos[place + 1]; if (v && place >= 0) chemin.aller(vers(v.id)); };
+    const duree = video?.duree ?? fiche?.duree;
+    pilote.surTemps = (s) => { vues.suivre(route.video, duree, s); if (fiche) reprises.suivre({ ...fiche, duree }, s); };
+    pilote.surFin = () => {
+      vues.finir(route.video, duree);
+      reprises.finir(route.video);
+      if (route.file) { if (file[0]) chemin.aller({ ...lectureDe(file[0]), file: true }); return; }
+      const v = playlist?.videos[place + 1];
+      if (v && place >= 0) chemin.aller(vers(v.id));
+    };
     return () => { pilote.surFin = pilote.surTemps = () => {}; };
   });
-  $effect(() => tenirTitre(`${video?.titre ?? t('archives')} - Twitch`));
+  // On s'en va, ou l'on passe à une autre : la position s'écrit.
+  $effect(() => { void route.video; return () => { reprises.quitter(); recommencee = ''; }; });
+  const titre = $derived(video?.titre ?? fiche?.titre);
+  $effect(() => tenirTitre(`${titre ?? t('archives')} - Twitch`));
+  /** Son jeu, quand « Par jeu » l'a déjà appris : rien n'est demandé pour le dire. */
+  void parJeu.charger();
+  const jeu = $derived(parJeu.de(titre, route.login));
   const vue = $derived(vues.est(route.video));
+  const gardee = $derived(plusTard.a(route.video));
   async function partager() {
     copie = await copier(surYoutube({ video: route.video }));
     setTimeout(() => (copie = false), 1800);
@@ -98,18 +135,21 @@
 </div>
 <div class="ta-infos">
   {#if pilote.refus}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('nonLue')} <a class="ta-lien" href={surYoutube({ video: route.video })} target="_blank" rel="noopener">{t('ouvrirLa')}</a></span></p>{/if}
+  {#if reprise && recommencee !== route.video}<p class="ta-note" role="status"><Icone nom="lire" /><span>{t('repriseA', { t: horloge(reprise) })} <button type="button" class="ta-lien" onclick={recommencer}>{t('depuisDebut')}</button></span></p>{/if}
   <div class="ta-infos-tete">
     <div class="ta-infos-texte">
-      <p class="ta-date"><i></i>{video ? quandVideo(video) || t('archiveYT') : charge ? '…' : t('archiveYT')}</p>
-      <h1 title={video?.titre}>{video?.titre ?? (charge ? ' ' : t('videoYT'))}</h1>
+      <p class="ta-date"><i></i>{video ?? fiche ? quandVideo((video ?? fiche)!) || t('archiveYT') : charge ? '…' : t('archiveYT')}</p>
+      <h1 title={titre}>{titre ?? (charge ? ' ' : t('videoYT'))}</h1>
       <p class="ta-ou">
         {#if playlist}<a class="ta-lien" {...lien({ vue: 'chaine', login: route.login!, liste: playlist.id })}>{nomListe(playlist)}</a>{#if place >= 0}<b>·</b>{t('place', { i: place + 1, n: playlist.videos.length })}{/if}{#if vues.combien(playlist.videos)}<b>·</b>{avancee(playlist, vues.combien(playlist.videos))}{/if}{/if}<!--
-        -->{#if video?.duree}{#if playlist}<b>·</b>{/if}{horloge(video.duree)}{/if}
+        -->{#if video?.duree}{#if playlist}<b>·</b>{/if}{horloge(video.duree)}{/if}{#if jeu}{#if playlist || video?.duree}<b>·</b>{/if}<a class="ta-lien" title={t('jeuVideos', { jeu: jeu.nom })} {...lien({ vue: 'archives', onglet: 'jeux', jeu: jeu.id })}>{jeu.nom}</a>{/if}
       </p>
     </div>
     <div class="ta-infos-gestes">
       <a class="ta-bouton" href={surYoutube({ video: route.video, liste: vraieListe })} target="_blank" rel="noopener"><Youtube />{t('ouvrirYT')}</a>
       <button type="button" class={['ta-bouton', vue && 'ta-bouton--vue']} aria-label={vue ? t('vueRetirer') : undefined} title={vue ? t('retirerCoche') : undefined} onclick={() => vues.marquer(route.video, !vue)}>{#if vue}<Icone nom="coche" />{t('vue')}{:else}{t('marquerVue')}{/if}</button>
+      {#if fiche}<button type="button" class={['ta-bouton', gardee && 'ta-bouton--vue']} aria-pressed={gardee} title={gardee ? t('plusTardOter') : undefined} onclick={() => plusTard.basculer(fiche)}><Icone nom={gardee ? 'signetPlein' : 'signet'} />{t('plusTard')}</button>{/if}
+      {#if surprise.derniere === route.video}<button type="button" class="ta-bouton" title={t('surprendsAide')} disabled={surprise.cherche} onclick={() => void autre()}>{#if surprise.cherche}<span class="ta-anneau" aria-hidden="true"></span>{:else}<Icone nom="de" />{/if}{t('surpriseAutre')}</button>{/if}
       <button type="button" class="ta-bouton" onclick={partager}><Icone nom={copie ? 'coche' : 'partager'} />{t(copie ? 'lienCopie' : 'partager')}</button>
       <Menu grand nom={t('plusOptions')} choix={menuVideo(route.video, vraieListe)} />
     </div>
@@ -122,12 +162,17 @@
     <a class="ta-bouton" href="https://www.twitch.tv/{s.login}">{t(chaine!.enLive ? 'regarderLive' : 'voirChaine')}</a>
   </section>
 {/if}
-{#if charge || voisines.length}
+{#if file.length}
+  <section class="ta-voisines">
+    <div class="ta-etagere-tete"><h2>{t('suiteListe')}</h2><a class="ta-lien ta-tout-lire" {...lien({ vue: 'archives', onglet: 'liste' })}>{t('maListe')}<Icone nom="droite" taille={16} /></a></div>
+    <div class="ta-grille">{#each file.slice(0, 12) as f (f.id)}<CarteVideo streamer={streamerDe(f)} chaine={f.chaine} video={f} liste={f.liste} bas={quandVideo(f)} file />{/each}</div>
+  </section>
+{:else if charge || voisines.length}
   <section class="ta-voisines">
     <div class="ta-etagere-tete"><h2>{t(playlist?.id.startsWith('UU') ? 'autresVideos' : 'memePlaylist')}</h2>{#if playlist}<a class="ta-lien ta-tout-lire" {...lien({ vue: 'chaine', login: route.login!, liste: playlist.id })}>{t('toutAfficher')}<Icone nom="droite" taille={16} /></a>{/if}</div>
     <div class="ta-grille">
       {#if charge && !voisines.length}<Fantomes n={3} />
-      {:else if s}{#each voisines as v (v.id)}<Carte vers={vers(v.id)} titre={v.titre} vignette={v.id} streamer={s} chaine={chaine!.yt?.titre ?? ''} haut={v.duree ? horloge(v.duree) : undefined} bas={quandVideo(v)} menu={menuCarte(v.id, vraieListe)} vue={vues.est(v.id)} />{/each}{/if}
+      {:else if s}{#each voisines as v (v.id)}<CarteVideo streamer={s} chaine={chaine!.yt?.titre ?? ''} video={v} liste={playlist?.id ?? route.liste} bas={quandVideo(v)} />{/each}{/if}
     </div>
   </section>
 {/if}

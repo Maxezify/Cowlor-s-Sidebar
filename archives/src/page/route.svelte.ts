@@ -1,9 +1,12 @@
 /* Les adresses des archives : /directory?tse=archives, et des paramètres lus par leur nom. Le premier onglet n'a pas besoin du sien. */
-export type OngletArchives = 'favoris' | 'videos' | 'playlists';
+const ONGLETS = ['favoris', 'videos', 'playlists', 'jeux', 'decouvrir', 'liste'] as const;
+export type OngletArchives = (typeof ONGLETS)[number];
 export type Route =
-  | { vue: 'archives'; onglet: OngletArchives }
+  /** `jeu` : dans « Par jeu », un seul, par son identifiant chez Twitch. */
+  | { vue: 'archives'; onglet: OngletArchives; jeu?: string }
   | { vue: 'chaine'; login: string; liste?: string }
-  | { vue: 'lecture'; login?: string; liste?: string; video: string; t?: number };
+  /** `t` : à cette seconde, et non là où l'on en était. `file` : la suite est celle de « À regarder plus tard ». */
+  | { vue: 'lecture'; login?: string; liste?: string; video: string; t?: number; file?: boolean };
 
 const RE = { login: /^[a-z0-9_]{1,25}$/, liste: /^[A-Z]{2}[\w-]{8,60}$/, video: /^[\w-]{11}$/ };
 
@@ -11,22 +14,24 @@ export function lireRoute(href: string): Route | undefined {
   const u = new URL(href);
   if (u.pathname.replace(/\/$/, '') !== '/directory' || u.searchParams.get('tse') !== 'archives') return undefined;
   const p = (k: string, re: RegExp) => { const v = u.searchParams.get(k); return v && re.test(v) ? v : undefined; };
-  const login = p('chaine', RE.login), liste = p('liste', RE.liste), video = p('video', RE.video);
-  if (video) return { vue: 'lecture', login, liste, video, t: Number(p('t', /^\d{1,6}$/)) || undefined };
+  const login = p('chaine', RE.login), liste = p('liste', RE.liste), video = p('video', RE.video), t = p('t', /^\d{1,6}$/);
+  if (video) return { vue: 'lecture', login, liste, video, t: t ? Number(t) : undefined, file: u.searchParams.get('suite') === 'liste' || undefined };
   if (login) return { vue: 'chaine', login, liste };
-  const onglet = u.searchParams.get('onglet');
-  return { vue: 'archives', onglet: onglet === 'playlists' || onglet === 'videos' ? onglet : 'favoris' };
+  const onglet = ONGLETS.find((o) => o === u.searchParams.get('onglet')) ?? 'favoris', jeu = onglet === 'jeux' ? p('jeu', /^\d{1,12}$/) : undefined;
+  return { vue: 'archives', onglet, ...(jeu && { jeu }) };
 }
 export function adresse(r: Route): string {
   const q = new URLSearchParams({ tse: 'archives' });
   if (r.vue === 'archives' && r.onglet !== 'favoris') q.set('onglet', r.onglet);
+  if (r.vue === 'archives' && r.jeu) q.set('jeu', r.jeu);
   if (r.vue !== 'archives') {
     if (r.login) q.set('chaine', r.login);
     if (r.liste) q.set('liste', r.liste);
   }
   if (r.vue === 'lecture') {
     q.set('video', r.video);
-    if (r.t) q.set('t', String(r.t));
+    if (r.t !== undefined) q.set('t', String(r.t));
+    if (r.file) q.set('suite', 'liste');
   }
   return `/directory?${q}`;
 }

@@ -14,7 +14,8 @@
   $effect(() => {
     const o = new ResizeObserver(voir);
     o.observe(piste);
-    const m = new MutationObserver(voir);
+    // Une carte qui arrive devant les autres pousserait l'étagère : qui n'a pas bougé reste au début.
+    const m = new MutationObserver(() => { if (debut) piste.scrollLeft = 0; voir(); });
     m.observe(piste, { childList: true });
     return () => (o.disconnect(), m.disconnect());
   });

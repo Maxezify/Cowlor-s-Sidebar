@@ -15,7 +15,7 @@ const JOUR = 24 * H;
 const SIX = 6 * H;
 const DEMI = 30 * 60_000;
 /** La durée maximale d'un Short : en dessous, ce n'est pas une archive. */
-const SHORT = 180;
+export const SHORT = 180;
 
 export interface Video {
   id: string;
@@ -25,6 +25,8 @@ export interface Video {
   le?: number;
   /** Sinon, l'âge tel que YouTube l'écrit. */
   age?: string;
+  /** Ou la date que sa place parmi les autres lui donne, dans ce que couvre cet âge (fonds.svelte.ts). */
+  vers?: number;
 }
 export interface Playlist {
   id: string;
@@ -48,7 +50,7 @@ export interface Playlist {
   vignette?: string;
 }
 
-export const quandVideo = (v: Video, l?: Langue): string => (v.le ? ilYA(v.le, l) : v.age ? ageDit(v.age, l) : '');
+export const quandVideo = (v: Video, l?: Langue): string => (v.le || v.vers ? ilYA((v.le ?? v.vers)!, l) : v.age ? ageDit(v.age, l) : '');
 
 /** Ce qui se passe pendant qu'on lit : la page le dit au lieu de rester vide. */
 const avis = { ancien: (_: number) => {} };
@@ -102,9 +104,9 @@ async function datesDe(liste: string, de: De): Promise<Map<string, number>> {
 }
 
 /** Sans durée, YouTube n'a pas fini : le direct tourne encore, ou la vidéo est programmée. Ce n'est pas encore une archive. */
-const finies = (l: RawVideo[]): RawVideo[] => (l.some((v) => v.duration) ? l.filter((v) => v.duration) : l);
+export const finies = (l: RawVideo[]): RawVideo[] => (l.some((v) => v.duration) ? l.filter((v) => v.duration) : l);
 const enVideo = (v: RawVideo, dates: Map<string, number>): Video => ({ id: v.id, titre: v.title, duree: v.duration, le: dates.get(v.id), age: v.age });
-const agePresume = (v: Video, maintenant: number): number => {
+const agePresume = (v: Pick<Video, 'le' | 'age'>, maintenant: number): number => {
   if (v.le) return maintenant - v.le;
   const a = v.age ? parseAge(v.age) : undefined;
   return a ? a.from : Infinity;
@@ -167,7 +169,7 @@ async function lireSuite(p: Playlist, depart: string, pages: number, de: De): Pr
   return { ...p, videos, suite: undefined, encore: lu.encore, ...date, vignette: date.derniere?.id ?? p.vignette };
 }
 /** De la plus ancienne à la plus récente : les dernières vidéos sont au bout. */
-const versLaFin = (l: Video[]): boolean => { const m = Date.now(); return l.length > 1 && agePresume(l[0]!, m) > agePresume(l.at(-1)!, m); };
+export const versLaFin = (l: Pick<Video, 'le' | 'age'>[]): boolean => { const m = Date.now(); return l.length > 1 && agePresume(l[0]!, m) > agePresume(l.at(-1)!, m); };
 /** Pour une étagère : les dernières vidéos d'abord, quitte à les chercher au bout. */
 export const jusquAuBout = async (p: Playlist, de: De): Promise<Playlist> => (p.suite && versLaFin(p.videos) ? completer(p, de) : p);
 
@@ -193,7 +195,7 @@ export interface ChaineYT {
 export const directsDe = (chaine: string): Promise<Flux> => fluxListe(`UULV${chaine.slice(2)}`);
 export const misesEnLigne = (chaine: string): Promise<Flux> => fluxListe(`UULF${chaine.slice(2)}`);
 /** La liste de tout ce qu'une chaîne publie. Sans direct, celle des vidéos longues suffit : les Shorts n'y sont pas. */
-const listeEntiere = async (chaine: string): Promise<string> => {
+export const listeEntiere = async (chaine: string): Promise<string> => {
   const [v, d] = await Promise.all([misesEnLigne(chaine), directsDe(chaine)]);
   return `${v.length && !d.length ? 'UULF' : 'UU'}${chaine.slice(2)}`;
 };

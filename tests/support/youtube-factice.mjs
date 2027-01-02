@@ -58,12 +58,19 @@ export const CHAINES = {
   [uc('orvikreplay')]: { titre: 'Orvik - Replay et VOD', description: 'Les replays des lives. Chaîne principale : https://www.youtube.com/c/orviktv', listes: [], videos: [video('orvikRep001', 'Nuit blanche', '5:00:00', 1.5)] },
   [uc('orviktv')]: { titre: 'Orvik', description: 'En live sur https://www.twitch.tv/orvik', listes: [], videos: [video('orvikTv0001', 'Le best of monté', '14:00', 0.6)] },
   [uc('tessalyvod')]: { titre: 'Tessaly VOD', description: 'Des lives en entier. https://www.youtube.com/c/orviktv', listes: [], videos: [video('tessalyVod1', 'Un live de Tessaly', '3:00:00', 0.7)] },
+  /* DEUX CHAÎNES QUI ONT UN PASSÉ (4.33.0.33), pour « Par jeu » et « Découvrir » : Marbek publie tous les cinq jours depuis près de deux ans,
+     plus que n'en tient une page de YouTube ; Aeltris a commencé avant, et publie peu. « Brume » est un mot de tous les jours autant qu'un jeu. */
+  [uc('marbekvod')]: { titre: 'Marbek VOD', listes: [], videos: Array.from({ length: 140 }, (_, i) => video(`marbek${String(i).padStart(5, '0')}`,
+    i === 3 ? 'Granite Siege ft. Aeltris' : i === 73 ? 'La nuit des comètes' : [`Granite Siege - la nuit ${140 - i}`, `Le retour - Hollow Drift #${140 - i}`, `Brume | partie ${140 - i}`, i % 8 === 7 ? `Brume, la suite | Brume | partie ${140 - i}` : `Discussions du soir ${140 - i}`][i % 4], '2:00:00', i * 5 + 0.5)) },
+  [uc('aeltrisvod')]: { titre: 'Aeltris VOD', listes: [], videos: [
+    video('aeltris0001', 'Soirée Granite Siege avec @Marbek et @Korbek', '1:10:00', 2), video('aeltris0002', 'Brume : ma ville au matin', '1:30:00', 40),
+    video('aeltris0003', 'La fin du monde - Hollow Drift', '3:00:00', 300), video('aeltris0004', 'Une soirée marbek', '0:50:00', 500), video('aeltris0005', 'Le tout premier live', '2:45:00', 731.5)] },
   [uc('aurores')]: { titre: 'Les Aurores VOD', description: 'Les rediffusions de twitch.tv/lunafjord', listes: [], videos: [video('aurores0001', 'Soirée aurores', '2:20:00', 4)] },
 };
 /** Ce que la barre et la page doivent en montrer, la plus récente d'abord : sous Chromium (242) comme dans le vrai Firefox (outils/firefox-reel.mjs). */
 export const DERNIERES = ['Soirée questions', 'Hollow Drift #3', 'Le live de jeudi', 'Le live de mardi', 'Soirée aurores',
   'Hollow Drift #2', 'Soirée dessin', 'Hollow Drift #1', 'Granite Siege, la nuit'];
-const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod'), '@selmie': uc('selmie'), '@ostrovik': uc('ostrovik'), 'c/orviktv': uc('orviktv') };
+const adresses = { '@korbekvod': uc('korbekvod'), '@nyxolia': uc('nyxolia'), '@petitoragevod': uc('petitoragevod'), '@selmie': uc('selmie'), '@ostrovik': uc('ostrovik'), 'c/orviktv': uc('orviktv'), '@marbekvod': uc('marbekvod'), '@aeltrisvod': uc('aeltrisvod') };
 /** Ce que rend la recherche de YouTube, par son texte exact. */
 const RECHERCHES = { 'Selmie VOD': [uc('duodusoir')], 'LunaFjord VOD': [uc('aurores')], 'Orvik VOD': [uc('orvikreplay')], 'Tessaly VOD': [uc('tessalyvod')] };
 export const TWITCH = {
@@ -74,8 +81,13 @@ export const TWITCH = {
   selmie: ['Selmie', 'YouTube', 'https://www.youtube.com/@selmie', 'Avec Ostrovik', 'https://www.youtube.com/@ostrovik'],
   lunafjord: ['LunaFjord'],
   orvik: ['Orvik'],
+  marbek: ['Marbek', 'Rediffusions', 'https://www.youtube.com/@marbekvod'],
+  aeltris: ['Aeltris', 'Rediffusions', 'https://www.youtube.com/@aeltrisvod'],
   tessaly: ['Tessaly'],
 };
+/** Les catégories de Twitch, par leur nom exact. Seul Marbek a joué à « Brume » sur Twitch. */
+export const JEUX = { 'hollow drift': ['101', 'Hollow Drift: Echoes', 300], 'granite siege': ['102', 'Granite Siege', 90_000], brume: ['103', 'Brume', 1_200], 'discussions du soir': ['104', 'Discussions du soir', 800_000, 'IRL'] };
+const JOUES = { marbek: ['102', '103'] };
 const SOUS_TITRES = {
   korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
   korbekVid02: [[10, 'on reprend'], [75, 'le marteau de granite est cassé']],
@@ -84,9 +96,11 @@ const SOUS_TITRES = {
 
 const liensDe = ([, ...l]) => l.flatMap((x, i) => (i % 2 ? [] : [{ name: 'youtube', title: x, url: l[i + 1] }]));
 const videosDe = (c) => c.videos ?? [...new Set(c.listes.flatMap((l) => l.videos))];
+/** L'âge, arrondi comme YouTube l'écrit. */
+const age = (le) => { const j = Math.floor((Date.now() - le) / JOUR); return j < 1 ? 'il y a 5 heures' : j < 7 ? `il y a ${j} jours` : j < 30 ? `il y a ${Math.floor(j / 7)} semaines` : j < 365 ? `il y a ${Math.min(11, Math.floor(j / 30))} mois` : `il y a ${Math.floor(j / 365)} ans`; };
 const ligne = (v) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_VIDEO', contentId: v.id,
   contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: v.duree } }] } }] } },
-  metadata: { lockupMetadataViewModel: { title: { content: v.titre } } } } });
+  metadata: { lockupMetadataViewModel: { title: { content: v.titre }, metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: '1,2 k vues' } }, { text: { content: age(v.le) } }] }] } } } } } });
 const jeton = (suite) => (suite ? [{ continuationItemViewModel: { continuationCommand: { innertubeCommand: { continuationCommand: { token: suite } } } } }] : []);
 export const pageListe = (titre, videos, suite) => ({
   metadata: { playlistMetadataRenderer: { title: titre } },
@@ -107,6 +121,16 @@ const transcription = (id) => (SOUS_TITRES[id] ? { content: { engagementPanelSec
     item: { timelineItemViewModel: { timestamp: '0:00', contentItems: [{ transcriptSegmentViewModel: { simpleText: texte } }] } } } })) } }] } } } } }
   : { responseContext: {} });
 
+/** YouTube rend une liste par cent. */
+const PAGE = 100;
+const listeDe = (liste) => {
+  for (const [c, d] of Object.entries(CHAINES)) {
+    if (/^UU(?:LF)?/.test(liste) && liste.endsWith(c.slice(2))) return { titre: '', videos: videosDe(d).filter((v) => !liste.startsWith('UULF') || v.duree !== '0:30') };
+    const l = d.listes.find((x) => x.id === liste);
+    if (l) return l;
+  }
+  return undefined;
+};
 const repondre = (chemin, corps) => {
   if (chemin === 'navigation/resolve_url') {
     const id = adresses[new URL(corps.url).pathname.slice(1).toLowerCase()];
@@ -115,22 +139,23 @@ const repondre = (chemin, corps) => {
   if (chemin === 'get_panel') return transcription(atob(corps.params).match(/[\w-]{11}/)[0]);
   if (chemin === 'search') return { contents: (RECHERCHES[corps.query] ?? []).map((id) => ({ channelRenderer: { channelId: id,
     title: { simpleText: CHAINES[id].titre }, descriptionSnippet: { runs: [{ text: CHAINES[id].description }] } } })) };
+  if (chemin === 'updated_metadata') {
+    const v = Object.values(CHAINES).flatMap(videosDe).find((x) => x.id === corps.videoId);
+    return v && { actions: [{ updateDateTextAction: { dateText: { simpleText: new Date(v.le).toLocaleDateString('fr', { day: 'numeric', month: 'short', year: 'numeric' }) } } }] };
+  }
+  const plus = /^encore (\S+) (\d+)$/.exec(corps.continuation ?? '');
+  if (plus) { const l = listeDe(plus[1]), de = Number(plus[2]); return l && suiteListe(l.videos.slice(de, de + PAGE), l.videos.length > de + PAGE ? `encore ${plus[1]} ${de + PAGE}` : undefined); }
   const id = corps.browseId ?? '';
   if (CHAINES[id]) return corps.params ? onglet(id) : { metadata: enTete(id), contents: [] };
   if (!id.startsWith('VL')) return undefined;
-  const liste = id.slice(2);
-  for (const [c, d] of Object.entries(CHAINES)) {
-    if (/^UU(?:LF)?/.test(liste) && liste.endsWith(c.slice(2))) return pageListe('', videosDe(d).filter((v) => !liste.startsWith('UULF') || v.duree !== '0:30'));
-    const l = d.listes.find((x) => x.id === liste);
-    if (l) return pageListe(l.titre, l.videos);
-  }
-  return undefined;
+  const l = listeDe(id.slice(2));
+  return l && pageListe(l.titre, l.videos.slice(0, PAGE), l.videos.length > PAGE ? `encore ${id.slice(2)} ${PAGE}` : undefined);
 };
 const flux = (liste) => {
   const c = Object.keys(CHAINES).find((x) => liste === `UULF${x.slice(2)}`);
   if (!c) return undefined;
   return `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">${videosDe(CHAINES[c]).filter((v) => v.duree !== '0:30')
-    .sort((a, b) => b.le - a.le).map((v) => `<entry><yt:videoId>${v.id}</yt:videoId><title>${v.titre}</title><published>${new Date(v.le).toISOString()}</published></entry>`).join('')}</feed>`;
+    .sort((a, b) => b.le - a.le).slice(0, 15).map((v) => `<entry><yt:videoId>${v.id}</yt:videoId><title>${v.titre}</title><published>${new Date(v.le).toISOString()}</published></entry>`).join('')}</feed>`;
 };
 
 /** Le lecteur : même structure que celui de YouTube. Six fois plus vite — au-delà, l'extension croirait à un saut. */
@@ -140,11 +165,17 @@ const lecteur = (depart) => `<!doctype html><html><body style="margin:0;backgrou
 
 /** Pose le décor sur un contexte, et rend la liste de ce qui a été demandé. `avant(chemin, corps)` passe d'abord : « coupe », un code d'erreur, une réponse à sa place, ou rien ; une promesse fait attendre. */
 export async function brancherYoutube(ctx, avant = () => undefined) {
-  const demandes = { twitch: [], youtube: [] };
+  const demandes = { twitch: [], youtube: [], jeux: [] };
   const piste = son();
   await ctx.route('https://gql.twitch.tv/gql', (r) => {
     let corps;
     try { corps = r.request().postDataJSON(); } catch { corps = undefined; }
+    if (Array.isArray(corps) && /TseArchivesJ(?:eux|oues)/.test(corps[0]?.query)) {
+      demandes.jeux.push(corps.map((c) => c.variables.l ?? Object.values(c.variables)));
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(corps.map(({ variables }) => ({ data: variables.l
+        ? { users: variables.l.map((login) => ({ login, videos: { edges: (JOUES[login] ?? []).map((id) => ({ node: { game: { id } } })) } })) }
+        : Object.fromEntries(Object.entries(variables).map(([k, nom]) => { const j = JEUX[nom.toLowerCase()]; return [k, j ? { id: j[0], name: j[1], displayName: j[1], followersCount: j[2], boxArtURL: `https://static-cdn.jtvnw.net/ttv-boxart/${j[0]}-144x192.jpg`, tags: j[3] ? [{ tagName: j[3] }] : [] } : null]; })) }))) });
+    }
     if (!/TseArchives/.test(corps?.query ?? '')) return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     const logins = [].concat(corps.variables.l);
     demandes.twitch.push(...logins);

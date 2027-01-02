@@ -3,6 +3,9 @@ import { langueDe, t, type Langue } from '../langues/i18n.svelte';
 import { fermerLecteurCache } from './pont';
 import { acces, accueil, barreGardee, PLAFOND, type Etat } from './etat.svelte';
 import { favoris } from './favoris.svelte';
+import { ceJour } from './decouvrir.svelte';
+import { fonds } from './fonds.svelte';
+import { parJeu } from './parjeu.svelte';
 import { quandVideo } from './donnees';
 import { lireJournal, oublierJournal, reposJusqua } from './journal';
 import { verifier } from './liens';
@@ -108,6 +111,9 @@ async function repondre(action: string, arg: Record<string, string>): Promise<un
   if (arg.login) await oublierSources(arg.login).catch(() => {});
   accueil.oublier();
   favoris.oublier();
+  fonds.oublier();
+  ceJour.oublier();
+  parJeu.oublier();
   acces.version++;
   // Un lien changé a déjà prévenu, pour cette chaîne-là seulement ; tout effacer refait tout.
   if (!arg.login) prevenir();

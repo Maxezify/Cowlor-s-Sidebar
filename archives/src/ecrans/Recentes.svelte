@@ -5,14 +5,16 @@
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { quandVideo } from '../page/donnees';
   import { accueil, PLAFOND } from '../page/etat.svelte';
-  import { enVue, menuCarte, menuListe, panne } from '../page/gestes';
+  import { enVue, menuListe, panne } from '../page/gestes';
   import { vieillir } from '../page/heure.svelte';
   import { Pose } from '../page/pose.svelte';
   import { releve } from '../page/releve.svelte';
   import { normalize } from '@/lib/text/normalize';
-  import { avancee, compare, horloge, nomListe } from '../page/textes';
+  import { dureeDite, temps } from '../page/temps.svelte';
+  import { avancee, compare, nomListe } from '../page/textes';
   import { vues } from '../page/vues.svelte';
   import Carte from './Carte.svelte';
+  import CarteVideo from './CarteVideo.svelte';
   import Fantomes from './Fantomes.svelte';
   import Icone from './Icone.svelte';
   import Vide from './Vide.svelte';
@@ -69,7 +71,7 @@
     if (tri === 'nombre') return c.toSorted((a, b) => (b.playlist.nombre ?? 0) - (a.playlist.nombre ?? 0));
     return c;
   };
-  const videosDe = (mot: string, toutes = accueil.videos) => toutes.filter((x) => garde(mot, x.video.titre, x.streamer.nom, x.streamer.login));
+  const videosDe = (mot: string, toutes = accueil.videos) => toutes.filter((x) => temps.tient(x.video) && garde(mot, x.video.titre, x.streamer.nom, x.streamer.login));
   const cartes = $derived(cartesDe(cherche, posees.cartes));
   const videos = $derived(videosDe(cherche, posees.videos));
   const vide = $derived(onglet === 'videos' ? !videos.length : !cartes.length);
@@ -79,7 +81,8 @@
   const total = $derived(onglet === 'videos' ? videos.length : cartes.length);
   const combien = $derived(Math.min(total, lot));
   const plus = () => {
-    if (onglet === 'videos') void accueil.voirVideos(combien + PAGE);
+    // Filtrées par leur durée, les cartes montrées sont moins nombreuses que les vidéos lues : on avance sur celles-ci.
+    if (onglet === 'videos') void accueil.voirVideos((temps.minutes ? lot : combien) + PAGE);
     else void accueil.voir(combien + PAGE);
   };
   const reprendre = () => accueil.oublier();
@@ -114,8 +117,7 @@
 <div class="ta-grille" role="presentation" onpointermove={pose.viser}>
   {#if onglet === 'videos'}
     {#each videos.slice(0, lot) as c (c.video.id)}
-      <Carte vers={{ vue: 'lecture', login: c.streamer.login, video: c.video.id }} titre={c.video.titre} vignette={c.video.id} streamer={c.streamer} chaine={c.source.titre || c.streamer.nom}
-        haut={c.video.duree ? horloge(c.video.duree) : undefined} bas={aLHeure(() => quandVideo(c.video))} menu={menuCarte(c.video.id)} vue={vues.est(c.video.id)} niveau={2} />
+      <CarteVideo streamer={c.streamer} chaine={c.source.titre || c.streamer.nom} video={c.video} bas={aLHeure(() => quandVideo(c.video))} niveau={2} />
     {/each}
   {:else}
     {#each cartes.slice(0, lot) as c (c.playlist.id)}
@@ -134,6 +136,8 @@
   <Vide titre={t(onglet === 'videos' ? 'videVideos' : 'videListes')} texte={t('videTexte')}>
     <button type="button" class="ta-bouton ta-bouton--fort" onclick={prononce}>{t('chercherMot')}</button>
   </Vide>
+{:else if vide && onglet === 'videos' && temps.minutes && fini && accueil.videos.length}
+  <Vide titre={t('rienTient', { duree: dureeDite(temps.minutes) })}><button type="button" class="ta-bouton" onclick={() => (temps.minutes = 0)}>{t('toutesVideos')}</button></Vide>
 {:else if vide && fini && !attente}
   {#if accueil.panne}
     <Vide titre={t('illisibles')} texte={panne(accueil.panne)}><button type="button" class="ta-bouton" onclick={reprendre}>{t('retry')}</button></Vide>

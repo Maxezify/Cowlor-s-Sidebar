@@ -16750,6 +16750,8 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           : `l'onglet n'a pas changé en ${CFG.SUBS_PAGE_SWITCH} ms`);
       }, CFG.SUBS_PAGE_SWITCH);
       limite = setTimeout(() => { expirer(vu); finir([]); }, CFG.SUBS_PAGE_TIMEOUT);
+      // L'adresse change dans CE cadre, mais l'historique est celui de l'onglet : sans cela, « Précédent » reculait ici, sans rien montrer (4.33.0.33).
+      try { const h = cadre.contentWindow.history; h.pushState = h.replaceState; } catch { /* le clic dira le reste */ }
       try { cible.bouton.click(); }
       catch { vu.voie = 'bascule refusée'; bilan.bascule = 'le clic a échoué'; finir(null); return; }
       sondeur = scruter(cadre, vu, passe, finir, change, refuser, !donneesArrivees);
