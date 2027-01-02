@@ -57,7 +57,7 @@ The "▶" cursor on that bar opens the co-stream side by side, without leaving t
 
 - It says what it opens: "Watch all 3". Members you don't follow show at its end: move onto them to add them, or Shift+click to open the whole co-stream.
 - Click a tile to give it the sound — keys 1 to 6 work too — and the chat follows the sound.
-- The streams line themselves up on their common sound, in about a minute of listening (Firefox 150 or later).
+- The streams line themselves up on their common sound, in about a minute of listening.
 - Six streams at most on screen; the others wait below, and a click brings them in.
 - Nothing hidden: the room earns no channel points, and ads play there as anywhere else.
 
@@ -154,7 +154,7 @@ The extension speaks the language of your interface, in every label, badge and t
 - 🌐 …and English for every other language.
 
 ➤ 🚀 GET STARTED
-1. Click "Add to Firefox".
+1. Click "Add to Chrome".
 2. Reload the page.
 
 That's all. The gear next to the sidebar title opens the guide whenever you want it.

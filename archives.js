@@ -19354,7 +19354,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		var node_10 = child(p_2);
 		var consequent_5 = ($$anchor) => {
 			var text_6 = text();
-			template_effect(($0) => set_text(text_6, `${$0 ?? ""} ·`), [() => t("duosN", { n: get(paires).length })]);
+			template_effect(($0) => set_text(text_6, `${$0 ?? ""} · `), [() => t("duosN", { n: get(paires).length })]);
 			append($$anchor, text_6);
 		};
 		if_block(node_10, ($$render) => {

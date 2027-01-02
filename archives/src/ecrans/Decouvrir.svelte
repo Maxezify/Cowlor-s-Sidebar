@@ -90,7 +90,7 @@
 </section>
 
 <section class="ta-decouverte">
-  <div class="ta-etagere-tete"><h2>{t('duos')}</h2><p>{#if paires.length}{t('duosN', { n: paires.length })} · {/if}{t('duosTexte')}</p></div>
+  <div class="ta-etagere-tete"><h2>{t('duos')}</h2><p>{#if paires.length}{t('duosN', { n: paires.length })} ·{' '}{/if}{t('duosTexte')}</p></div>
   {#if paires.length}
     <div class="ta-paires" role="group" aria-label={t('duos')}>
       <button type="button" aria-pressed={!paire} onclick={() => { paire = ''; page = PAGE; }}>{t('duosTous')}</button>

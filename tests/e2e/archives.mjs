@@ -1019,6 +1019,8 @@ scenario('248. « Jeux » et « Découvrir » — une rangée par jeu, ce jour-l
     const d1 = await duos(), n1 = jours();
     ok('« Duos » : les titres qui nomment une autre chaîne suivie, et qui joue avec qui ; un nom perdu dans une phrase ne compte pas',
        JSON.stringify(d1) === JSON.stringify(['Soirée Granite Siege avec @Marbek et @Korbek ¦ Aeltrisavec Korbek et Marbek', 'Granite Siege ft. Aeltris ¦ Marbekavec Aeltris']) || JSON.stringify(d1) === JSON.stringify(['Soirée Granite Siege avec @Marbek et @Korbek ¦ Aeltrisavec Marbek et Korbek', 'Granite Siege ft. Aeltris ¦ Marbekavec Aeltris']), JSON.stringify(d1));
+    const compte = await p.evaluate(() => [...document.querySelectorAll('#tse-archives .ta-etagere-tete')].at(-1).querySelector('p').textContent);
+    ok('…leur compte est dit, puis ce que c\'est', compte === `2 duos · ${T.duosTexte}`, compte);
     const puces = (await textes(p, '#tse-archives .ta-paires button')).map((x) => x.replace(/\s+/g, ' '));
     await p.fill('#tse-archives .ta-barre input', 'korbek');
     await wait(p, 300);
