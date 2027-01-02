@@ -2,6 +2,8 @@
 <script lang="ts">
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
+  import { alerte } from '../page/alerte.svelte';
+  import { annee } from '../page/annee';
   import { YOUTUBE } from '../contrat';
   import { tenirTitre } from '../page/dom';
   import { colonne } from '../page/colonne.svelte';
@@ -10,6 +12,7 @@
   import { ficheDe, ficheOuverte, ouvrirFiche, streamerDe } from '../page/fiches';
   import { copier, lectureDe, lien, menuVideo, surYoutube } from '../page/gestes';
   import { parJeu } from '../page/parjeu.svelte';
+  import { pauses } from '../page/pauses.svelte';
   import { pilote } from '../page/pilote.svelte';
   import { plusTard } from '../page/plustard.svelte';
   import { reprises } from '../page/reprises.svelte';
@@ -21,6 +24,7 @@
   import Avatar from './Avatar.svelte';
   import CarteVideo from './CarteVideo.svelte';
   import Fantomes from './Fantomes.svelte';
+  import Gestes from './Gestes.svelte';
   import Icone from './Icone.svelte';
   import Menu from './Menu.svelte';
   import Verifie from './Verifie.svelte';
@@ -102,9 +106,11 @@
   });
   $effect(() => {
     const duree = video?.duree ?? fiche?.duree;
-    pilote.surTemps = (s) => { vues.suivre(route.video, duree, s); if (fiche) reprises.suivre({ ...fiche, duree }, s); };
+    /** La coche qui se pose d'elle-même : l'archive est vue en entier. */
+    const regarder = (f: () => void) => { const deja = vues.est(route.video); f(); if (!deja && fiche && vues.est(route.video)) annee.finir(fiche, duree); };
+    pilote.surTemps = (s) => { regarder(() => vues.suivre(route.video, duree, s)); pauses.suivre(s); if (fiche) { reprises.suivre({ ...fiche, duree }, s); annee.suivre(fiche, s); } };
     pilote.surFin = () => {
-      vues.finir(route.video, duree);
+      regarder(() => vues.finir(route.video, duree));
       reprises.finir(route.video);
       if (route.file) { if (file[0]) chemin.aller({ ...lectureDe(file[0]), file: true }); return; }
       const v = playlist?.videos[place + 1];
@@ -113,7 +119,10 @@
     return () => { pilote.surFin = pilote.surTemps = () => {}; };
   });
   // On s'en va, ou l'on passe à une autre : la position s'écrit.
-  $effect(() => { void route.video; return () => { reprises.quitter(); recommencee = ''; }; });
+  // L'ouvrir, c'est avoir vu son alerte.
+  $effect(() => { const { video: v } = route; untrack(() => alerte.voir(v)); });
+  $effect(() => { void route.video; return () => { reprises.quitter(); annee.quitter(); recommencee = ''; }; });
+  $effect(() => { const { video } = route; untrack(() => pauses.ouvrir(video, route.t !== undefined)); return () => pauses.fermer(); });
   const titre = $derived(video?.titre ?? fiche?.titre);
   $effect(() => tenirTitre(`${titre ?? t('archives')} - Twitch`));
   /** Son jeu, quand « Par jeu » l'a déjà appris : rien n'est demandé pour le dire. */
@@ -136,6 +145,7 @@
 <div class="ta-infos">
   {#if pilote.refus}<p class="ta-note" role="status"><Icone nom="note" /><span>{t('nonLue')} <a class="ta-lien" href={surYoutube({ video: route.video })} target="_blank" rel="noopener">{t('ouvrirLa')}</a></span></p>{/if}
   {#if reprise && recommencee !== route.video}<p class="ta-note" role="status"><Icone nom="lire" /><span>{t('repriseA', { t: horloge(reprise) })} <button type="button" class="ta-lien" onclick={recommencer}>{t('depuisDebut')}</button></span></p>{/if}
+  <Gestes video={route.video} {fiche} debut={route.t} />
   <div class="ta-infos-tete">
     <div class="ta-infos-texte">
       <p class="ta-date"><i></i>{video ?? fiche ? quandVideo((video ?? fiche)!) || t('archiveYT') : charge ? '…' : t('archiveYT')}</p>

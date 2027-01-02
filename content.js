@@ -28806,6 +28806,32 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
           resume: { visites, chaines: visits.map.size, pic, premier, dernier },
         };
       },
+      /* MON ANNÉE (4.33.0.33) : ce que archives.js a compté au fil des lectures, sur cet ordinateur. Douze mois, vides compris : un
+         creux se voit. Un stockage abîmé ne rend que des mois vides. */
+      annee() {
+        let lu;
+        try { lu = JSON.parse(localStorage.getItem('tse:archives:annee') ?? '{}'); } catch { /* abîmé : rien à montrer */ }
+        const nombres = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([, n]) => Number.isFinite(n) && n > 0);
+        const nom = (login) => (Object.hasOwn(lu.noms ?? {}, login) ? String(lu.noms[login]) : login);
+        const chaines = new Map();
+        const de = (login) => chaines.get(login) ?? chaines.set(login, { login: nom(login), temps: 0, finies: 0 }).get(login);
+        const auj = new Date();
+        let longue = null;
+        const mois = Array.from({ length: 12 }, (_, i) => {
+          const debut = new Date(auj.getFullYear(), auj.getMonth() - 11 + i, 1);
+          const m = lu?.mois?.[`${debut.getFullYear()}-${String(debut.getMonth() + 1).padStart(2, '0')}`];
+          let temps = 0;
+          for (const [login, s] of nombres(m?.t)) { temps += s * 1000; de(login).temps += s * 1000; }
+          for (const [login, n] of nombres(m?.finies)) de(login).finies += n;
+          const l = m?.longue;
+          if (l && l.duree > (longue?.duree ?? 0)) longue = { titre: String(l.titre), nom: nom(l.login), duree: l.duree };
+          return { debut: debut.getTime(), temps };
+        });
+        const lignes = [...chaines.values()].sort((a, b) => b.temps - a.temps || b.finies - a.finies);
+        const somme = (champ) => lignes.reduce((n, l) => n + l[champ], 0);
+        return { colonnes: ['login', 'temps', 'finies'], lignes, mois, longue,
+                 resume: { temps: somme('temps'), finies: somme('finies'), chaines: lignes.length } };
+      },
       lag() {
         const echantillons = liveLag.all();
         const lags  = echantillons.map(s => s.lag).filter(Number.isFinite);
@@ -29842,6 +29868,7 @@ const TSE_SUIVIES_MSG = 'tse:suivies';
         const r = await subsPage.refresh(true);
         return { fait: r !== null, chaines: Array.isArray(r) ? r.length : 0 };
       },
+      effacerAnnee() { oublier('tse:archives:annee', 'année'); return { fait: true }; },
       // L'agenda relu de zéro, à la demande (4.25.0).
       actualiserAgenda() { agenda.actualiser(); return { fait: true }; },
       /* LA CONSOLE DU PANNEAU (4.24.0.12) : `tse.salle` y relaie ici, par ce

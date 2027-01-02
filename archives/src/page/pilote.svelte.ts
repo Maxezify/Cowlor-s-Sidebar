@@ -22,6 +22,8 @@ class Pilote {
   refus = $state(false);
   /** La vidéo a commencé : le son existe, on peut sauter. */
   demarre = $state(false);
+  /** Où en est le lecteur, même pendant un extrait. */
+  temps = 0;
 
   private colonne?: Colonne;
   private page: PageContext = { kind: 'other' };
@@ -47,6 +49,7 @@ class Pilote {
   tenir(cadre: HTMLIFrameElement): () => void {
     this.pont?.fermer();
     this.refus = this.demarre = false;
+    this.temps = 0;
     const pont = new Pont(cadre, (n) => this.recevoir(n), () => {
       if (this.reperes) void pont.demander('marks', { times: this.reperes }).catch(() => {});
       this.derniere?.();
@@ -66,6 +69,7 @@ class Pilote {
       // La vidéo tourne : un avertissement passé, ou des repères demandés trop tôt, se rattrapent ici.
       if (!this.demarre && this.reperes) void this.pont?.demander('marks', { times: this.reperes }).catch(() => {});
       this.demarre = true;
+      this.temps = n.time;
       this.refus = false;
       if (!this.extrait) this.surTemps(n.time);
       this.colonne?.temps(n.time);

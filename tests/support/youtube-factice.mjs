@@ -92,6 +92,8 @@ const SOUS_TITRES = {
   korbekVid01: [[4, 'bonsoir à tous'], [62, 'on entre dans la caverne bleue'], [140, 'et voilà le marteau de granite']],
   korbekVid02: [[10, 'on reprend'], [75, 'le marteau de granite est cassé']],
   korbekVid03: [[12, 'dernière soirée']],
+  // Une vraie pause, de 20 à 98 secondes : « [musique] » n'est la voix de personne, et « [rires] », plus loin, en est une.
+  petitorag02: [[2, 'je mets pause, j’arrive'], [30, '[musique]'], [100, 'me revoilà, on reprend le dessin'], ...Array.from({ length: 10 }, (_, i) => [105 + i * 5, 'on dessine la falaise']), [175, '[rires]'], [195, 'bonne nuit']],
 };
 
 const liensDe = ([, ...l]) => l.flatMap((x, i) => (i % 2 ? [] : [{ name: 'youtube', title: x, url: l[i + 1] }]));

@@ -31,6 +31,9 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 #tse-archives .ta-onglets a { position: relative; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 2px; font: 500 18px/19.8px var(--font-display); white-space: nowrap; }
 #tse-archives .ta-onglets a:hover { color: var(--color-text-link); }
 #tse-archives .ta-onglets a.ta-actif { color: var(--color-text-tab-active, var(--color-text-link)); }
+/* « Alerte mot » : combien de nouvelles archives prononcent l'un de vos mots. */
+.ta-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--color-background-button-primary-default, #9147ff); font: 600 11px/18px var(--font-base); }
+:is(#tse-archives, #tse-archives-haut[data-ici]) .ta-badge { color: #fff; }
 .ta-onglets a.ta-actif::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: currentColor; }
 
 /* Champs, listes, boutons */
@@ -110,6 +113,8 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-etiquette { position: absolute; margin: 8px; padding: 0 4px; border-radius: 2px; background: var(--color-background-overlay-alt, rgba(0, 0, 0, .6)); color: #fff; font: 14px/19.6px var(--font-base); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); white-space: nowrap; }
 .ta-etiquette--haut { top: 0; inset-inline-start: 0; }
 .ta-etiquette--vue { top: 0; inset-inline-end: 0; font-weight: 600; background: rgba(0, 0, 0, .8); }
+.ta-etiquette--neuve { background: var(--color-background-button-primary-default, #9147ff); }
+#tse-archives .ta-carte mark { background: none; color: var(--color-text-link); font-weight: 700; }
 .ta-carte--vue .ta-image img { opacity: .5; transition: opacity .15s ease; }
 .ta-carte--vue:is(:hover, :focus-within) .ta-image img { opacity: 1; }
 .ta-etiquette--bas { bottom: 0; inset-inline-end: 0; }
@@ -213,7 +218,7 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-plus-tardes .ta-cible::before { content: ''; position: absolute; inset: 0 auto 0 -7px; width: 4px; border-radius: 2px; background: var(--color-background-button-primary-default, #9147ff); }
 .ta-plus-tardes .ta-cible--apres::before { inset: 0 -7px 0 auto; }
 /* Dit à voix haute, sans rien montrer. */
-#tse-archives .ta-dit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#tse-archives .ta-dit, .ta-invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Écrans vides */
 .ta-vide { display: grid; justify-items: center; gap: 8px; max-width: 560px; margin: 64px auto; text-align: center; }
@@ -234,6 +239,20 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-lecteur iframe { display: block; width: 100%; height: 100%; border: 0; }
 .ta-infos { padding: 20px; border-top: 1px solid var(--color-border-base); }
 #tse-archives .ta-infos .ta-note { padding: 0 0 12px; }
+/* Garder un moment, sauter les pauses */
+.ta-gestes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.ta-gestes-etat { display: flex; align-items: center; gap: 8px; color: var(--color-text-alt-2); }
+#tse-archives .ta-gestes-etat .ta-lien { font-weight: 600; text-decoration: underline; }
+.ta-moments-ici { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 16px; }
+.ta-moments-ici li { max-width: 100%; }
+.ta-moments-ici ul { display: flex; flex-wrap: wrap; gap: 6px; }
+#tse-archives .ta-moments-ici li button { display: flex; align-items: center; gap: 6px; max-width: min(260px, 100%); height: 26px; padding: 0 10px; border-radius: 6px; background: var(--color-background-tag-default); font-size: 13px; }
+#tse-archives .ta-moments-ici li button:hover { background: var(--color-background-button-secondary-hover); }
+#tse-archives .ta-moments-ici li button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-background-button-primary-default, #9147ff); }
+.ta-moments-ici li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--color-background-alt); }
+#tse-archives .ta-moment p { margin-inline-end: 4px; font-weight: 600; }
+#tse-archives .ta-moment input { flex: 1 1 200px; min-width: 0; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--color-background-input); box-shadow: inset 0 0 0 1px var(--color-border-input); color: var(--color-text-base); font: 14px/19.6px var(--font-base); }
 .ta-infos-tete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .ta-infos-texte { flex: 1 1 320px; min-width: 0; }
 #tse-archives .ta-date { display: flex; align-items: stretch; gap: 8px; font-weight: 600; min-height: 19.6px; }
@@ -307,6 +326,8 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 
 /* Les portes */
 #tse-archives-haut { margin-inline-start: 20px; }
+#tse-archives-haut .ta-sonne { position: relative; }
+#tse-archives-haut .ta-badge { position: absolute; inset-block-start: -4px; inset-inline-start: calc(100% + 2px); }
 #tse-archives-haut[data-ici='false'] * { color: var(--color-text-base); }
 #tse-archives-haut[data-ici='false']:hover *, #tse-archives-haut[data-ici='true'] * { color: var(--color-text-link); }
 a[data-tse-repos], a[data-tse-repos] * { color: var(--color-text-base) !important; }
@@ -320,11 +341,15 @@ a[data-tse-repos], a[data-tse-repos] * { color: var(--color-text-base) !importan
 .ta-barre-laterale .ta-avatar { flex: none; grid-row: 1 / 3; width: 30px; height: 30px; }
 .ta-bl-carte b { font: 600 14px/15.4px var(--font-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 3px; margin-bottom: -3px; }
 .ta-bl-carte small { grid-column: 2 / -1; font: 14px/19.6px var(--font-base); color: var(--color-text-alt-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Un de vos mots y est prononcé : la bulle, au coin de l'avatar, se voit aussi dans la barre repliée. */
+.ta-bl-carte { position: relative; }
+.ta-bl-mot { position: absolute; inset-block-start: 4px; inset-inline-start: 26px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-background-button-primary-default, #9147ff); color: #fff; box-shadow: 0 0 0 2px var(--color-background-alt, #1f1f23); }
 .ta-bl-quand .ta-icone { vertical-align: -2px; margin-inline-end: 2px; }
 .ta-bl-quand { font-size: 12px; line-height: 15.4px; color: var(--color-text-link); white-space: nowrap; }
 .ta-barre-laterale .ta-bl-plus { margin: 4px 8px 8px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 12px/18px var(--font-base); color: var(--color-text-link); }
 .ta-barre-laterale .ta-bl-plus:hover { text-decoration: underline; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale :is(.ta-bl-carte b, .ta-bl-carte small, .ta-bl-quand, .ta-bl-titre span, .ta-bl-plus, .ta-bl-carte:nth-of-type(n + 11)) { display: none; }
+:is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-bl-mot { inset-inline-start: 28px; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale .ta-bl-titre { justify-content: center; }
 :is(.side-nav--collapsed, [data-a-target='side-nav-bar-collapsed']) .ta-barre-laterale .ta-bl-carte { grid-template-columns: 30px; justify-content: center; height: 38px; padding: 4px 0; }
 

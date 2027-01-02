@@ -6,7 +6,7 @@
   /** La même demande que celle de background.js, au mot près. */
   const DONNEES = API.runtime.getManifest().browser_specific_settings?.gecko?.data_collection_permissions?.optional;
   const DEMANDE = { permissions: ['scripting'], origins: ['https://www.youtube.com/*'], ...(DONNEES && { data_collection: DONNEES }) };
-  const etat = { acces: undefined, refus: false, login: '', url: '', verdict: null, erreur: '', occupe: false, liens: null, journal: {}, repos: 0, suivies: null, garde: null, effacer: false, efface: false, tout: false, focus: '' };
+  const etat = { acces: undefined, refus: false, login: '', url: '', verdict: null, erreur: '', occupe: false, liens: null, journal: {}, repos: 0, suivies: null, mot: '', mots: null, motNon: '', garde: null, effacer: false, efface: false, tout: false, focus: '' };
   const fond = (action) => API.runtime.sendMessage({ type: 'tse-archives-fond', action }).catch(() => undefined);
   /** Le panneau dans la page demande à l'onglet qui le contient ; celui de la barre d'outils, à l'onglet affiché. */
   const page = async (action, arg) => {
@@ -78,18 +78,50 @@
     await charger();
   };
   const charger = async () => {
-    const r = await page('liens', {});
+    const [r, m] = await Promise.all([page('liens', {}), page('mots', {})]);
+    if (m.ok) etat.mots = m;
     if (r.ok) { etat.liens = r.liens; etat.journal = r.journal || {}; etat.repos = r.repos || 0; etat.suivies = r.suivies || null; etat.garde = r.garde || null; }
     peindre();
   };
 
-  const champ = (cle, texte, nom) => {
+  /* « Alerte mot » (4.33.0.33) : les mots vivent dans la page, avec les archives qu'on y a écoutées. */
+  const ajouterMot = async () => {
+    const r = await page('ajouterMot', { mot: etat.mot });
+    Object.assign(etat, r.mots ? { mots: r, mot: r.ok ? '' : etat.mot, motNon: r.non ? T({ court: 'ytMotCourt', deja: 'ytMotDeja', plein: 'ytMotPlein' }[r.non]) : '' } : { motNon: T('ytMuette') });
+    peindre();
+  };
+  const alerteMot = () => {
+    const a = ligne(T('ytMotNom'), T('ytMotDesc'), 'mot');
+    a.l.classList.add('reg-ligne--large');
+    const hote = div('reg-liste'), saisie = div('reg-liste-saisie');
+    const c = champ('mot', T('ytMotChamp'), T('ytMotNom'), ajouterMot), b = bouton(T('ytAjouter'), () => void ajouterMot());
+    c.setAttribute('aria-describedby', a.liens.desc);
+    c.maxLength = 40;
+    saisie.append(c, b);
+    const dit = elt('p', 'reg-liste-message', etat.motNon);
+    dit.setAttribute('role', 'status');
+    hote.append(saisie, dit);
+    if (etat.mots?.mots.length) {
+      const puces = elt('ul', 'reg-liste-puces');
+      for (const mot of etat.mots.mots) {
+        const p = elt('li', 'reg-liste-puce'), x = bouton('×', async () => { const r = await page('retirerMot', { mot }); if (r.ok) Object.assign(etat, { mots: r, motNon: '' }); peindre(); groupe.querySelector('[data-yt="mot"]')?.focus(); }, 'reg-liste-retirer');
+        x.setAttribute('aria-label', T('ytMotRetirer', [mot]));
+        p.append(elt('span', 'reg-liste-nom', mot), x);
+        puces.append(p);
+      }
+      hote.append(puces, elt('p', 'yt-journal', T('ytMotEtat', [String(etat.mots.ecoutees), String(etat.mots.attente)])));
+    }
+    a.l.append(hote);
+    return a.l;
+  };
+
+  const champ = (cle, texte, nom, valider = verifier) => {
     const c = document.createElement('input');
     Object.assign(c, { type: 'text', className: 'reg-liste-champ', value: etat[cle], placeholder: texte, spellcheck: false, autocomplete: 'off', autocapitalize: 'none', enterKeyHint: 'enter', disabled: etat.occupe });
     c.setAttribute('aria-label', nom);
     c.dataset.yt = cle;
     c.addEventListener('input', () => { etat[cle] = c.value; });
-    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); void verifier(); } });
+    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); void valider(); } });
     return c;
   };
 
@@ -110,6 +142,7 @@
     // Éteintes, il reste à pouvoir effacer ce qu'elles ont gardé.
     if (!etat.acces) return [...out, ...effacement()];
 
+    out.push(alerteMot());
     const b = ligne(T('ytLienNom'), T('ytLienDesc'), 'lien');
     b.l.classList.add('reg-ligne--large');
     const f = div('yt-champs');

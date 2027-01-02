@@ -3,6 +3,7 @@
   import { t } from '../langues/i18n.svelte';
   import { untrack } from 'svelte';
   import { normalize } from '@/lib/text/normalize';
+  import { alerte } from '../page/alerte.svelte';
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { ANS, ceJour, duos, type Duo } from '../page/decouvrir.svelte';
   import { quandVideo } from '../page/donnees';
@@ -12,12 +13,13 @@
   import { releve } from '../page/releve.svelte';
   import { temps } from '../page/temps.svelte';
   import { dateDite, enumerer, ilYAAns, jourDit } from '../page/textes';
-  import { streamers, suivies } from '../page/twitch';
+  import { streamers, suit, suivies } from '../page/twitch';
   import CarteVideo from './CarteVideo.svelte';
   import Etagere from './Etagere.svelte';
   import Fantomes from './Fantomes.svelte';
   import LigneFonds from './LigneFonds.svelte';
   import Vide from './Vide.svelte';
+  import VosMots from './VosMots.svelte';
 
   let { filtre = $bindable() }: { filtre: string } = $props();
   const CHAINES = 16, PAGE = 12, PAIRES = 8;
@@ -29,6 +31,7 @@
   const cherche = $derived(normalize(filtre).trim());
   const garde = (c: Tiree) => temps.tient(c.video) && (!cherche || [c.video.titre, c.rayon.streamer.nom, c.rayon.login].some((x) => normalize(x).includes(cherche)));
   const annees = $derived(ceJour.annees.map((a) => ({ ...a, souvenirs: a.souvenirs.filter((s) => garde(s)) })));
+  const alertes = $derived(alerte.liste.filter((a) => suit(a.login) && temps.tient(a) && (!cherche || [a.mot, a.dit, a.titre, a.nom, a.login].some((x) => normalize(x).includes(cherche)))));
   const cherchent = $derived(ceJour.annees.some((a) => a.cherche));
 
   /* LES DUOS. Une chaîne que la page n'a pas lue a quand même un nom : Twitch le donne. */
@@ -51,7 +54,7 @@
   const montres = $derived(tous.filter((d) => (!paire || clesDe(d).includes(paire)) && garde(d)));
   const plus = () => { if (montres.length > page) page += PAGE; else if (!fonds.occupe) void fonds.voir(fonds.voulues + CHAINES); };
 
-  const vide = $derived(!montres.length && !annees.some((a) => a.souvenirs.length));
+  const vide = $derived(!alertes.length && !montres.length && !annees.some((a) => a.souvenirs.length));
   /** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche. */
   export function prononce(): void {
     const mot = filtre.trim();
@@ -63,6 +66,7 @@
   }
 </script>
 
+<VosMots {alertes} cherche={!!cherche} quand={aLHeure} />
 <LigneFonds occupe={cherchent} reprendre={() => ceJour.reprendre()} />
 
 <section class="ta-decouverte ta-ce-jour">

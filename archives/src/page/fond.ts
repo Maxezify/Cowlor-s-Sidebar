@@ -9,6 +9,7 @@ import { parJeu } from './parjeu.svelte';
 import { quandVideo } from './donnees';
 import { lireJournal, oublierJournal, reposJusqua } from './journal';
 import { verifier } from './liens';
+import { alerte } from './alerte.svelte';
 import { combien, existe, oublier, relire } from './memoire';
 import { ajouterLien, dejaTrouvees, lireChoix, ordonnees, oublierSources, retirer, type Source } from './sources';
 import { releve } from './releve.svelte';
@@ -94,6 +95,10 @@ async function repondre(action: string, arg: Record<string, string>): Promise<un
     case 'etat': return { ok: true, refus: refus(), garde: acces.etat === 'oui' ? null : await garde() };
     case 'refuser': refuser(); return { ok: true };
     case 'liens': releve.veiller(); return { ok: true, liens: await liens(l), journal: lireJournal(), repos: reposJusqua(), garde: await garde(), suivies: { connues: releve.connues, etat: releve.etat, le: releve.le, arret: releve.arret, bientot: releve.bientot } };
+    // « Alerte mot » : les mots, et ce qui a été écouté pour eux.
+    case 'mots': return { ok: true, mots: alerte.mots, ...alerte.compte() };
+    case 'ajouterMot': { const non = alerte.ajouter(String(arg.mot ?? '')); return { ok: !non, non, mots: alerte.mots, ...alerte.compte() }; }
+    case 'retirerMot': alerte.oterMot(String(arg.mot ?? '')); return { ok: true, mots: alerte.mots, ...alerte.compte() };
     case 'relever': await releve.relever(); return { ok: true };
     case 'verifier': {
       const s = (await streamers([arg.login!])).get(arg.login!);

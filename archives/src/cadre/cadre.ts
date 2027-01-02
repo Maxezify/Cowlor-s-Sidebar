@@ -131,6 +131,16 @@ function reveiller(): void {
   document.querySelector<HTMLElement>('#movie_player .ytp-large-play-button, .ytmCuedOverlayPlayButton')?.click();
 }
 
+/** Un mot sur la vidéo, le temps de le lire. */
+function ecrire(mot: string): void {
+  document.querySelector('.tse-dit')?.remove();
+  const dit = document.createElement('div');
+  dit.className = 'tse-dit';
+  dit.textContent = mot;
+  (document.querySelector('#movie_player') ?? document.body).append(dit);
+  setTimeout(() => dit.remove(), 4000);
+}
+
 /** Prévient quand la vidéo est finie, ou quand YouTube refuse de la lire ici. */
 function surveiller(dire: (n: Nouvelle) => void): () => void {
   const arret = new AbortController();
@@ -202,7 +212,7 @@ const reponses = (dire: (n: Nouvelle) => void): Reponses => ({
     const page = await fetchPage(target, lang, s);
     return { ...page, videos: uniques(page.videos) };
   },
-  play: ({ time }) => (reveiller(), lecteur.play(time)),
+  play: ({ time, dit }) => (reveiller(), dit && ecrire(dit), lecteur.play(time)),
   segment: ({ start, end }) => (reveiller(), lecteur.segment(start, end, () => dire({ event: 'segment-end' }), () => dire({ event: 'segment-cancel' }))),
   stop: () => lecteur.stop(),
   marks: ({ times }) => lecteur.showMarks(times),

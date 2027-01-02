@@ -88,6 +88,12 @@ export const avancee = (p: { videos: unknown[]; suite?: string; encore?: string 
   vues && !p.suite && !p.encore ? t('videosVues', { fait: vues, n: p.videos.length }) : '';
 /** Les listes que YouTube tient lui-même n'ont pas de titre à elles : ses directs passés, et tout ce qu'une chaîne publie. */
 export const nomListe = (p: { id: string; titre: string }): string => (p.id.startsWith('UULV') ? t('directs') : p.id.startsWith('UU') ? t('toutesVideos') : p.titre);
+/** 208 → « 3 min 28 s ». */
+export const tempsDit = (secondes: number, l: Langue = langue()): string => {
+  const dire = (n: number, unit: string) => new Intl.NumberFormat(etiquette(l), { style: 'unit', unit, unitDisplay: 'short' }).format(n);
+  const s = Math.round(secondes), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = h ? 0 : s % 60;
+  return [h && dire(h, 'hour'), m && dire(m, 'minute'), (r || !(h || m)) && dire(r, 'second')].filter(Boolean).join(' ');
+};
 /** 3723 → « 1:02:03 ». */
 export const horloge = (s: number): string => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = Math.floor(s % 60);

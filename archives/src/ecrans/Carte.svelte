@@ -9,8 +9,8 @@
   import Menu, { type Choix } from './Menu.svelte';
   import Youtube from './Youtube.svelte';
 
-  let { vers, titre, vignette, streamer, chaine, haut, pile = false, vue = false, avance, garde, avant, bas, avec, menu = [], niveau = 3 }: {
-    vers: Route; titre: string; vignette?: string; streamer: Streamer; chaine: string; haut?: string; pile?: boolean; /** Déjà vue : la coche. */ vue?: boolean; bas?: string; /** Qui joue avec : « Nyxolia et Selmie ». */ avec?: string; menu?: Choix[];
+  let { vers, titre, vignette, streamer, chaine, haut, pile = false, vue = false, avance, garde, avant, bas, avec, marque, neuve = false, menu = [], niveau = 3 }: {
+    vers: Route; titre: string; vignette?: string; streamer: Streamer; chaine: string; haut?: string; pile?: boolean; /** Déjà vue : la coche. */ vue?: boolean; bas?: string; /** Qui joue avec : « Nyxolia et Selmie ». */ avec?: string; /** La part du titre à faire ressortir. */ marque?: [de: number, a: number]; /** Pas encore vue ici. */ neuve?: boolean; menu?: Choix[];
     /** Commencée : la part déjà regardée. */ avance?: number; /** « À regarder plus tard ». */ garde?: { oui: boolean; faire: () => void }; /** Au clic, avant de partir. */ avant?: () => void; /** Sous le titre de la page : 2 ; sous une étagère : 3. */ niveau?: 2 | 3 | 4;
   } = $props();
   const href = $derived(adresse(vers));
@@ -28,7 +28,7 @@
     <a class="ta-image" {href} onclick={ouvrir} tabindex="-1" aria-hidden="true">
       {#if vignette}<img src={thumbnailUrl(vignette)} srcset={simple ? undefined : `${thumbnailUrl(vignette)} 320w, ${grande('sddefault')} 640w`} sizes="380px" alt="" loading="lazy" decoding="async" onerror={() => (simple = true)} />{/if}
       {#if haut}<span class="ta-etiquette ta-etiquette--haut">{#if pile}<Icone nom="pile" taille={14} />{/if}{haut}</span>{/if}
-      {#if vue}<span class="ta-etiquette ta-etiquette--vue"><Icone nom="coche" taille={14} />{t(pile ? 'toutVu' : 'vue')}</span>{/if}
+      {#if vue}<span class="ta-etiquette ta-etiquette--vue"><Icone nom="coche" taille={14} />{t(pile ? 'toutVu' : 'vue')}</span>{:else if neuve}<span class="ta-etiquette ta-etiquette--vue ta-etiquette--neuve">{t('nouveau')}</span>{/if}
       {#if bas}<span class="ta-etiquette ta-etiquette--bas">{bas}</span>{/if}
       {#if avance !== undefined}<span class="ta-avance"><i style:width="{avance * 100}%"></i></span>{/if}
     </a>
@@ -37,7 +37,7 @@
   <div class="ta-pied">
     <a class="ta-carte-avatar" href={adresse(page)} onclick={chemin.clic(page)} aria-label={t('archivesDe', { nom: streamer.nom })}><Avatar src={streamer.avatar} nom={streamer.nom} taille={40} /></a>
     <div class="ta-texte">
-      <a class="ta-carte-titre" {href} onclick={ouvrir} aria-label={dit}><h4 title={titre} aria-level={niveau}>{titre}</h4></a>
+      <a class="ta-carte-titre" {href} onclick={ouvrir} aria-label={dit}><h4 title={titre} aria-level={niveau}>{#if marque}{titre.slice(0, marque[0])}<mark>{titre.slice(...marque)}</mark>{titre.slice(marque[1])}{:else}{titre}{/if}</h4></a>
       <p><a href={adresse(page)} onclick={chemin.clic(page)}>{streamer.nom}</a>{#if avec}<span class="ta-avec" title={avec}>{t('avec', { noms: avec })}</span>{/if}</p>
       <p><Youtube />{chaine}</p>
     </div>

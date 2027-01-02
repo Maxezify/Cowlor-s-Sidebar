@@ -40,11 +40,11 @@ scenario('69. Panneau — la donnée nue, et le pont qui la porte', async () => 
   });
   await attendre(page, () => document.querySelectorAll('[data-tse-viewers]').length === 2);
 
-  /* ── Les dix sections rendent la forme annoncée ────────────────────────
+  /* ── Les onze sections rendent la forme annoncée ────────────────────────
      Le panneau dessine ses colonnes à partir de `colonnes`, dans cet ordre :
      une section qui rendrait un objet sans cette clé donnerait un tableau
      vide, sans erreur. */
-  const SECTIONS = ['scores', 'subs', 'roster', 'lag', 'bascules',
+  const SECTIONS = ['annee', 'scores', 'subs', 'roster', 'lag', 'bascules',
                     'cycles', 'apercu', 'diagnose', 'global', 'categories'];
   const formes = await page.evaluate((noms) => noms.map((n) => {
     try {
@@ -538,8 +538,8 @@ scenario('70. Panneau — la page rendue, mesurée', async () => {
     items: document.querySelectorAll('.rail-item').length,
     groupes: document.querySelectorAll('.rail-groupe').length,
   }));
-  ok('le rail porte les quinze sections, en six groupes',
-     rail.items === 15 && rail.groupes === 6, JSON.stringify(rail));
+  ok('le rail porte les seize sections, en six groupes',
+     rail.items === 16 && rail.groupes === 6, JSON.stringify(rail));
 
   /* ── LES NOMBRES SUIVENT LA LOCALE DU PANNEAU ──────────────────────────
      376011 doit s'écrire avec un séparateur de milliers français, pas à

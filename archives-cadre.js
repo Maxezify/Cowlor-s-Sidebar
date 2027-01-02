@@ -462,6 +462,15 @@
 		if (v && v.readyState >= 1) return;
 		document.querySelector("#movie_player .ytp-large-play-button, .ytmCuedOverlayPlayButton")?.click();
 	}
+	/** Un mot sur la vidéo, le temps de le lire. */
+	function ecrire(mot) {
+		document.querySelector(".tse-dit")?.remove();
+		const dit = document.createElement("div");
+		dit.className = "tse-dit";
+		dit.textContent = mot;
+		(document.querySelector("#movie_player") ?? document.body).append(dit);
+		setTimeout(() => dit.remove(), 4e3);
+	}
 	/** Prévient quand la vidéo est finie, ou quand YouTube refuse de la lire ici. */
 	function surveiller(dire) {
 		const arret = new AbortController();
@@ -562,7 +571,7 @@
 				videos: uniques(page.videos)
 			};
 		},
-		play: ({ time }) => (reveiller(), play(time)),
+		play: ({ time, dit }) => (reveiller(), dit && ecrire(dit), play(time)),
 		segment: ({ start, end }) => (reveiller(), segment(start, end, () => dire({ event: "segment-end" }), () => dire({ event: "segment-cancel" }))),
 		stop: () => stop(),
 		marks: ({ times }) => showMarks(times)

@@ -6,6 +6,7 @@
   import { quandVideo } from '../page/donnees';
   import { streamerDe, type Fiche } from '../page/fiches';
   import { lectureDe, lien } from '../page/gestes';
+  import { moments } from '../page/moments.svelte';
   import { vieillir } from '../page/heure.svelte';
   import { plusTard } from '../page/plustard.svelte';
   import { reprises } from '../page/reprises.svelte';
@@ -15,6 +16,7 @@
   import AReprendre from './AReprendre.svelte';
   import CarteVideo from './CarteVideo.svelte';
   import Icone from './Icone.svelte';
+  import MomentsGardes from './MomentsGardes.svelte';
   import type { Choix } from './Menu.svelte';
   import Vide from './Vide.svelte';
 
@@ -24,13 +26,15 @@
   const garde = (f: Fiche) => temps.tient(f) && (!cherche || [f.titre, f.nom, f.login].some((x) => normalize(x).includes(cherche)));
   const commencees = $derived(reprises.liste.filter(garde));
   const gardees = $derived(plusTard.fiches.filter(garde));
-  const vide = $derived(!commencees.length && !gardees.length);
+  /** Un moment tient toujours dans le temps que l'on a. */
+  const instants = $derived(moments.liste.filter((m) => !cherche || [m.note, m.dit ?? '', m.titre, m.nom, m.login].some((x) => normalize(x).includes(cherche))));
+  const vide = $derived(!commencees.length && !gardees.length && !instants.length);
 
   /** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche ; sur tout l'onglet si aucune carte ne porte ce nom. */
   export function prononce(): void {
     const mot = filtre.trim();
     if (!mot) return;
-    const videos = [...new Map((vide ? [...reprises.liste, ...plusTard.fiches] : [...commencees, ...gardees]).map((f) => [f.id, { login: f.login, video: f }])).values()];
+    const videos = [...new Map((vide ? [...reprises.liste, ...plusTard.fiches, ...moments.liste] : [...commencees, ...gardees, ...instants]).map((f) => [f.id, { login: f.login, video: f }])).values()];
     fouillerPlusieurs({ get titre() { return t('maListe'); }, videos: () => videos }, mot);
     if (vide) filtre = '';
   }
@@ -97,8 +101,10 @@
   </section>
 {/if}
 
+{#if instants.length}<MomentsGardes gardes={instants} quand={aLHeure} />{/if}
+
 {#if vide}
-  {#if cherche}<Vide titre={t('videVideos')} texte={t('videTexte')}>{#if reprises.liste.length || plusTard.fiches.length}<button type="button" class="ta-bouton ta-bouton--fort" onclick={prononce}>{t('chercherMot')}</button>{/if}</Vide>
+  {#if cherche}<Vide titre={t('videVideos')} texte={t('videTexte')}>{#if reprises.liste.length || plusTard.fiches.length || moments.liste.length}<button type="button" class="ta-bouton ta-bouton--fort" onclick={prononce}>{t('chercherMot')}</button>{/if}</Vide>
   {:else if temps.minutes && (reprises.liste.length || plusTard.fiches.length)}<Vide titre={t('rienTient', { duree: dureeDite(temps.minutes) })}><button type="button" class="ta-bouton" onclick={() => (temps.minutes = 0)}>{t('toutesVideos')}</button></Vide>
   {:else}<Vide titre={t('listeVide')} texte={t('listeVideTexte')}><a class="ta-bouton" {...lien({ vue: 'archives', onglet: 'videos' })}>{t('dernieresVideos')}</a></Vide>{/if}
 {/if}

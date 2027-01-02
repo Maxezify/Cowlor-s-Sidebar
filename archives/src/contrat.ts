@@ -53,7 +53,8 @@ export interface Questions {
   /* Celles de Repère, sous leurs noms. */
   transcript: [{ videoId: string; lang: string }, Transcript];
   list: [{ target: Target; lang: string }, RawPage];
-  play: [{ time: number }, void];
+  /** `dit` : ce que l'on en écrit un instant sur la vidéo, pour qui la regarde en plein écran. */
+  play: [{ time: number; dit?: string }, void];
   segment: [{ start: number; end: number }, void];
   stop: [undefined, void];
   marks: [{ times: number[] }, void];

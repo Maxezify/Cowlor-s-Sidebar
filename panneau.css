@@ -293,6 +293,13 @@ html, body {
 }
 .rythme-legende .rythme-case { width: 13px; height: 13px; }
 
+/* ── L'année, douze barres ──────────────────────────────────────────────────── */
+.annee-barres { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.annee-place { display: flex; align-items: end; height: 84px; border-bottom: 1px solid var(--filet); }
+.annee-barre { width: 100%; min-height: 0; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #a970ff 0%, rgba(145, 71, 255, 0.45) 100%); }
+.annee-nom { padding-top: 4px; font-size: 10px; color: var(--texte-faible); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.annee-longue { margin-top: 10px; font-size: 12px; color: var(--texte-doux); text-wrap: pretty; }
+
 /* ── La courbe des retards ──────────────────────────────────────────────────
    CUMULATIVE, ET C'EST UN CHOIX. Un histogramme de durées penche toujours à
    droite : la masse s'écrase dans les deux premières colonnes et un seul
