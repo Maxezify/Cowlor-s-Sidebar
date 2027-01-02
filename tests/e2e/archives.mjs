@@ -918,7 +918,7 @@ scenario('247. « Ma liste » — reprendre où l\'on en était, garder pour plu
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes));
   } finally { await m.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ « PAR JEU » ET « DÉCOUVRIR » (4.33.0.33) ═══════════════════════
    YouTube ne dit ni le jeu d'une vidéo, ni sa date exacte dans une liste. Ce qui
@@ -1018,7 +1018,7 @@ scenario('248. « Par jeu » et « Découvrir » — une rangée par jeu, ce jou
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ GARDER UN MOMENT, SAUTER LES PAUSES (4.33.0.33) ════════════════
    Le lecteur avance pour de bon : ce sont ses positions qui sont jugées. Une
@@ -1116,7 +1116,7 @@ scenario('249. Garder un moment d\'une vidéo, avec sa note et son lien ; sauter
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ « MON ANNÉE » (4.33.0.33) ═══════════════════════════════════════
    Le temps se compte dans la page Archives, le bilan se lit dans le panneau :
@@ -1173,7 +1173,7 @@ scenario('250. « Mon année » — le temps passé devant les archives, du lect
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }
-});
+}, { moteur: 'chromium' });
 
 /* ═════════ « ALERTE MOT » (4.33.0.33) ══════════════════════════════════════
    Un mot donné dans les options, un badge quand une nouvelle archive le
@@ -1265,7 +1265,7 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }
-});
+}, { moteur: 'chromium' });
 
 scenario('252. Les lives manqués — l\'archive reconnue par sa date ou par son jeu, proposée, ouverte, retirée', async () => {
   const H = 3_600_000, T0 = Date.now(), jour = (t) => new Date(t).toLocaleDateString('fr', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1325,7 +1325,7 @@ scenario('252. Les lives manqués — l\'archive reconnue par sa date ou par son
     for (const t of [LIVES, DESCRIPTIONS]) for (const k of Object.keys(t)) delete t[k];
     await m.fin();
   }
-});
+}, { moteur: 'chromium' });
 scenario('253. « Le même moment chez… » — deux archives d\'une même soirée côte à côte, calées par ce qui s\'y dit', async () => {
   const dit = (cle, nom) => T[cle].replaceAll('{nom}', nom);
   // La même conversation dans les deux vidéos : Marbek a lancé la sienne trente secondes après Aeltris.
@@ -1406,4 +1406,4 @@ scenario('253. « Le même moment chez… » — deux archives d\'une même soir
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { delete SOUS_TITRES.aeltris0001; delete SOUS_TITRES.marbek00003; await m.fin(); }
-});
+}, { moteur: 'chromium' });

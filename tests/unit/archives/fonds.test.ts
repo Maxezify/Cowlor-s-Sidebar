@@ -10,14 +10,14 @@ const age = (j: number): string => (j < 30 ? `il y a ${j} jours` : j < 365 ? `il
 const videos = (l: string, de: number) => CHAINES[l]!.slice(de, de + 100).map((j) => ({ id: `${l}-${Math.round(j * 10)}`, title: `${l} ${j}`, duration: 3600, age: age(j) }));
 const page = (l: string, de: number) => ({ videos: videos(l, de), continuation: CHAINES[l]!.length > de + 100 ? `${l} ${de + 100}` : undefined });
 vi.mock('../../../archives/src/page/pont', () => ({
-  youtube: async (m: string, p: Record<string, never>) => {
-    const quoi = m === 'liste' ? `liste ${p.id}` : m === 'list' ? `suite ${(p.target as { continuation: string }).continuation}` : m === 'jour' ? `jour ${p.video}` : m;
+  youtube: async (m: string, p: { id?: string; video?: string; target?: { continuation: string } }) => {
+    const quoi = m === 'liste' ? `liste ${p.id}` : m === 'list' ? `suite ${p.target!.continuation}` : m === 'jour' ? `jour ${p.video}` : m;
     demandes.push(quoi);
     if (refuse && quoi.includes(refuse)) throw new (await import('../../../archives/repere/lib/youtube/errors')).YoutubeError('blocked', 'non');
     if (m === 'flux') return [];
     if (m === 'liste') return page(String(p.id).slice(2), 0);
     if (m === 'jour') return { texte: String(p.video).startsWith('perdue') ? '' : '4 janv. 2025' };
-    const [l, de] = (p.target as { continuation: string }).continuation.split(' ');
+    const [l, de] = p.target!.continuation.split(' ');
     return page(l!, Number(de));
   },
   fermerLecteurCache: () => {},

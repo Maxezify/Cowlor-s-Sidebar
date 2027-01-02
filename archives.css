@@ -193,7 +193,7 @@ html[data-tse-archives] main > :not(#tse-archives) { display: none !important; }
 .ta-jeu-tete .ta-bouton { margin-inline-start: auto; }
 .ta-decouverte { margin-top: 24px; }
 #tse-archives .ta-note button.ta-lien { white-space: nowrap; }
-.ta-mots + .ta-note--compte, .ta-manques + .ta-note--compte { margin-top: 12px; }
+#tse-archives :is(.ta-mots, .ta-manques) + .ta-note--compte { margin-top: 16px; }
 #tse-archives .ta-decouverte > .ta-etagere-tete h2 { font: 600 20px/26px var(--font-display); }
 .ta-annee { margin-top: 14px; }
 #tse-archives .ta-annee h3 { font: 600 16px/22px var(--font-base); }

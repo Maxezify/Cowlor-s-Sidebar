@@ -41,6 +41,6 @@
     </div>
     {#if alertes.length > page}<button type="button" class="ta-lien ta-plus-loin" onclick={() => (page += PAGE)}>{t('plus')}</button>{/if}
   {:else if !cherche}
-    <p class="ta-note">{t(alerte.mots.length ? 'motsRien' : 'motsAucun')} <button type="button" class="ta-lien" onclick={options}>{t('motsOptions')}</button></p>
+    <p class="ta-note"><span>{t(alerte.mots.length ? 'motsRien' : 'motsAucun')} <button type="button" class="ta-lien" onclick={options}>{t('motsOptions')}</button></span></p>
   {/if}
 </section>

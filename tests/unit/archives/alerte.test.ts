@@ -18,7 +18,7 @@ vi.mock('../../../archives/src/page/twitch', () => ({ suit: (l: string) => suivi
 
 const H = 3_600_000, MAINTENANT = new Date(2027, 0, 15, 20).getTime();
 const id = (x: string) => x.padEnd(11, '0');
-const carte = (x: string, ilya: number, login = 'korbek'): CarteVideo => ({ streamer: { login, nom: login === 'korbek' ? 'Korbek' : 'Nyxolia', avatar: '', partenaire: false, liens: [] }, source: { genre: 'chaine', id: 'UC1', titre: 'La VOD', origine: 'twitch' }, video: { id: id(x), titre: `Vidéo ${x}`, le: Date.now() - ilya * H, duree: 3600 } });
+const carte = (x: string, ilya: number, login = 'korbek'): CarteVideo => ({ streamer: { login, nom: login === 'korbek' ? 'Korbek' : 'Nyxolia', avatar: '', partenaire: false, liens: [] }, source: { genre: 'chaine', id: 'UC1', titre: 'La VOD', origine: 'twitch', vod: true }, video: { id: id(x), titre: `Vidéo ${x}`, le: Date.now() - ilya * H, duree: 3600 } });
 const ouvrir = async () => { vi.resetModules(); return import('../../../archives/src/page/alerte.svelte'); };
 let m: Awaited<ReturnType<typeof ouvrir>>;
 /** Le temps passe, seconde par seconde, comme la barre le fait battre. */

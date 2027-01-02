@@ -18,7 +18,7 @@ vi.mock('../../../archives/src/page/twitch', () => ({
   },
 }));
 const id = (x: string) => x.padEnd(11, '0');
-const carte = (x: string, titre: string, ilya: number, login = 'korbek'): CarteVideo => ({ streamer: { login, nom: login === 'korbek' ? 'Korbek' : 'Nyxolia', avatar: '', partenaire: false, liens: [] }, source: { genre: 'chaine', id: 'UC1', titre: 'La VOD', origine: 'twitch' }, playlist: { id: 'PLkorbek00000001', titre: 'VOD' } as CarteVideo['playlist'], video: { id: id(x), titre, le: MAINTENANT - ilya * H, duree: 3600 } });
+const carte = (x: string, titre: string, ilya: number, login = 'korbek'): CarteVideo => ({ streamer: { login, nom: login === 'korbek' ? 'Korbek' : 'Nyxolia', avatar: '', partenaire: false, liens: [] }, source: { genre: 'chaine', id: 'UC1', titre: 'La VOD', origine: 'twitch', vod: true }, playlist: { id: 'PLkorbek00000001', titre: 'VOD' } as CarteVideo['playlist'], video: { id: id(x), titre, le: MAINTENANT - ilya * H, duree: 3600 } });
 const poser = (cle: string, v: unknown) => stockage.setItem(cle, JSON.stringify(v));
 /** Partis il y a tant d'heures, revenus il y a tant d'heures. */
 const absence = (de: number, a: number) => poser('tse:absence', { debut: MAINTENANT - de * H, fin: MAINTENANT - a * H, ferme: false });
@@ -105,7 +105,7 @@ describe('reconnaître l’archive d’un live manqué', () => {
     twitch = new Error('panne');
     await attendre(l, 590, 5);
     expect(demandes).toHaveLength(1);
-    twitch = { korbek: (tout as Exclude<typeof twitch, Error>).korbek! };
+    twitch = { korbek: (tout as Record<string, [string, number, number][]>).korbek! };
     await attendre(l, 20, 5);
     expect([demandes.length, trouves()]).toEqual([2, ['a']]);
     twitch = tout;

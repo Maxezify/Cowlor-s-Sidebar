@@ -57,7 +57,7 @@ Il cursore «▶» su quella barra apre il co-stream fianco a fianco, senza lasc
 
 - Dice cosa apre: «Guarda tutti e 3». I partecipanti che non segui compaiono in fondo: vai verso di loro per aggiungerli, o usa Maiusc+clic per aprire tutto il co-stream.
 - Un clic su un riquadro gli dà l'audio — anche i tasti da 1 a 6 —, e la chat segue l'audio.
-- Gli stream si allineano da soli sul loro audio comune, in circa un minuto di ascolto (da Firefox 150).
+- Gli stream si allineano da soli sul loro audio comune, in circa un minuto di ascolto.
 - Al massimo sei stream sullo schermo; gli altri aspettano sotto, e un clic li fa entrare.
 - Niente di nascosto: la sala non fa guadagnare punti canale, e le pubblicità vi passano come altrove.
 
@@ -154,7 +154,7 @@ L'estensione parla la lingua della tua interfaccia, in ogni testo, badge e sugge
 - 🌐 …e l'inglese per tutte le altre lingue.
 
 ➤ 🚀 PER COMINCIARE
-1. Clicca su «Aggiungi a Firefox».
+1. Clicca su «Aggiungi a Chrome».
 2. Ricarica la pagina.
 
 È tutto. La rotella accanto al titolo della barra laterale apre la guida quando vuoi.

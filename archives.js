@@ -18802,14 +18802,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 	var root_3$13 = /* @__PURE__ */ from_tree([[
 		"p",
 		{ class: "ta-note" },
-		" ",
 		[
-			"button",
-			{
-				type: "button",
-				class: "ta-lien"
-			},
-			" "
+			"span",
+			null,
+			" ",
+			[
+				"button",
+				{
+					type: "button",
+					class: "ta-lien"
+				},
+				" "
+			]
 		]
 	]]);
 	var root_4$13 = /* @__PURE__ */ from_tree([[
@@ -18961,9 +18965,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 		};
 		var consequent_3 = ($$anchor) => {
 			var p_1 = root_3$13();
-			var text_3 = child(p_1);
+			var span = child(p_1);
+			var text_3 = child(span);
 			var button_1 = sibling(text_3);
 			var text_4 = only_child(button_1, true);
+			reset(span);
 			reset(p_1);
 			template_effect(($0, $1) => {
 				set_text(text_3, `${$0 ?? ""} `);
