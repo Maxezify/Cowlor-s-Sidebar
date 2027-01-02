@@ -367,7 +367,7 @@ assemblé :
 | `panneau.js` | 152 Ko | 77 Ko | 221 → **0** |
 | `bridge.js` | 15 Ko | 3 Ko | 26 → **0** |
 | `background.js` | 14 Ko | 5 Ko | 33 → **0** |
-| `archives.js` | 1119 Ko | 965 Ko | 2 344 → **3** |
+| `archives.js` | 1119 Ko | 965 Ko | 2 358 → **3** |
 | `archives-cadre.js` | 34 Ko | 30 Ko | 55 → **0** |
 | `archives-panneau.js` | 13 Ko | 12 Ko | 12 → **0** |
 | `autoriser.js` | 2 Ko | 2 Ko | 3 → **0** |
@@ -2655,6 +2655,58 @@ Un sous-test qui modélisait un cas impossible — un direct qui rajeunit sans
 changer d'identifiant — a été remplacé au passage par le cas ordinaire qu'il
 fallait vraiment garder : **une chaîne qui passe en direct pour la première fois
 doit garder sa barre « vient de démarrer »**.
+
+## Les Archives n'attendent plus (v4.33.0.34)
+
+La page relisait YouTube avant de montrer quoi que ce soit : à chaque retour, l'anneau et le
+trait repassaient pour des vidéos déjà vues la veille.
+
+### Montrer d'abord, relire derrière
+
+- **La mémoire répond la première** (`memoire.ts`, `DE_MEMOIRE`). Ce que l'on savait s'affiche
+  tel quel, et la relecture se fait derrière ; les nouveautés entrent à leur place, et l'écran ne
+  montre jamais moins de cartes qu'avant. Vaut pour tous les onglets, la page d'une chaîne et la
+  barre.
+- **Dix demandes ensemble** (`pont.ts`) au lieu de cinq. Au premier refus de YouTube, deux, et
+  une place revient toutes les vingt réponses.
+- **Un écran d'abord** (`etat.svelte.ts`, `ECRAN`). Jusqu'à douze cartes, tout ce qui est lu se
+  montre ; ensuite, une carte attend qu'aucune chaîne connue ne puisse en donner une plus récente.
+- **Les vidéos passent devant les recherches** (`pont.ts`, `MONTRE`). Trouver la chaîne YouTube de
+  chacun demande des centaines de questions ; elles retenaient les vidéos des premières trouvées.
+- **Les onglets suivants se préparent** une fois le premier servi, jamais pendant. Rien n'est
+  préparé quand le navigateur demande d'économiser les données.
+- **Un signe de chargement seulement s'il n'y a rien à montrer.** Le trait est parti, et aucun
+  compte ne défile plus.
+
+Mesuré sur le faux YouTube du banc, avec 185 chaînes suivies dont 137 ont des archives : temps
+pendant lequel la page se dit en chargement.
+
+| | première visite, avant | après | retour le lendemain, avant | après |
+|---|---|---|---|---|
+| « Chaînes favorites » | 9,6 s | 2,1 s | 6,2 s | 0,4 s |
+| « Dernières vidéos » | 61,2 s | 2 s | 32,7 s | 0 s |
+| « Jeux » | 19 s | 2,3 s | 16,3 s | 0,1 s |
+
+Le vrai YouTube répond à son rythme : ces secondes se comparent entre elles, elles ne promettent
+pas les mêmes ailleurs.
+
+### Une ancienne barre qui revenait
+
+Quand la liste des chaînes change, la mémoire est vidée. Une relecture partie juste avant
+pouvait finir juste après, et remettre l'ancienne. Elle compte désormais les oublis
+(`memoire.ts`, `oublis`) et repart si l'un d'eux l'a doublée.
+
+### Jeux, duos, mots
+
+- **« Par jeu » devient « Jeux »**, et lit toutes les chaînes qui ont des archives. Il en prenait
+  seize, et seize de plus en descendant la page : les comptes ne disaient pas tout.
+- **« Duos » a un bouton par duo**, trié par nombre de vidéos. Le champ de recherche les filtre,
+  et la boîte défile au-delà d'une demi-fenêtre.
+- **« Vos mots » est dans « Ma liste »**, avec le badge, et seulement quand un mot est surveillé.
+
+Le banc compte désormais 252 scénarios, 2633 assertions sous Chrome, et
+239 scénarios, 2478 assertions sous Firefox. Le retour du lendemain est joué au scénario 245,
+YouTube muet : la page doit être pleine sans lui.
 
 ## Les Archives à sa façon : ma liste, par jeu, découvrir, et deux points de vue (v4.33.0.33)
 
@@ -28381,7 +28433,7 @@ Des vérifications indépendantes :
 | `npm run parity` | les cinq blocs de traduction portent exactement les mêmes clés |
 | `npm run addon` | le manifeste Firefox : les invariants du dépôt, **puis** l'`addons-linter` de Mozilla — celui qu'AMO applique à la soumission |
 | `npm run archives-controle` | les archives : les deux fichiers compilés sont ceux des sources, les types, les douze langues |
-| `npm test` | le harnais Playwright : 252 scénarios, 2626 assertions sous Chrome |
+| `npm test` | le harnais Playwright : 252 scénarios, 2633 assertions sous Chrome |
 | `npm run lots` | les mêmes, en parallèle, un échec rejoué seul en deux manches gagnantes |
 | `npm run test-firefox` | ceux que les deux navigateurs partagent, sous Gecko (`TSE_MOTEUR=firefox`) : 239 scénarios, 2478 assertions |
 | `npm run axe` | l'accessibilité de chaque écran du banc, relevée par axe-core |

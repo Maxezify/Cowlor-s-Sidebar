@@ -355,7 +355,7 @@ the assembled code:
 | `panneau.js` | 152 KB | 77 KB | 221 → **0** |
 | `bridge.js` | 15 KB | 3 KB | 26 → **0** |
 | `background.js` | 14 KB | 5 KB | 33 → **0** |
-| `archives.js` | 1119 KB | 965 KB | 2,344 → **3** |
+| `archives.js` | 1119 KB | 965 KB | 2,358 → **3** |
 | `archives-cadre.js` | 34 KB | 30 KB | 55 → **0** |
 | `archives-panneau.js` | 13 KB | 12 KB | 12 → **0** |
 | `autoriser.js` | 2 KB | 2 KB | 3 → **0** |
@@ -2520,6 +2520,57 @@ A sub-test that modelled an impossible case — a stream growing younger without
 changing id — was replaced along the way by the ordinary case that was actually
 worth keeping: **a channel going live for the first time must keep its "just
 went live" bar**.
+
+## Archives no longer wait (v4.33.0.34)
+
+The page read YouTube again before showing anything: on every return, the ring and the bar came
+back for videos already seen the day before.
+
+### Show first, read again behind
+
+- **Memory answers first** (`memoire.ts`, `DE_MEMOIRE`). What was known shows as it is, and the
+  new reading happens behind it; new videos slot into place, and the screen never shows fewer
+  cards than before. This holds for every tab, a channel's page and the sidebar.
+- **Ten requests together** (`pont.ts`) instead of five. At YouTube's first refusal, two, and one
+  place comes back every twenty answers.
+- **A screenful first** (`etat.svelte.ts`, `ECRAN`). Up to twelve cards, everything that has been
+  read shows; after that, a card waits until no known channel could have a more recent one.
+- **Videos go ahead of searches** (`pont.ts`, `MONTRE`). Finding everyone's YouTube channel takes
+  hundreds of questions; they held back the videos of the first ones found.
+- **The next tabs get ready** once the first one is served, never during. Nothing is prepared
+  when the browser asks to save data.
+- **A loading sign only when there is nothing to show.** The bar is gone, and no count runs up
+  any more.
+
+Measured on the bench's stand-in YouTube, with 185 followed channels, 137 of them with archives:
+how long the page says it is loading.
+
+| | first visit, before | after | back the next day, before | after |
+|---|---|---|---|---|
+| "Favorite channels" | 9.6 s | 2.1 s | 6.2 s | 0.4 s |
+| "Latest videos" | 61.2 s | 2 s | 32.7 s | 0 s |
+| "Games" | 19 s | 2.3 s | 16.3 s | 0.1 s |
+
+The real YouTube answers at its own pace: these seconds compare with each other, they do not
+promise the same elsewhere.
+
+### An old sidebar that came back
+
+When the channel list changes, the memory is emptied. A reading that left just before could end
+just after, and put the old one back. It now counts what was forgotten (`memoire.ts`, `oublis`)
+and starts again if something was forgotten in the meantime.
+
+### Games, duos, words
+
+- **"By game" becomes "Games"**, and reads every channel that has archives. It took sixteen, and
+  sixteen more when scrolling down: the counts did not tell the whole story.
+- **"Duos" has one button per duo**, sorted by number of videos. The search field filters them,
+  and the box scrolls beyond half a window.
+- **"Your words" is in "My list"**, with the badge, and only when a word is being watched for.
+
+The bench now has 252 scenarios, 2633 assertions under Chrome, and
+239 scenarios, 2478 assertions under Firefox. The next day's return is played in scenario 245,
+with YouTube silent: the page must be full without it.
 
 ## Archives your way: my list, by game, discover, and two points of view (v4.33.0.33)
 
@@ -27580,7 +27631,7 @@ Independent checks:
 | `npm run parity` | all five translation blocks carry exactly the same keys |
 | `npm run addon` | the Firefox manifest: this repository's invariants, **then** Mozilla's `addons-linter` — the one AMO runs on submission |
 | `npm run archives-controle` | the archives: both compiled files are those of the sources, the types, the twelve languages |
-| `npm test` | the Playwright harness: 252 scenarios, 2626 assertions under Chrome |
+| `npm test` | the Playwright harness: 252 scenarios, 2633 assertions under Chrome |
 | `npm run lots` | the same, in parallel, a failure replayed alone, best of three |
 | `npm run test-firefox` | those both browsers share, under Gecko (`TSE_MOTEUR=firefox`): 239 scenarios, 2478 assertions |
 | `npm run axe` | the accessibility of every screen of the bench, checked by axe-core |

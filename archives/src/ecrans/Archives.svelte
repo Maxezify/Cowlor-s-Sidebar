@@ -1,10 +1,16 @@
 <!-- Écran 1 : les archives de vos chaînes suivies, en onglets. Le titre, le champ, le temps dont on dispose et la surprise leur sont communs. -->
 <script lang="ts">
   import { t } from '../langues/i18n.svelte';
+  import { untrack } from 'svelte';
   import { alerte } from '../page/alerte.svelte';
-  import type { Tri } from '../page/favoris.svelte';
+  import { ceJour } from '../page/decouvrir.svelte';
+  import { accueil } from '../page/etat.svelte';
+  import { favoris, type Tri } from '../page/favoris.svelte';
+  import { fonds } from '../page/fonds.svelte';
   import { lectureDe, lien } from '../page/gestes';
   import { ouvrirFiche } from '../page/fiches';
+  import { parJeu } from '../page/parjeu.svelte';
+  import { calme } from '../page/pont';
   import { chemin, type OngletArchives } from '../page/route.svelte';
   import { surprise } from '../page/surprise.svelte';
   import { dureeDite, temps, TEMPS } from '../page/temps.svelte';
@@ -29,6 +35,18 @@
   const vers = (o: OngletArchives, nom: string) => { const { href, onclick } = lien({ vue: 'archives', onglet: o }); return { nom, href, clic: onclick, actif: onglet === o }; };
   /** Les archives où l'un de vos mots vient d'être prononcé. */
   const neuves = $derived(new Set(alerte.neuves.map((a) => a.id)).size);
+  /* Les autres onglets se préparent dès que celui-ci n'a plus rien à demander : en changer ne fait pas attendre (4.33.0.34). Pas quand le navigateur dit d'économiser la connexion. */
+  $effect(() => {
+    let vivant = !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    untrack(() => void (async () => {
+      for (const preparer of [() => favoris.voir(6), () => accueil.voirVideos(24), () => fonds.voir(), () => parJeu.reconnaitre(fonds.rayons), () => ceJour.voir(2), () => accueil.voir(24)]) {
+        await calme();
+        if (!vivant) return;
+        await preparer();
+      }
+    })());
+    return () => { vivant = false; };
+  });
   async function surprendre() {
     const f = await surprise.tirer(temps.tient);
     // L'écran a pu changer pendant la recherche : on n'arrache personne à sa page.
@@ -40,7 +58,7 @@
 
 <h1 class="ta-titre">{t('archives')}</h1>
 <div class="ta-onglets-place">
-  <Onglets nom={t('archives')} onglets={[vers('favoris', t('favoris')), vers('videos', t('dernieresVideos')), vers('playlists', t('playlists')), vers('jeux', t('parJeu')), { ...vers('decouvrir', t('decouvrir')), badge: neuves ? { n: neuves, dit: t('alertesN', { n: neuves }) } : undefined }, vers('liste', t('maListe'))]} />
+  <Onglets nom={t('archives')} onglets={[vers('favoris', t('favoris')), vers('videos', t('dernieresVideos')), vers('playlists', t('playlists')), vers('jeux', t('jeux')), vers('decouvrir', t('decouvrir')), { ...vers('liste', t('maListe')), badge: neuves ? { n: neuves, dit: t('alertesN', { n: neuves }) } : undefined }]} />
 </div>
 <div class="ta-barre">
   <Champ bind:valeur={filtre} texte={t('champArchives')} large={340} entree={prononce} />

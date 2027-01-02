@@ -1,15 +1,20 @@
-import { stockage } from '../../support/navigateur-nu';
+import { stockage, verrous } from '../../support/navigateur-nu';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { YoutubeError } from '../../../archives/repere/lib/youtube/errors';
 import { oublier } from '../../../archives/src/page/memoire';
-import { ajouterLien, choisir, ordonnees, retirer, sourcesConnues, sourcesDe, type Source } from '../../../archives/src/page/sources';
+import { ajouterLien, choisir, ordonnees, quandChange, retirer, sourcesConnues, sourcesDe, type Source } from '../../../archives/src/page/sources';
 import type { Streamer } from '../../../archives/src/page/twitch';
 import { FauxYoutube, H, pl, serie, uc, type FausseChaine } from '../../support/youtube-questions';
 
 const { yt } = vi.hoisted(() => ({ yt: { v: undefined as unknown as FauxYoutube } }));
-vi.mock('../../../archives/src/page/pont', () => ({ youtube: (m: never, p: never) => yt.v.demander(m, p) }));
+vi.mock('../../../archives/src/page/pont', () => ({ youtube: (m: never, p: never) => yt.v.demander(m, p), calme: async () => {} }));
+/** Ce que Twitch dit d'un streamer quand on le lui redemande ; par défaut, rien de neuf. */
+const { fiche } = vi.hoisted(() => ({ fiche: {} as Record<string, unknown> }));
+vi.mock('../../../archives/src/page/twitch', async (vrai) => ({ ...await vrai<object>(), fiches: async (l: string[]) => new Map(l.map((x) => [x, Promise.resolve(fiche[x])])) }));
+/** Ce que l'on savait depuis trop longtemps sert tout de suite, et se revérifie derrière : la réponse d'après. */
+const revue = async (s: Streamer): Promise<Source[]> => { await sourcesDe(s); await Promise.all(verrous); return sourcesDe(s); };
 
-beforeEach(async () => { yt.v = new FauxYoutube(); stockage.clear(); await oublier(''); });
+beforeEach(async () => { yt.v = new FauxYoutube(); stockage.clear(); verrous.length = 0; await oublier(''); });
 
 const lien = (id: string, o: { titre?: string; vod?: boolean } = {}) => ({ url: `https://www.youtube.com/channel/${id}`, titre: o.titre ?? 'YouTube', vod: o.vod ?? false });
 const korbek = (...liens: Streamer['liens']): Streamer => ({ login: 'korbek', nom: 'Korbek', avatar: '', partenaire: true, liens });
@@ -135,7 +140,7 @@ describe('quand YouTube refuse la recherche', () => {
     yt.v.trouvees = [REDIFFS];
   });
   afterEach(() => { vi.useRealTimers(); });
-  const apres = (ms: number) => { vi.setSystemTime(maintenant += ms); return sourcesDe(korbek(lien(PRINCIPALE))); };
+  const apres = (ms: number) => { vi.setSystemTime(maintenant += ms); return revue(korbek(lien(PRINCIPALE))); };
 
   it('sa chaîne principale se montre en attendant, et la question se repose dix minutes plus tard, non douze heures', async () => {
     yt.v.pannes.cherche = refus;
@@ -302,4 +307,46 @@ it('deux demandes à la fois n’en font qu’une, et la réponse se garde', asy
   await sourcesDe(korbek(lien(REDIFFS)));
   expect(yt.v.demandes).toHaveLength(n);
   expect(new Set(yt.v.demandes).size).toBe(n);
+});
+
+describe('ce que l’on savait d’une chaîne, trop vieux', () => {
+  afterEach(() => { vi.useRealTimers(); for (const k of Object.keys(fiche)) delete fiche[k]; quandChange(() => {}); });
+  const plusTard = (h: number) => vi.setSystemTime(Date.now() + h * 3_600_000);
+
+  it('sert sans attendre, puis se revérifie ; rien n’a changé, personne n’est dérangé', async () => {
+    const change = vi.fn();
+    quandChange(change);
+    yt.v.poser(rediffs());
+    await sourcesDe(korbek(lien(REDIFFS)));
+    yt.v.demandes = [];
+    await sourcesDe(korbek(lien(REDIFFS)));
+    expect([yt.v.demandes, verrous.length]).toEqual([[], 0]);
+    plusTard(13);
+    // Muet, YouTube ne retient pas la réponse, et n'efface pas ce que l'on savait.
+    yt.v.pannes.tout = new YoutubeError('offline', 'coupé');
+    expect((await revue(korbek(lien(REDIFFS)))).map((x) => x.id)).toEqual([REDIFFS]);
+    plusTard(13);
+    yt.v.pannes = {};
+    yt.v.demandes = [];
+    expect((await revue(korbek(lien(REDIFFS)))).map((x) => x.id)).toEqual([REDIFFS]);
+    expect(yt.v.demandes.length).toBeGreaterThan(0);
+    // Revérifiée, elle vaut de nouveau une demi-journée.
+    const fois = verrous.length;
+    await sourcesDe(korbek(lien(REDIFFS)));
+    expect(verrous.length).toBe(fois);
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('un nouveau lien sur sa page Twitch fait changer la chaîne montrée, et les pages l’apprennent', async () => {
+    const change = vi.fn();
+    quandChange(change);
+    yt.v.poser(montages({ playlists: [VODS] }), rediffs());
+    expect((await sourcesDe(korbek(lien(PRINCIPALE)))).map((x) => x.id)).toEqual([PRINCIPALE]);
+    fiche.korbek = korbek(lien(PRINCIPALE), lien(REDIFFS));
+    plusTard(13);
+    expect((await sourcesDe(korbek(lien(PRINCIPALE)))).map((x) => x.id)).toEqual([PRINCIPALE]);
+    await Promise.all(verrous);
+    expect((await sourcesDe(korbek(lien(PRINCIPALE)))).map((x) => x.id)).toEqual([REDIFFS, PRINCIPALE]);
+    expect(change.mock.calls).toEqual([[['korbek']]]);
+  });
 });

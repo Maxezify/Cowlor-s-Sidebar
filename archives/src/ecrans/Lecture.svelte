@@ -128,7 +128,7 @@
   $effect(() => { const { video } = route; untrack(() => pauses.ouvrir(video, route.t !== undefined)); return () => pauses.fermer(); });
   const titre = $derived(video?.titre ?? fiche?.titre);
   $effect(() => tenirTitre(`${titre ?? t('archives')} - Twitch`));
-  /** Son jeu, quand « Par jeu » l'a déjà appris : rien n'est demandé pour le dire. */
+  /** Son jeu, quand « Jeux » l'a déjà appris : rien n'est demandé pour le dire. */
   void parJeu.charger();
   const jeu = $derived(parJeu.de(titre, route.login));
   const vue = $derived(vues.est(route.video));

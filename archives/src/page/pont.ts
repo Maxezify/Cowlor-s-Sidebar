@@ -151,24 +151,36 @@ export const fermerLecteurCache = (): void => {
   cache = undefined;
 };
 
-/** Cinq demandes à la fois : la page se remplit vite, sans rafale. */
-const PLACES = 5;
+/**
+ * Dix demandes à la fois tant que YouTube suit : il met un tiers de seconde à répondre, quoi qu'on lui demande, et c'est leur nombre qui fait attendre (4.33.0.34, cinq avant).
+ * Au premier refus, deux ; puis une de plus toutes les vingt réponses.
+ */
+const PLACES = 10, PRUDENCE = 2, CONFIANCE = 20;
+let places = PLACES, bonnes = 0;
 let occupees = 0;
-const file: (() => void)[] = [];
-const prendre = (): Promise<void> => (occupees < PLACES ? (occupees++, Promise.resolve()) : new Promise((r) => file.push(r)));
-const rendre = (): void => {
-  const s = file.shift();
-  if (s) s();
-  else occupees--;
+/** Ce qui donne des cartes passe devant ce qui cherche encore où est la chaîne : sinon, des dizaines de recherches retiennent les vidéos de la première trouvée. */
+const MONTRE = new Set<keyof Questions>(['flux', 'liste', 'list', 'playlists']);
+const file: (() => void)[] = [], presse: (() => void)[] = [];
+const servir = (): void => { for (let f; occupees < places && (f = presse.shift() ?? file.shift()); f()) occupees++; };
+const prendre = (method: keyof Questions): Promise<void> => new Promise((r) => { (MONTRE.has(method) ? presse : file).push(r); servir(); });
+const rendre = (): void => { occupees--; servir(); };
+/** YouTube a répondu, ou demandé de ralentir. */
+const mesurer = (oui: boolean): void => {
+  if (!oui) { places = PRUDENCE; bonnes = 0; }
+  else if (places < PLACES && ++bonnes >= CONFIANCE) { places++; bonnes = 0; }
 };
+/** Attend que la page n'ait presque plus rien à demander : ce qui se prépare d'avance, ou se revérifie, ne passe jamais devant ce que l'on regarde. */
+export async function calme(): Promise<void> {
+  do await new Promise((r) => setTimeout(r, 250)); while (document.hidden || file.length || presse.length || occupees > 1);
+}
 
 /** Sans question depuis deux minutes, le lecteur caché s'en va : il tient à lui seul un processus du navigateur. La question suivante le rouvre. */
 const SIESTE = 120_000;
 let enVol = 0;
 let sieste: ReturnType<typeof setTimeout> | undefined;
 
-/** Trois refus de suite, et la page se tait dix minutes. */
-let refus = 0;
+/** Trois refus de suite, et la page se tait dix minutes. Ceux des demandes parties ensemble n'en font qu'un. */
+let refus = 0, refuseLe = -Infinity;
 /** La recherche est ce que YouTube refuse le plus vite : au premier refus elle se tait dix minutes, elle seule. */
 let sansRecherche = 0;
 const enRepos = (method?: keyof Questions): YoutubeError | undefined =>
@@ -180,7 +192,7 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
   const repos = !sousTitres && enRepos(method);
   if (repos) throw repos;
   // Les sous-titres ont déjà leur propre rythme, celui de Repère.
-  if (!sousTitres) await prendre();
+  if (!sousTitres) await prendre(method);
   enVol++;
   clearTimeout(sieste);
   try {
@@ -188,10 +200,12 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
     for (let essai = 0; ; essai++) {
       const encore = !sousTitres && enRepos(method);
       if (encore) throw encore;
+      const partie = performance.now();
       try {
         const r = await lecteurCache().demander(method, params, signal);
         noterDemande('ok');
         refus = 0;
+        if (!sousTitres) mesurer(true);
         return r;
       } catch (e) {
         if (signal?.aborted) throw e;
@@ -201,9 +215,13 @@ export async function youtube<M extends keyof Questions>(method: M, params: Ques
         if (tue) throw tue;
         noterDemande(genre === 'blocked' ? 'refus' : 'echec');
         if (genre === 'blocked' && method === 'cherche') sansRecherche = Date.now() + PAUSE;
-        else if (genre === 'blocked' && !sousTitres && ++refus >= 3) {
-          refus = 0;
-          reposer();
+        else if (genre === 'blocked' && !sousTitres) {
+          mesurer(false);
+          if (partie > refuseLe) { refuseLe = performance.now(); refus++; }
+          if (refus >= 3) {
+            refus = 0;
+            reposer();
+          }
         }
         if (sousTitres || essai >= (genre === 'retry' ? 2 : genre === 'offline' ? 1 : 0)) throw e;
         await new Promise((r) => setTimeout(r, 400 * 2 ** essai));

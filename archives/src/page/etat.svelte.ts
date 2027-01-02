@@ -1,9 +1,9 @@
 import { kindOf } from '@/lib/youtube/errors';
-import { completer, derniereHeure, estToutes, dernieres, fluxDe, jusquAuBout, lirePlaylist, ouvrirSource, rangees, toutesLesVideos, type CarteListe, type CarteVideo, type ChaineYT, type Playlist, type Video } from './donnees';
+import { completer, derniereHeure, estToutes, dernieres, fluxDe, jusquAuBout, lirePlaylist, ouvrirSource, ranger, rangees, sortir, toutesLesVideos, type CarteListe, type CarteVideo, type ChaineYT, type Playlist, type Rangee, type Video } from './donnees';
 import type { PlaylistLue } from '../contrat';
-import { relire } from './memoire';
-import { dejaTrouvees, sourcesDe, type Source } from './sources';
-import { enLive, streamers, suivies, type Streamer } from './twitch';
+import { DE_MEMOIRE, garder, relire } from './memoire';
+import { dejaTrouvees, meme, sourcesDe, sourceSue, type Source } from './sources';
+import { enLive, fiches, streamers, suit, suivies, type Streamer } from './twitch';
 
 export type Panne = 'blocked' | 'offline' | 'missing' | 'format' | 'retry';
 
@@ -63,10 +63,10 @@ function borner(f: File, p: Playlist | undefined): number {
 
 /** Au-delà, ce serait des milliers de demandes à YouTube : la page dit combien elle en a pris. */
 export const PLAFOND = 600;
-/** Tant de streamers examinés à la fois ; les demandes, elles, ne partent jamais plus de cinq ensemble. */
-const DE_FRONT = 8;
+/** Tant de streamers examinés à la fois ; les demandes, elles, ont leur propre mesure (pont.ts). */
+const DE_FRONT = 16;
 /** Tant de chaînes lues à la fois, par onglet. */
-const LECTURES = 5;
+const LECTURES = 8;
 /**
  * La prochaine chaîne à lire. Celles dont on connaît la fraîcheur, la plus récente d'abord, remplissent la page ; les autres disent si une plus récente se cache encore.
  * Deux places aux premières, le reste aux secondes : ni l'une ni l'autre n'attend son tour.
@@ -87,6 +87,21 @@ async function parcourir<T>(liste: T[], faire: (x: T) => Promise<void>, continue
   }));
 }
 
+/* CE QUE LA PAGE MONTRAIT À LA DERNIÈRE VISITE (4.33.0.34). Elle y revient aussitôt, le relit derrière, et le neuf s'y glisse : on n'attend plus YouTube pour revoir ce que l'on savait déjà. */
+interface Ecran<T> { cartes: T[]; /** Aucune tant que toutes n'ont pas été cherchées : le compte ne vaudrait rien. */ suivies: number; trouvees: number }
+type CarteRangee = Omit<CarteListe, 'playlist'> & { playlist: Rangee };
+const ECRAN_VIDEOS = 'ecran:videos', ECRAN_LISTES = 'ecran:playlists';
+/** En dessous, l'écran n'est pas plein : ce qui est lu se montre, sans attendre de savoir s'il y a plus récent. */
+const ECRAN = 12;
+/** Deux pages de vingt-quatre. */
+const GARDEES = 48;
+/** Une carte ne revient que si l'on suit toujours la chaîne, et si c'est toujours d'elle que l'on montrerait les archives. */
+async function encoreVraies<T extends { streamer: Streamer; source: Source }>(cartes: T[]): Promise<T[]> {
+  const logins = [...new Set(cartes.map((c) => c.streamer.login))].filter(suit);
+  const sues = new Map(await Promise.all(logins.map(async (l) => [l, await sourceSue(l)] as const)));
+  return cartes.filter((c) => sues.get(c.streamer.login) && meme(c.source, sues.get(c.streamer.login)));
+}
+
 /**
  * La page principale, qui se remplit à mesure (4.33.0.31). Tant que toutes les chaînes ne sont pas lues, elle montre les plus récentes de ce qu'elle sait, et les suivantes prennent leur place parmi elles.
  * Elle attendait auparavant qu'aucune autre chaîne ne puisse en donner une plus récente : au retour, sur 185 chaînes suivies, rien avant la dernière.
@@ -102,9 +117,8 @@ class Accueil {
   suivies = $state(0);
   cherchees = $state(0);
   trouvees = $state(0);
-  /** Parmi les chaînes trouvées, celles dont l'onglet connaît la fraîcheur : quand toutes le sont, le classement est établi. */
-  lues = $state(0);
-  luesVideos = $state(0);
+  /** Le compte de la dernière visite, tant que celui-ci n'est pas fait. */
+  connues = $state.raw<Pick<Ecran<never>, 'suivies' | 'trouvees'> | undefined>();
   /** On cherche encore les chaînes YouTube des chaînes suivies. */
   cherche = $state(false);
   occupe = $state(false);
@@ -125,6 +139,10 @@ class Accueil {
   private etablies = new Set<string>();
   private montrees = new Set<string>();
   private attendVideos = new Set<File>();
+  /** Les cartes de la dernière visite qui n'ont pas été relues. */
+  private anciennes = new Set<string>();
+  private memoire?: Promise<void>;
+  private gardeLe = new Map<string, number>();
   /** Monte d'un cran quand tout est à refaire : ce qui était en route ne compte plus, et la page affichée redemande. */
   tour = $state(0);
 
@@ -139,15 +157,48 @@ class Accueil {
     this.toutes = [];
     this.toutesVideos = [];
     this.attendVideos.clear();
+    this.anciennes.clear();
+    this.memoire = undefined;
+    this.gardeLe.clear();
     this.cartes = [];
     this.videos = [];
-    this.voulu = this.vouluVideos = this.suivies = this.cherchees = this.trouvees = this.lues = this.luesVideos = 0;
+    this.connues = undefined;
+    this.voulu = this.vouluVideos = this.suivies = this.cherchees = this.trouvees = 0;
     this.cherche = this.fini = this.finiVideos = this.occupe = this.occupeVideos = false;
     this.panne = undefined;
     this.muettes = [];
     // Ce qui était en route voit que tout est à refaire, et s'arrête.
     this.reveiller();
     this.pas = this.pasVideos = undefined;
+  }
+
+  /** Ce que la page montrait à la dernière visite. La barre, relue toutes les demi-heures, en sait souvent un peu plus. */
+  private souvenir(): Promise<void> {
+    const { tour } = this;
+    return (this.memoire ??= (async () => {
+      const [v, l, b] = await Promise.all([relire<Ecran<CarteVideo>>(ECRAN_VIDEOS, true), relire<Ecran<CarteRangee>>(ECRAN_LISTES, true), barreGardee()]);
+      const [videos, listes] = await Promise.all([encoreVraies([...(b?.v.cartes ?? []), ...(v?.v.cartes ?? [])]), encoreVraies(l?.v.cartes ?? [])]);
+      if (tour !== this.tour) return;
+      this.toutesVideos = [...new Map(videos.map(({ streamer, source, video }) => [video.id, { streamer, source, video }])).values()];
+      this.toutes = listes.map((c) => ({ ...c, playlist: sortir(c.playlist) }));
+      for (const cle of [...this.toutesVideos.map((c) => c.video.id), ...this.toutes.map((c) => c.playlist.id)]) { this.anciennes.add(cle); this.posees.add(cle); }
+      this.connues = [v?.v, l?.v].find((x) => x?.suivies);
+    })());
+  }
+  /** Les cartes d'une chaîne gardées de la dernière visite et que rien n'a confirmées : elles s'en vont. */
+  private lacher(login: string, video: (c: CarteVideo) => boolean, liste: (c: CarteListe) => boolean): void {
+    this.toutesVideos = this.toutesVideos.filter((c) => c.streamer.login !== login || !this.anciennes.has(c.video.id) || !video(c));
+    this.toutes = this.toutes.filter((c) => c.streamer.login !== login || !this.anciennes.has(c.playlist.id) || !liste(c));
+  }
+  /** Une fois le classement établi. À la toute première visite, sans attendre la fin : on s'en va souvent avant. */
+  private aGarder(cle: string, n: number, etabli: boolean): boolean {
+    const t = performance.now();
+    if (etabli ? !n : n < ECRAN || !!this.connues || t - (this.gardeLe.get(cle) ?? -Infinity) < 3000) return false;
+    this.gardeLe.set(cle, t);
+    return true;
+  }
+  private enregistrer<T>(cle: string, cartes: T[]): void {
+    void garder(cle, { cartes: cartes.slice(0, GARDEES), suivies: this.cherche ? 0 : this.suivies, trouvees: this.trouvees } satisfies Ecran<T>);
   }
 
   /** Font avancer chaque onglet d'un cran : posés le temps d'une lecture, appelés à chaque réponse. */
@@ -159,10 +210,10 @@ class Accueil {
   }
   /**
    * Ce que l'onglet montre de ce qu'il a lu, trié, et combien la page en pose. `limite` : rien de ce qui reste à lire, parmi les chaînes connues, ne devrait être plus récent.
-   * Avant que le classement soit établi, jamais plus de cartes que demandé : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
+   * Avant que le classement soit établi, jamais plus de cartes que demandé, et jamais moins que l'instant d'avant (`avant`), ni qu'un écran si on a de quoi le remplir : chacune qui arrive peut pousser la dernière dehors, mais aucune autre. Ensuite, celles qui se glissent parmi elles n'en chassent plus.
    */
-  private visibles<T>(lues: T[], cle: (c: T) => string, heure: (c: T) => number, limite: number, voulu: number, etabli: boolean): [T[], number] {
-    const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (heure(c) >= limite || this.posees.has(cle(c)))));
+  private visibles<T>(lues: T[], cle: (c: T) => string, heure: (c: T) => number, limite: number, voulu: number, etabli: boolean, avant: number): [T[], number] {
+    const out = lues.filter((c, i) => this.etablies.has(cle(c)) || (etabli ? heure(c) >= limite : i < voulu && (i < Math.max(avant, ECRAN) || heure(c) >= limite || this.posees.has(cle(c)))));
     const n = Math.max(voulu, out.findLastIndex((c) => this.montrees.has(cle(c))) + 1);
     if (etabli) {
       this.posees.clear();
@@ -178,10 +229,14 @@ class Accueil {
     if (!this.muettes.some((x) => x.login === login)) this.muettes = [...this.muettes, { login, nom }];
   }
 
-  private async examiner(login: string, streamer: Streamer | undefined, tour: number): Promise<void> {
+  private async examiner(login: string, fiche: Promise<Streamer | undefined>, tour: number): Promise<void> {
+    let streamer: Streamer | undefined;
     try {
+      streamer = await fiche;
       const source = streamer && (await sourcesDe(streamer))[0];
-      if (!source || tour !== this.tour || this.ids.has(source.id)) return;
+      if (tour !== this.tour) return;
+      // Plus d'archives, ou celles d'une chaîne déjà là.
+      if (!source || this.ids.has(source.id)) return this.lacher(login, () => true, () => true);
       this.ids.add(source.id);
       const f: File = { streamer: streamer!, source, borne: Infinity, flux: [], dates: [], sec: 0 };
       // D'une chaîne principale, seules quelques playlists comptent : ses autres vidéos ne disent rien d'elles, on les lit d'office.
@@ -189,6 +244,9 @@ class Accueil {
         // Un flux muet laisse la borne au plus haut : la chaîne est lue quand même, et c'est là que la panne se dira.
         const flux = await fluxDe(source.id).catch(() => undefined);
         if (flux) { f.flux = flux; f.borne = f.tete = flux[0]?.publishedAt ?? 0; }
+        if (tour !== this.tour) return;
+        // Une vidéo que le flux ne donne plus, alors qu'il remonte jusque-là, a été retirée.
+        if (flux?.length) { const la = new Set(flux.map((e) => e.id)), fin = flux.at(-1)!.publishedAt; this.lacher(login, (c) => !la.has(c.video.id) && c.video.le! >= fin, () => false); }
       }
       if (tour !== this.tour) return;
       this.trouvees++;
@@ -209,18 +267,20 @@ class Accueil {
     if (!neufs.length) return;
     this.cherche = true;
     this.fini = this.finiVideos = false;
+    await this.souvenir();
+    if (!actif()) return;
+    // Celles que la page montrait sont celles qui publient : ce qu'elles ont de neuf se voit d'abord.
+    const montrees = new Set([...this.toutesVideos, ...this.toutes].map((c) => c.streamer.login));
     // La liste peut s'allonger pendant qu'on cherche : le relevé de l'extension arrive d'un bloc.
     for (; neufs.length; neufs = nouvelles()) {
       for (const l of neufs) this.vus.add(l);
       this.suivies = this.vus.size;
-      const perdues = new Set<string>();
-      const gens = await streamers(neufs, perdues);
-      // Celles que l'on connaît déjà passent devant : la page se remplit tout de suite.
-      const connues = new Set((await Promise.all(neufs.map(async (l) => ((await dejaTrouvees(l)) ? l : '')))).filter(Boolean));
+      const [gens, connues] = await Promise.all([fiches(neufs), Promise.all(neufs.map(dejaTrouvees))]);
       if (!actif()) return;
-      await parcourir([...neufs.filter((l) => connues.has(l)), ...neufs.filter((l) => !connues.has(l))], async (l) => {
-        if (perdues.has(l)) this.rater(l, new Error('Twitch'));
-        else await this.examiner(l, gens.get(l), tour);
+      // Puis celles que l'on connaît déjà : la page se remplit tout de suite.
+      const rang = new Map(neufs.map((l, i) => [l, montrees.has(l) ? 0 : connues[i] ? 1 : 2]));
+      await parcourir(neufs.toSorted((a, b) => rang.get(a)! - rang.get(b)!), async (l) => {
+        await this.examiner(l, gens.get(l) ?? Promise.resolve(undefined), tour);
         if (!actif()) return;
         this.cherchees++;
         this.reveiller();
@@ -243,9 +303,8 @@ class Accueil {
     // Celle dont seules les playlists ont manqué était déjà dans le classement : elle y rentre à neuf.
     for (const f of this.files.filter((x) => muettes.includes(x.streamer.login))) { this.ids.delete(f.source.id); this.attendVideos.delete(f); this.trouvees--; }
     this.files = this.files.filter((x) => !muettes.includes(x.streamer.login));
-    const perdues = new Set<string>();
-    const gens = await streamers(muettes, perdues);
-    await parcourir(muettes, (l) => (perdues.has(l) ? Promise.resolve(this.rater(l, new Error('Twitch'))) : this.examiner(l, gens.get(l), tour)), actif);
+    const gens = await fiches(muettes);
+    await parcourir(muettes, (l) => this.examiner(l, gens.get(l)!, tour), actif);
   }
   /** La liste des chaînes suivies s'est allongée depuis : on reprend où l'on en était. */
   suivre(videos: boolean): void {
@@ -255,11 +314,18 @@ class Accueil {
 
   /** Ouvre la prochaine playlist d'une file, et abaisse sa borne. Les trois premières ensemble : il les faut toutes pour conclure. */
   private async avancer(f: File, tour: number): Promise<void> {
-    const poser = (p: Playlist | undefined) => { if (p && tour === this.tour && !this.toutes.some((c) => c.playlist.id === p.id)) this.toutes.push({ streamer: f.streamer, source: f.source, chaineYT: f.chaineYT!, playlist: p }); };
+    const { login } = f.streamer;
+    const poser = (p: Playlist | undefined) => {
+      if (!p || tour !== this.tour) return;
+      this.lacher(login, () => false, (c) => c.playlist.id === p.id);
+      if (!this.toutes.some((c) => c.playlist.id === p.id)) { this.anciennes.delete(p.id); this.toutes.push({ streamer: f.streamer, source: f.source, chaineYT: f.chaineYT!, playlist: p }); }
+    };
     try {
       if (!f.reste) {
         f.chaineYT = await ouvrirSource(f.source);
         f.reste = [...f.chaineYT.playlists];
+        const la = new Set(f.reste.map((p) => p.id));
+        if (tour === this.tour) this.lacher(login, () => false, (c) => !la.has(c.playlist.id) && !estToutes(c.playlist.id));
       }
       for (const p of await Promise.all(f.reste.splice(0, Math.max(1, 3 - f.dates.length)).map((l) => lirePlaylist(l, f.chaineYT!)))) {
         if (p) f.garnie = true;
@@ -269,8 +335,9 @@ class Accueil {
       if (f.reste.length) return;
       f.borne = -Infinity;
       // Une chaîne de rediffusions sans playlist, ou qui n'y range que des Shorts : toutes ses vidéos en font une.
-      if (f.garnie || f.source.genre !== 'chaine' || f.source.partielle) return;
-      poser(await toutesLesVideos(f.source.id));
+      if (!f.garnie && f.source.genre === 'chaine' && !f.source.partielle) poser(await toutesLesVideos(f.source.id));
+      // Tout est lu : ce qui reste de la dernière visite n'existe plus.
+      if (tour === this.tour) this.lacher(login, () => false, () => true);
     } catch (e) {
       f.borne = -Infinity;
       if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom);
@@ -284,6 +351,8 @@ class Accueil {
     if (this.occupe) return void this.pas?.();
     this.occupe = true;
     const { tour } = this;
+    await this.souvenir();
+    if (tour !== this.tour) return;
     await new Promise<void>((fin) => {
       const enVol = new Map<File, boolean>();
       const pas = (this.pas = () => {
@@ -291,15 +360,15 @@ class Accueil {
         const ouvertes = this.files.filter((f) => f.borne > -Infinity);
         const neuves = ouvertes.filter((f) => f.borne === Infinity);
         const connues = ouvertes.filter((f) => f.borne < Infinity).sort((a, b) => b.borne - a.borne);
-        this.lues = this.files.length - neuves.length;
         const limite = connues[0]?.borne ?? -Infinity;
         this.toutes.sort((a, b) => b.playlist.tri - a.playlist.tri);
         // Seules servent celles qui peuvent encore donner une carte plus récente que la dernière demandée.
         const utiles = connues.filter((f) => f.borne > (this.toutes[this.voulu - 1]?.playlist.tri ?? -Infinity));
         const etabli = !this.cherche && !neuves.length && !utiles.length;
-        const [cartes, n] = this.visibles(this.toutes, (c) => c.playlist.id, (c) => c.playlist.tri, limite, this.voulu, etabli);
+        const [cartes, n] = this.visibles(this.toutes, (c) => c.playlist.id, (c) => c.playlist.tri, limite, this.voulu, etabli, this.cartes.length);
         this.voulu = n;
         if (!memes(cartes, this.cartes)) this.cartes = cartes;
+        if (this.aGarder(ECRAN_LISTES, cartes.length, etabli)) this.enregistrer<CarteRangee>(ECRAN_LISTES, cartes.map((c) => ({ ...c, playlist: ranger(c.playlist) })));
         for (let f; enVol.size < LECTURES && (f = choisir(utiles, neuves, enVol));) {
           const file = f;
           enVol.set(file, file.borne === Infinity);
@@ -318,11 +387,14 @@ class Accueil {
 
   /** Les dernières vidéos d'une chaîne. Muette, elle est nommée, et ne retient plus les autres. */
   private async lireVideos(f: File, tour: number): Promise<void> {
-    const manque = (e: unknown) => { if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom); };
+    let complet = true;
+    const manque = (e: unknown) => { complet = false; if (tour === this.tour) this.rater(f.streamer.login, e, f.streamer.nom); };
     const vs = await dernieres(f.source, 15, manque).catch((e) => { manque(e); return []; });
     if (tour !== this.tour) return;
     this.attendVideos.delete(f);
-    for (const video of vs) if (!this.toutesVideos.some((c) => c.video.id === video.id)) this.toutesVideos.push({ streamer: f.streamer, source: f.source, video });
+    // Relues, celles de la dernière visite laissent leur place ; muette, la chaîne garde ce que l'on en savait.
+    if (complet) this.lacher(f.streamer.login, () => true, () => false);
+    for (const video of vs) if (!this.toutesVideos.some((c) => c.video.id === video.id)) { this.anciennes.delete(video.id); this.toutesVideos.push({ streamer: f.streamer, source: f.source, video }); }
   }
   async voirVideos(combien: number): Promise<void> {
     this.vouluVideos = Math.max(this.vouluVideos, combien);
@@ -330,6 +402,8 @@ class Accueil {
     if (this.occupeVideos) return void this.pasVideos?.();
     this.occupeVideos = true;
     const { tour } = this;
+    await this.souvenir();
+    if (tour !== this.tour) return;
     await new Promise<void>((fin) => {
       const enVol = new Map<File, boolean>();
       const pas = (this.pasVideos = () => {
@@ -337,14 +411,14 @@ class Accueil {
         const attente = [...this.attendVideos];
         const neuves = attente.filter((f) => f.tete === undefined);
         const connues = attente.filter((f) => f.tete !== undefined).sort((a, b) => b.tete! - a.tete!);
-        this.luesVideos = this.files.length - neuves.length;
         const limite = connues[0]?.tete ?? -Infinity;
         this.toutesVideos.sort((a, b) => b.video.le! - a.video.le!);
         const utiles = connues.filter((f) => f.tete! > (this.toutesVideos[this.vouluVideos - 1]?.video.le ?? -Infinity));
         const etabli = !this.cherche && !neuves.length && !utiles.length;
-        const [videos, n] = this.visibles(this.toutesVideos, (c) => c.video.id, (c) => c.video.le!, limite, this.vouluVideos, etabli);
+        const [videos, n] = this.visibles(this.toutesVideos, (c) => c.video.id, (c) => c.video.le!, limite, this.vouluVideos, etabli, this.videos.length);
         this.vouluVideos = n;
         if (!memes(videos, this.videos)) this.videos = videos;
+        if (this.aGarder(ECRAN_VIDEOS, videos.length, etabli)) this.enregistrer(ECRAN_VIDEOS, videos);
         for (let f; enVol.size < LECTURES && (f = choisir(utiles, neuves, enVol));) {
           const file = f;
           enVol.set(file, file.tete === undefined);
@@ -381,8 +455,12 @@ export class Chaine {
   arret = $state(false);
   /** Playlists que YouTube annonce, avant même de les avoir lues. */
   annoncees = $state.raw<PlaylistLue[]>([]);
+  /** Monte d'un cran quand la page a été relue : ce qu'elle montrait vient d'être remplacé. */
+  relue = $state(0);
   private file: PlaylistLue[] = [];
   private tour = 0;
+  /** L'âge des réponses qui suffisent : toutes, tant que la page montre ce que l'on savait. */
+  private age: number | undefined;
 
   constructor(readonly login: string) {}
 
@@ -390,7 +468,28 @@ export class Chaine {
     return this.sources[0];
   }
 
+  /** D'abord ce que l'on savait de la chaîne, aussitôt ; puis la même page, relue sur YouTube, prend sa place. Sans étagère à montrer, devant une vidéo, rien ne presse. */
   async ouvrir(combien = 4): Promise<void> {
+    void enLive(this.login).then((oui) => (this.enLive = oui), () => {});
+    this.age = combien ? DE_MEMOIRE : undefined;
+    const debut = this.lire(combien), { tour } = this;
+    if (!combien) return void (await debut);
+    const sue = await debut;
+    if (tour !== this.tour) return;
+    if (!sue) { this.age = undefined; return void (await this.lire(combien)); }
+    const neuve = new Chaine(this.login);
+    await neuve.lire(Math.max(combien, this.playlists.length));
+    // Si l'on est descendu entre-temps, elle descend aussi loin.
+    while (tour === this.tour && neuve.reste && !neuve.arret && neuve.playlists.length < this.playlists.length) await neuve.suite(this.playlists.length - neuve.playlists.length);
+    // YouTube ou Twitch muets : ce que l'on savait reste là.
+    if (tour !== this.tour || neuve.etat === 'panne') return;
+    this.tour++;
+    this.age = undefined;
+    Object.assign(this, { streamer: neuve.streamer, sources: neuve.sources, yt: neuve.yt, annoncees: neuve.annoncees, playlists: neuve.playlists, toutes: neuve.toutes, ratees: neuve.ratees, panne: neuve.panne, arret: neuve.arret, reste: neuve.reste, file: neuve.file, occupe: neuve.occupe, etat: neuve.etat });
+    this.relue++;
+  }
+  /** Rend faux si l'on n'a rien pu montrer de mémoire. */
+  private async lire(combien: number): Promise<boolean> {
     const tour = ++this.tour;
     this.etat = 'charge';
     this.playlists = this.ratees = [];
@@ -400,25 +499,26 @@ export class Chaine {
     this.occupe = false;
     try {
       const { streamer, sources } = await fiche(this.login);
-      if (tour !== this.tour) return;
+      if (tour !== this.tour) return true;
       this.streamer = streamer;
       this.sources = sources;
-      if (!streamer) return void (this.etat = 'inconnu');
-      void enLive(this.login).then((oui) => (this.enLive = oui), () => {});
-      if (!sources.length) return void (this.etat = 'sansSource');
-      const yt = await ouvrirSource(sources[0]!);
-      if (tour !== this.tour) return;
+      if (!streamer || !sources.length) { this.etat = streamer ? 'sansSource' : 'inconnu'; return true; }
+      const yt = await ouvrirSource(sources[0]!, this.age);
+      if (tour !== this.tour) return true;
       this.yt = yt;
       this.annoncees = yt.playlists;
       this.file = [...yt.playlists];
       this.reste = this.file.length;
       this.etat = 'pret';
       await this.suite(combien);
+      return this.age !== DE_MEMOIRE || this.playlists.length > 0 || !!this.toutes;
     } catch (e) {
-      if (tour !== this.tour) return;
+      if (tour !== this.tour) return true;
+      if (this.age === DE_MEMOIRE) return false;
       this.panne = kindOf(e);
       this.etat = 'panne';
     }
+    return true;
   }
 
   /** Quelques étagères de plus. Chacune paraît dès qu'elle est lue, dans l'ordre de YouTube, sans attendre la plus longue. */
@@ -435,13 +535,14 @@ export class Chaine {
       const ratees: PlaylistLue[] = [];
       await Promise.all(lot.map(async (p, i) => {
         try {
-          const l = await lirePlaylist(p, yt);
-          lues[i] = l ? await jusquAuBout(l, yt).catch(() => l) : null;
+          const l = await lirePlaylist(p, yt, this.age);
+          lues[i] = l ? await jusquAuBout(l, yt, this.age).catch(() => l) : null;
           // Vide, ou faite de Shorts : le filtre ne la propose plus.
           if (!l && tour === this.tour) this.annoncees = this.annoncees.filter((x) => x.id !== p.id);
         } catch (e) {
           lues[i] = null;
-          if (kindOf(e) !== 'missing') { ratees.push(p); if (tour === this.tour) this.panne = kindOf(e); }
+          // De mémoire, une playlist jamais lue n'est pas une panne : elle vient avec la page relue.
+          if (this.age !== DE_MEMOIRE && kindOf(e) !== 'missing') { ratees.push(p); if (tour === this.tour) this.panne = kindOf(e); }
         }
         if (tour !== this.tour) return;
         const trou = lues.indexOf(undefined);
@@ -452,10 +553,10 @@ export class Chaine {
       this.ratees = [...this.ratees, ...ratees];
       this.reste = this.file.length;
       // YouTube ne rend plus rien : insister ne ferait qu'allonger la liste des échecs.
-      if (ratees.length === lot.length) { this.arret = true; break; }
+      if (ratees.length && ratees.length === lot.length) { this.arret = true; break; }
     }
     if (!this.file.length && !this.playlists.length && !this.ratees.length && yt.id && !yt.partielle) {
-      const p = await toutesLesVideos(yt.id).catch((e) => void (this.panne = kindOf(e)));
+      const p = await toutesLesVideos(yt.id, this.age).catch((e) => { if (this.age !== DE_MEMOIRE) this.panne = kindOf(e); });
       if (tour !== this.tour) return;
       this.toutes = p ?? undefined;
     }
@@ -496,8 +597,8 @@ export class Chaine {
   async trouver(liste: string | undefined, video?: string): Promise<Playlist | undefined> {
     const yt = this.yt!;
     const lire = async (p: PlaylistLue) => {
-      const l = this.playlists.find((x) => x.id === p.id) ?? (await lirePlaylist(p, yt));
-      return l && (video ? completer(l, yt) : jusquAuBout(l, yt)).catch(() => l);
+      const l = this.playlists.find((x) => x.id === p.id) ?? (await lirePlaylist(p, yt, this.age).catch((e) => { if (this.age !== DE_MEMOIRE) throw e; return lirePlaylist(p, yt); }));
+      return l && (video ? completer(l, yt) : jusquAuBout(l, yt, this.age)).catch(() => l);
     };
     if (liste && estToutes(liste)) return this.toutesDe(!!video);
     if (liste) return lire(this.annoncees.find((p) => p.id === liste) ?? { id: liste, titre: '' });

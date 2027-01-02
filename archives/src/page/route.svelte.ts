@@ -2,7 +2,7 @@
 const ONGLETS = ['favoris', 'videos', 'playlists', 'jeux', 'decouvrir', 'liste'] as const;
 export type OngletArchives = (typeof ONGLETS)[number];
 export type Route =
-  /** `jeu` : dans « Par jeu », un seul, par son identifiant chez Twitch. */
+  /** `jeu` : dans « Jeux », un seul, par son identifiant chez Twitch. */
   | { vue: 'archives'; onglet: OngletArchives; jeu?: string }
   | { vue: 'chaine'; login: string; liste?: string }
   /** `t` : à cette seconde, et non là où l'on en était. `file` : la suite est celle de « À regarder plus tard ». */

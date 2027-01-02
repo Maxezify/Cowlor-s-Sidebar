@@ -6,6 +6,8 @@ const JOUR = 86_400_000, MIDI = new Date(2026, 11, 31, 12).getTime();
 const CHAINES: Record<string, number[]> = {};
 const demandes: string[] = [];
 let refuse: string | undefined;
+/** YouTube ne répond pas avant cette promesse. */
+let retenue: Promise<void> | undefined;
 const age = (j: number): string => (j < 30 ? `il y a ${j} jours` : j < 365 ? `il y a ${Math.min(11, Math.floor(j / 30))} mois` : `il y a ${Math.floor(j / 365)} ans`);
 const videos = (l: string, de: number) => CHAINES[l]!.slice(de, de + 100).map((j) => ({ id: `${l}-${Math.round(j * 10)}`, title: `${l} ${j}`, duration: 3600, age: age(j) }));
 const page = (l: string, de: number) => ({ videos: videos(l, de), continuation: CHAINES[l]!.length > de + 100 ? `${l} ${de + 100}` : undefined });
@@ -13,6 +15,7 @@ vi.mock('../../../archives/src/page/pont', () => ({
   youtube: async (m: string, p: { id?: string; video?: string; target?: { continuation: string } }) => {
     const quoi = m === 'liste' ? `liste ${p.id}` : m === 'list' ? `suite ${p.target!.continuation}` : m === 'jour' ? `jour ${p.video}` : m;
     demandes.push(quoi);
+    await retenue;
     if (refuse && quoi.includes(refuse)) throw new (await import('../../../archives/repere/lib/youtube/errors')).YoutubeError('blocked', 'non');
     if (m === 'flux') return [];
     if (m === 'liste') return page(String(p.id).slice(2), 0);
@@ -22,17 +25,20 @@ vi.mock('../../../archives/src/page/pont', () => ({
   },
   fermerLecteurCache: () => {},
 }));
+const source = (l: string) => (CHAINES[l] ? { id: `UC${l}`, titre: `${l} VOD`, genre: 'chaine' } : undefined);
 vi.mock('../../../archives/src/page/sources', () => ({
   sourcesConnues: async (l: string) => (l === 'sansrien' ? false : undefined),
-  sourcesDe: async (s: { login: string }) => (CHAINES[s.login] ? [{ id: `UC${s.login}`, titre: `${s.login} VOD`, genre: 'chaine' }] : []),
+  sourceSue: async (l: string) => source(l),
+  sourcesDe: async (s: { login: string }) => [source(s.login) ?? []].flat(),
 }));
 vi.mock('../../../archives/src/page/twitch', () => ({
-  streamers: async (l: string[]) => new Map(l.map((login) => [login, { login, nom: login.toUpperCase(), avatar: '', liens: [] }])),
+  fiches: async (l: string[]) => new Map(l.map((login) => [login, Promise.resolve({ login, nom: login.toUpperCase(), avatar: '', liens: [] })])),
   suivies: () => Object.keys(JSON.parse(stockage.getItem('tse:roster') ?? '{}')), suit: (l: string) => (stockage.getItem('tse:roster') ?? '').includes(`"${l}"`), listeVod: () => false,
 }));
 const ouvrir = async () => { vi.resetModules(); return import('../../../archives/src/page/fonds.svelte'); };
 let m = await ouvrir();
-const pret = async (n = 10) => { void m.fonds.voir(n); await vi.waitFor(() => { if (!m.fonds.fini) throw new Error('pas fini'); }, { timeout: 3_000, interval: 1 }); };
+/** Tout est lu, et relu : plus rien n'est en route. */
+const pret = async () => { await m.fonds.voir(); await vi.waitFor(() => { if (!m.fonds.fini || (m.fonds as unknown as { enVol: Set<string> }).enVol.size) throw new Error('pas fini'); }, { timeout: 3_000, interval: 1 }); };
 const suivre = (...l: string[]) => stockage.setItem('tse:roster', JSON.stringify(Object.fromEntries(l.map((x) => [x, 1]))));
 const tous = (n: number, pas: number) => Array.from({ length: n }, (_, i) => 1 + i * pas);
 
@@ -43,7 +49,7 @@ beforeEach(async () => {
   m = await ouvrir();
   await (await import('../../../archives/src/page/memoire')).oublier();
   demandes.length = 0;
-  refuse = undefined;
+  refuse = retenue = undefined;
 });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -54,7 +60,37 @@ describe('le fonds', () => {
     stockage.setItem('tse:visits', JSON.stringify({ nyxolia: [MIDI] }));
     await pret();
     expect(m.fonds.rayons.map((r) => [r.login, r.chaine, r.suites[0]!.videos.length])).toEqual([['nyxolia', 'nyxolia VOD', 1], ['korbek', 'korbek VOD', 2]]);
-    expect([m.fonds.lues, m.fonds.voulues]).toEqual([3, 3]);
+  });
+
+  it('prend toutes les chaînes suivies, et non les seize premières', async () => {
+    const quarante = Array.from({ length: 40 }, (_, i) => `chaine${i}`);
+    for (const l of quarante) CHAINES[l] = [1];
+    suivre(...quarante);
+    await pret();
+    expect(m.fonds.rayons.map((r) => r.login)).toEqual(quarante);
+  });
+
+  it('au retour, tout ce que l’on savait se montre sans attendre YouTube ; le neuf vient ensuite', async () => {
+    Object.assign(CHAINES, { korbek: [4, 6], nyxolia: [3] });
+    suivre('korbek', 'nyxolia');
+    await pret();
+    vi.setSystemTime(MIDI + 13 * 3_600_000);
+    CHAINES.korbek!.unshift(1);
+    m = await ouvrir();
+    demandes.length = 0;
+    let repondre = () => {};
+    retenue = new Promise((ok) => { repondre = ok; });
+    const titres = () => m.fonds.rayons.map((r) => r.suites[0]!.videos.map((v) => v.titre));
+    await m.fonds.voir();
+    await vi.waitFor(() => expect(m.fonds.fini).toBe(true));
+    expect([titres(), m.fonds.occupe]).toEqual([[['korbek 4', 'korbek 6'], ['nyxolia 3']], false]);
+    await vi.waitFor(() => expect(demandes.length).toBeGreaterThan(0));
+    const nyxolia = m.fonds.rayons[1];
+    repondre();
+    await pret();
+    expect(titres()).toEqual([['korbek 1', 'korbek 4', 'korbek 6'], ['nyxolia 3']]);
+    // Rien de neuf chez elle : ce qu'elle montre reste le même objet, et la page ne le redessine pas.
+    expect(m.fonds.rayons[1]).toBe(nyxolia);
   });
 
   it('une chaîne que l’on cesse de suivre s’en va', async () => {

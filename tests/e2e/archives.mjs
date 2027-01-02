@@ -264,7 +264,7 @@ scenario('242. Les archives YouTube et Repère — l\'accord, la barre, les play
     await p.locator('#tse-archives .ta-onglets').getByText(T.playlists, { exact: true }).click();
     const adresse2 = await p.evaluate(() => new URL(location.href).searchParams.get('onglet'));
     ok('c) la page s\'ouvre sur « Chaînes favorites », le premier onglet ; les autres viennent après, chacun à son adresse',
-       JSON.stringify(page1.onglets) === JSON.stringify([T.favoris, T.dernieresVideos, T.playlists, T.parJeu, T.decouvrir, T.maListe]) && JSON.stringify(page1.ici) === JSON.stringify([T.favoris])
+       JSON.stringify(page1.onglets) === JSON.stringify([T.favoris, T.dernieresVideos, T.playlists, T.jeux, T.decouvrir, T.maListe]) && JSON.stringify(page1.ici) === JSON.stringify([T.favoris])
        && page2.onglet === 'videos' && page2.cartes[0] === 'Soirée questions' && adresse2 === 'playlists', JSON.stringify({ page1, page2, adresse2 }));
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte:not(.ta-fantome)').length === 5, null, 30_000);
     const cartes = await textes(p, '#tse-archives .ta-grille .ta-carte h4');
@@ -576,7 +576,7 @@ scenario('243. Les archives quand YouTube répond mal — le cadre caché rempla
    première carte : sur 185 chaînes, douze secondes de page vide au retour, et
    une ligne qui semblait finie. Ici, une chaîne ne répond pas tant que l'on
    n'a pas ouvert la porte : tout ce qui est vu avant l'est sans elle. */
-scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, les cartes avant la dernière chaîne, rien sous une souris qui vise, le reste en défilant', async () => {
+scenario('245. La page Archives se remplit à mesure — les cartes avant la dernière chaîne, sans signe de chargement, rien sous une souris qui vise, le reste en défilant, et tout aussitôt au retour', async () => {
   const JOUR = 86_400_000;
   const soirs = ['soir0', 'soir1', 'soir2'];
   for (const [i, l] of soirs.entries()) {
@@ -590,8 +590,9 @@ scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, 
   const nyxolia = CHAINES[uc('nyxolia')].listes.find((l) => l.titre === 'VOD Twitch').videos;
   let ouvrir;
   const porte = new Promise((r) => { ouvrir = r; });
+  let retour;
   const m = await monter(true, { suivies: ['korbek', 'nyxolia', 'orvik', 'tessaly', ...soirs],
-    avant: async (chemin, corps) => { if (/@nyxolia$/.test(corps.url ?? '')) await porte; } });
+    avant: async (chemin, corps) => { if (/@nyxolia$/.test(corps.url ?? '')) await porte; await retour; } });
   try {
     const p = m.page;
     await p.setViewportSize({ width: 1100, height: 640 });
@@ -600,30 +601,29 @@ scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, 
       titres: [...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')].map((x) => x.textContent.trim()),
       ligne: document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
       anneau: !!document.querySelector('#tse-archives .ta-note--compte .ta-anneau')?.getAnimations().length,
-      trait: document.querySelector('#tse-archives .ta-note--compte progress')?.value,
+      haut: Math.round(document.querySelector('#tse-archives .ta-grille')?.getBoundingClientRect().top ?? 0),
       fantomes: document.querySelectorAll('#tse-archives .ta-fantome').length }));
     const dit = (cle, o) => T[cle].replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, n, un, des) => (o[n] > 1 ? des : un)).replace(/\{(\w+)\}/g, (_, n) => o[n]).replace(/\s+/g, ' ');
-    const cherche = dit('chercheChaines', { fait: 6, n: 7 }), fini = dit('compteChaines', { n: 7, m: 6 });
+    const fini = dit('compteChaines', { n: 7, m: 6 });
     const pret = (n, ligne) => quand(p, ([n, ligne]) => document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4').length === n
-      && document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').includes(ligne), [n, ligne], 25_000);
+      && document.querySelector('#tse-archives .ta-note--compte')?.innerText.replace(/\s+/g, ' ').trim() === ligne, [n, ligne], 25_000);
 
-    // La ligne compte une chaîne dès qu'elle est trouvée ; ses vidéos suivent.
     await quand(p, (t) => JSON.stringify([...document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4')].map((x) => x.textContent.trim())) === t, JSON.stringify(SANS.slice(0, 24)), 25_000);
-    await pret(24, cherche);
+    await pret(24, '');
     const avant = await lire();
     ok('une chaîne ne répond pas encore : les vidéos des autres sont déjà là, la plus récente d\'abord',
        JSON.stringify(avant.titres) === JSON.stringify(SANS.slice(0, 24)), JSON.stringify(avant));
-    ok('…et la page dit qu\'elle charge : un anneau qui tourne, où elle en est, un trait qui avance, des places en attente',
-       avant.anneau && avant.ligne.includes(cherche) && avant.trait > 0.5 && avant.trait < 1 && avant.fantomes > 0, JSON.stringify({ ...avant, titres: undefined }));
+    ok('…et rien ne dit qu\'elle charge encore : ni anneau, ni compte qui défile ; seulement des places en attente, après les cartes',
+       !avant.anneau && avant.ligne === '' && avant.fantomes > 0, JSON.stringify({ ...avant, titres: undefined }));
     ok('…une chaîne de rediffusions qui ne cite que la principale est retrouvée ; celle qui cite la principale d\'un autre ne l\'est pas',
        avant.titres.includes('Nuit blanche') && !avant.titres.includes('Un live de Tessaly') && !avant.titres.includes('Le best of monté'), JSON.stringify(avant.titres));
 
     await p.locator('#tse-archives').getByText(T.playlists, { exact: true }).first().click();
     const listes = await quand(p, () => document.querySelectorAll('#tse-archives .ta-grille .ta-carte h4').length === 6, null, 15_000);
     const l = await lire();
-    ok('…l\'autre onglet se remplit de même, sans l\'attendre non plus', listes && l.anneau && l.ligne.includes(cherche), JSON.stringify(l));
+    ok('…l\'autre onglet se remplit de même, sans l\'attendre non plus', listes && !l.anneau && l.ligne === '', JSON.stringify(l));
     await p.locator('#tse-archives').getByText(T.dernieresVideos, { exact: true }).first().click();
-    await pret(24, cherche);
+    await pret(24, '');
 
     /* LA DERNIÈRE ARRIVE PENDANT QUE LA SOURIS BOUGE SUR LES CARTES. Mutants :
        la page la glisse aussitôt sous la souris ; ou ne la pose plus jamais. */
@@ -649,7 +649,7 @@ scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, 
     ok('…elle a pris sa place parmi les autres, qui n\'ont pas été refaites', JSON.stringify(ordre) === JSON.stringify(attendu.slice(0, 24)) && await p.evaluate(() => window.__carte.isConnected), JSON.stringify(ordre));
     await pret(24, fini);
     const apres = await lire();
-    ok('…et plus rien ne dit que ça charge', apres.ligne === fini && !apres.anneau && apres.trait === undefined, JSON.stringify({ ...apres, titres: undefined }));
+    ok('…et le compte arrive à sa place, sans pousser les cartes', apres.ligne === fini && !apres.anneau && apres.haut === avant.haut, JSON.stringify({ avant: avant.haut, ...apres, titres: undefined }));
 
     /* LE RESTE EST SU, ET PAS POSÉ : des centaines de cartes d'un coup figeraient la page. */
     await p.locator('#tse-archives input').first().fill(attendu.at(-1));
@@ -661,6 +661,33 @@ scenario('245. La page Archives se remplit à mesure — l\'anneau et le trait, 
     const bout = await lire();
     ok('vingt-quatre cartes d\'abord : le filtre trouve aussi les suivantes, et elles se posent en défilant, jusqu\'à la dernière',
        filtree && JSON.stringify(bout.titres) === JSON.stringify(attendu) && bout.fantomes === 0, JSON.stringify({ filtree, n: bout.titres.length, sur: TOUT, fantomes: bout.fantomes }));
+
+    /* LE LENDEMAIN (4.33.0.34). Tout ce que garde cet ordinateur est trop
+       vieux, et YouTube ne répond pas encore : la page montre quand même ce
+       que l'on savait, sans rien qui tourne. Puis le neuf s'y glisse. */
+    await wait(p, 500);
+    await p.goto('https://www.twitch.tv/directory');
+    await p.evaluate(() => new Promise((r) => { const o = indexedDB.open('tse-archives'); o.onsuccess = () => { const t = o.result.transaction('reponses', 'readwrite'), st = t.objectStore('reponses'), q = st.getAll(); q.onsuccess = () => { for (const x of q.result) st.put({ ...x, le: x.le - 13 * 3_600_000 }); }; t.oncomplete = () => { o.result.close(); r(); }; }; }));
+    let repondre;
+    retour = new Promise((r) => { repondre = r; });
+    const NEUVE = { id: 'soir0Vod0new', titre: 'Mise en ligne cette nuit', duree: '2:00:00', le: Date.now() - 3_600_000 };
+    CHAINES[uc('soir0vod')].videos.unshift(NEUVE);
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=videos');
+    const tenue = await pret(24, fini), sue = await lire();
+    ok('au retour, tout ce que l\'on savait est là sans attendre YouTube, son compte aussi, et rien ne tourne',
+       tenue && JSON.stringify(sue.titres) === JSON.stringify(attendu.slice(0, 24)) && !sue.anneau && sue.haut === apres.haut, JSON.stringify(sue));
+    await p.goto('https://www.twitch.tv/directory?tse=archives&chaine=soir1');
+    const sienne = await quand(p, () => document.querySelectorAll('#tse-archives .ta-carte:not(.ta-fantome) h4').length >= 6, null, 8_000);
+    ok('…la page d\'une chaîne de même', sienne && await p.evaluate(() => document.querySelector('#tse-archives h1')?.textContent.trim()) === 'Soir1', JSON.stringify(await p.evaluate(() => document.querySelector('#tse-archives')?.innerText.slice(0, 200))));
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=videos');
+    await pret(24, fini);
+    repondre();
+    const glissee = await quand(p, (t) => document.querySelector('#tse-archives .ta-grille .ta-carte h4')?.textContent.trim() === t, NEUVE.titre, 20_000);
+    ok('…puis la vidéo mise en ligne depuis se glisse en tête', glissee && JSON.stringify((await lire()).titres.slice(1, 24)) === JSON.stringify(attendu.slice(0, 23)), JSON.stringify(await lire()));
+    for (const o of ['favoris', 'jeux']) {
+      await p.evaluate((t) => [...document.querySelectorAll('#tse-archives .ta-onglets a')].find((a) => a.textContent.trim() === t).click(), T[o]);
+      await quand(p, () => !document.querySelector('#tse-archives .ta-fantome'), null, 10_000);
+    }
     const fautes = await m.toutes();
     ok('…le tout sans une erreur', fautes.length === 0, fautes.join(' | '));
   } finally { for (const l of soirs) { delete TWITCH[l]; delete CHAINES[uc(`${l}vod`)]; } await m.fin(); }
@@ -699,8 +726,8 @@ scenario('246. Les chaînes favorites — les plus regardées puis les abonnemen
     // Nyxolia ne répond pas encore, et PetitOrage a échoué.
     await pret(['Korbek', 'Orvik', '…Nyxolia']);
     const avant = await lire(), dit = await note();
-    ok('une étagère par chaîne, la plus regardée en haut, puis l\'abonnement le plus ancien ; celle qui n\'a pas répondu garde sa place, et la page dit qu\'elle charge',
-       JSON.stringify(avant) === JSON.stringify([['Korbek', TITRES.Korbek, false], ['Orvik', TITRES.Orvik, false], ['Nyxolia', [], true]]) && dit.anneau && dit.texte === T.favorisOrdre, JSON.stringify({ avant, dit }));
+    ok('une étagère par chaîne, la plus regardée en haut, puis l\'abonnement le plus ancien ; celle qui n\'a pas répondu garde sa place, sans une phrase de trop',
+       JSON.stringify(avant) === JSON.stringify([['Korbek', TITRES.Korbek, false], ['Orvik', TITRES.Orvik, false], ['Nyxolia', [], true]]) && dit.texte === undefined, JSON.stringify({ avant, dit }));
     await p.evaluate(() => { window.__carte = document.querySelector('#tse-archives .ta-favoris .ta-carte'); });
     ouvrir();
     const venue = await pret(['Korbek', 'Orvik', 'Nyxolia']);
@@ -751,7 +778,7 @@ scenario('246. Les chaînes favorites — les plus regardées puis les abonnemen
 
     await p.locator('#tse-archives .ta-tri select').last().selectOption('abonnements');
     const triees = await pret(['Korbek', 'Orvik', 'Nyxolia', 'PetitOrage'], 8_000);
-    ok('« Abonnements d\'abord » les fait passer devant, et la page le dit', triees && (await note()).texte === T.favorisAbonnements, JSON.stringify({ etageres: await lire(), note: await note() }));
+    ok('« Abonnements d\'abord » les fait passer devant', triees, JSON.stringify(await lire()));
     await p.locator('#tse-archives .ta-tri select').last().selectOption('visites');
     await pret(['PetitOrage', 'Korbek', 'Orvik', 'Nyxolia'], 8_000);
 
@@ -921,12 +948,12 @@ scenario('247. « Ma liste » — reprendre où l\'on en était, garder pour plu
   } finally { await m.fin(); }
 }, { moteur: 'chromium' });
 
-/* ═════════ « PAR JEU » ET « DÉCOUVRIR » (4.33.0.33) ═══════════════════════
+/* ═════════ « JEUX » ET « DÉCOUVRIR » (4.33.0.33) ══════════════════════════
    YouTube ne dit ni le jeu d'une vidéo, ni sa date exacte dans une liste. Ce qui
    est jugé ici, c'est donc ce que la page en déduit, et surtout ce qu'elle ne dit
    pas : « Brume » n'est un jeu que pour la chaîne qui y a joué sur Twitch, et une
    vidéo « d'il y a un an » n'est montrée que son jour vérifié. */
-scenario('248. « Par jeu » et « Découvrir » — une rangée par jeu, ce jour-là les années passées, les duos', async () => {
+scenario('248. « Jeux » et « Découvrir » — une rangée par jeu, ce jour-là les années passées, les duos', async () => {
   let refuse = false, lent = true;
   // Korbek répond après les autres : sa vidéo la plus récente vient se poser devant les leurs.
   const avant = (chemin, corps) => (refuse && corps.browseId?.endsWith(uc('aeltrisvod').slice(2)) ? 403 : lent && /^VL.*korbek/i.test(corps.browseId) ? new Promise((r) => { setTimeout(r, 1_200); }) : undefined);
@@ -935,13 +962,14 @@ scenario('248. « Par jeu » et « Découvrir » — une rangée par jeu, ce jou
     const p = m.page;
     p.setDefaultTimeout(10_000);
     const aller = (q) => p.goto(`https://www.twitch.tv/directory?tse=archives${q}`);
-    const calme = () => quand(p, () => document.querySelector('#tse-archives .ta-note--compte') && !document.querySelector('#tse-archives .ta-note--compte .ta-anneau'), null, 20_000);
+    const calme = () => quand(p, () => document.querySelector('#tse-archives .ta-note--compte')?.innerText.trim() && !document.querySelector('#tse-archives .ta-note--compte .ta-anneau, #tse-archives [aria-busy=true]'), null, 20_000);
     const rangees = () => p.evaluate(() => [...document.querySelectorAll('#tse-archives .ta-rayon--jeu')].map((r) => [r.querySelector('.ta-nom').textContent, r.querySelector('.ta-etagere-tete p').textContent, r.querySelector('h4')?.textContent]));
     const suites = () => m.demandes.youtube.filter((d) => d.includes('encore ')).length;
     await aller('&onglet=jeux');
     await quand(p, () => document.querySelectorAll('#tse-archives .ta-rayon--jeu').length === 3);
     const avantLui = (await rangees())[1]?.[2];
     await calme();
+    await quand(p, () => [...document.querySelectorAll('#tse-archives .ta-rayon--jeu p')].filter((x) => x.textContent.startsWith('28 ')).length === 2, null, 8_000);
     lent = false;
     const r1 = await rangees();
     ok('une rangée par jeu, toutes chaînes confondues, le dernier joué en tête ; un mot ordinaire n\'est un jeu que pour qui y a joué sur Twitch, et ce qui n\'est pas un jeu n\'en est pas un',
@@ -991,12 +1019,20 @@ scenario('248. « Par jeu » et « Découvrir » — une rangée par jeu, ce jou
     const d1 = await duos(), n1 = jours();
     ok('« Duos » : les titres qui nomment une autre chaîne suivie, et qui joue avec qui ; un nom perdu dans une phrase ne compte pas',
        JSON.stringify(d1) === JSON.stringify(['Soirée Granite Siege avec @Marbek et @Korbek ¦ Aeltrisavec Korbek et Marbek', 'Granite Siege ft. Aeltris ¦ Marbekavec Aeltris']) || JSON.stringify(d1) === JSON.stringify(['Soirée Granite Siege avec @Marbek et @Korbek ¦ Aeltrisavec Marbek et Korbek', 'Granite Siege ft. Aeltris ¦ Marbekavec Aeltris']), JSON.stringify(d1));
+    const compte = await p.evaluate(() => [...document.querySelectorAll('#tse-archives .ta-etagere-tete')].at(-1).querySelector('p').textContent);
+    ok('…leur compte est dit, puis ce que c\'est', compte === `2 duos · ${T.duosTexte}`, compte);
     const puces = (await textes(p, '#tse-archives .ta-paires button')).map((x) => x.replace(/\s+/g, ' '));
     await p.fill('#tse-archives .ta-barre input', 'korbek');
     await wait(p, 300);
-    const d2 = await duos();
+    const d2 = await duos(), puces2 = (await textes(p, '#tse-archives .ta-paires button')).map((x) => x.replace(/\s+/g, ' '));
     await p.fill('#tse-archives .ta-barre input', '');
-    ok('…les duos qui reviennent ont leur bouton, et le champ en garde ceux qui portent le nom', JSON.stringify(puces) === JSON.stringify([T.duosTous, 'Aeltris + Marbek 2']) && d2.length === 1, JSON.stringify({ puces, d2 }));
+    ok('…tous les duos ont leur bouton, même vus une seule fois, le plus fréquent d\'abord ; un nom tapé ne garde que les siens, et leurs vidéos',
+       JSON.stringify(puces) === JSON.stringify([T.duosTous, 'Aeltris + Marbek 2', 'Aeltris + Korbek 1']) && JSON.stringify(puces2) === JSON.stringify([T.duosTous, 'Aeltris + Korbek 1']) && d2.length === 1, JSON.stringify({ puces, puces2, d2 }));
+    await p.locator('#tse-archives .ta-paires button').nth(2).click();
+    await wait(p, 200);
+    const seul = [await duos(), await p.locator('#tse-archives .ta-paires button[aria-pressed=true]').innerText()];
+    await p.locator('#tse-archives .ta-paires button').first().click();
+    ok('…un bouton ne garde que les vidéos de ce duo', seul[0].length === 1 && seul[0][0].startsWith('Soirée Granite Siege avec') && seul[1].startsWith('Aeltris + Korbek'), JSON.stringify(seul));
 
     await p.locator('#tse-archives .ta-plus-loin').click();
     await calme();
@@ -1011,6 +1047,7 @@ scenario('248. « Par jeu » et « Découvrir » — une rangée par jeu, ce jou
     await p.evaluate(() => new Promise((r) => { const o = indexedDB.open('tse-archives'); o.onsuccess = () => { const t = o.result.transaction('reponses', 'readwrite'); t.objectStore('reponses').clear(); t.oncomplete = () => { o.result.close(); r(); }; }; }));
     await aller('&onglet=jeux');
     const dit = await p.locator('#tse-archives .ta-note', { hasText: 'Aeltris' }).innerText({ timeout: 15_000 }).catch(() => '');
+    await quand(p, () => document.querySelector('#tse-archives .ta-rayon--jeu p')?.textContent.endsWith('2 chaînes'), null, 10_000);
     const sans = (await rangees())[0]?.[1];
     refuse = false;
     await p.locator('#tse-archives .ta-note', { hasText: 'Aeltris' }).getByText(T.retry).click({ timeout: 5_000 }).catch(() => {});
@@ -1204,6 +1241,11 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     await quand(p, () => document.querySelectorAll('.ta-bl-carte').length === 9, null, 30_000);
     await wait(p, 1_500);
     const avant = { haut: await haut(), ecoutees: ecoutees() };
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=liste');
+    await p.waitForSelector('#tse-archives .ta-vide');
+    await wait(p, 300);
+    ok('« Vos mots » n\'est nulle part tant qu\'aucun mot n\'est donné : « Ma liste » est vide, et le dit', await p.locator('#tse-archives .ta-mots').count() === 0);
+    await p.goto('https://www.twitch.tv/directory');
 
     const r = await reglages(m);
     r.setDefaultTimeout(10_000);
@@ -1227,7 +1269,7 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     await quand(p, () => Object.keys(JSON.parse(localStorage.getItem('tse:archives:ecoutes') ?? '{}')).length === 6);
     await wait(p, 1_500);
     ok('un badge sur « Archives » et sur l\'archive de la barre, qui dit le mot ; chaque archive de la semaine n\'est lue qu\'une fois',
-       sonne && vus.haut[0] === 'Archives, 1 nouvelle archive dit l’un de vos mots' && vus.haut[2] === 'decouvrir' && vus.barre.length === 1 && vus.barre[0].includes('Hollow Drift #2') && vus.barre[0].endsWith('On y prononce « Marteau »')
+       sonne && vus.haut[0] === 'Archives, 1 nouvelle archive dit l’un de vos mots' && vus.haut[2] === 'liste' && vus.barre.length === 1 && vus.barre[0].includes('Hollow Drift #2') && vus.barre[0].endsWith('On y prononce « Marteau »')
        && ecoutees() === 6, JSON.stringify({ sonne, vus, ecoutees: ecoutees() }));
 
     await p.locator('#tse-archives-haut').click();
@@ -1235,7 +1277,7 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     const carte = await p.evaluate(() => { const s = document.querySelector('.ta-mots'), c = s.querySelector('.ta-carte'), u = new URL(c.querySelector('.ta-carte-titre').href).searchParams;
       return { premier: document.querySelector('#tse-archives .ta-decouverte') === s, mots: s.querySelector('.ta-etagere-tete p').textContent, n: s.querySelectorAll('.ta-carte').length, titre: c.querySelector('h4').textContent, marque: c.querySelector('mark')?.textContent, video: u.get('video'), t: Number(u.get('t')), nouveau: c.querySelector('.ta-etiquette--neuve')?.textContent, haut: c.querySelector('.ta-etiquette--haut').textContent, texte: c.querySelector('.ta-texte').innerText }; });
     const calme = await quand(p, () => !document.querySelector('.ta-badge') && !document.querySelector('.ta-bl-mot'));
-    ok('le clic mène au passage, en tête de « Découvrir » : la phrase, le mot en couleur, l\'instant ; l\'avoir vu éteint le badge partout',
+    ok('le clic mène au passage, en tête de « Ma liste » : la phrase, le mot en couleur, l\'instant ; l\'avoir vu éteint le badge partout',
        carte.premier && carte.mots === '« Marteau »' && carte.n === 1 && carte.titre === 'le marteau de granite est cassé' && carte.marque === 'marteau' && carte.video === 'korbekVid02' && carte.t >= 73 && carte.t <= 76
        && carte.nouveau === T.nouveau && carte.haut === `1:${String(carte.t - 60).padStart(2, '0')}` && carte.texte.includes('Hollow Drift #2') && calme && (await haut())[2] === null, JSON.stringify({ carte, calme, haut: await haut() }));
 
@@ -1264,7 +1306,7 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
     const reste = await dit();
     const eteint = await quand(p, () => !document.querySelector('#tse-archives-haut .ta-badge'));
     if (!eteint) return ok('un mot retiré emporte son badge', false, JSON.stringify(reste));
-    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=decouvrir');
+    await p.goto('https://www.twitch.tv/directory?tse=archives&onglet=liste');
     await p.waitForSelector('#tse-archives .ta-mots .ta-carte');
     const garde = [await textes(p, '.ta-mots h4'), await p.locator('.ta-mots .ta-etiquette--neuve').count()];
     await p.locator('.ta-mots .ta-menu > button').click();
@@ -1274,6 +1316,9 @@ scenario('251. « Alerte mot » — le mot donné dans les options, le badge, l\
        JSON.stringify(reste.puces) === '["Marteau"]' && reste.foyer === 'mot' && eteint && JSON.stringify(garde) === '[["le marteau de granite est cassé"],0]' && vide, JSON.stringify({ reste, eteint, garde, vide }));
     await p.locator('.ta-mots .ta-note button').click();
     ok('« Ouvrir les options » ouvre le panneau', await quand(p, () => document.getElementById('tse-incruste')?.open));
+    await r.bringToFront();
+    await r.locator('.reg-liste-puce button').first().click();
+    ok('le dernier mot retiré, « Vos mots » s\'en va de « Ma liste »', await quand(p, () => !document.querySelector('#tse-archives .ta-mots'), null, 8_000));
     const fautes = await m.toutes();
     ok('…et aucune erreur, aucun avertissement', fautes.length === 0, JSON.stringify(fautes.slice(0, 3)));
   } finally { await m.fin(); }

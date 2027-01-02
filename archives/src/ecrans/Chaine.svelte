@@ -37,18 +37,21 @@
   let essai = $state(0);
   /** Sa page Twitch ne cite que sa chaîne principale : une autre garde peut-être toutes ses rediffusions. */
   let autre = $state(false);
+  let pour: string | undefined;
   const sansVod = $derived(!liste && chaine.etat === 'pret' && !!chaine.source?.partielle && !chaine.sources.some((x) => x.vod));
   /** Une playlist ouverte par son adresse, que l'onglet n'annonce pas, a quand même son nom dans le filtre. */
   const proposees = $derived([...chaine.annoncees, ...(precise && !chaine.annoncees.some((x) => x.id === precise!.id) ? [precise] : [])].filter((x) => !estToutes(x.id)));
   const entiere = $derived(precise ?? (liste ? undefined : chaine.toutes));
   $effect(() => {
-    precise = undefined;
+    void [essai, chaine.relue];
+    // La même, relue, prend la place de celle que l'on savait sans vider la page.
+    if (pour !== liste || untrack(() => muette)) precise = undefined;
+    pour = liste;
     cherchePrecise = false;
     muette = undefined;
-    void essai;
     if (!liste || chaine.etat !== 'pret') return;
     let vivant = true;
-    cherchePrecise = true;
+    cherchePrecise = untrack(() => !precise);
     void untrack(() => chaine.trouver(liste!)).then((p) => { if (vivant) precise = p; }, (e) => { if (vivant) muette = kindOf(e); }).finally(() => { if (vivant) cherchePrecise = false; });
     return () => { vivant = false; };
   });

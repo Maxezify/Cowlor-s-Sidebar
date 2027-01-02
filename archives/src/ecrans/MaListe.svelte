@@ -1,7 +1,8 @@
-<!-- L'onglet « Ma liste » : ce que vous avez commencé, et ce que vous avez mis de côté, dans votre ordre. -->
+<!-- L'onglet « Ma liste » : là où l'on prononce vos mots, ce que vous avez commencé, et ce que vous avez mis de côté, dans votre ordre. -->
 <script lang="ts">
   import { t } from '../langues/i18n.svelte';
   import { tick } from 'svelte';
+  import { alerte } from '../page/alerte.svelte';
   import { fouillerPlusieurs } from '../page/colonne.svelte';
   import { quandVideo } from '../page/donnees';
   import { streamerDe, type Fiche } from '../page/fiches';
@@ -11,6 +12,7 @@
   import { plusTard } from '../page/plustard.svelte';
   import { reprises } from '../page/reprises.svelte';
   import { dureeDite, temps } from '../page/temps.svelte';
+  import { suit } from '../page/twitch';
   import { vues } from '../page/vues.svelte';
   import { normalize } from '@/lib/text/normalize';
   import AReprendre from './AReprendre.svelte';
@@ -19,6 +21,7 @@
   import MomentsGardes from './MomentsGardes.svelte';
   import type { Choix } from './Menu.svelte';
   import Vide from './Vide.svelte';
+  import VosMots from './VosMots.svelte';
 
   let { filtre = $bindable() }: { filtre: string } = $props();
   const aLHeure = vieillir();
@@ -28,7 +31,9 @@
   const gardees = $derived(plusTard.fiches.filter(garde));
   /** Un moment tient toujours dans le temps que l'on a. */
   const instants = $derived(moments.liste.filter((m) => !cherche || [m.note, m.dit ?? '', m.titre, m.nom, m.login].some((x) => normalize(x).includes(cherche))));
-  const vide = $derived(!commencees.length && !gardees.length && !instants.length);
+  /** « Vos mots » n'est là que pour qui s'en sert (4.33.0.34). */
+  const alertes = $derived(alerte.mots.length ? alerte.liste.filter((a) => suit(a.login) && temps.tient(a) && (!cherche || [a.mot, a.dit, a.titre, a.nom, a.login].some((x) => normalize(x).includes(cherche)))) : []);
+  const vide = $derived(!alertes.length && !commencees.length && !gardees.length && !instants.length);
 
   /** Entrée : le mot est cherché dans ce qui est dit, sur ce que l'onglet affiche ; sur tout l'onglet si aucune carte ne porte ce nom. */
   export function prononce(): void {
@@ -79,6 +84,7 @@
   };
 </script>
 
+{#if alerte.mots.length && (alertes.length || !cherche)}<VosMots {alertes} cherche={!!cherche} quand={aLHeure} />{/if}
 {#if commencees.length}<AReprendre fiches={commencees} />{/if}
 
 {#if gardees.length}
